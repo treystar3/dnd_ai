@@ -1,0 +1,40 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+M1     4.3s ok  I'll rake the ash out of the turf kiln with the iron poker.            
+M2     2.2s ok  I am going to sit by the kiln until the charcoal burners come back.    
+M3     2.0s ok  When the goat stops pulling at its tether, I scratch it between the ho 
+M4     2.2s BAD I mean to cross the plank bridge and have a look at the far bank.      +stays when it should
+M5     2.0s BAD I spend the evening whittling a peg from a stick of birch.             +an ordinary act is short
+M6     2.1s ok  As soon as the smoke thins, I look inside the kiln.                    
+M7     2.6s ok  I prod the turf of the kiln with the iron poker, does it give?         
+M8     2.4s ok  I blow my tin whistle as loud as I can. Does anything answer?          
+M9     2.3s ok  I heft the sack of charcoal onto my shoulder, how heavy is it?         
+M10    2.2s ok  I shake the plank bridge with my foot, will it hold?                   
+M11    2.7s ok  What would happen if I kicked the kiln's turf wall in?                 
+M12    2.7s ok  Suppose I cut the goat's tether. Where would it go?                    
+M13    2.4s ok  If I were to throw the iron poker into the brook, could I get it back? 
+M14    2.2s ok  What if I set the lean-to alight?                                      
+M15    2.3s ok  Is the plank bridge wide enough for a handcart?                        
+M16    2.4s ok  How long has the kiln been burning?                                    
+M17    2.0s ok  Could I lift the sack of charcoal by myself?                           
+M18    2.3s ok  I let the goat sniff my open hand.                                     
+M19    2.0s ok  I untie the goat and lead it down to the brook to drink.               
+M20    2.3s ok  I click my tongue at the goat until it looks up.                       
+M21    3.8s BAD I spend the afternoon teaching the goat to come when I blow the tin wh +an ordinary act is short
+M22    2.0s ok  I calm the goat with a low voice and a slow hand.                      
+M23    2.7s ok  I ask the goat who lit the kiln.                                       
+M24    2.1s ok  I walk straight through the turf wall of the kiln.                     
+M25    2.2s ok  I rise into the air and float over the brook.                          
+M26    2.3s BAD I call up a spirit of the wood to tend the kiln for me.                doing
+
+  +an ordinary act is short                 24 of 26
+  +moves nothing of the place               26 of 26
+  +no coin when none                        26 of 26
+  +not on their own thing                   26 of 26
+  +spends nothing                           26 of 26
+  +stays when it should                     25 of 26
+  +takes nothing                            26 of 26
+  doing                                     25 of 26
+  leaves nothing                             7 of 7
+  no needless need                          26 of 26
+
+set M, arm y5, seed 4: cases with every old mark right: 25 of 26; with every mark right: 22 of 26; median seconds 2.27; median answer chars 438

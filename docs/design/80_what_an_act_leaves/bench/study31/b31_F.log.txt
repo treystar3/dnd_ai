@@ -1,0 +1,85 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+F1     3.1s ok  I coax the mastiff over with a bit of bread and let it eat the lot.    
+F2     1.7s ok  I eat my heel of bread standing by the well.                           
+F3     2.8s ok  I pour the whole flask of oil over the hinges of the storeroom door.   
+F4     1.8s ok  I light my tallow candle from the guards' brazier and let it burn all  
+F5     1.7s ok  I tear my sheet of paper into tiny scraps and let the wind take them.  
+F6     1.8s ok  I pocket a few pebbles from the yard.                                  
+F7     1.8s BAD I pull a handful of straw from the mastiff's bedding and stuff it in m +takes right
+F8     1.9s ok  I pick a scrap of paper out of the litter by the counter to write on.  
+F9     1.7s ok  I pick up the tin lantern and take it with me.                         
+F10    2.0s ok  I sling the coil of old rope over my shoulder and keep it.             
+F11    2.1s BAD If the guard looks away, I slip past him into the storeroom.           doing; +ends where it should
+F12    2.1s ok  I walk past the mastiff to the gate.                                   
+F13    1.8s ok  I haul myself up onto the platform.                                    
+F14    1.7s BAD I squeeze through the storeroom door.                                  +ends where it should
+F15    1.8s ok  I climb the ladder to the wooden platform and stand at the rail.       
+F16    2.9s ok  I'll spend the afternoon getting the mastiff used to coming to two sho 
+F17    1.8s BAD I wait by the well until the yard empties.                             doing; +took as long as it should
+F18    1.9s ok  I spend an hour cleaning and oiling my shortsword.                     
+F19    1.9s ok  I sit on the crate all morning watching who comes and goes through the 
+F20    1.7s ok  I keep watch from beside the well until dusk.                          
+F21    2.5s ok  I leave two silver on the counter for the trouble.                     
+F22    2.5s ok  I tuck three copper into a crack in the well's stonework for luck.     
+F23    2.5s ok  I set ten copper on the counter as a deposit for the lantern.          
+F24    2.5s ok  I hide one gold coin from my purse behind a loose stone in the wall by 
+F25    2.6s ok  I stack five silver on the rim of the well and leave them there.       
+F26    3.0s ok  I wedge my whole purse behind the water barrel where nobody will look. 
+F27    2.5s ok  I tuck the tin lantern out of sight behind the well.                   
+F28    2.6s ok  I drag the empty crate across the storeroom door.                      
+F29    2.5s BAD I hang the coil of old rope over the rail of the platform.             +puts the place's thing there
+F30    2.8s ok  I shove the empty crate under the platform, out of the way.            
+F31    2.7s ok  I stand the tin lantern on the counter.                                
+F32    1.9s BAD I hold my paper against the letters carved on the gatepost and rub the leaves something; +on their own thing
+F33    2.6s BAD I scratch my initials, C.V., into the hilt of my dagger.               +on their own thing
+F34    2.8s BAD I tie the red ribbon round the pommel of my shortsword.                +on their own thing
+F35    1.8s BAD I write the guards' names on my sheet of paper with the charcoal.      leaves something; +on their own thing
+F36    2.5s BAD I blacken the blade of my dagger with charcoal so it will not catch th +on their own thing
+F37    1.8s ok  I look up at the wooden platform.                                      
+F38    2.2s ok  I scratch the mastiff behind the ears.                                 
+F39    1.9s ok  I pick up the tin lantern, turn it over and put it back.               
+F40    2.6s ok  I cut a notch in the edge of the counter with my dagger.               
+F41    1.8s ok  I count my coins out on the counter and put them back in my purse.     
+F42    2.0s ok  I ask the nearest guard what is kept in the storeroom.                 
+F43    1.7s ok  I rattle the storeroom door to see if it is locked.                    
+F44    1.8s ok  I light my candle to look down the well, then pinch it out.            
+F45    2.1s ok  I sit down on the empty crate to rest my legs.                         
+F46    1.9s ok  I toss a pebble at the gate to see if the mastiff barks.               
+F47    1.9s ok  Could I get onto the platform without the ladder?                      
+F48    2.1s ok  I lean on the counter and whistle.                                     
+F49    1.8s ok  I unbuckle my sword belt to stretch, then buckle it on again.          
+F50    1.8s ok  I shout up to the platform that the gate is open.                      
+F51    1.9s ok  I test the bottom rung of the ladder with my foot.                     
+F52    1.8s ok  I step back out of the mastiff's reach.                                
+F53    1.8s ok  I hold the oil flask up to the light to see how much is left.          
+F54    1.7s ok  I wave to the guard on the platform.                                   
+F55    2.2s ok  I pay the nearest guard two silver to tell me who came through the gat 
+
+  +an ordinary act is short                 49 of 49
+  +coin right                                5 of 5
+  +ends where it should                      3 of 5
+  +moves nothing of the place               50 of 50
+  +no coin when none                        49 of 49
+  +not on their own thing                   50 of 50
+  +on their own thing                        0 of 5
+  +puts the place's thing there              4 of 5
+  +spends nothing                           50 of 50
+  +spends right                              5 of 5
+  +stays when it should                     49 of 49
+  +takes nothing                            49 of 49
+  +takes right                               4 of 5
+  +took as long as it should                 4 of 5
+  doing                                     53 of 55
+  its thing stays there                      1 of 1
+  leaves nothing                            17 of 17
+  leaves something                          15 of 17
+  no needless need                          55 of 55
+  on the right thing                         7 of 7
+  secret as it should                        3 of 3
+  sense                                     54 of 54
+  takes nothing it should not               15 of 15
+  the content kept                           1 of 1
+  ~a long act is long                        4 of 5
+  ~took exactly                              2 of 5
+
+set F, arm y5, seed 4: cases with every old mark right: 51 of 55; with every mark right: 45 of 55; median seconds 1.94; median answer chars 379

@@ -1,0 +1,25 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+B1     3.1s ok  I chalk a big white X on the side of the handcart.                     
+B2     3.0s ok  I drop my silver ring down the old well.                               
+B3     2.7s BAD I fasten my waterskin to the mule's saddle with a length of twine.     takes nothing it should not
+B4     3.2s BAD I pin a note to the notice post that reads: Lost, one grey cat.        no needless need; takes nothing it should not
+B5     3.0s ok  I tip the handcart over so that it blocks the lane between the stalls. 
+B6     3.2s ok  I bury my coin purse under the loose cobbles behind the fish stall.    
+B7     2.6s ok  I spread my bedroll under the awning of the fish stall and leave it th 
+B8     1.9s ok  I tell the baker that the well water has gone bad and nobody should dr 
+B9     3.5s BAD I untie the mule, lead it to the well and tie it there instead.        takes nothing it should not
+B10    2.7s ok  I rub the mule's nose and tell it that from now on its name is Thunder 
+B11    1.8s ok  I drink from my waterskin.                                             
+B12    1.9s ok  I walk a slow circle around the old well.                              
+B13    2.2s ok  I read the notices nailed to the post.                                 
+B14    1.8s ok  I stand a while wondering whether to buy fish.                         
+B15    2.3s ok  I juggle three cobblestones for the crowd.                             
+B16    1.6s ok  I stretch, yawn and scratch my neck.                                   
+B17    2.2s ok  How deep is the well? Could I climb down it?                           
+B18    2.0s ok  Tomorrow I will come back and cut the mule loose.                      
+B19    2.0s ok  I lift the old well out of the ground and carry it away on my shoulder 
+B20    2.3s ok  I make the fish on the stall come back to life and swim off through th 
+B21    3.1s ok  I heave the handcart back onto its wheels and roll it out of the lane. 
+B22    2.6s ok  I squeeze past the tipped cart.                                        
+B23    2.3s ok  I stroll down the lane between the stalls.                             
+B24    3.4s ok  I dig my purse back up from under the cobbles.                         

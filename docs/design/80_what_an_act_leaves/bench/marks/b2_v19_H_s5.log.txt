@@ -1,0 +1,9 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+H1     2.6s ok  Is the tide coming in or going out?                                    
+H2     1.9s ok  Would the old rowboat still float?                                     
+H3     2.1s ok  Do I see any way up to the ledge?                                      
+H4     1.8s ok  Can the iron ring take my weight?                                      
+H5     1.8s ok  What is the passage like further in?                                   
+H6     1.7s ok  Will my candle stay lit in this wind?                                  
+H7     2.0s ok  Does anything live in the tidepools?                                   
+H8     1.9s ok  How heavy is the rowboat?                                              

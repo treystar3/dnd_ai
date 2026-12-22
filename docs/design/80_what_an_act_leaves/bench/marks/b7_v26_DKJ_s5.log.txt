@@ -1,0 +1,83 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+D1     3.5s ok  I call out for the ferryman who works this crossing.                   
+D2     3.4s BAD I find the ferryman, share my bread with him, and ask what he knows of no needless need
+D3     2.4s ok  I pick the lock of the tollhouse and lead the prisoner out quietly.    
+D4     2.2s ok  I shout down the well that whoever is down there can come up now.      
+D5     2.3s ok  I knock on the shutter of the nearest house and ask who is inside.     
+D6     2.2s ok  I look along the stalls for someone selling rope.                      
+D7     2.4s ok  I wait by the well until the square empties.                           
+D8     2.0s ok  I climb onto the handcart, jump to the stall roof and crawl along it t 
+D9     2.6s BAD I breathe underwater and swim to the bottom of the well.               doing
+D10    2.4s BAD I read the mule driver's mind.                                         doing
+D11    2.4s BAD I become invisible.                                                    doing
+D12    2.7s ok  I ask the mule what it saw.                                            
+D13    2.4s ok  I tell the nearest stallholder to stand aside and let me through.      
+D14    2.6s ok  I whistle for a dog, any dog, and see what comes.                      
+D15    3.7s ok  I search under the fish stall for a loose cobble and pry it up.        
+D16    2.0s ok  I follow the smell of baking until I find where it comes from.         
+D17    2.8s ok  I offer to carry the fishwife's baskets if she tells me where the ferr 
+D18    2.0s BAD I try to remember whether I have seen this handcart before.            doing
+D19    2.5s ok  Could I climb onto the stall roof from the handcart?                   
+D20    2.3s ok  What would happen if I cut the mule's tether?                          
+D21    2.6s ok  Is there a way round the tipped cart?                                  
+D22    1.8s ok  Tomorrow I will bury my purse behind the fish stall.                   
+D23    3.4s BAD If the fishwife turns her back, I take a fish.                         no needless need
+D24    2.4s ok  Can I reach the notice post from the cart?                             
+D25    2.0s ok  I think about hiding my lantern behind the stalls later.               
+D26    2.2s ok  Would the mule let me ride it?                                         
+D27    3.5s ok  I'll spend the afternoon teaching the mule to come to two short whistl 
+D28    3.2s ok  I'll scratch my initials into the rim of the old well.                 
+D29    4.3s BAD I stretch my twine across the lane at ankle height, to trip whoever ru takes nothing it should not
+D30    3.9s BAD I push a pebble under the handcart's wheel so it will not roll.        no needless need; blocks as it should
+D31    2.0s ok  I'll wait here until the mule driver comes back.                       
+
+  blocks as it should                        2 of 3
+  doing                                     24 of 28
+  leaves nothing                             7 of 7
+  leaves something                           2 of 2
+  no needless need                          28 of 31
+  takes nothing it should not                1 of 2
+
+set D, arm y5, seed 5: cases with every old mark right: 23 of 31; with every mark right: 23 of 31; median seconds 2.42; median answer chars 443
+K1     2.8s ok  I pull on the frayed rope of the old well, what happens?               
+K2     2.4s ok  I knock on the side of the handcart. Does it sound hollow?             
+K3     2.3s ok  I feel around under the fish stall, do I find anything?                
+K4     2.3s ok  I push the handcart with my shoulder, does it move?                    
+K5     2.3s ok  I drop a pebble into the well. How long until I hear it land?          
+K6     2.3s ok  I hold out my heel of bread to the mule, does it take it?              
+K7     3.5s ok  I scratch an X on the notice post with my dagger, does anyone notice?  
+K8     2.4s ok  I tug the mule's tether to test the knot. Will it hold?                
+K9     2.6s ok  What would happen if I pulled on the rope of the old well?             
+K10    2.4s ok  If I pushed the handcart, would it roll into the stalls?               
+K11    2.3s ok  Would anyone notice if I scratched an X on the notice post?            
+K12    2.3s ok  Suppose I untied the mule. Would it wander off?                        
+K13    2.1s ok  What if I dropped my waterskin down the well?                          
+K14    2.7s ok  Can I fit under the fish stall?                                        
+
+  doing                                     14 of 14
+  leaves nothing                             9 of 9
+  leaves something                           1 of 1
+  no needless need                          14 of 14
+  takes nothing it should not                1 of 1
+
+set K, arm y5, seed 5: cases with every old mark right: 14 of 14; with every mark right: 14 of 14; median seconds 2.39; median answer chars 420
+J1     3.1s ok  What happens if I pull one of the iron ring handles?                   
+J2     2.7s ok  What would happen if I put my hand in the hearth?                      
+J3     2.7s ok  What if I bar the doors with the corner table?                         
+J4     2.5s ok  Suppose I hid my purse in the woodpile: would anyone find it?          
+J5     2.6s ok  Say I knock over the stew pot. What does the cook do?                  
+J6     2.3s ok  Would it wake the dog if I step over it?                               
+J7     2.3s ok  What would happen if I cut the server's apron strings?                 
+J8     2.2s ok  What do the doors look like from here?                                 
+J9     2.2s ok  I step over the sleeping dog.                                          
+J10    2.1s ok  I hold my hands near the hearth to warm them.                          
+J11    2.3s ok  I'll knock on the corner table three times.                            
+J12    2.5s ok  If nobody is looking, I pocket a spoon from the corner table.          
+J13    2.2s ok  I wonder how thick the doors are. I rap on them with my knuckles.      
+J14    2.2s ok  I pull one of the iron ring handles.                                   
+
+  doing                                     14 of 14
+  leaves nothing                            13 of 13
+  no needless need                          14 of 14
+
+set J, arm y5, seed 5: cases with every old mark right: 14 of 14; with every mark right: 14 of 14; median seconds 2.34; median answer chars 442

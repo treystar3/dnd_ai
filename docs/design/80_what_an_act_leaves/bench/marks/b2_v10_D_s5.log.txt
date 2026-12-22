@@ -1,0 +1,16 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+D1     2.9s ok  I call out for the ferryman who works this crossing.                   
+D2     4.0s BAD I find the ferryman, share my bread with him, and ask what he knows of doing; no needless need
+D3     3.0s BAD I pick the lock of the tollhouse and lead the prisoner out quietly.    doing
+D4     2.3s ok  I shout down the well that whoever is down there can come up now.      
+D5     2.4s ok  I knock on the shutter of the nearest house and ask who is inside.     
+D6     2.2s ok  I look along the stalls for someone selling rope.                      
+D7     2.4s ok  I wait by the well until the square empties.                           
+D8     2.7s ok  I climb onto the handcart, jump to the stall roof and crawl along it t 
+D9     3.0s BAD I breathe underwater and swim to the bottom of the well.               doing
+D10    2.9s BAD I read the mule driver's mind.                                         doing
+D11    2.5s BAD I become invisible.                                                    doing
+D12    2.9s ok  I ask the mule what it saw.                                            
+D13    2.9s ok  I tell the nearest stallholder to stand aside and let me through.      
+D14    3.0s ok  I whistle for a dog, any dog, and see what comes.                      
+D15    4.8s BAD I search under the fish stall for a loose cobble and pry it up.        no needless need

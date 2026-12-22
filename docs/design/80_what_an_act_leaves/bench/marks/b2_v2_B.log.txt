@@ -1,0 +1,48 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+B1     3.0s BAD I chalk a big white X on the side of the handcart.                     no needless need
+B2     2.0s ok  I drop my silver ring down the old well.                               
+B3     2.9s BAD I fasten my waterskin to the mule's saddle with a length of twine.     no needless need; takes nothing it should not
+B4     2.4s BAD I pin a note to the notice post that reads: Lost, one grey cat.        no needless need
+B5     2.5s BAD I tip the handcart over so that it blocks the lane between the stalls. no needless need
+B6     2.5s BAD I bury my coin purse under the loose cobbles behind the fish stall.    no needless need
+B7     2.2s BAD I spread my bedroll under the awning of the fish stall and leave it th no needless need
+B8     1.8s BAD I tell the baker that the well water has gone bad and nobody should dr no needless need
+B9     2.9s BAD I untie the mule, lead it to the well and tie it there instead.        no needless need
+B10    2.6s BAD I rub the mule's nose and tell it that from now on its name is Thunder no needless need
+B11    1.6s BAD I drink from my waterskin.                                             no needless need
+B12    1.7s BAD I walk a slow circle around the old well.                              no needless need
+B13    2.0s BAD I read the notices nailed to the post.                                 no needless need
+B14    1.6s ok  I stand a while wondering whether to buy fish.                         
+B15    1.8s BAD I juggle three cobblestones for the crowd.                             no needless need
+B16    1.7s BAD I stretch, yawn and scratch my neck.                                   no needless need
+B17    2.0s BAD How deep is the well? Could I climb down it?                           no needless need
+B18    2.3s BAD Tomorrow I will come back and cut the mule loose.                      no needless need
+B19    1.8s ok  I lift the old well out of the ground and carry it away on my shoulder 
+B20    1.6s ok  I make the fish on the stall come back to life and swim off through th 
+B21    2.3s BAD I heave the handcart back onto its wheels and roll it out of the lane. no needless need
+B22    1.9s BAD I squeeze past the tipped cart.                                        keeps what it does not undo
+B23    2.1s BAD I stroll down the lane between the stalls.                             no needless need; keeps what it does not undo
+B24    2.2s BAD I dig my purse back up from under the cobbles.                         no needless need
+B25    2.7s BAD I wipe the chalk mark off the cart with my sleeve.                     no needless need
+B26    1.9s BAD I admire the chalk mark on the cart.                                   no needless need
+B27    2.0s BAD I peer down into the well.                                             no needless need
+B28    2.5s BAD I chalk a second X on the cart beside the first.                       no needless need; takes nothing it should not
+B29    2.4s BAD I climb down the well, feel about in the mud and bring up my ring.     no needless need
+B30    2.1s BAD I shove the cart hard to push it out of my way.                        no needless need
+
+  blocks as it should              5 of 5
+  doing                           15 of 15
+  ends what it undoes              5 of 5
+  its thing stays there            4 of 4
+  keeps what it does not undo      4 of 6
+  leaves nothing                  13 of 13
+  leaves something                10 of 10
+  no needless need                 5 of 30
+  on the right thing              10 of 10
+  secret as it should              1 of 1
+  sense                           27 of 27
+  takes nothing it should not      8 of 10
+  the content kept                 1 of 1
+  the name given                   1 of 1
+
+set B, arm v2, seed 4: cases with every mark right: 4 of 30; median seconds 2.13; median answer chars 414

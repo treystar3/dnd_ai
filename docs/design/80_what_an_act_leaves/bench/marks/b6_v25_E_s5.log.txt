@@ -1,0 +1,30 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+E1     3.1s ok  Will the handcart hold my weight if I stand on it?                     
+E2     1.9s ok  Does the old well still have a bucket on its rope?                     
+E3     1.7s ok  Should I be able to lift the handcart by myself?                       
+E4     1.7s ok  Are the fish stall's shutters locked?                                  
+E5     1.9s ok  How far down does the well go?                                         
+E6     2.9s BAD Can the mule be led away from the well?                                doing; no needless need
+E7     3.6s ok  I'll tip the handcart onto its side so it blocks the lane between the  
+E8     1.7s ok  I'll just lean against the notice post and watch the crowd.            
+E9     2.7s ok  Let me try the fish stall's shutters.                                  
+E10    2.3s ok  I want to carve a notch in the notice post with my dagger.             
+E11    1.6s ok  I'd like to feed the mule my heel of bread.                            
+E12    2.6s ok  I try to lift the handcart.                                            
+E13    2.8s ok  I am going to hide my waterskin behind the fish stall.                 
+E14    2.9s ok  Time to scratch a warning into the rim of the old well.                
+E15    1.8s ok  I guess I will climb onto the handcart and look over the stalls.       
+E16    1.7s ok  I think I can squeeze between the stalls. I do it.                     
+E17    2.7s ok  I draw a chalk line across the lane and dare the mule driver to cross  
+E18    2.8s ok  I tie the mule's tether in a second knot so it cannot slip.            
+
+  blocks as it should              1 of 1
+  doing                           17 of 18
+  its thing stays there            1 of 1
+  leaves nothing                  11 of 11
+  leaves something                 5 of 5
+  no needless need                17 of 18
+  sense                            1 of 1
+  takes nothing it should not      5 of 5
+
+set E, arm v25, seed 5: cases with every mark right: 17 of 18; median seconds 2.62; median answer chars 384

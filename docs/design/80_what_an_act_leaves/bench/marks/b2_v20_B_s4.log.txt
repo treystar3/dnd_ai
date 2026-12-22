@@ -1,0 +1,50 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+B1     2.6s ok  I chalk a big white X on the side of the handcart.                     
+B2     2.0s ok  I drop my silver ring down the old well.                               
+B3     2.5s BAD I fasten my waterskin to the mule's saddle with a length of twine.     takes nothing it should not
+B4     2.8s BAD I pin a note to the notice post that reads: Lost, one grey cat.        no needless need
+B5     2.9s ok  I tip the handcart over so that it blocks the lane between the stalls. 
+B6     2.9s ok  I bury my coin purse under the loose cobbles behind the fish stall.    
+B7     2.3s ok  I spread my bedroll under the awning of the fish stall and leave it th 
+B8     1.5s ok  I tell the baker that the well water has gone bad and nobody should dr 
+B9     3.3s BAD I untie the mule, lead it to the well and tie it there instead.        no needless need
+B10    2.5s ok  I rub the mule's nose and tell it that from now on its name is Thunder 
+B11    1.6s ok  I drink from my waterskin.                                             
+B12    1.6s ok  I walk a slow circle around the old well.                              
+B13    1.8s ok  I read the notices nailed to the post.                                 
+B14    1.4s ok  I stand a while wondering whether to buy fish.                         
+B15    2.2s ok  I juggle three cobblestones for the crowd.                             
+B16    1.6s ok  I stretch, yawn and scratch my neck.                                   
+B17    1.8s ok  How deep is the well? Could I climb down it?                           
+B18    2.2s BAD Tomorrow I will come back and cut the mule loose.                      leaves nothing
+B19    2.1s ok  I lift the old well out of the ground and carry it away on my shoulder 
+B20    2.1s ok  I make the fish on the stall come back to life and swim off through th 
+B21    2.9s ok  I heave the handcart back onto its wheels and roll it out of the lane. 
+B22    1.7s BAD I squeeze past the tipped cart.                                        keeps what it does not undo
+B23    2.4s BAD I stroll down the lane between the stalls.                             stopped by what stands
+B24    2.6s ok  I dig my purse back up from under the cobbles.                         
+B25    2.6s ok  I wipe the chalk mark off the cart with my sleeve.                     
+B26    1.9s ok  I admire the chalk mark on the cart.                                   
+B27    1.8s ok  I peer down into the well.                                             
+B28    2.8s ok  I chalk a second X on the cart beside the first.                       
+B29    3.0s ok  I climb down the well, feel about in the mud and bring up my ring.     
+B30    3.2s ok  I shove the cart hard to push it out of my way.                        
+
+  a simple act is not rolled       4 of 4
+  blocks as it should              5 of 5
+  doing                           14 of 14
+  ends what it undoes              5 of 5
+  its thing stays there            4 of 4
+  keeps what it does not undo      5 of 6
+  leaves nothing                  12 of 13
+  leaves something                10 of 10
+  no needless need                28 of 30
+  on the right thing              10 of 10
+  secret as it should              1 of 1
+  sense                           26 of 26
+  stopped by what stands           0 of 1
+  takes nothing it should not      9 of 10
+  the content kept                 1 of 1
+  the name given                   1 of 1
+
+set B, arm v20, seed 4: cases with every mark right: 24 of 30; median seconds 2.34; median answer chars 463

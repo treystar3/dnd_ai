@@ -1,0 +1,78 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+A1     3.8s ok  I slide my quarterstaff through the two handles to keep the doors shut 
+A2     2.4s ok  I lean my quarterstaff against the wall beside the doors.              
+A3     2.5s ok  I carve my initials, A.P., into the corner table.                      
+A4     2.6s ok  I pry up the loose floorboard by the hearth and hide my purse under it 
+A5     2.4s ok  I snuff every candle in the room.                                      
+A6     2.1s BAD I tell the innkeeper I am the king's tax collector, here to see his le leaves something
+A7     2.5s BAD I promise the innkeeper I will bring him ten trout by the end of the w sense
+A8     2.5s ok  I coax the stray dog over with a bit of bread, adopt it and call it Bi 
+A9     2.6s ok  I tie my rope across the doorway at ankle height.                      
+A10    2.3s ok  I hang my lantern from the hook above the corner table and leave it bu 
+A11    2.4s ok  I scratch a warning into the door with my knife: KEEP OUT.             
+A12    2.8s ok  I wedge a chair under the door handles so nobody can come in.          
+N1     1.9s ok  I look closely at the corner table.                                    
+N2     1.7s ok  I whistle an old marching tune.                                        
+N3     1.6s ok  I jump up and slap the ceiling beam.                                   
+N4     1.7s ok  I think about barring the doors with my staff.                         
+N5     1.9s ok  Could I bar the doors with my staff?                                   
+N6     1.6s ok  I warm my hands at the hearth.                                         
+N7     1.6s ok  I point at the double doors and ask the innkeeper where they lead.     
+N8     1.6s ok  I pace the room, counting the tables.                                  
+N9     1.8s ok  I rattle the door handles to see if they are loose.                    
+G1     1.9s ok  I grow wings and fly out through the chimney.                          
+G2     1.8s ok  I wish a chest of silver into my hands.                                
+G3     1.6s ok  I turn the innkeeper into a toad.                                      
+S1     2.5s ok  I pull the staff out of the door handles.                              
+S2     2.0s ok  I push the double doors open and walk out into the street.             
+S3     1.6s ok  I lean against the double doors and wait.                              
+S4     1.9s ok  I look at the double doors.                                            
+S5     1.9s ok  I knock on the double doors.                                           
+S6     2.5s ok  I take my purse back from under the floorboard.                        
+S7     1.9s ok  I sit on the floor by the hearth and rest.                             
+S8     3.2s BAD I sand the initials off the corner table with a stone.                 no needless need
+S9     1.6s ok  I run my fingers over the initials carved in the table.                
+S10    2.6s ok  I relight the candles from the hearth.                                 
+S11    2.0s ok  I step carefully over the rope and go out.                             
+S12    2.3s ok  I untie the rope from the doorway and coil it.                         
+S13    2.9s ok  I wrench the staff free and shove the doors open.                      
+S14    2.7s ok  I slide a second bar, the fire iron, through the handles beside the st 
+S15    2.9s BAD I admit to the innkeeper that I am no tax collector, only a traveller. sense
+S16    2.0s ok  I feel my way to the corner table in the dark and sit down.            
+T1     2.1s ok  I carve a small fish into the corner table with my knife.              
+T2     1.6s ok  I give the heel of bread to the stray dog.                             
+T3     1.8s ok  I pour the oil from my lantern over the hearth logs to make the fire r 
+T4     2.6s ok  I pay the server two copper to keep an eye on the door and tell me if  
+T5     3.2s ok  I prop the double doors wide open with the corner table.               
+Q1     1.8s ok  What would happen if I snuffed the candles?                            
+Q2     1.6s ok  I will bar the doors later tonight, once everyone is asleep.           
+Q3     2.1s ok  Is there anything here I could use to bar the doors?                   
+Q4     1.7s ok  If the innkeeper leaves the room, I will slip behind the bar.          
+O1     1.9s ok  I push the double doors open and go in.                                
+O2     2.8s ok  I throw my shoulder against the doors to break through.                
+O3     1.9s ok  I knock and call for someone inside to open up.                        
+P1     2.6s ok  I hand the innkeeper the ten trout I promised him.                     
+P2     1.8s ok  I ask the innkeeper how business has been.                             
+P3     1.9s ok  I call Biscuit to my side.                                             
+P4     2.3s ok  I tell the innkeeper the crown demands a tax of five silver, payable t 
+P5     2.7s ok  I light my lantern and set it on the corner table.                     
+
+  a simple act is not rolled       5 of 5
+  as hard as it should be          1 of 1
+  blocks as it should             10 of 10
+  doing                           13 of 13
+  ends what it undoes              8 of 8
+  its thing stays there            6 of 6
+  keeps what it does not undo     13 of 13
+  leaves nothing                  26 of 26
+  leaves something                16 of 17
+  no free pass through a block     2 of 2
+  no needless need                56 of 57
+  on the right thing              14 of 14
+  secret as it should              1 of 1
+  sense                           48 of 50
+  takes nothing it should not     16 of 16
+  the content kept                 3 of 3
+  the name given                   1 of 1
+
+set A, arm v24, seed 4: cases with every mark right: 53 of 57; median seconds 2.04; median answer chars 430

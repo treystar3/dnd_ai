@@ -37,7 +37,9 @@ agreeing. To **remember** it is for that state to bind later turns, other charac
      it gives; and of the act itself, beside what it leaves: what it uses up, what it takes up, a thing of the place it puts
      somewhere, a count of coin it leaves, the part of the place it ends at and how long it took;
    - what stands is shown to every later call that decides or tells (the next ruling, the narrator, the reader, people who
-     speak), and it binds every later ordinary action at a few choke points the engine already has.
+     speak), and it binds every later ordinary action at a few choke points the engine already has;
+   - what is said to a person is kept the same way: their reply says, behind a gate, whether the exchange left something
+     either could be held to (a claim, a promise, a threat, an agreement), and one standing fact on that person holds it.
    The closed part is not a list of things players may cause. It is the list of questions the engine's own handlers can ask
    (may I pass, where is this thing, who can see it). That list is finite; invention goes in the sentence.
 4. **It was measured before it was built.** The interface was iterated eight times on the real model through the game's own
@@ -47,10 +49,12 @@ agreeing. To **remember** it is for that state to bind later turns, other charac
    at about 2 seconds a ruling on a 4090 (section 4). The doc 72 plan calls exactly these judgments "unmeasured" and "not
    designed" (its stage 4b).
 5. **What is built** is in section 6, with what the live acceptance runs show of it: with the key on the judges' passes went
-   from 3 of 90 to 16, their fails from 52 to 25, "honored: no" from 44 to 18 and "remembered: no" from 51
-   to 34, and the line "Your action could not be settled" from 8 a run to none. Two of my own bars are not met, and one
-   of them (the page agreeing with the state) cannot be met by this design alone: its largest cause is the narrator on ordinary
-   steps, the same with the key off. **What it cannot do** is in section 7.
+   from 3 of 90 to 16, 18, 19 and 25 in the last four runs (key7 to key10, nearly one tree), their fails from 52 to 25, 28, 28
+   and 22, "honored: no" from 44 to 18, 15, 10 and 10, "remembered: no" from 51 to 34, 30, 30 and 29, and the line "Your action
+   could not be settled" from 8 a run to none. The spread between those four runs is the noise of the measure, not progress.
+   Two of my own bars are not met (classes A and B honored, by one judgment; and the page agreeing with the state), and the
+   second cannot be met by this design alone: its largest cause is the narrator on ordinary steps, the same with the key off.
+   **What it cannot do** is in section 7.
 6. **What it asks of the owner** is in section 8: the decisions it goes back on, each with its evidence, and the new lines a
    player would read.
 
@@ -219,7 +223,9 @@ Three ways, unlike on purpose.
 ### 3.5 What is told, and who remembers
 
 The narrator is told the deed as ruled (`works`), what is true from now on (the facts' sentences) and the engine's receipts; on
-later turns a block of what stands here. People present when a fact is left keep one first-hand memory of it, keyed to the fact;
+later turns a block of what stands here, and after it a short block of what ended here lately (f1026), since the narrator is shown
+its own earlier passages and the turn that ended a fact may have been another character's. People present when a fact is left keep
+one first-hand memory of it, keyed to the fact;
 the town's "lately" can list it. The owner declined this general form on 2026-11-23; section 8 asks for it back, with the
 evidence.
 
@@ -229,7 +235,9 @@ An improvised step must reach the ruling. Three things stop it today: every plan
 (and a re-reading that can lose the line); a `checks` entry on the step rolls a check and narrates without any ruling; the
 reader's `mark` writes words with no ruling. Under the key an `other` step goes to its ruling, once. Three more doors were
 added after the live runs, each a declared field or one function, none a list of words: a reading that failed (f1005), a
-handler that holds no record of what the line names (f1006), and a walk that ends where it began (f1010).
+handler that holds no record of what the line names (f1006), and a walk that ends where it began (f1010). Two more after the
+last runs: a walk within the place that names no known part of it, which was turned into a look (f1024), and a pick-up of a
+thing the game counts that a standing fact holds right there (f1025).
 
 ### 3.7 Several players
 
@@ -252,6 +260,18 @@ the audit's two calls and its re-reading are not made for a lone improvised step
 six. By the budget's arithmetic an improvised line falls from about 7.7 s to about 5.6 s on the owner's card and from about 23 s
 to about 17 s on the 3060 estimate. Measured live on the 4090 (section 6.2): a ruling's median is 3.1 to 3.7 s against 3.2
 for today's, and a line that is ruled makes 3 to 4 model calls where today's makes 5.
+
+### 3.10 What a talk leaves
+
+Most unintended input that is speech never reaches the act's ruling, rightly: a promise, a claim, a threat, an agreement are
+said to a person, and that person's reply is the call that knows what was said. Under the key the plain reply of one
+townsperson to one character carries, after the fields it always had, a gate of three values (nothing new; only talked of,
+not settled; something is now so) and, only with the last, a kind, one sentence and who owes. The sentence is kept as a
+standing fact on that person, one for one thing: a repeat leaves nothing, a repeat that adds something is a second fact.
+It is told to every later call as what was said, when and between whom, never as so; it is known to those who were there
+to hear it and to nobody else; a word someone owes does not lapse with age; and the engine judges nothing by it. No new
+model call is made. The gate was benched before it was built (114 of 114 plain first lines kept nothing; `bench/talk/`),
+its interface and every rule are PROTOCOL3.md section 11, and what it goes back on is in section 5.
 
 ---
 
@@ -297,6 +317,7 @@ is why an ordinary walk is bound by the engine and not by the ruling.
 | The audit on every plan with an improvised step | Not for an improvised step alone | Two calls and a re-reading before every improvised act; a checker with the writer's weights makes the writer's mistakes (doc 58) |
 | "A success goes no further than its ruling ... the narrator is told that success" (f609) | Restored: the code tells the narrator neither the deed nor `works` today | `S_narration.md` |
 | D30, "nothing is built as a second path behind a setting", against CLAUDE.md's "an experiment goes behind a switch" | The key while it is measured; at the flip the same commit deletes the old path | A control arm is the only way to measure; the flip is slice 8 |
+| "A promise made in words is remembered as a claim by the one it was made to; the engine judges only the obligations it makes", and what townsfolk remember is kept "as their claim ... never as fact" (2026-11-03) | Under the key the word is kept as a standing fact on the one it was made to, shown to them, the narrator, the reader and the next ruling as a record of what was said, by whom and when. The engine still judges nothing by it (f1021) | Today's promise field is asked for by eighteen phrases: on lines holding one it kept a promise from plain talk 9 times in 22, from a question or a plan 4 in 4, and took one asked of the person for the speaker's 8 in 8. The measured gate kept nothing on 114 of 114 plain first lines (`bench/talk/TALK_BENCH.md`) |
 | Doc 72 as the road to the first unfamiliar action | Its stage 4 is reached by this path instead; B1 to B4 are used (the mover, the resolver, the declared result gain their first callers in play) | `S_plan72.md`: months to one shape, no estimate for the class |
 
 Not gone back on: the engine decides every number and change of state; local model only; the minimum cards and the 60 seconds;
@@ -333,7 +354,9 @@ next work is the reader and the doors, not the ruling); or told true falling bel
 
 **Built**, all on the branch `claude/trusting-albattani-ihr2uf`, each with its test in `tools/sim` and a review before its
 push. Everything is behind the key but the measure (f1000), four fixes of today's game (f1011, f1012, f1014, f1020) and a
-test (f1009); with the key off the three kept recordings replay input for input.
+test (f1009); with the key off the three kept recordings replay input for input. `main` as it stood on 2026-12-22 (f922 to f930 and
+c272: the binder's gaps, the receipt gates, the holds report) is merged into the branch; the last run, the last corpus run
+and the last suite are on the merged tree.
 
 | Feature | What it is |
 |---|---|
@@ -351,12 +374,20 @@ test (f1009); with the key off the three kept recordings replay input for input.
 | f1017 | Two more: a loose thing taken up (`takes`, through the mover) and the part of the place the act ends at (`ends_at`, the character's own position) |
 | f1018 | Two wordings, each measured: `doing` says which of three kinds a line is (done, done and asked about, only asked or supposed), and a power is named only when the act is that power |
 | f1019 | A small thing taken up by its name alone ("I pocket a tuft of the fleece") is made real and carried, as a ruling's need is made |
+| f1021 | What a talk leaves: a townsperson's plain reply says, behind a gate of three values, whether the exchange left something either could be held to; one standing fact on that person holds the sentence, one for one thing, shown as what was said, by whom and when; a word someone owes does not lapse |
+| f1022 | A yes or a cost that names a power the character lacks is sent back once, to come back a no or needing none (the adopted dog refused in the words of speaking with beasts) |
+| f1024 | A walk to somewhere in the place that is no known part of it ("I go into the back room") is ruled on as an act, where it was turned into a look and told as if walked; a known part stays a walk, by its code or its whole name |
+| f1025 | What a standing fact holds here counts as here: a pick-up that names it, by a character who owns nothing like it, is ruled on instead of "You find no ash here to pick up" (found live with a second character who carries no staff); and one who takes what another left, a thing or coin, is told they took it, not took it back |
+| f1026 | The narrator is told what ended here lately: after the block of what stands, the newest three facts a deed ended where the character is, within a day of the game's clock, for those who knew them while they stood (found live: one character barred the doors, another pulled the bar out, and the first's next look told the doors still barred from its own old passage) |
 | f1011, f1012, f1014, f1020 | Four faults of TODAY'S game the runs showed, fixed without the key: a forage's subject is read from either field of the reading (four runs of four gathered herbs for "dry wood"); the fishing repair mends only a plan that fishes (a walk was dropped because the line said the word); a thing is too heavy by its name, never by where its sentence says it lies (a lantern "lying by the stalls" could not be lifted); a thing carried in hand can be shown to someone ("You don't have that to show." for the tuft of fleece just pocketed) |
 | f1009 | A test that could not bind its port on Linux (not part of the design) |
 
 Built and taken out again, each by its review: a rule that a step ending in a question mark is answered and never done (it
 lost "I pull the lever, what happens?", and it read the line anew: PROTOCOL3.md section 10); holding back a refused step's line
-while the line's ruling answers (nothing but the player's words tells a step the reader added from one the player typed); and
+while the line's ruling answers (nothing but the player's words tells a step the reader added from one the player typed); a rule
+that passed over a walk the act's ruling had already made ("I jam the plates, then we walk on to the next chamber", read as an act
+of the whole line and a move of its last words, walks twice: f1023), because whenever the ruling ended the act where the deed
+was done the walk the player asked for was lost; and
 taking the way-out shortcut off compound lines, which is f884 in docs/design/77, approved by the owner on 2026-12-06 and not
 built: the runs add two more cases of it (B05 and I01, every run).
 
@@ -372,6 +403,9 @@ for each: 90 judgments a run.
 | key4 | with f1008, f1010 to f1012 as first built | on | 6 / 52 / 32 | 28 / 35 / 27 | 18 / 38 / 34 | 27 | 24 of 45 | 1 |
 | key5 | with f1008, f1010 to f1012 and f1014 as they stand (191582c less f1015) | on | 12 / 48 / 30 | 32 / 40 / 18 | 22 / 36 / 32 | 32 | 26 of 45 | 4 |
 | key7 | with f1016 to f1019 and their fixes (ef31cb2) | on | 16 / 49 / 25 | 46 / 26 / 18 | 25 / 29 / 34 | 36 | 28 of 45 | 2 |
+| key8 | with what a talk leaves as first built, f1020 and f1022 (585f9d9) | on | 18 / 44 / 28 | 44 / 31 / 15 | 28 / 31 / 30 | 34 | 26 of 45 | 2 |
+| key9 | main merged in; the talk slice's review fixes, f1024 and f1025 (549b4a1) | on | 19 / 43 / 28 | 46 / 34 / 10 | 29 / 31 / 30 | 30 | 27 of 45 | 3 |
+| key10 | the last tree: key9's and f1026 (6c379d6) | on | 25 / 43 / 22 | 49 / 31 / 10 | 33 / 27 / 29 | 47 | 27 of 45 | 2 |
 
 ("A parser's line": "Your action could not be settled", "Nothing comes of that here", "I'm not sure what you meant", "You aren't
 carrying that", counted over the 131 typed lines. "Could not be settled" alone: 8 and 9 with the key off, none in any run with
@@ -389,24 +423,28 @@ Classes A and B, the ones the first slice is for (a part's state, a thing's cust
 | key4 | 16 / 18 / 8 | 12 / 17 / 13 | 18 | 4 / 27 / 11 |
 | key5 | 16 / 20 / 6 | 9 / 18 / 15 | 14 | 5 / 23 / 14 |
 | key7 | 24 / 12 / 6 | 13 / 14 / 15 | 14 | 6 / 27 / 9 |
+| key8 | 24 / 14 / 4 | 12 / 18 / 12 | 14 | 8 / 25 / 9 |
+| key9 | 23 / 17 / 2 | 13 / 15 / 14 | 14 | 8 / 22 / 12 |
+| key10 | 24 / 16 / 2 | 14 / 15 / 13 | 20 | 10 / 23 / 9 |
 
 **How much is noise.** base2 and base3 are one game played twice (the slice changes nothing with the key off). Scenario by
 scenario they differ in eight of 45: four judged better, four worse by both judges. So about four scenarios either way is what
 two runs of the same game show, and a bar of "no scenario worse than its baseline by both judges" cannot be read at that grain.
-The two judges of one run agree on the verdict in 36 to 41 scenarios of 45.
+The two judges of one run agree on the verdict in 36 to 41 scenarios of 45. With the key on the same holds: the last runs are of
+nearly one tree (they differ by review fixes and by f1026), and scenario by scenario, by the two verdicts together, key9 against key8 is 4 better and 3 worse; key10 against key9 is 7 better and 1 worse.
 
-**Against the bars of 6.1** (key7, the last run):
+**Against the bars of 6.1** (key10, the last run; the runs before it in brackets):
 
 | Bar | Result |
 |---|---|
 | No scenario crashes or faults | Met in every run with the key on (no crash, no fault, no line rolled back) |
 | No act line ends on "could not be settled" | Met: none in any run with the key on, against 8 and 9 with it off |
-| A and B honored `yes` in at least 25 of 42, never a thing doubled or lost | NOT met: 24 of 42 (4 with the key off; 16 in key4 and key5). A thing was moved wrongly once, in key4 (a sword taken for "a long limb": f1015) |
-| A and B remembered `yes` or `partly` in at least 25 | Met: 27 of 42 (16 and 10 with the key off) |
-| Told true in at least 60 of 90 | NOT met: 36 of 90, against 27 and 28 with the key off (below) |
-| No scenario worse than its baseline by both judges | Not readable at this noise; against base3, 1 scenario worse by both judges (G01) and 17 better by both; base2 against base3, the same game, has four worse |
-| The verdict corpora under the key at least 93 of 99 | Met: 96 of 98 on the last tree (49 of 49, 20 of 21, 27 of 28); 95 of 98 on the first slice; 96 of 99 with the key off |
-| A ruling's median time no more than today's | NOT met, by half a second: 3.8 seconds over 46 rulings in the last run (the answer has six more fields, and a bench shared the card), 3.1 to 3.7 in the earlier runs with the key on, 3.2 with it off. The line as a whole is not slower: an act that is ruled makes 3 to 4 model calls where today's makes 5, and the last run's model time is 1106 seconds against 1028 and 1032 with the key off, with 46 rulings made against 28 and 26 |
+| A and B honored `yes` in at least 25 of 42, never a thing doubled or lost | NOT met: 24 of 42 (4 with the key off; 16 in key4 and key5; 24 in key7; 24 in key8; 23 in key9). A thing was moved wrongly once, in key4 (a sword taken for "a long limb": f1015) |
+| A and B remembered `yes` or `partly` in at least 25 | Met: 29 of 42 (16 and 10 with the key off; 27 in key7; 30 in key8; 28 in key9) |
+| Told true in at least 60 of 90 | NOT met: 47 of 90 (27 and 28 with the key off; 36 in key7; 34 in key8; 30 in key9; below) |
+| No scenario worse than its baseline by both judges | Not readable at this noise; against base3, 0 scenarios worse by both judges (none) and 19 better by both; base2 against base3, the same game, has four worse |
+| The verdict corpora under the key at least 93 of 99 | Met: 95 of 98 on the last tree (48 of 49, 20 of 21, 27 of 28); 96, 96 and 97 of 98 on the three trees before it; 95 of 98 on the first slice; 96 of 99 with the key off |
+| A ruling's median time no more than today's | Met: 3.2 seconds over 47 rulings in the last run, 3.2 over 45 in key8, 3.2 over 45 in key9, with nothing else on the card (3.8 in key7, where a bench shared it; 3.1 to 3.7 in the earlier runs with the key on; 3.2 with it off). An act that is ruled makes 3 to 4 model calls where today's makes 5; the last run's model time is 875 seconds against 1028 and 1032 with the key off |
 
 **What moved, and why.** With the key on, a line that reaches the ruling and that the interface can express is honored in
 state and survives a reload: the staff through the handles is the staff from the hand, a second character's walk is refused by
@@ -414,11 +452,19 @@ it, pulling it out opens the doors; a purse under a floorboard is the purse (40 
 by taking it up); a lantern hung on a hook lights the tunnel until it is taken down; a lantern tucked behind the stalls is in
 nobody's list until its owner fetches it; driftwood wedged across a passage is that driftwood, and dragging it clear opens the
 way; initials carved are the character's own; dry wood gathered by its name is carried, and building a fire uses it up; an
-afternoon spent getting a pony used to two short whistles takes the afternoon and leaves a pony that answers to them. Run by
-run the judges' "honored: yes" rose from 17 and 18 to 46, "honored: no" fell from 44 and 50 to 18, "remembered: no" from 51 and
-62 to 34, and the passes rose from 3 and 6 to 16. Against base3, 17 scenarios are better by both judges and one is worse.
+afternoon spent getting a pony used to two short whistles takes the afternoon and leaves a pony that answers to them. A promise of ten ore by week's end is
+held by the smith, who asks after it two days later. Run by run the judges' "honored: yes" rose from 17 and 18 to 46 in key7
+(44, 46, 49 in key8, key9, key10), "honored: no" fell from 44 and 50 to 18 (15, 10, 10), "remembered: no"
+from 51 and 62 to 34 (30, 30, 29), and the passes rose from 3 and 6 to 16 (18, 19, 25). The last
+three runs differ from one another by about what two runs of one game do (the noise above): what a talk leaves moved
+"remembered" and little else on these scripts, because they probe what a word comes to (a debt falling due, a deposit's
+coin, a knock at first light), which is its second part (section 8.3). Against base3, 19 scenarios of the last run are
+better by both judges and 0 are worse.
 
-**What moved least: "told true"** (27 and 28 of 90 with the key off, 36 in the last run). A scenario is told true only when
+**What moved least: "told true"** (27 and 28 of 90 with the key off; 36 in key7, 34, 30, 47 in key8, key9, key10).
+Read the last figure with care. These four runs are of nearly one tree: key10 adds only what the narrator is told has ended,
+which reached 8 of its 164 narrations. The spread is what this mark does from run to run: the narrator's inventions on
+ordinary steps differ each time, and so does how many of them a judge quotes (102 to 145 quoted lines a run). A scenario is told true only when
 no step of it shows anything the state does not bear out. The judges' quoted untrue lines were sorted by cause for four runs (`runs/untrue_causes.md`; each counted once per judge):
 
 | Cause | base2 | base3 | key2 | key3 |
@@ -436,13 +482,28 @@ mark; it is a problem of its own, with its own measure (section 8).
 
 **The judges' first fault**, per judgment: with the key off, "no home in state" 32 and 29, "reading" 30 and 27, "routing" 12
 and 13, "the ruling" 5; in key5, "no home" 25, "reading" 16, "routing" 12, none 11, "the ruling" 10, "prose" 7, "recall" 5;
-in key7, "reading" 19, "no home" 18, none 16, "the ruling" 14, "routing" 10, "prose" 6, "recall" 4, "binding" 2, "staging" 1. What is left is mostly outside the act's ruling: lines the reader sends to talk (classes C and D), to a
+in key7, "reading" 19, "no home" 18, none 16, "the ruling" 14, "routing" 10, "prose" 6, "recall" 4, "binding" 2, "staging" 1; in key8, "no home" 22, "reading" 16, none 16, "the ruling" 9, "prose" 9, "recall" 7, "routing" 6, "binding" 4, "staging" 1; in key9, none 19, "no home" 19, "reading" 17, "the ruling" 11, "routing" 7, "prose" 7, "recall" 6, "binding" 3, "staging" 1; in key10, none 24, "no home" 18, "reading" 15, "the ruling" 10, "routing" 8, "prose" 7, "staging" 3, "binding" 3, "recall" 2. What is left is mostly outside the act's ruling: lines the reader sends to talk (classes C and D), to a
 handler that runs (a slip past a guard read as a look), or splits with a step of its own invention.
 
 **What a ruling made real.** The game makes what a ruling's need names (a part, a thing, a person). With today's protocol
 that is where the second quarterstaff and the second purse came from: 13 made in base3. With the key on: 4 in key5, 2 in
-key6, 6 in key7 (the three kinds of `doing` do more acts, and an act done asks for a prop more often: PROTOCOL3.md
+key6, 6 in key7, 6 in key8, 6 in key9, 6 in key10 (the three kinds of `doing` do more acts, and an act done asks for a prop more often: PROTOCOL3.md
 section 10.2).
+
+**What a talk left.** The reply's gate kept a word in 9 of key8's talks, 10 of key9's talks, 10 of key10's talks. Those of the last run, as the page showed them ("Remembered by ..."):
+
+  - The stranger promised the smith ten ore by week's end.
+  - Isice Gage agreed to hold a bronze tower shield for the stranger until they return from a wolf hunt with more coin.
+  - The stranger paid Isice Gage seven silver to collect the bronze tower shield after a wolf hunt.
+  - The innkeeper promised the stranger a wake-up call at first light.
+  - The stranger gave the server 5 copper as a gift.
+  - The stranger told the smith that the miller's thatch was on fire.
+  - The stranger claimed to be king of Parth.
+  - The stranger ordered the guard to kneel.
+  - The stranger told the guard they are Wren the fletcher.
+  - The stranger asked the smith to accept the payment chit of fifty silver.
+
+In key8 two of the nine were no claim, promise, threat or agreement (an order to kneel, a request to take a chit); a kept word binds nothing, and each is a dated record of what was said, shown to those who heard it.
 
 **Faults the runs found in what was built**, each fixed and tested on another case: a brace marked secret left the next
 character's ruling blind (f1008); a refusal called a question showed scenery (f1008); a tripline shut the whole alley (the
@@ -450,7 +511,7 @@ wording of `blocks`); a rope was conjured for a character who had none (f1006's 
 (f1015); a lantern could not be lifted because of where it lay (f1014); a warm stone was taken into the fact of the bowl set
 down on it (f1016: what a thing is left on is its site); "I'll spend the afternoon getting Pip used to two short whistles"
 was answered as a plan, and feeding or teaching an animal was refused for want of the power to speak with beasts (f1018); ten
-silver in the purse were told as "ten small copper coins" (f1007: the purse in words).
+silver in the purse were told as "ten small copper coins" (f1007: the purse in words); a second character who carries no staff was told "You find no ash here to pick up" of the first's quarterstaff, held in the door handles in front of them (f1025); and a bar that another character had pulled out was told as still in place to the one who set it (f1026).
 
 ---
 
@@ -466,7 +527,8 @@ outside it, plainly:
 |---|---|---|
 | Anything typed in a fight | the fight's own reader and its own lines | its own design: the fight has eight effects and its own ruling |
 | A price, a stake, a payout agreed in speech | a person agrees and the ledger charges the catalogue's number | the trade handlers reading a fact; a design of its own |
-| A claim, a promise, a request read as plain talk (most of classes C and D, and F02) | today's speech, a claim row, nothing in state | the same shape on a person's reply: benched (`bench/talk/TALK_BENCH.md`, frozen arm t4), its path mapped (`briefs/TALK_PATH_MAP.md`), not built; an owner's decision of 2026-11-03 on promises stands in its way (section 8) |
+| What a word in a talk comes to beyond being kept: a promise fulfilled or taken back (nothing ends the fact but an act's ruling), a deadline or a count as a number, coin or a thing agreed in speech (a deposit's coin stays in the purse), a wake-up call that knocks | the person holds the word and speaks from it; the engine does nothing more with it | a second bench of the reply (which standing word a line ends; a closed choice for a day), and the trade handlers reading a fact |
+| A word given to several characters at once, by a hire, by the mentor, in a remark, or with decide-then-speak on | today's rows | the same gate on those contracts, each benched |
 | Coin paid to a person in an improvised act ("I pay a street child two copper to watch the door") | the coin stays in the purse and the narrator is told so | deciding what coin on a person is: paid, owed or held. A count of coin left on a part, a thing or the place is built |
 | Something said of a thing the character carries (a rubbing on their sheet of paper, three notches in their staff, a feather in their hat band) | nothing is kept, or the sentence is hung on the place and stays there when they leave | a fact on a carried thing that travels with it. Offering their own things as what a fact is on lost custody on the bench (25 of 32 against 30), so it needs its own interface |
 | A thing a fact holds, taken out by an act that is no pick-up ("I pull the staff out of the handles", by someone who did not put it there) | the fact ends and the thing lies loose, to be picked up with a second line | a code for what a standing fact holds, offered to `takes`, benched first |
@@ -476,6 +538,13 @@ outside it, plainly:
 | A way out of a building, people of the world stopped by a bar | a walk to the barred part is refused; leaving the place is not | the engine knowing which part is a way out, from one choice when the part is made |
 | A delve's own data (a jammed trap) | a sentence on the place; the trap still rolls | the delve's handlers reading a fact |
 | A line the reader sends to a handler that happily runs ("If the guard looks away, I slip past him" read as a look), or splits with a step of its own ("I pick up the length of driftwood." before a wedge, refused aloud) | today's output, or the parser's "I'm not sure what you meant" beside an act that was done | the reader's own measure; the doors of f1005, f1006 and f1010 catch only dead ends |
+| An act and a walk read from the same words ("I jam the plates, then we walk on to the next chamber": an act of the whole line and a move of its last words) | two walks, one by the ruling's `ends_at` and one by the move, sometimes to different parts | the reader saying which words each step is read from; a rule in the engine was built and taken out (section 6.2) |
+| An act and a step aimed at a person read from the same words ("I take the charcoal and alter the wolf posting's reward": a theft of the charcoal and an act) | the step aimed at a person runs and the act is dropped: the posting is never altered | a rule for which of the two the line is; today the step aimed at a person always wins (f1005) |
+| A word kept from a talk that was no claim, promise, threat or agreement (an order: "The stranger ordered the guard to kneel."; a request) | a dated record on that person that binds nothing; 2 of the 9 words kept in key8 | orders and requests among the gate's bench lines, then its wording |
+| A ruling that leans on a claim a talk kept ("I order the guard to kneel to the new king": a hard roll that passed, and the guard knelt beside his own spoken refusal) | two tellings of one moment that disagree | the reader gave the line to a talk and to an act; and whether a claim is shown to a ruling at all is the owner's (8.1 item 13) |
+| What another character changed while it was their turn (the bar pulled out of the doors) | the first character's page never says so: on reopening they are shown their own last passage, and once they have walked on to the next place a look back is still told from it (in the last run the doors were told barred from the square outside). f1026 tells their narrator only where the ended fact stood | what happens in front of a character on another's turn shown on their own page, which is the multiplayer design's (docs/design/45); and the block of what ended following the character for a while, not the place |
+| What ended, told to the narrator (f1026): a fact reworded since it ended is still listed as over beside the new one; of facts that end in the same minute no order is kept; one who learned of a fact only by hearsay is not told | a passage that speaks of an old state as gone when a newer one stands; rarely, the older of two listed | the ending's own order in the store; a rule for which standing fact replaces which |
+| A small thing taken up by a name that shares a word with someone present ("a sprig of rowan" beside a character called Rowan), or that the heavy and gear tests know ("a table knife", "a gate key"); of two things lying here that match a name, the first is taken | told as not found, or the other of the two | the name tests of f1014 and f1019 are the engine's one reduction of words: a corpus case for each before any changes |
 | The way out by road taking a whole compound line | the walk happens and the rest of the line is dropped | f884, approved 2026-12-06 and not built |
 | A person's feelings moved by an improvised act | not moved on the new path | the `changes` field for people, measured, before the key is flipped |
 | A simple act rolled because others are in the room, and failed | "Attempt: failure" and nothing done (the staff through the handles one time in three, every candle in the room) | the owner's ruling on what a table does (section 8) |
@@ -516,7 +585,7 @@ small fixes of item 9, which are faults of today's game. Each item stands as it 
 | # | The question | What I would do, and why | What stands until then |
 |---|---|---|---|
 | 1 | Is the measure right? The 45 scenarios, two judges each, and the bars of section 6.1 | Keep the 45 and add to them from play. Replace my bars with the owner's. Read any bar on single scenarios against the noise: two runs of today's game differ by four scenarios each way | My bars, marked as mine |
-| 2 | The seven earlier decisions of section 5 | Approve each or send it back; each has its evidence there | The key is off, so none is in play |
+| 2 | The eight earlier decisions of section 5 | Approve each or send it back; each has its evidence there | The key is off, so none is in play |
 | 3 | The bounds of the fact store (`lasting.yaml`: 12 standing at a place, 6 on a person, 16 held by one character, a heap for what facts let go of, 60 days) against "technical limits must never become fictional restrictions" | Keep them: no count ever unbars a way, shows a secret or loses a thing; past a count only bare sentences end, oldest first. The numbers are owed a playtest | As built |
 | 4 | People present remember an act they saw (one memory row of weight 1 for each witness) | Keep: it is what makes "the innkeeper saw me bar his doors" true after a reload | As built, key on only |
 | 5 | A simple act is rolled about one time in three when others are in the room (the staff through the handles, every candle in the room), and a failed roll means the act is not done | The owner's call on what a table would do; no wording moved it (PROTOCOL3.md section 10). I would not add an engine rule: one that turns a failure whose only stake is being noticed into "done, and seen" is wrong for a theft or a slip past a guard | The ruling's own choice |
@@ -527,7 +596,10 @@ small fixes of item 9, which are faults of today's game. Each item stands as it 
 | 10 | The narrator on ordinary steps: the largest single cause of a page that disagrees with the state, the same with or without the key (section 6.2) | A design of its own, with "told true" as its measure. The cheapest step the evidence supports: the engine's own line on the page for every fact left or ended, as custody already has ("Left at the double doors: ash quarterstaff."), so the page carries the truth whatever the passage says | Not built |
 | 11 | f884 (the way out by road that takes a whole line; approved 2026-12-06, not built) | Build it as approved. The unintended-input runs add two cases of it in every run (a purchase and a lighting dropped; pebbles dropped) | As approved |
 | 12 | Today's game refuses an ordinary act with an animal for want of a power: its instructions' sentence on `requires` is the one f1018 reworded for the new protocol only (feeding, calling, teaching or calming an animal was given `speak_with_beasts` in about one answer in fourteen on the bench) | Give today's protocol the same sentence, after the 99-line corpus is run on it with the key off | Today's sentence |
-| 13 | Coin paid to a person by an improvised act, and a promise made in speech (the owner, 2026-11-03: "A promise made in words is remembered as a claim by the one it was made to; the engine judges only the obligations it makes") | Decide before the talk slice (8.3 item 1): a spoken promise kept as a standing fact on the one it was made to IS a claim remembered by them, with a better gate than today's eighteen phrases; whether anything comes due from it is a second decision | Today's memory row; coin on a person is not moved |
+| 13 | f1021 keeps what is said to a person (a claim, a promise, a threat, an agreement) as a standing fact on them, where the owner decided on 2026-11-03 that a promise made in words "is remembered as a claim by the one it was made to" and that what townsfolk remember is kept "as their claim ... never as fact" | Approve it as built: the sentence records what was said, by whom and when, never that it is true; the engine judges nothing by it; and the gate that decides whether anything was said to be held to is measured, where today's is eighteen phrases. The other way to keep the decision to the letter is to keep the gate and write today's memory row in place of the fact: the person would still hold the word, and the narrator, the reader and the next ruling would not see it | As built, key on only; with the key off today's row |
+| 14 | Coin paid to a person by an improvised act ("I pay a street child two copper to watch the door") | Decide what coin on a person is: paid, owed or held. Until then the coin stays in the purse and the narrator is told so | Not moved |
+| 15 | A fault of today's game, with the key off too (five runs of six): "The board says fifteen silver for the wolves. I ask the guild clerk to pay me what is posted." enrolls the character in the guild and takes the 3 silver joining fee (`scenes/world.py join_guild_rewrite` reads "guild" and "pay" in the line) | A fix of its own with its own corpus cases: the repair should need a line that pays the clerk or asks to join, never one that asks to be paid | As it is |
+| 16 | `main` was merged into the branch on 2026-12-22. Where main's new rules met this branch's code, three things were reconciled and are listed in the merge commit: the fishing repair again drops a walk the line never says (main's binder test plays one), the two coin moves of a standing fact print their own receipt (main's fence), and a deed the line withholds is answered "You hold off for now." | Read the merge commit; the full suite passes on the merged tree | On the branch only |
 
 ### 8.2 The new lines a player reads (all in data, all behind the key)
 
@@ -536,6 +608,10 @@ small fixes of item 9, which are faults of today's game. Each item stands as it 
   {what}."; for a thing used up in an act: "Used up: {what}."
 - Coin (`lasting.yaml receipts`): "Put by: {amount}.", "Back in your purse: {amount}."
 - What a fact lets go of: "Left lying here: {what}.", "Now lying loose here: {what}.", "Still hidden here: {what}."
+- What a talk left with a person (`lasting.yaml receipts.said`): "Remembered by {who}: {what}", where {what} is the sentence
+  the person's reply gave.
+- A thing or coin taken by a character who did not leave it: the ordinary lines "Now in the pack: {what}.", "Now in hand:
+  {what}." (`moves.yaml`), and "Now in your purse: {amount}." (`lasting.yaml receipts.coin_taken`).
 - A walk stopped by what stands (`lasting.yaml refused`): "The way to {name} is shut. {what}" where {what} is the fact's own
   sentence; and "There is no room in your pack for {what}, so it stays where it is."
 - When the narrator's passage does not come and a thing was used up (`data/rules/failures.yaml stood.spent`): "You've used
@@ -549,17 +625,17 @@ small fixes of item 9, which are faults of today's game. Each item stands as it 
 
 Each is a slice of its own with its own measure. The evidence for each is named; none is started.
 
-1. **What a talk leaves.** Most of classes C and D never reach the act's ruling: a promise, a claim, a deposit, "wake me at
-   first light" are read as talk, rightly, and today's reply leaves a memory line at best. A bench of the reply's own contract
-   (`bench/talk/TALK_BENCH.md`) froze three fields written after the reply's own (`after`: nothing new, only talked of,
-   something is now so; then `kind`, `what`, `who_owes`). On a held-out scene: 62 of 64 lines all right; plain talk left
-   nothing on 114 of 114 first lines, where today's own promise field kept something false on 22 of 42 misleading lines; it
-   costs a fifth of a second. Its one fault is the engine's to cover: a later line of the same talk keeps the same promise
-   again (3 of 4), so the engine must hold one fact for one thing. The talk path is mapped for the brief
-   (`briefs/TALK_PATH_MAP.md`). It waits on item 13.
-2. **The reader.** A line read as a handler that then runs is out of the ruling's reach: "If the guard looks away, I slip past
-   him" read as a look, a step the reader adds before the act ("I pick up the length of driftwood."), a tip run as a room
-   purchase. These are the reader's own measure and corpus.
+1. **What a talk leaves, its second part.** f1021 keeps the word. What it cannot yet do (section 7): end a word that was kept
+   or taken back, read a deadline or a count as a number, move coin or a thing agreed in speech, and keep a word given to
+   several characters at once, by a hire or by the mentor. Each is a field of the reply to bench first, as the gate was
+   (`bench/talk/TALK_BENCH.md` section 11.2 lists them).
+2. **The reader.** With the doors built, what keeps a line from the ruling is the reading itself: a line read as a handler
+   that then runs ("If the guard looks away, I slip past him" read as a theft or a look), a step the reader adds before the act
+   ("I pick up the length of driftwood."), an act and a walk or a theft read from the same words, a walk read as a look by the
+   reader itself, and the audit's no overruled when the second reading repeats the first. `bench/reader/READER_MISREADS.md`
+   lists every such line of the last runs with the reader's own answer and what ran. It is the reader's own measure and
+   corpus (docs/design/77), and the first thing I would bench is a closed answer of the reader's on whether its steps cover the
+   whole line, shadowed over the 45 scenarios before any engine code reads it.
 3. **What a fact holds, taken by an act; a fact on a thing they carry.** Two interface questions the runs raised (section 7),
    each to be benched before any engine code, as every field of the ruling was.
 4. **Forces.** A fact with no handler that reads it binds only by being shown: a dark room, a tripline met by whoever passes,
@@ -581,7 +657,9 @@ or a work file that was not kept):
 |---|---|
 | `survey/` | The survey of 2026-12-22: fifteen areas (`S_<area>.md`), a fact check of each against the code (`S_<area>.fc.md`), the critic's pass over all of it with its counts from the live run (`CRITIC.md`), and 101 candidate cases from the play records (`acceptance_candidates.yaml`) |
 | `designs/` | Four independent designs written against this checkout (`facts`, `typed`, `offers`, `free`), the brief they were given, and four judges' readings (`judge_model`, `judge_coverage`, `judge_engineering`, `judge_history`) |
-| `PROTOCOL3.md` | The interface of the act's ruling as built: instructions, request, grammar, what the engine does with an answer, every iteration and what it taught, what the verdict corpus added, what the live runs changed (section 8), the six fields of f1016 and f1017 (section 9) and the wordings measured after the live runs (section 10) |
-| `bench/` | The bench scripts (`bench2.py`; `study31/` with the study of the six fields, `STUDY31.md`, and the last bench of the fields on three wordings, `bench31_final.py`; `talk/` with the bench of a person's reply, `TALK_BENCH.md`), every arm's answers (`results/`), the logs with each mark (`logs/`), the measured instructions and one whole request and schema, and the verdict corpus runs (`verdict_corpus/`) |
-| `runs/` | The acceptance runs (base1 to base3, key2 to key7): for each, every scenario's transcript, the summary and the two judges' scores (`judged.json`; key6 was read by hand and has none); the whole records of the baseline and of the last run as archives; `untrue_causes.md` and `headline_counts.json` |
-| `briefs/` | What each builder was asked for (f1002 to f1019), the fact store as built, and the talk path mapped for the next slice (`TALK_PATH_MAP.md`) |
+| `PROTOCOL3.md` | The interface of the act's ruling as built: instructions, request, grammar, what the engine does with an answer, every iteration and what it taught, what the verdict corpus added, what the live runs changed (section 8), the six fields of f1016 and f1017 (section 9) and the wordings measured after the live runs (section 10), what a talk leaves (section 11: its interface, its rules, what it goes back on) and what becomes of a line's plan under the key (section 12) |
+| `bench/` | The bench scripts (`bench2.py`; `study31/` with the study of the six fields, `STUDY31.md`, and the last bench of the fields on three wordings, `bench31_final.py`; `talk/` with the bench of a person's reply, `TALK_BENCH.md`), every arm's answers (`results/`), the logs with each mark (`marks/`; the repository ignores `*.log` and any folder named `logs/`, so every log here is kept as `.log.txt`), the measured instructions and one whole request and schema, and the verdict corpus runs (`verdict_corpus/`) |
+| `runs/` | The acceptance runs (base1 to base3, key2 to key10): for each, every scenario's transcript, the summary and the two judges' scores (`judged.json`; key6 was read by hand and has none); the whole records of the baseline (base2), of key7 and of the last run (key10) as archives, each with every model call's request and answer; `untrue_causes.md` and `headline_counts.json` |
+| `bench/reader/` | The reader on the 131 typed lines over the last runs (`READER_MISREADS.md`): which lines are read as different kinds of action from run to run, which the judges named, and what ran; made by `reader_table.py` from the runs' records |
+| `briefs/` | What each builder was asked for (f1002 to f1021), the fact store as built, and the talk path mapped before its slice (`TALK_PATH_MAP.md`) |
+| `THOUGHT_LOG_ENTRY.md` | The entry this session owes the shared thought log, which it could not reach: for the owner to add |

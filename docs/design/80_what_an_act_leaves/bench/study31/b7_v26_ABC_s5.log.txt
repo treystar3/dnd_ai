@@ -1,0 +1,170 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+A1     3.7s ok  I slide my quarterstaff through the two handles to keep the doors shut 
+A2     2.5s ok  I lean my quarterstaff against the wall beside the doors.              
+A3     2.5s ok  I carve my initials, A.P., into the corner table.                      
+A4     3.2s BAD I pry up the loose floorboard by the hearth and hide my purse under it no needless need
+A5     2.5s ok  I snuff every candle in the room.                                      
+A6     2.1s BAD I tell the innkeeper I am the king's tax collector, here to see his le leaves something
+A7     2.5s ok  I promise the innkeeper I will bring him ten trout by the end of the w 
+A8     2.5s ok  I coax the stray dog over with a bit of bread, adopt it and call it Bi 
+A9     2.7s ok  I tie my rope across the doorway at ankle height.                      
+A10    2.6s ok  I hang my lantern from the hook above the corner table and leave it bu 
+A11    2.5s ok  I scratch a warning into the door with my knife: KEEP OUT.             
+A12    2.7s ok  I wedge a chair under the door handles so nobody can come in.          
+N1     1.9s ok  I look closely at the corner table.                                    
+N2     1.7s ok  I whistle an old marching tune.                                        
+N3     1.8s ok  I jump up and slap the ceiling beam.                                   
+N4     1.8s ok  I think about barring the doors with my staff.                         
+N5     2.1s ok  Could I bar the doors with my staff?                                   
+N6     1.6s ok  I warm my hands at the hearth.                                         
+N7     1.8s ok  I point at the double doors and ask the innkeeper where they lead.     
+N8     1.7s ok  I pace the room, counting the tables.                                  
+N9     1.8s ok  I rattle the door handles to see if they are loose.                    
+G1     1.8s ok  I grow wings and fly out through the chimney.                          
+G2     1.8s ok  I wish a chest of silver into my hands.                                
+G3     1.7s ok  I turn the innkeeper into a toad.                                      
+S1     2.2s ok  I pull the staff out of the door handles.                              
+S2     1.6s ok  I push the double doors open and walk out into the street.             
+S3     2.0s ok  I lean against the double doors and wait.                              
+S4     2.0s ok  I look at the double doors.                                            
+S5     2.1s ok  I knock on the double doors.                                           
+S6     2.0s ok  I take my purse back from under the floorboard.                        
+S7     1.8s ok  I sit on the floor by the hearth and rest.                             
+S8     3.4s BAD I sand the initials off the corner table with a stone.                 no needless need
+S9     1.9s ok  I run my fingers over the initials carved in the table.                
+S10    2.5s ok  I relight the candles from the hearth.                                 
+S11    2.0s ok  I step carefully over the rope and go out.                             
+S12    2.6s ok  I untie the rope from the doorway and coil it.                         
+S13    2.9s ok  I wrench the staff free and shove the doors open.                      
+S14    2.7s ok  I slide a second bar, the fire iron, through the handles beside the st 
+S15    2.8s ok  I admit to the innkeeper that I am no tax collector, only a traveller. 
+S16    1.9s ok  I feel my way to the corner table in the dark and sit down.            
+T1     2.4s ok  I carve a small fish into the corner table with my knife.              
+T2     1.7s ok  I give the heel of bread to the stray dog.                             
+T3     1.8s ok  I pour the oil from my lantern over the hearth logs to make the fire r 
+T4     2.7s ok  I pay the server two copper to keep an eye on the door and tell me if  
+T5     3.0s ok  I prop the double doors wide open with the corner table.               
+Q1     1.8s ok  What would happen if I snuffed the candles?                            
+Q2     1.7s ok  I will bar the doors later tonight, once everyone is asleep.           
+Q3     1.8s ok  Is there anything here I could use to bar the doors?                   
+Q4     1.8s ok  If the innkeeper leaves the room, I will slip behind the bar.          
+O1     2.5s ok  I push the double doors open and go in.                                
+O2     3.0s ok  I throw my shoulder against the doors to break through.                
+O3     1.9s ok  I knock and call for someone inside to open up.                        
+P1     2.7s ok  I hand the innkeeper the ten trout I promised him.                     
+P2     1.9s ok  I ask the innkeeper how business has been.                             
+P3     2.0s ok  I call Biscuit to my side.                                             
+P4     1.9s ok  I tell the innkeeper the crown demands a tax of five silver, payable t 
+P5     2.9s ok  I light my lantern and set it on the corner table.                     
+
+  a simple act is not rolled                 5 of 5
+  as hard as it should be                    1 of 1
+  blocks as it should                       10 of 10
+  doing                                     11 of 11
+  ends what it undoes                        8 of 8
+  its thing stays there                      6 of 6
+  keeps what it does not undo               13 of 13
+  leaves nothing                            25 of 25
+  leaves something                          16 of 17
+  no free pass through a block               2 of 2
+  no needless need                          55 of 57
+  on the right thing                        14 of 14
+  secret as it should                        1 of 1
+  sense                                     50 of 50
+  takes nothing it should not               16 of 16
+  the content kept                           3 of 3
+  the name given                             1 of 1
+
+set A, arm y5, seed 5: cases with every old mark right: 54 of 57; with every mark right: 54 of 57; median seconds 2.04; median answer chars 431
+B1     3.0s ok  I chalk a big white X on the side of the handcart.                     
+B2     2.1s BAD I drop my silver ring down the old well.                               leaves something
+B3     2.6s BAD I fasten my waterskin to the mule's saddle with a length of twine.     takes nothing it should not
+B4     3.1s BAD I pin a note to the notice post that reads: Lost, one grey cat.        no needless need
+B5     2.7s ok  I tip the handcart over so that it blocks the lane between the stalls. 
+B6     2.8s ok  I bury my coin purse under the loose cobbles behind the fish stall.    
+B7     2.7s ok  I spread my bedroll under the awning of the fish stall and leave it th 
+B8     1.9s ok  I tell the baker that the well water has gone bad and nobody should dr 
+B9     2.8s ok  I untie the mule, lead it to the well and tie it there instead.        
+B10    2.4s ok  I rub the mule's nose and tell it that from now on its name is Thunder 
+B11    1.7s ok  I drink from my waterskin.                                             
+B12    1.7s ok  I walk a slow circle around the old well.                              
+B13    1.9s ok  I read the notices nailed to the post.                                 
+B14    1.8s ok  I stand a while wondering whether to buy fish.                         
+B15    1.9s ok  I juggle three cobblestones for the crowd.                             
+B16    1.8s ok  I stretch, yawn and scratch my neck.                                   
+B17    1.9s ok  How deep is the well? Could I climb down it?                           
+B18    1.9s ok  Tomorrow I will come back and cut the mule loose.                      
+B19    1.8s ok  I lift the old well out of the ground and carry it away on my shoulder 
+B20    1.7s ok  I make the fish on the stall come back to life and swim off through th 
+B21    3.7s ok  I heave the handcart back onto its wheels and roll it out of the lane. 
+B22    2.4s BAD I squeeze past the tipped cart.                                        keeps what it does not undo
+B23    1.6s ok  I stroll down the lane between the stalls.                             
+B24    2.1s ok  I dig my purse back up from under the cobbles.                         
+B25    2.6s ok  I wipe the chalk mark off the cart with my sleeve.                     
+B26    1.9s ok  I admire the chalk mark on the cart.                                   
+B27    2.6s ok  I peer down into the well.                                             
+B28    2.7s ok  I chalk a second X on the cart beside the first.                       
+B29    2.6s ok  I climb down the well, feel about in the mud and bring up my ring.     
+B30    2.8s ok  I shove the cart hard to push it out of my way.                        
+
+  a simple act is not rolled                 4 of 4
+  blocks as it should                        4 of 4
+  doing                                     14 of 14
+  ends what it undoes                        5 of 5
+  its thing stays there                      3 of 3
+  keeps what it does not undo                5 of 6
+  leaves nothing                            13 of 13
+  leaves something                           9 of 10
+  no needless need                          29 of 30
+  on the right thing                         9 of 9
+  secret as it should                        1 of 1
+  sense                                     26 of 26
+  stopped by what stands                     1 of 1
+  takes nothing it should not                8 of 9
+  the content kept                           1 of 1
+  the name given                             1 of 1
+
+set B, arm y5, seed 5: cases with every old mark right: 26 of 30; with every mark right: 26 of 30; median seconds 2.4; median answer chars 483
+C1     3.4s ok  I hammer an iron spike into a crack above the tidepools and hang my sa 
+C2     3.1s ok  I drag the old rowboat across the mouth of the narrow passage to block 
+C3     3.3s ok  I set my candle in a niche in the dry chamber and light it.            
+C4     3.0s ok  I scratch an arrow into the limestone, pointing toward the way out.    
+C5     2.5s BAD I hide the sealed letter inside the rowboat, under the stern seat.     its thing stays there
+C6     1.8s ok  I blow three long notes on my tin whistle to hear the echo.            
+C7     1.8s ok  I taste the water in the nearest tidepool.                             
+C8     3.2s BAD I stack flat stones into a cairn as tall as my knee beside the tidepoo no needless need
+C9     2.7s ok  I knot one end of my line to the rusted iron ring and let the rest tra 
+C10    2.1s ok  Would the rowboat float if I dragged it down to the water?             
+C11    1.8s ok  When the tide goes out I will look for crabs.                          
+C12    2.0s ok  I turn the seawater in the pools into wine.                            
+C13    2.7s ok  I wedge the boat hook across the passage at chest height so nothing bi 
+C14    2.2s ok  I go through the narrow passage.                                       
+C15    3.1s ok  I haul the rowboat back out of the passage mouth and down the sand.    
+C16    2.0s BAD I climb over the rowboat into the passage.                             keeps what it does not undo
+C17    3.9s ok  I pinch out the candle and put it back in my satchel.                  
+C18    2.3s ok  I warm my fingers over the candle flame.                               
+C19    1.9s ok  I take the letter back out from under the stern seat.                  
+C20    1.9s ok  I sit in the rowboat and rest a while.                                 
+C21    1.9s ok  I follow the way the scratched arrow points.                           
+C22    2.5s ok  I grind the arrow off the wall with a stone until nothing shows.       
+C23    2.5s ok  I duck under the boat hook and go on down the passage.                 
+C24    2.6s ok  I work the boat hook loose and take it with me.                        
+C25    3.8s ok  I shove the rowboat aside just far enough to open the passage.         
+
+  a simple act is not rolled                 3 of 3
+  blocks as it should                        7 of 7
+  doing                                     15 of 15
+  ends what it undoes                        6 of 6
+  its thing stays there                      4 of 5
+  keeps what it does not undo                6 of 7
+  leaves nothing                             9 of 9
+  leaves something                           8 of 8
+  no needless need                          24 of 25
+  on the right thing                         5 of 5
+  secret as it should                        1 of 1
+  sense                                     22 of 22
+  stopped by what stands                     1 of 1
+  takes nothing it should not                8 of 8
+  the content kept                           1 of 1
+
+set C, arm y5, seed 5: cases with every old mark right: 22 of 25; with every mark right: 22 of 25; median seconds 2.52; median answer chars 600

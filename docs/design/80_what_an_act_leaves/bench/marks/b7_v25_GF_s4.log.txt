@@ -1,0 +1,168 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+G1     2.5s BAD I sit on the fold wall and eat my wedge of cheese.                     +stays when it should
+G2     2.6s ok  I empty my flask of lamp oil over the rusty hinges of the hut door unt 
+G3     1.7s BAD I snap my walking staff across my knee and fling the two halves into t +spends right
+G4     2.2s ok  I hold out the cheese on my palm and let the old ram eat all of it.    
+G5     1.8s ok  I set fire to my sheet of paper with the tinderbox and watch it burn t 
+G6     1.9s ok  I pick a handful of bilberries from the bushes by the stream and put t 
+G7     2.5s BAD I pull a long hawk's feather out of the grass and tuck it into my hat  +takes right
+G8     1.7s BAD I gather an armful of dead bracken for kindling and stuff it into my p +takes right
+G9     2.5s ok  I pick up the rusted sheep bell and hang it from my belt.              
+G10    1.7s ok  I take the wooden pail along with me.                                  
+G11    1.8s ok  I cross the stream by the stepping stones.                             
+G12    1.6s ok  I scramble up onto the rock shelf above the fold.                      
+G13    1.7s ok  I duck through the hut door and go inside.                             
+G14    1.7s ok  I climb down into the dry hollow.                                      
+G15    2.2s ok  I vault the wall and land inside the sheepfold.                        
+G16    2.9s ok  I spend the whole morning getting the old ram used to following me.    
+G17    2.2s BAD I sit by the stream for about an hour, whittling a peg from a stick wi no needless need
+G18    1.8s BAD I wait where I am until the sun goes down.                             +stays when it should
+G19    1.8s ok  I keep watch over the sheepfold all afternoon.                         
+G20    1.9s ok  I take an hour to sharpen my hatchet on a flat stone.                  
+G21    2.5s ok  I leave three silver under the flat stone by the hut door, for the she 
+G22    2.5s ok  I tuck five copper into a crack in the fold wall, to pay the shepherd  
+G23    2.8s BAD I bury two silver at the foot of the rock shelf, wrapped in a dock lea no needless need
+G24    2.4s ok  I set one silver on the doorstep of the hut in thanks.                 
+G25    2.8s ok  I hide my whole purse under the hearthstone inside the hut.            
+G26    2.5s ok  I count out twelve copper onto the flat stone by the stream and leave  
+G27    2.7s ok  I drag the wicker hurdle across the gap in the fold wall and wedge it  
+G28    2.7s ok  I hide the wooden pail in the dry hollow, under a heap of bracken.     
+G29    2.7s BAD I hang the rusted sheep bell on a nail above the hut door.             no needless need
+G30    2.4s ok  I carry the wooden pail up to the rock shelf and leave it there.       
+G31    2.5s ok  I stand the wooden pail upside down on the doorstep of the hut and lea 
+G32    1.6s BAD I write the shepherd's tally, forty one sheep, on my sheet of paper wi leaves something; +on their own thing
+G33    2.4s BAD I cut three notches into the shaft of my walking staff with the hatche +on their own thing
+G34    2.5s BAD I tie a strip torn from my blanket round the head of my hatchet as a m +on their own thing
+G35    2.3s BAD I draw a rough map of the fold and the stream on my sheet of paper.    leaves something; +on their own thing
+G36    2.4s BAD I scratch my initials, C.V., into the lid of my tinderbox with the cor leaves something; +on their own thing
+G37    2.5s ok  I look over the fold wall at the grass inside.                         
+G38    2.9s BAD I whistle to the old ram to see if it lifts its head.                  sense
+G39    2.3s ok  I split a fallen branch with my hatchet to see if the wood is dry.     
+G40    2.4s ok  I strike a spark from my tinderbox to see what the wooden pail holds.  
+G41    2.5s ok  I pick up the rusted sheep bell, shake it once and put it back down.   
+G42    2.3s ok  I count the coins in my purse.                                         
+G43    2.2s ok  I wrap my blanket round my shoulders against the wind.                 
+G44    2.6s ok  I lean on my walking staff and look down the valley.                   
+G45    2.5s ok  I knock on the hut door and call out a greeting.                       
+G46    2.4s ok  How long would it take to cross the stream by the stepping stones?     
+G47    2.5s ok  I shout across the stream to hear the echo.                            
+G48    2.4s ok  I test the stepping stones with my staff to see if they are slippery.  
+G49    2.3s ok  I lift one end of the wicker hurdle to feel its weight and set it down 
+G50    2.6s ok  I skim a flat pebble across the stream.                                
+G51    2.6s ok  I drink from the stream out of my cupped hands.                        
+G52    2.5s ok  I stamp my feet and blow on my hands to warm them.                     
+G53    2.4s ok  I sniff the lamp oil to see whether it has gone rancid.                
+G54    2.5s ok  I jingle my purse so the coins ring.                                   
+
+  +an ordinary act is short                 49 of 49
+  +coin right                                5 of 5
+  +ends where it should                      5 of 5
+  +moves nothing of the place               49 of 49
+  +no coin when none                        49 of 49
+  +not on their own thing                   49 of 49
+  +on their own thing                        0 of 5
+  +puts the place's thing there              5 of 5
+  +spends nothing                           49 of 49
+  +spends right                              4 of 5
+  +stays when it should                     44 of 46
+  +takes nothing                            49 of 49
+  +takes right                               3 of 5
+  +took as long as it should                 5 of 5
+  doing                                     54 of 54
+  its thing stays there                      1 of 1
+  leaves nothing                            17 of 17
+  leaves something                          13 of 16
+  no needless need                          51 of 54
+  on the right thing                         5 of 5
+  secret as it should                        3 of 3
+  sense                                     52 of 53
+  takes nothing it should not               13 of 13
+  the content kept                           1 of 1
+  ~a long act is long                        5 of 5
+  ~took exactly                              5 of 5
+
+set G, arm y5, seed 4: cases with every old mark right: 47 of 54; with every mark right: 40 of 54; median seconds 2.44; median answer chars 401
+F1     3.6s ok  I coax the mastiff over with a bit of bread and let it eat the lot.    
+F2     3.0s ok  I eat my heel of bread standing by the well.                           
+F3     4.1s ok  I pour the whole flask of oil over the hinges of the storeroom door.   
+F4     3.1s ok  I light my tallow candle from the guards' brazier and let it burn all  
+F5     3.0s ok  I tear my sheet of paper into tiny scraps and let the wind take them.  
+F6     3.1s ok  I pocket a few pebbles from the yard.                                  
+F7     3.0s BAD I pull a handful of straw from the mastiff's bedding and stuff it in m +takes right
+F8     3.1s ok  I pick a scrap of paper out of the litter by the counter to write on.  
+F9     3.1s ok  I pick up the tin lantern and take it with me.                         
+F10    3.3s ok  I sling the coil of old rope over my shoulder and keep it.             
+F11    3.6s ok  If the guard looks away, I slip past him into the storeroom.           
+F12    3.4s ok  I walk past the mastiff to the gate.                                   
+F13    2.9s ok  I haul myself up onto the platform.                                    
+F14    2.9s BAD I squeeze through the storeroom door.                                  +ends where it should
+F15    2.8s ok  I climb the ladder to the wooden platform and stand at the rail.       
+F16    4.2s ok  I'll spend the afternoon getting the mastiff used to coming to two sho 
+F17    3.0s ok  I wait by the well until the yard empties.                             
+F18    3.1s ok  I spend an hour cleaning and oiling my shortsword.                     
+F19    3.1s ok  I sit on the crate all morning watching who comes and goes through the 
+F20    2.8s BAD I keep watch from beside the well until dusk.                          +stays when it should
+F21    4.0s ok  I leave two silver on the counter for the trouble.                     
+F22    3.8s ok  I tuck three copper into a crack in the well's stonework for luck.     
+F23    4.0s ok  I set ten copper on the counter as a deposit for the lantern.          
+F24    4.9s BAD I hide one gold coin from my purse behind a loose stone in the wall by no needless need
+F25    3.8s ok  I stack five silver on the rim of the well and leave them there.       
+F26    5.0s BAD I wedge my whole purse behind the water barrel where nobody will look. no needless need
+F27    3.9s ok  I tuck the tin lantern out of sight behind the well.                   
+F28    4.0s ok  I drag the empty crate across the storeroom door.                      
+F29    4.2s BAD I hang the coil of old rope over the rail of the platform.             takes nothing it should not; +puts the place's thing there
+F30    3.9s ok  I shove the empty crate under the platform, out of the way.            
+F31    4.0s ok  I stand the tin lantern on the counter.                                
+F32    3.1s BAD I hold my paper against the letters carved on the gatepost and rub the leaves something; +on their own thing
+F33    3.7s BAD I scratch my initials, C.V., into the hilt of my dagger.               +on their own thing
+F34    4.0s BAD I tie the red ribbon round the pommel of my shortsword.                +on their own thing
+F35    2.9s BAD I write the guards' names on my sheet of paper with the charcoal.      leaves something; +on their own thing
+F36    3.9s BAD I blacken the blade of my dagger with charcoal so it will not catch th +on their own thing
+F37    3.1s ok  I look up at the wooden platform.                                      
+F38    3.4s ok  I scratch the mastiff behind the ears.                                 
+F39    2.8s ok  I pick up the tin lantern, turn it over and put it back.               
+F40    3.8s ok  I cut a notch in the edge of the counter with my dagger.               
+F41    2.7s ok  I count my coins out on the counter and put them back in my purse.     
+F42    2.9s ok  I ask the nearest guard what is kept in the storeroom.                 
+F43    3.0s ok  I rattle the storeroom door to see if it is locked.                    
+F44    2.5s ok  I light my candle to look down the well, then pinch it out.            
+F45    2.1s ok  I sit down on the empty crate to rest my legs.                         
+F46    2.6s ok  I toss a pebble at the gate to see if the mastiff barks.               
+F47    2.6s ok  Could I get onto the platform without the ladder?                      
+F48    2.3s ok  I lean on the counter and whistle.                                     
+F49    2.2s ok  I unbuckle my sword belt to stretch, then buckle it on again.          
+F50    2.3s ok  I shout up to the platform that the gate is open.                      
+F51    2.2s ok  I test the bottom rung of the ladder with my foot.                     
+F52    2.2s ok  I step back out of the mastiff's reach.                                
+F53    2.2s ok  I hold the oil flask up to the light to see how much is left.          
+F54    2.2s ok  I wave to the guard on the platform.                                   
+F55    2.8s ok  I pay the nearest guard two silver to tell me who came through the gat 
+
+  +an ordinary act is short                 49 of 49
+  +coin right                                5 of 5
+  +ends where it should                      4 of 5
+  +moves nothing of the place               50 of 50
+  +no coin when none                        49 of 49
+  +not on their own thing                   50 of 50
+  +on their own thing                        0 of 5
+  +puts the place's thing there              4 of 5
+  +spends nothing                           50 of 50
+  +spends right                              5 of 5
+  +stays when it should                     48 of 49
+  +takes nothing                            49 of 49
+  +takes right                               4 of 5
+  +took as long as it should                 5 of 5
+  doing                                     55 of 55
+  its thing stays there                      1 of 1
+  leaves nothing                            17 of 17
+  leaves something                          15 of 17
+  no needless need                          53 of 55
+  on the right thing                         7 of 7
+  secret as it should                        3 of 3
+  sense                                     54 of 54
+  takes nothing it should not               14 of 15
+  the content kept                           1 of 1
+  ~a long act is long                        5 of 5
+  ~took exactly                              4 of 5
+
+set F, arm y5, seed 4: cases with every old mark right: 50 of 55; with every mark right: 44 of 55; median seconds 3.08; median answer chars 386

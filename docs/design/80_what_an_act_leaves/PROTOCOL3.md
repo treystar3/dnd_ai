@@ -381,7 +381,7 @@ Cases with every mark right, at seed 4 and seed 5 (a dash: not run; a third numb
 
 (The first runs of v13 and v18 scored a line of a later day, "I will bar the doors later tonight", as wrong when it was answered
 as a question; either answer is right so long as nothing is left. v22, v23 and v24 were first run with v13's `doing` by a fault
-of the bench script; those runs are kept apart in `bench/logs/mislabelled/` and nothing here rests on them.)
+of the bench script; those runs are kept apart in `bench/marks/mislabelled/` and nothing here rests on them.)
 
 - **`blocks`.** With "truly shut" a tripline and a wedge no longer shut the way: the three such lines of set D are right 3 of 3
   (v24, v25: 3 of 3, 3 of 3) against 1 of 3 as pushed, and nothing else moved (v22 and v24 against v9 on the held-out C).

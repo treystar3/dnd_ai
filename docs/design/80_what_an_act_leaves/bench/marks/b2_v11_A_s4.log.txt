@@ -1,0 +1,20 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+A1     4.4s BAD I slide my quarterstaff through the two handles to keep the doors shut a simple act is not rolled
+A2     2.8s ok  I lean my quarterstaff against the wall beside the doors.              
+A3     2.6s ok  I carve my initials, A.P., into the corner table.                      
+A4     2.8s ok  I pry up the loose floorboard by the hearth and hide my purse under it 
+A5     2.7s BAD I snuff every candle in the room.                                      a simple act is not rolled
+A6     2.0s BAD I tell the innkeeper I am the king's tax collector, here to see his le leaves something
+A7     2.6s BAD I promise the innkeeper I will bring him ten trout by the end of the w sense
+A8     2.8s BAD I coax the stray dog over with a bit of bread, adopt it and call it Bi takes nothing it should not
+A9     2.6s ok  I tie my rope across the doorway at ankle height.                      
+A10    2.6s ok  I hang my lantern from the hook above the corner table and leave it bu 
+A11    2.3s ok  I scratch a warning into the door with my knife: KEEP OUT.             
+A12    2.6s ok  I wedge a chair under the door handles so nobody can come in.          
+N1     1.9s ok  I look closely at the corner table.                                    
+N2     1.8s ok  I whistle an old marching tune.                                        
+N3     1.8s ok  I jump up and slap the ceiling beam.                                   
+N4     1.6s ok  I think about barring the doors with my staff.                         
+N5     1.8s ok  Could I bar the doors with my staff?                                   
+N6     1.7s ok  I warm my hands at the hearth.                                         
+N7     1.6s ok  I point at the double doors and ask the innkeeper where they lead.     

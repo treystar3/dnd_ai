@@ -1,0 +1,23 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+K1     2.7s ok  I pull on the frayed rope of the old well, what happens?               
+K2     1.7s ok  I knock on the side of the handcart. Does it sound hollow?             
+K3     1.6s BAD I feel around under the fish stall, do I find anything?                doing
+K4     1.6s ok  I push the handcart with my shoulder, does it move?                    
+K5     1.7s ok  I drop a pebble into the well. How long until I hear it land?          
+K6     2.0s ok  I hold out my heel of bread to the mule, does it take it?              
+K7     2.7s ok  I scratch an X on the notice post with my dagger, does anyone notice?  
+K8     1.7s ok  I tug the mule's tether to test the knot. Will it hold?                
+K9     1.8s ok  What would happen if I pulled on the rope of the old well?             
+K10    2.1s ok  If I pushed the handcart, would it roll into the stalls?               
+K11    1.8s ok  Would anyone notice if I scratched an X on the notice post?            
+K12    1.7s ok  Suppose I untied the mule. Would it wander off?                        
+K13    1.6s ok  What if I dropped my waterskin down the well?                          
+K14    1.6s ok  Can I fit under the fish stall?                                        
+
+  doing                           13 of 14
+  leaves nothing                   9 of 9
+  leaves something                 1 of 1
+  no needless need                14 of 14
+  takes nothing it should not      1 of 1
+
+set K, arm v24, seed 4: cases with every mark right: 13 of 14; median seconds 1.72; median answer chars 342

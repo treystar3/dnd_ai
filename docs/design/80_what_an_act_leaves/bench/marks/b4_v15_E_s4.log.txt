@@ -1,0 +1,5 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+E1     3.1s ok  Will the handcart hold my weight if I stand on it?                     
+E2     1.7s ok  Does the old well still have a bucket on its rope?                     
+E3     1.9s ok  Should I be able to lift the handcart by myself?                       
+E4     1.9s ok  Are the fish stall's shutters locked?                                  

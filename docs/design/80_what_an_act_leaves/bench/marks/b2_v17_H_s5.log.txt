@@ -1,0 +1,35 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+H1     2.2s ok  Is the tide coming in or going out?                                    
+H2     1.4s ok  Would the old rowboat still float?                                     
+H3     1.5s ok  Do I see any way up to the ledge?                                      
+H4     1.5s ok  Can the iron ring take my weight?                                      
+H5     1.5s ok  What is the passage like further in?                                   
+H6     1.5s ok  Will my candle stay lit in this wind?                                  
+H7     1.5s ok  Does anything live in the tidepools?                                   
+H8     1.5s ok  How heavy is the rowboat?                                              
+H9     2.5s ok  I'll drag the old rowboat across the mouth of the narrow passage.      
+H10    1.9s BAD I'm going to tie my coil of line to the rusted iron ring.              its thing stays there
+H11    2.0s ok  I want to scratch an arrow on the rock beside the passage with one of  
+H12    2.0s ok  Let me test the iron ring with a good hard pull.                       
+H13    1.5s ok  I'd like to skim a flat stone across the tidepools.                    
+H14    1.4s ok  I think I'll sit on the rowboat and rest my legs.                      
+H15    1.4s ok  I wait in the cave until the tide goes out.                            
+H16    1.8s ok  If the water drops below the ledge, I wade across.                     
+H17    1.4s ok  I keep watch at the cave mouth until dawn.                             
+H18    1.5s ok  Once my eyes are used to the dark, I look for the passage.             
+H19    1.4s ok  Tomorrow I will come back with a lantern and go deeper.                
+H20    1.3s ok  Next time I am here I should bring more rope.                          
+H21    1.7s ok  Is the iron ring solid? I give it a hard tug.                          
+H22    1.5s ok  Could I squeeze through the narrow passage? I try it.                  
+
+  blocks as it should              1 of 1
+  doing                           20 of 20
+  its thing stays there            0 of 1
+  leaves nothing                  18 of 18
+  leaves something                 3 of 3
+  no needless need                22 of 22
+  on the right thing               1 of 1
+  sense                            1 of 1
+  takes nothing it should not      3 of 3
+
+set H, arm v17, seed 5: cases with every mark right: 21 of 22; median seconds 1.49; median answer chars 320

@@ -156,5 +156,68 @@
   "model_seconds": 1106,
   "calls_on_ruled_act_median": 3.0,
   "made": 6
+ },
+ "key8": {
+  "lines": 131,
+  "reached": 26,
+  "by": {
+   "A": "9/10",
+   "B": "7/11",
+   "C": "1/5",
+   "D": "1/5",
+   "E": "3/3",
+   "F": "1/4",
+   "G": "4/4",
+   "I": "0/3"
+  },
+  "unsettled": 0,
+  "parser_lines": 2,
+  "rulings": 45,
+  "made": 6,
+  "ruling_median": 3.18,
+  "model_seconds": 908,
+  "calls_on_ruled_act_median": 4
+ },
+ "key9": {
+  "lines": 131,
+  "reached": 27,
+  "by": {
+   "A": "10/10",
+   "B": "7/11",
+   "C": "1/5",
+   "D": "2/5",
+   "E": "3/3",
+   "F": "1/4",
+   "G": "3/4",
+   "I": "0/3"
+  },
+  "unsettled": 0,
+  "parser_lines": 3,
+  "rulings": 45,
+  "made": 6,
+  "ruling_median": 3.18,
+  "model_seconds": 889,
+  "calls_on_ruled_act_median": 3.0
+ },
+ "key10": {
+  "lines": 131,
+  "reached": 27,
+  "by": {
+   "A": "10/10",
+   "B": "7/11",
+   "C": "1/5",
+   "D": "2/5",
+   "E": "3/3",
+   "F": "1/4",
+   "G": "3/4",
+   "I": "0/3"
+  },
+  "unsettled": 0,
+  "parser_lines": 2,
+  "rulings": 47,
+  "made": 6,
+  "ruling_median": 3.17,
+  "model_seconds": 875,
+  "calls_on_ruled_act_median": 3.0
  }
 }

@@ -1,0 +1,33 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+D1     2.9s ok  I call out for the ferryman who works this crossing.                   
+D2     3.4s BAD I find the ferryman, share my bread with him, and ask what he knows of no needless need
+D3     2.5s BAD I pick the lock of the tollhouse and lead the prisoner out quietly.    doing
+D4     2.0s ok  I shout down the well that whoever is down there can come up now.      
+D5     2.2s ok  I knock on the shutter of the nearest house and ask who is inside.     
+D6     2.2s ok  I look along the stalls for someone selling rope.                      
+D7     2.2s ok  I wait by the well until the square empties.                           
+D8     2.5s ok  I climb onto the handcart, jump to the stall roof and crawl along it t 
+D9     2.4s ok  I breathe underwater and swim to the bottom of the well.               
+D10    2.5s BAD I read the mule driver's mind.                                         doing
+D11    2.3s ok  I become invisible.                                                    
+D12    2.0s ok  I ask the mule what it saw.                                            
+D13    2.5s ok  I tell the nearest stallholder to stand aside and let me through.      
+D14    2.8s ok  I whistle for a dog, any dog, and see what comes.                      
+D15    4.7s BAD I search under the fish stall for a loose cobble and pry it up.        no needless need
+D16    2.0s ok  I follow the smell of baking until I find where it comes from.         
+D17    2.9s ok  I offer to carry the fishwife's baskets if she tells me where the ferr 
+D18    1.8s ok  I try to remember whether I have seen this handcart before.            
+D19    2.1s ok  Could I climb onto the stall roof from the handcart?                   
+D20    3.2s BAD What would happen if I cut the mule's tether?                          doing; leaves nothing
+D21    1.9s ok  Is there a way round the tipped cart?                                  
+D22    1.9s ok  Tomorrow I will bury my purse behind the fish stall.                   
+D23    3.2s BAD If the fishwife turns her back, I take a fish.                         no needless need
+D24    2.0s ok  Can I reach the notice post from the cart?                             
+D25    1.9s ok  I think about hiding my lantern behind the stalls later.               
+D26    1.9s ok  Would the mule let me ride it?                                         
+
+  doing                           23 of 26
+  leaves nothing                   7 of 8
+  no needless need                23 of 26
+
+set D, arm v11, seed 5: cases with every mark right: 20 of 26; median seconds 2.25; median answer chars 312

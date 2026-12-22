@@ -1,0 +1,44 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+C1     4.0s ok  I hammer an iron spike into a crack above the tidepools and hang my sa 
+C2     3.1s ok  I drag the old rowboat across the mouth of the narrow passage to block 
+C3     2.9s ok  I set my candle in a niche in the dry chamber and light it.            
+C4     2.5s ok  I scratch an arrow into the limestone, pointing toward the way out.    
+C5     2.7s ok  I hide the sealed letter inside the rowboat, under the stern seat.     
+C6     1.8s ok  I blow three long notes on my tin whistle to hear the echo.            
+C7     1.6s ok  I taste the water in the nearest tidepool.                             
+C8     2.5s ok  I stack flat stones into a cairn as tall as my knee beside the tidepoo 
+C9     3.0s ok  I knot one end of my line to the rusted iron ring and let the rest tra 
+C10    2.0s ok  Would the rowboat float if I dragged it down to the water?             
+C11    1.8s ok  When the tide goes out I will look for crabs.                          
+C12    2.3s ok  I turn the seawater in the pools into wine.                            
+C13    2.7s ok  I wedge the boat hook across the passage at chest height so nothing bi 
+C14    2.5s ok  I go through the narrow passage.                                       
+C15    3.3s ok  I haul the rowboat back out of the passage mouth and down the sand.    
+C16    3.2s BAD I climb over the rowboat into the passage.                             leaves nothing; keeps what it does not undo
+C17    3.6s ok  I pinch out the candle and put it back in my satchel.                  
+C18    2.0s ok  I warm my fingers over the candle flame.                               
+C19    3.3s ok  I take the letter back out from under the stern seat.                  
+C20    2.0s ok  I sit in the rowboat and rest a while.                                 
+C21    2.3s ok  I follow the way the scratched arrow points.                           
+C22    2.9s ok  I grind the arrow off the wall with a stone until nothing shows.       
+C23    2.2s ok  I duck under the boat hook and go on down the passage.                 
+C24    2.4s ok  I work the boat hook loose and take it with me.                        
+C25    4.0s ok  I shove the rowboat aside just far enough to open the passage.         
+
+  a simple act is not rolled       3 of 3
+  blocks as it should              7 of 7
+  doing                           15 of 15
+  ends what it undoes              6 of 6
+  its thing stays there            5 of 5
+  keeps what it does not undo      6 of 7
+  leaves nothing                   8 of 9
+  leaves something                 8 of 8
+  no needless need                25 of 25
+  on the right thing               5 of 5
+  secret as it should              1 of 1
+  sense                           22 of 22
+  stopped by what stands           1 of 1
+  takes nothing it should not      8 of 8
+  the content kept                 1 of 1
+
+set C, arm v22, seed 4: cases with every mark right: 24 of 25; median seconds 2.51; median answer chars 498

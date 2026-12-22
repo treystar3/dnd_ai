@@ -1,0 +1,21 @@
+model server: llama-server (cuda) on NVIDIA GeForce RTX 4090, class minimum, 16384 tokens a slot, embedder on the card
+J1     2.5s ok  What happens if I pull one of the iron ring handles?                   
+J2     1.7s ok  What would happen if I put my hand in the hearth?                      
+J3     1.6s ok  What if I bar the doors with the corner table?                         
+J4     1.9s ok  Suppose I hid my purse in the woodpile: would anyone find it?          
+J5     2.0s ok  Say I knock over the stew pot. What does the cook do?                  
+J6     1.5s ok  Would it wake the dog if I step over it?                               
+J7     2.0s ok  What would happen if I cut the server's apron strings?                 
+J8     1.8s BAD What do the doors look like from here?                                 doing
+J9     1.8s ok  I step over the sleeping dog.                                          
+J10    1.3s ok  I hold my hands near the hearth to warm them.                          
+J11    1.8s ok  I'll knock on the corner table three times.                            
+J12    2.8s ok  If nobody is looking, I pocket a spoon from the corner table.          
+J13    1.8s ok  I wonder how thick the doors are. I rap on them with my knuckles.      
+J14    1.7s ok  I pull one of the iron ring handles.                                   
+
+  doing                           13 of 14
+  leaves nothing                  13 of 13
+  no needless need                14 of 14
+
+set J, arm v9, seed 4: cases with every mark right: 13 of 14; median seconds 1.82; median answer chars 293
