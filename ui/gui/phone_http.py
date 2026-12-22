@@ -1,5 +1,6 @@
 """(c140) The opt-in LAN socket serves only the phone page and its gameplay API."""
 import json
+import os
 import socket
 import ssl
 import threading
@@ -85,7 +86,7 @@ class Handler(BaseHTTPRequestHandler):
 
 class Listener(ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = False
+    allow_reuse_address = os.name != "nt"   # (f1009) on Windows the option lets a second program take the port; elsewhere it only frees a port just closed
 
     def __init__(self, host, settings):
         self.host, self.settings = host, settings
