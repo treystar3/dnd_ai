@@ -58,7 +58,10 @@ with KEY():
         scene = room.scenes[who]
         with patch.object(type(scene), "has_room", lambda self: True):
             t = go(who, "I go up to my room.", ruling("no", answer="There is no such room."))
-        check("a walk to a room they have here is ruled on, and can be told there is none", t.asked == [] and plan(who) == ["look"], (len(t.asked), plan(who)))
+            check("a walk to a room they have here is ruled on, and can be told there is none", t.asked == [] and plan(who) == ["look"], (len(t.asked), plan(who)))
+            t = go(who, "I walk over to the hearth by my room.", ruling(), dest="the hearth")
+            check("...or, with a room here, a walk to a known part is a look and never made", t.asked == [] and plan(who) == ["move"] and me(who).spot == hearth.ref,
+                  (len(t.asked), plan(who), me(who).spot))
 
 one = lambda *kinds: [{"kind": k} for k in kinds]
 check("the audit takes a walk ruled on for a deed lost to a look", not intent_audit.fell_to_look(one("move"), one("other"), one("other"), one("move")))

@@ -351,10 +351,12 @@ class PlanRepairs:
             if HIGH.search(dest.lower()) and (CLIMB.search(own) or not GOING.search(own)):
                 a.kind, a.destination, a.summary = "other", "", a.summary or text
             elif WITHIN.search(own) and not self.local_person(dest):
-                if not lasting.enabled() or self.has_room():             # a room they have here is the look's to show, as ever
+                if not lasting.enabled():
                     a.kind, a.destination = "look", ""
                 elif part := self.part_named(dest):                      # (f1024) by its id: a place elsewhere may hold the same word
                     a.destination = part
+                elif self.has_room():                                    # where they have a room, the look tells of it, as ever
+                    a.kind, a.destination = "look", ""
                 else:                                                    # the ruling says there is no such room, or the place makes one
                     a.kind, a.destination, a.summary = "other", "", a.summary or text
 

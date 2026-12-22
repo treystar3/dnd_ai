@@ -510,8 +510,9 @@ What becomes of a line's steps before and between the rulings, under `lasting.en
   as handling steps that may give way (`gives_way`) and are aimed at no person, only the act is run, since its ruling judges the clause whole.
 - **A walk within the place that names no known part of it is an act** (f1024, `scenes/plan_repairs.py move_elsewhere`): it was a look, and
   the page then showed a room nobody had made; now the ruling says there is none, or needs one and the place makes it. One that names a
-  known part (by its code or its whole name, and only one), or someone here, stays the walk it is; a walk to a room they have rented here
-  is the look it was.
+  known part (by its code or its whole name, and only one), or someone here, stays the walk it is. Where the character has a room (rented
+  here, or their home), a walk within the place that names no known part is the look it was, which tells of their room: so there, a room
+  that does not exist is still looked at and not ruled on.
 - **What a standing fact holds here is here** (f1025, `engine/holding.py counted_elsewhere`): a pick-up that names a thing the game counts
   is told as ever when no such thing is the character's or lies or stands kept where they are, and is ruled on when one is. One who takes
   what another left takes it; only the one who left it takes it back (the receipts of `moves.yaml` and `lasting.yaml`).
