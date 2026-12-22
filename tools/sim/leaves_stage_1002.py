@@ -34,14 +34,16 @@ def code(request: str, name: str) -> str:
     return row[1]
 
 
-def leave(on, what, which=(), at="", blocks=False, secret=False, called=""):
-    """A leave by names; `on` "here" or a name in TARGETS."""
-    return dict(on=on, at=at, what=what, own_things="left there" if which else "none", which=list(which), blocks=blocks, secret=secret, called=called)
+def leave(on, what, which=(), at="", blocks=False, secret=False, called="", puts="none", coin=(0, "copper")):
+    """A leave by names; `on` "here" or a name in TARGETS. (f1016) `puts`: a loose thing of TARGETS; `coin`: a count and its unit."""
+    return dict(on=on, at=at, what=what, own_things="left there" if which else "none", which=list(which), puts_there=puts,
+                coin=dict(zip(("count", "unit"), coin)), blocks=blocks, secret=secret, called=called)
 
 
 def ruling(sense="yes", works="You do it with care, and it holds.", leaves=(), gone=(), doing="does it now", needs=(), stakes=None, fail="time_lost",
-           answer="", requires=(), instead=(), **more):
-    """What the stand-in answers a request: a function of the request, its names turned into the request's codes."""
+           answer="", requires=(), instead=(), spends=(), takes=(), ends_at="where they were", took="a moment", **more):
+    """What the stand-in answers a request: a function of the request, its names turned into the request's codes. (f1016) `takes`: names of
+    TARGETS, or (name,) for a small thing by its name alone."""
     def answer_to(u):
         out = {"reads": "The character does what the line says.", "doing": doing, "sense": sense}
         if sense == "no":
@@ -49,12 +51,15 @@ def ruling(sense="yes", works="You do it with care, and it holds.", leaves=(), g
         out["requires"] = list(requires)
         if sense == "cost":
             out.update(stakes=stakes or {"check": "strength", "hard": "fair"}, fail=fail)
-        said = [{**x, "on": x["on"] if x["on"] == "here" else code(u, x["on"]), "which": [code(u, w) for w in x["which"]]} for x in leaves]
+        said = [{**x, "on": x["on"] if x["on"] == "here" else code(u, x["on"]), "which": [code(u, w) for w in x["which"]],
+                 "puts_there": x["puts_there"] if x["puts_there"] == "none" else code(u, x["puts_there"])} for x in leaves]
         for x in said:
             if x["own_things"] == "none":
                 del x["which"]
         block = u.partition("STANDING (what earlier")[2].partition("THE PLAYER TRIES")[0]
-        out.update(needs=list(needs), works=works)
+        out.update(needs=list(needs), works=works, spends=[code(u.partition("YOUR THINGS (")[2], x) for x in spends], took=took,
+                   takes=[x[0] if isinstance(x, tuple) else code(u, x) for x in takes],
+                   ends_at=ends_at if ends_at == "where they were" else code(u, ends_at))
         if stands := re.findall(r"^  (k\d+) (.*)", block, re.M):
             out["standing"] = {c: "gone" if any(g in line for g in gone) else "unchanged" for c, line in stands}
         return {**out, "lasting": "yes" if said else "no", **({"leaves": said} if said else {}), **more}

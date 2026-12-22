@@ -26,6 +26,7 @@ EARLIER_KINDS = ("refused", "failed")           # (f839) the rows of a step not 
 RULING_PROTOCOL = 2  # (c181) A recording retains the request contract its model actually saw.
 DOES = "does it now"                            # (f1002) the ruling's word for an act done...
 ASKS = "only asks or plans"                     # (f1008) ...and for one only asked about or planned; SYSTEM3 says when each is meant
+STAYS = "where they were"                       # (f1016) the ruling's word for an act that moves them to no other part
 PURSE = "coin purse"                            # (f1002) what the character's coin is called where a ruling can leave it somewhere
 
 
@@ -104,6 +105,18 @@ Rule with:
   needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
             (a hermit called for, a loose stone to throw). Never something already listed. Never a part of the place the act only
             touches (a wall, a floor, a hinge): say where with `at` instead. Almost always empty.
+  spends:   the codes from YOUR THINGS of what the act uses up for good: eaten or drunk, fed to a creature, burned, poured out,
+            torn up or broken past use. Not the tool that stays in hand, and not what is left somewhere to be picked up again
+            (that is a leave's own_things). Almost always empty.
+  takes:    what the character picks up, pockets, gathers or packs here and carries off with them, that was not theirs before:
+            the code from TARGETS of a loose thing here, or the plain name of a small thing the place supplies for the taking
+            (a pebble, a tuft of fleece, a handful of dry twigs). Never coin, never what someone here owns and would mind
+            losing. Empty when they carry nothing off.
+  ends_at:  where the character is when the act is done: "where they were", or the code from TARGETS of the part, way or road
+            the act carries them through or onto. Nearly always "where they were".
+  took:     how long the act takes, going by what the line says: "a moment" for what is quickly done; "some minutes" for
+            careful work; "about an hour" for an hour or so of working, waiting or watching; "half a day" for a morning, an
+            afternoon, or a wait until dusk or dawn.
   lasting:  "yes" only when the act, if it works, leaves the world lastingly different in a way someone coming by tomorrow would
             find and notice: a thing put, set down, wedged, tied, hung, hidden or left somewhere; a thing broken, carved, written
             on, lit or put out; something a person now believes, or was promised; a creature tamed, adopted or named. "no" for
@@ -125,6 +138,13 @@ Rule with:
                        shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
                        for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
                        that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
+              puts_there - the code from TARGETS of a loose thing of the place that the act itself moves to where this entry
+                       says, and that now stays there (a crate dragged across a door, a lantern tucked behind the stalls).
+                       "none" for everything else: a thing of the place that is only touched, marked, sat on or leaned on,
+                       and anything of theirs.
+              coin   - how much of their own coin stays there, as a count and a unit (two silver left on a counter: count 2,
+                       unit silver). Count 0 when no coin is left there, and that is nearly always. The whole purse left
+                       somewhere is not a count: it is the purse's code in `which`, with count 0.
               blocks - true only when, while it stands, nobody can get through, open or use what it is on until it is taken
                        away or broken (a bar through door handles, a boulder in a passage). False for what only trips, slows,
                        marks or warns.
@@ -181,7 +201,7 @@ class Own:
         return any(w == k or len(w) >= 3 and len(k) - len(w) >= 3 and k.endswith(w) for k in kinds for w in said)
 
     def lot(self, sentence: str):
-        """The ref a leave takes: of a stack as many as its sentence counts, else one. No number is asked of the model, and none is never all."""
+        """The ref an act takes from them: of a stack as many as its sentence counts, else one. No number is asked of the model, and none is never all."""
         from dataclasses import replace
         from engine import inventory
         if self.ref.n == 1 or self.name in sentence:           # "rope x2", as it was listed
@@ -195,6 +215,7 @@ class Scene(targets.Targets):
     place: str = ""
     things: list = field(default_factory=list)
     facts: list = field(default_factory=list)
+    spot: str = ""                                 # (f1016) the part the character stands at
 
     def thing(self, code: str) -> Own:
         return next(x for x in self.things if x.code == code)
@@ -213,6 +234,38 @@ class Scene(targets.Targets):
               or t.kind == "object" and not t.state.startswith("carried")}
         return {**on, "here": f"place:{self.place}"}
 
+    def of(self, kind: str) -> list[str]:
+        """(f1016) The codes a leave can be on of one kind: "feature", the parts, or "object", the loose things lying here."""
+        return [code for code, ref in self.anchors().items() if ref.startswith(kind + ":")]
+
+    def stands(self) -> str:
+        """(f1016) The part the character stands at, as the request shows it, or "": what "where they were" points at."""
+        t = next((t for t in self.rows if self.spot and t.ref == self.spot), None)
+        return f"WHERE THE CHARACTER STANDS: {t.code} {_bare_name(t.line)}\n" if t else ""
+
+    def on_person(self, x) -> bool:
+        return self.anchors()[x.on].startswith("npc:")
+
+    def nameless(self, x) -> bool:
+        """(f1016) A leave that counts coin its sentence does not name."""
+        return bool(x.coin.count) and not self.on_person(x) and not _names_coin(x.what)
+
+    def counted(self, x) -> int:
+        """(f1016) The copper of the count a leave says stays there: none on a person (paid, owed or held is not decided), none when the
+        whole purse goes with it, and none its sentence does not name."""
+        whole = any(self.thing(c).ref is None for c in x.which)
+        return 0 if whole or self.on_person(x) or self.nameless(x) else _copper(x.coin)
+
+    def unpaid(self, leaves, coins: int) -> list:
+        """(f1016) The leaves that say more coin stays there than the purse still holds; the whole purse goes before any count."""
+        left, out = 0 if any(self.thing(c).ref is None for x in leaves for c in x.which) else coins, []
+        for x in leaves:
+            if (coin := self.counted(x)) > left:
+                out.append(x)
+            else:
+                left -= coin
+        return out
+
     def block(self) -> str:
         """The request's two lists, just before the line."""
         mine = "".join(f"  {x.code} {x.name} ({x.where})\n" for x in self.things) or "  (nothing)\n"
@@ -223,7 +276,11 @@ class Scene(targets.Targets):
     def context(self) -> dict:
         """What the contract (ActRuling3) reads of the scene beside the targets."""
         on = {ref: code for code, ref in self.anchors().items()}
-        return {"doing": (DOES, ASKS), "things": {x.code: x.name for x in self.things}, "anchors": self.anchors(),
+        coins = next((x.coin for x in self.things if x.ref is None), 0)
+        return {"doing": (DOES, ASKS), "took": list(A["leaves"]["took"]), "stays": STAYS, "parts": self.of("feature"), "loose": self.of("object"),
+                "spendable": [x.code for x in self.things if x.ref], "units": _units(), "unpaid": lambda leaves: self.unpaid(leaves, coins),
+                "nameless": self.nameless,
+                "things": {x.code: x.name for x in self.things}, "anchors": self.anchors(),
                 "facts": {c: on.get(f.links["on"], "") for c, f, _ in self.facts},
                 "named": lambda code, sentence: self.thing(code).named_in(sentence), "unsayable": _unsayable, "mended": _mended}
 
@@ -231,12 +288,14 @@ class Scene(targets.Targets):
         """What the reuse rule reads: all the ruling was shown, since protocol 3's answer does not say what it rested on. Every target by its
         ref and state, every fact with how much it holds, and which things are theirs (never how many, or where on them)."""
         facts = [f"{f.ref}={f.state}:{len(f.data['items']) + len(f.data['things'])}:{f.data['coin']}" for _, f, _ in self.facts]
-        return sorted(f"{t.kind}:{t.ref}={t.state}" for t in self.rows) + sorted(facts) + sorted(f"theirs:{x.id}" for x in self.things)
+        return [f"at:{self.spot}"] + sorted(f"{t.kind}:{t.ref}={t.state}" for t in self.rows) + sorted(facts) + sorted(f"theirs:{x.id}" for x in self.things)
 
     def to_refs(self, d: dict, ref) -> dict:
         """The rest of a ruling as kept: a thing by its id, a fact by its ref."""
         for x in d["leaves"]:
-            x["on"], x["which"] = ref(x["on"]), [self.thing(c).id for c in x["which"]]
+            x["on"], x["which"], x["puts_there"] = ref(x["on"]), [self.thing(c).id for c in x["which"]], ref(x["puts_there"])
+        d["unmoved"] = [self.thing(c).id for c in d["unmoved"]]
+        d["spends"], d["takes"], d["ends_at"] = [self.thing(c).id for c in d["spends"]], [ref(c) for c in d["takes"]], ref(d["ends_at"])
         d["standing"] = {self.fact(c).ref: how for c, how in d["standing"].items()}
         return d
 
@@ -244,9 +303,28 @@ class Scene(targets.Targets):
         """...and read back; KeyError when a thing or a fact it names is not here any more."""
         things, facts = {x.id: x.code for x in self.things}, {f.ref: c for c, f, _ in self.facts}
         for x in d["leaves"]:
-            x["on"], x["which"] = code(x["on"]), [things[i] for i in x["which"]]
+            x["on"], x["which"], x["puts_there"] = code(x["on"]), [things[i] for i in x["which"]], code(x["puts_there"])
+        d["unmoved"] = [things[i] for i in d["unmoved"]]
+        d["spends"], d["takes"], d["ends_at"] = [things[i] for i in d["spends"]], [code(c) for c in d["takes"]], code(d["ends_at"])
         d["standing"] = {facts[r]: how for r, how in d["standing"].items()}
         return d
+
+
+def _units() -> list[str]:
+    from engine import money
+    return [unit for unit, _, _ in reversed(money.VALUES)]
+
+
+def _copper(coin) -> int:
+    """(f1016) What a leave's count of coin is worth; a count of 0 is none, whatever unit stands beside it."""
+    from engine import money
+    return money.to_smallest(**{coin.unit: coin.count}) if coin.count else 0
+
+
+def _names_coin(sentence: str) -> bool:
+    """(f1016) Whether a sentence of the model's names coin: by its own word, its unit or the purse's."""
+    from engine import holding
+    return bool(holding.words(" ".join([*A["leaves"]["coin_words"], *_units()])) & holding.words(sentence))
 
 
 def _unsayable(text: str) -> str:
@@ -280,7 +358,7 @@ def scene(ws, actor_id: str, T) -> Scene:
     things = [Own(f"i{i}", name, where, r) for i, (_, name, where, r) in enumerate(lots, 1)]
     if coins := ws.player_of(actor_id).character.coins:
         things.append(Own(f"i{len(things) + 1}", PURSE, f"on the belt, {money.words(coins)}", coin=coins))
-    S = Scene(T.rows, ws.player_of(actor_id).location, things)
+    S = Scene(T.rows, ws.player_of(actor_id).location, things, spot=ws.player_of(actor_id).spot)
     on = {ref: code for code, ref in S.anchors().items()}
     for code, ref, _ in lasting.lines(ws, actor_id, "ruling"):
         f = lasting.standing(ws.store, ref)
@@ -327,7 +405,7 @@ def request(ws, actor_id: str, T, words: str, text: str, *, scoped=False) -> str
     return (f"PLACE: {place.name} ({place.type}{', ' + place.biome if place.biome else ''}{', dangerous' if place.danger else ''})\n"
             "TARGETS (what the act can name, by code):\n" + ("\n".join(f"  {x}" for x in T.lines()) or "  (none)") + "\n"
             f"THE CHARACTER: {name}level {c.level} {c.custom_class or c.archetype.value};{carries} abilities {abilities}\n"
-            f"WHAT THEY CAN DO BEYOND THE ORDINARY: {have}\n"
+            f"{S.stands() if S else ''}WHAT THEY CAN DO BEYOND THE ORDINARY: {have}\n"
             f"CAPABILITIES:\n{caps}\n"
             f"CHECKS: {', '.join(sorted(checks.CHECKS))}, or an attribute ({', '.join(ruling.ATTRS)})\n"
             f"{changes}"
@@ -531,7 +609,14 @@ def shape3(ws, S: Scene):
     whole = lambda props: {"type": "object", "required": list(props), "properties": props}
     listed = lambda items, most, least=0: {"type": "array", "items": items, **({"minItems": least} if least else {}), "maxItems": most}
     said = {"on": {"enum": list(S.anchors())}, "at": words(L["at"]), "what": words(L["what"], L["what_least"])}
-    marks = {"blocks": {"type": "boolean"}, "secret": {"type": "boolean"}, "called": words(L["called"])}
+    chosen = lambda codes, most: listed({"enum": codes}, most) if codes else {"type": "array", "items": words(0), "maxItems": 0}
+    own, loose, coins = [x.code for x in S.things if x.ref], S.of("object"), any(x.ref is None for x in S.things)
+    small = words(L["take"], L["take_least"])
+    beside = {"spends": chosen(own, L["spends"]), "takes": listed({"anyOf": [{"enum": loose}, small]} if loose else small, L["takes"]),
+              "ends_at": {"enum": [STAYS, *S.of("feature")]}, "took": {"enum": list(L["took"])}}
+    count = {"type": "integer", "minimum": 0, "maximum": L["coin_most"]}
+    marks = {**({"puts_there": {"enum": ["none", *loose]}} if loose else {}), **({"coin": whole({"count": count, "unit": {"enum": _units()}})} if coins else {}),
+             "blocks": {"type": "boolean"}, "secret": {"type": "boolean"}, "called": words(L["called"])}
     leave = whole({**said, "own_things": {"enum": ["none"]}, **marks})
     if S.things:
         which = listed({"enum": [x.code for x in S.things]}, L["which"], 1)
@@ -547,7 +632,7 @@ def shape3(ws, S: Scene):
     def done(sense: str, leaves: bool) -> dict:
         risk = {"stakes": stakes, "fail": {"enum": list(A["fails"])}} if sense == "cost" else {}
         return whole({**read, "sense": {"enum": [sense]}, **power, **risk, "needs": listed(_need_shape(ws), int(G["needs"])),
-                      "works": words(int(G["works"]), L["works_least"]), **ends, "lasting": {"enum": ["yes" if leaves else "no"]},
+                      "works": words(int(G["works"]), L["works_least"]), **beside, **ends, "lasting": {"enum": ["yes" if leaves else "no"]},
                       **({"leaves": listed(leave, L["most"], 1)} if leaves else {}), **changes})
     no = whole({**read, "sense": {"enum": ["no"]}, "answer": words(int(G["answer"]), 1), **power,
                 "instead": listed(_text("instead"), int(G["instead_items"]))})
@@ -1080,19 +1165,27 @@ def problems() -> list[str]:
                    "requires, each a whole number above 0")
     V = A.get("leaves") or {}                                                   # (f1002) protocol 3's lengths and words
     from engine import hygiene, lasting
-    sizes = {"reads_least", "reads", "works_least", "at", "what_least", "what", "called", "most", "which", "things", "held"}
-    if set(V) != sizes | {"nothing", "not_to_hand", "telling"} or not all(type(V[k]) is int and V[k] > 0 for k in sizes & set(V)):
-        bad.append(f"act.yaml leaves: {', '.join(sorted(sizes))}, each a whole number above 0, with nothing, not_to_hand and telling")
+    sizes = {"reads_least", "reads", "works_least", "at", "what_least", "what", "called", "most", "which", "things", "held",
+             "spends", "takes", "take_least", "take", "coin_most"}
+    if set(V) != sizes | {"nothing", "not_to_hand", "telling", "took", "coin_words"} or not all(type(V[k]) is int and V[k] > 0 for k in sizes & set(V)):
+        bad.append(f"act.yaml leaves: {', '.join(sorted(sizes))}, each a whole number above 0, with nothing, not_to_hand, telling, took and coin_words")
     elif V["what"] > lasting.L["what_most"] or not (isinstance(V["nothing"], list) and all(isinstance(x, str) for x in V["nothing"])) \
             or "{thing}" not in str(V["not_to_hand"]) or hygiene.DASH.search(str(V["not_to_hand"])):
         bad.append("act.yaml leaves: what no longer than lasting.yaml what_most, nothing a list of words, not_to_hand a line with {thing} and no dash")
     else:
-        fills = {"how_it_went": "{works}", "still_with_them": "{names}", "still_here": "{place}", "in_plain_sight": "{names}", "partial": ""}
+        fills = {"how_it_went": "{works}", "still_with_them": "{names}", "still_here": "{place}", "in_plain_sight": "{names}", "partial": "",
+                 "not_taken": "{names}", "not_reached": "{names}", "not_left": "{names}", "time_passed": "{time}"}
         told = V["telling"] if isinstance(V["telling"], dict) else {}
         if set(told) != set(fills) or any(not isinstance(told[k], str) or not told[k].strip() or hygiene.DASH.search(told[k])
                                           or re.findall(r"\{\w*\}", told[k]) != ([need] if need else []) for k, need in fills.items()):
-            bad.append("act.yaml leaves.telling: how_it_went with {works}, still_with_them and in_plain_sight with {names}, "
-                       "still_here with {place}, and partial, each a line with no dash")
+            bad.append("act.yaml leaves.telling: how_it_went with {works}, still_with_them, in_plain_sight, not_taken, not_reached and "
+                       "not_left with {names}, still_here with {place}, time_passed with {time}, and partial, each a line with no dash")
+        took = V["took"] if isinstance(V["took"], dict) else {}                 # (f1016) the words the instructions give for it, and no other
+        own = SYSTEM3[SYSTEM3.index("  took:"):SYSTEM3.index("  lasting:")]
+        if list(took) != re.findall('"([^"]+)"', own) or not all(v is None or type(v) is int and v > 0 for v in took.values()):
+            bad.append("act.yaml leaves.took: the instructions' words for how long an act takes, in their order, each a whole number above 0 or null")
+        if not (isinstance(V["coin_words"], list) and V["coin_words"] and all(isinstance(w, str) and w for w in V["coin_words"])):
+            bad.append("act.yaml leaves.coin_words: a list of words")
     if not (isinstance(A.get("filler"), list) and all(isinstance(x, str) and x for x in A["filler"])):
         bad.append("act.yaml filler: needs a list of words")
     E = A.get("earlier") or {}                                                  # (f839) the line's earlier steps not done
@@ -1823,7 +1916,7 @@ def only_asked(r) -> bool:
 
 def _key3(ws, actor_id: str, text: str, nth: int) -> str:
     # Never handed a ruling made in another protocol's form, or under another name of theirs (f1008): the ruling may have written it.
-    return f"{ruled_key(ws, actor_id, text, nth=nth)}|as {_goes_by(ws, actor_id)}|p3"
+    return f"{ruled_key(ws, actor_id, text, nth=nth)}|as {_goes_by(ws, actor_id)}|p3.1"      # (f1016) nor one in protocol 3's first shape
 
 
 def decide3(ws, actor_id: str, S: Scene, r, fresh: bool, words: str, text: str, continuing: str = "", *, nth=0) -> str:
@@ -1900,7 +1993,8 @@ def resolve3(ws, actor_id: str, S: Scene, v: Checked, text: str, made: list[str]
         changes, half_done = _halved(changes)
         refused += half_done
     first = len(operation.current().rows)
-    left, ended, in_sight = _stand(ws, actor_id, S, r, degree, text) if worked else ([], [], [])
+    came = _come_to(ws, actor_id, S, r, degree, text) if worked else Came()
+    left, ended = came.left, came.ended
     receipts = _receipts(operation.current().rows[first:], left)
     if rolled or left or ended or changes or made or drop:
         public = [f.data["what"] for f in left if not f.data["secret"]] + [_said(S, ch) for ch in changes] + made
@@ -1913,13 +2007,14 @@ def resolve3(ws, actor_id: str, S: Scene, v: Checked, text: str, made: list[str]
     told = apply(ws, actor_id, S, changes, degree, seq, r.stakes.check) if changes else []
     room = (" THE WORLD NOW HOLDS (made for this, and real from now on; show it): " + "; ".join(made) + ".") if made else ""
     if not worked:
-        _tell_failure(ws, actor_id, S, r, F, text, room + _still_here(ws, actor_id), drop, falls)
+        passed = _time(ws, r, int(F.get("minutes", 0) or 0))               # (f1016) spent in the trying
+        _tell_failure(ws, actor_id, S, r, {**F, "minutes": 0}, text, room + passed + _still_here(ws, actor_id), drop, falls)
         return degree
-    ws.advance(int(A["partial"]["minutes"] if degree == "partial" else A["success_minutes"]))
+    passed = _time(ws, r, int(A["partial"]["minutes"] if degree == "partial" else A["success_minutes"]))
     if told or made:
         if not rolled:
             console.note(" ".join(told + made))
-    elif ws.step is not None and not (left or ended or falls or v.without):
+    elif ws.step is not None and not (left or ended or came.went or falls or v.without):
         ws.step._improv_personal = True                    # (c201) nothing was changed on a road stop either
     so = [f.data["what"] for f in left] + told
     W3 = A["leaves"]["telling"]
@@ -1930,11 +2025,7 @@ def resolve3(ws, actor_id: str, S: Scene, v: Checked, text: str, made: list[str]
         W = ruling.C[v.without]
         event += f" THEY DO NOT HAVE THIS POWER: {W['about']}. They do it {W['without']['told']}. Tell it that way, never as that power."
     event += room + (" WHAT IS TRUE FROM NOW ON (real; show it): " + " ".join(so) if so else "") + (" " + " ".join(receipts) if receipts else "") + drop
-    if still := _still_theirs(ws, actor_id, S, r):
-        event += " " + W3["still_with_them"].format(names=", ".join(x.name for x in still))
-    event += _still_here(ws, actor_id)
-    if in_sight:
-        event += " " + W3["in_plain_sight"].format(names=", ".join(in_sight))
+    event += came.told() + passed + _still_here(ws, actor_id)
     if refused:
         event += " WHAT DID NOT HAPPEN (the game refused it; never show it happening): " + "; ".join(_said(S, ch) for ch, _ in refused) + "."
     event += "" if so or receipts or made or drop else " Nothing lasting is different."
@@ -1955,43 +2046,115 @@ def _still_here(ws, actor_id: str) -> str:
     return " " + A["leaves"]["telling"]["still_here"].format(place=ws.world.places[ws.player_of(actor_id).location].name)
 
 
-def _still_theirs(ws, actor_id: str, S: Scene, r) -> list:
-    """Their things that the ruling's own sentences name and the game did not move: a tool kept, or one the model only said was left. One
-    of the same name as a thing that was left is not said, since the sentence means that one."""
+@dataclass
+class Came:
+    """(f1016) What an act came to by the game's own hand: the facts it left, the refs of those it ended, the codes of the character's
+    things that went, and what the ruling said that the game did not do, by the line of act.yaml that tells the narrator so."""
+    left: list = field(default_factory=list)
+    ended: list = field(default_factory=list)
+    went: set = field(default_factory=set)
+    undone: dict = field(default_factory=dict)
+
+    def did_not(self, line: str, *names) -> None:
+        self.undone.setdefault(line, []).extend(n for n in names if n not in self.undone.get(line, ()))
+
+    def told(self) -> str:
+        return "".join(" " + A["leaves"]["telling"][line].format(names=", ".join(names)) for line, names in self.undone.items() if names)
+
+
+def _come_to(ws, actor_id: str, S: Scene, r, degree: str, text: str) -> Came:
+    """The act done: what it ends and leaves, then each field of BESIDE, then which of their things the ruling names and still are theirs."""
+    came = Came()
+    _stand(ws, actor_id, S, r, degree, text, came)
+    for name, do in BESIDE.items():
+        if getattr(r, name):
+            do(ws, actor_id, S, r, came)
+    came.did_not("still_with_them", *(x.name for x in _still_theirs(ws, actor_id, S, r, came)))
+    return came
+
+
+def _use_up(ws, actor_id: str, S: Scene, r, came: Came) -> None:
+    """(f1016) Each thing the ruling says is used up and names in its words, as many as they count: gone by the mover."""
+    from engine import holding
+    for own in (S.thing(c) for c in r.spends):
+        if own.named_in(r.works) and holding.move(ws, actor_id, lot := own.lot(r.works), "spent", lot.n, reach_to="none").delivered:
+            came.went.add(own.code)
+
+
+def _not_taken(ws, actor_id: str, S: Scene, r, came: Came) -> None:
+    """(f1016) What the ruling says they carry off: nothing puts it in their hands yet. A thing they do have is no such thing."""
+    from engine import holding, objects
+    theirs = [x.name for x in holding.reach(ws, actor_id, ("hand", "worn", "pack"))]
+    names = [_bare_name(S.get(x).line) if x in S.of("object") else x for x in r.takes]
+    came.did_not("not_taken", *(n for n in names if not any(objects.same_thing(n, x) for x in theirs)))
+
+
+def _not_reached(ws, actor_id: str, S: Scene, r, came: Came) -> None:
+    """(f1016) The part the ruling says they end at: nothing moves them there yet."""
+    if r.ends_at != STAYS and S.anchors()[r.ends_at] != ws.player_of(actor_id).spot:
+        came.did_not("not_reached", _bare_name(S.get(r.ends_at).line))
+
+
+# (f1016) What a done act comes to beside what it leaves, by the ruling's field, and what the game does of it. How long it `took` is
+# spent whether it works or not (_time); a leave's own `puts_there` and `coin` go into its fact (_stand).
+BESIDE = {"spends": _use_up, "takes": _not_taken, "ends_at": _not_reached}
+
+
+def _time(ws, r, minutes: int) -> str:
+    """(f1016) An act's time passes, hour by hour as a wait's does: `minutes`, or what the ruling's word for it says instead. Returns
+    what the narrator is told of a long one."""
+    from engine import clock
+    long = A["leaves"]["took"].get(r.took)
+    for spent in range(0, long or minutes, 60):
+        ws.advance(min(60, (long or minutes) - spent))
+    return " " + A["leaves"]["telling"]["time_passed"].format(time=clock.describe_duration(long)) if long else ""
+
+
+def _still_theirs(ws, actor_id: str, S: Scene, r, came: Came) -> list:
+    """Their things that the game did not move and the ruling's fields say went, always; and those its own sentences name: a tool kept, or
+    one the model only said was left. Of the latter, one of the same name as a thing that went is not said, since the sentence means that."""
     from engine import holding
     words = lambda own: holding.words(own.ref.name if own.ref else own.name)
-    went = [words(S.thing(c)) for x in r.leaves for c in x.which]
-    named = [own for own in S.things if any(own.named_in(said) for said in [r.works, *(x.what for x in r.leaves)])]
+    went = [words(S.thing(c)) for c in came.went]
+    unpaid = any(x.coin.count and not S.counted(x) for x in r.leaves)
+    listed = {*r.spends, *r.unmoved, *(c for x in r.leaves for c in x.which), *(x.code for x in S.things if x.ref is None and unpaid)} - came.went
+    named = lambda own: any(own.named_in(said) for said in [r.works, *(x.what for x in r.leaves)]) and not any(words(own) <= w for w in went)
     here = lambda own: holding.holds(ws, actor_id, own.ref) if own.ref else ws.player_of(actor_id).character.coins
-    return [own for own in named if not any(words(own) <= w for w in went) and here(own)]
+    return [own for own in S.things if (own.code in listed or named(own)) and here(own)]
 
 
-def _stand(ws, actor_id: str, S: Scene, r, degree: str, text: str) -> tuple[list, list, list]:
-    """What the act leaves, each a standing fact with its things in its keeping, the refs of the facts it ends, and the names of the
-    things of the place it could not hide."""
+def _stand(ws, actor_id: str, S: Scene, r, degree: str, text: str, came: Came) -> None:
+    """What the act leaves, each a standing fact with what stays there in its keeping (their things, a count of their coin, a loose thing
+    of the place), and the facts it ends."""
     from engine import holding, lasting
-    ended, left, on = [], [], S.anchors()
+    on, seen = S.anchors(), degree == "partial"
     for f in (S.fact(c) for c, how in r.standing.items() if how == "gone"):
         # What it held comes back to the one who left it (or takes up what is nobody's); for anyone else it lies there to be picked up.
         lasting.end(ws, actor_id, f.ref, things="taken" if f.owner in ("", actor_id) else "left", why="undone by an act")
         if lasting.standing(ws.store, f.ref) is None:          # what lies loose stands on while any of it is left lying
-            ended.append(f.ref)
-    # (f1008) A thing of the place that is hidden goes into the keeping of the fact that hides it, out of every list of what lies here. Not
-    # one their own thing is hidden at; and one that cannot be carried off, or was seen to be hidden, stays in sight and is no secret.
-    seen = degree == "partial"
-    hides = {on[x.on]: x for x in r.leaves if x.secret and on[x.on].startswith("object:") and not x.which}
-    lots = {} if seen else {ref: lot for ref in hides if (lot := holding.movable(ws, actor_id, ref))}
-    by = lambda x: on[x.on] in lots and hides[on[x.on]] is x
-    for x in sorted(r.leaves, key=by):                         # what else is said of a hidden thing first, while it lies here to be said of
-        own, ref = [S.thing(c) for c in x.which], on[x.on]
+            came.ended.append(f.ref)
+    unpaid = S.unpaid(r.leaves, ws.player_of(actor_id).character.coins)
+    came.did_not("not_left", *(x.what.rstrip(". ") for x in unpaid))        # (f1016) no fact says that coin lies where none does
+    leaves = [x for x in r.leaves if x not in unpaid]
+    # (f1016) A loose thing of the place goes where a leave's `puts_there` says and into its keeping; one too heavy to move stays in sight.
+    puts = {on[x.puts_there]: x for x in leaves if x.puts_there != "none"}
+    lots = {ref: lot for ref in puts if (lot := holding.movable(ws, actor_id, ref))}
+    hidden, moved = {ref for ref in lots if puts[ref].secret and not seen}, set()
+    for x in sorted(leaves, key=lambda x: x.puts_there != "none"):          # what else is said of such a thing first, while it lies here
+        own, ref, put = [S.thing(c) for c in x.which], on[x.on], on.get(x.puts_there)
+        stays = put is not None and put not in lots
         shuts = x.blocks and ref.startswith("feature:")        # (f1003) no reader of a shut way asks but of a part
         # (f1008) What shuts a way is met by whoever tries it; all that is said of a hidden thing is as hidden as it is.
-        secret = ref in lots or x.secret and not seen and not shuts and (bool(x.which) or ref not in hides)
-        things = [o.lot(x.what) for o in own if o.ref] + ([lots[ref]] if by(x) else [])
-        left.append(lasting.leave(ws, actor_id, on=on["here"] if by(x) else ref, at=x.at, what=x.what, things=things,
-                                  coin=sum(o.coin for o in own), shuts=shuts, secret=secret, called=x.called, rough=seen,
-                                  source={"reads": r.reads, "line": text, **({"seen": []} if secret else {})}))
-    return left, ended, [ws.store.load_entity(ref).name for ref in hides if ref not in lots]
+        secret = ref in hidden or x.secret and not (seen or shuts or stays)
+        if x.secret and (stays or put is None and not own and ref.startswith("object:") and ref not in hidden):
+            came.did_not("in_plain_sight", ws.store.load_entity(put or ref).name)
+        things = [o.lot(x.what) for o in own if o.ref] + ([lots[put]] if put in lots else [])
+        if put in lots:
+            moved.add(put)
+        came.left.append(lasting.leave(ws, actor_id, on=on["here"] if ref in moved else ref, at=x.at, what=x.what, things=things,
+                                       coin=sum(o.coin for o in own) or S.counted(x), shuts=shuts, secret=secret, called=x.called, rough=seen,
+                                       source={"reads": r.reads, "line": text, **({"seen": []} if secret else {})}))
+        came.went.update(x.which)
 
 
 def _failure(ws, S: Scene, r) -> dict:

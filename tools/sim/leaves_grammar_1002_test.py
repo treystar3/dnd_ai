@@ -16,12 +16,12 @@ from engine import act, inventory, lasting, pulse, situation_parts, situations
 from llm import gbnf
 from llm.contracts import SituationParts
 
-ORDER = {("yes", "no"): ["reads", "doing", "sense", "requires", "needs", "works", "standing", "lasting"],
-         ("yes", "yes"): ["reads", "doing", "sense", "requires", "needs", "works", "standing", "lasting", "leaves"],
-         ("cost", "no"): ["reads", "doing", "sense", "requires", "stakes", "fail", "needs", "works", "standing", "lasting"],
-         ("cost", "yes"): ["reads", "doing", "sense", "requires", "stakes", "fail", "needs", "works", "standing", "lasting", "leaves"],
+BESIDE = ["spends", "takes", "ends_at", "took"]                                   # (f1016) study 31's arm y5
+ORDER = {("yes", "no"): ["reads", "doing", "sense", "requires", "needs", "works", *BESIDE, "standing", "lasting"],
+         ("yes", "yes"): ["reads", "doing", "sense", "requires", "needs", "works", *BESIDE, "standing", "lasting", "leaves"],
+         ("cost", "no"): ["reads", "doing", "sense", "requires", "stakes", "fail", "needs", "works", *BESIDE, "standing", "lasting"],
+         ("cost", "yes"): ["reads", "doing", "sense", "requires", "stakes", "fail", "needs", "works", *BESIDE, "standing", "lasting", "leaves"],
          ("no", ""): ["reads", "doing", "sense", "answer", "requires", "instead"]}
-LEAVE = ["on", "at", "what", "own_things", "which", "blocks", "secret", "called"]
 
 
 def objects_in(schema):
@@ -60,6 +60,8 @@ def answers(S, seen):
             return s["enum"][0]
         if s["type"] == "string":
             return ("It is so. " * 40)[:max(s.get("minLength", 0), 1)].strip().ljust(s.get("minLength", 0), ".") if s.get("minLength") else ""
+        if s["type"] == "integer":
+            return s["minimum"]
         if s["type"] == "array":
             return [fill(s["items"]) for _ in range(s.get("minItems", 0))]
         return False if s["type"] == "boolean" else {k: chosen.get(k, fill(v)) for k, v in s["properties"].items()}
@@ -74,6 +76,11 @@ def answers(S, seen):
         if "standing" in p:
             codes = list(p["standing"]["properties"])
             choices += [{**base, "standing": dict(zip(codes, how))} for how in itertools.product(("unchanged", "gone"), repeat=len(codes))]
+        for k in ("ends_at", "took"):
+            choices += [{**base, k: x} for x in p.get(k, {}).get("enum", ())]
+        for k in ("spends", "takes"):                            # (f1016) each code, and a small thing by its name
+            kinds = p[k]["items"].get("anyOf") or [p[k]["items"]] if k in p else []
+            choices += [{**base, k: [x]} for v in kinds for x in v.get("enum") or ([fill(v)] if v.get("minLength") else [])]
         for k in ("changes",):
             for v in p.get(k, {}).get("items", {}).get("anyOf", ()):
                 choices += [{**base, k: [{**{f: fill(v["properties"][f]) for f in v["required"]}, "target": t, "becomes": b}]}
@@ -86,6 +93,9 @@ def answers(S, seen):
                 for n, on in enumerate(v["properties"]["on"]["enum"])]
         some += [{**fill(v), "what": f"Here lies {names[c]}.", "which": [c]} for v in kinds if "which" in v["properties"]
                  for c in v["properties"]["which"]["items"]["enum"]]
+        some += [{**some[0], "puts_there": x} for x in kinds[0]["properties"].get("puts_there", {}).get("enum", ())]
+        some += [{**some[0], "what": "A coin lies here.", "coin": {"count": 1, "unit": x}}
+                 for x in kinds[0]["properties"].get("coin", {"properties": {"unit": {"enum": ()}}})["properties"]["unit"]["enum"][:2]]
         some += [{**some[0], k: x} for k, x in (("blocks", True), ("secret", True), ("called", "Biscuit"), ("at", "by the hearth"))]
         yield from ({**c, "leaves": some[:1]} for c in choices)
         yield from ({**base, "leaves": [x]} for x in some)
@@ -146,7 +156,7 @@ with KEY():
     grammar = gbnf.grammar(act.shape3(ws, full).model_json_schema())
     print(f"     the largest grammar: {len(grammar)} characters", file=sys.__stdout__)
     check("a full pack and many facts make a grammar that does not build, or a list with no end", len(full.things) == 15 and len(full.facts) == 8
-          and full.things[-1].name == act.PURSE and "k8" in grammar and "i15" in grammar and len(grammar) < 40000, (len(full.things), len(full.facts), len(grammar)))
+          and full.things[-1].name == act.PURSE and "k8" in grammar and "i15" in grammar and len(grammar) < 45000, (len(full.things), len(full.facts), len(grammar)))
     check("...nor for a scene with nothing in it", bool(gbnf.grammar(schema)))
 
     # ---- what the contract alone holds back

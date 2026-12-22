@@ -25,6 +25,7 @@ STORES = ("hand", "pack", "worn", "key", "ground", "lying", "kept")
 PAIRS = {("hand", "lying"): {"what"}, ("pack", "ground"): {"what", "days"}, ("lying", "hand"): {"what"},
          ("lying", "pack"): {"what"}, ("ground", "pack"): {"what"},
          ("worn", "kept"): {"what", "where"}, ("pack", "kept"): {"what", "where"}, ("hand", "kept"): {"what", "where"},
+         ("hand", "spent"): {"what"}, ("pack", "spent"): {"what"}, ("worn", "spent"): {"what"},
          ("lying", "kept"): {"what", "where"}, ("kept", "pack"): {"what"}, ("kept", "hand"): {"what"}}
 REACHES = ("none", "same", "like")
 _TABLE = yamlio.safe_load((paths.BUNDLE / "data/rules/moves.yaml").read_text(encoding="utf-8"))
@@ -583,6 +584,32 @@ def kept_refs(fact: Entity, things: Iterable[Entity]) -> list[Ref]:
     return held + [Ref("", "kept", fact.ref, e.ref, e.name, "", 1, e) for e in things]
 
 
+def _off_them(ws, who, held, n) -> Item:
+    """The item itself, out of the slot it is worn in, or so many of its lot out of the pack (a part of a stack by a new id)."""
+    character = ws.player_of(who).character
+    moved = (character.equipment.pop(held.slot) if held.store == "worn"
+             else inventory.take_item(character.inventory, held.thing, min(n, held.thing.quantity), exact=True))
+    if moved is None:
+        raise ValueError(f"invalid stock for pack lot {held.id!r}")
+    ws.store.save_player(ws.player_of(who))
+    return moved
+
+
+def _use_up(ws, who, held, n, template):
+    """(f1016) A character's own thing is gone for good in the doing of an act."""
+    operation.current().unfinished_move = True
+    if is_loose(held):
+        objects.change(ws.store, held.thing, "gone", ws.minutes, "used up")
+        moved, what, count = held.thing, held.name, 1
+    else:
+        moved = _off_them(ws, who, held, n)
+        what, count = inventory.label(moved), moved.quantity
+    operation.transfer(who, "out", what)
+    row = results.result("spent", {"what": what}, of=who, item=held.id, count=count, line=template.format(what=what),
+                         say=f"The player used up {what}.", carry=True)
+    return Transfer(n, count, (Debit(held.owner, held.store, held.place, held.id, count),), (), (moved,), "" if count == n else "short", (row,))
+
+
 def _into_fact(ws, who, held, fact, n, template):
     """(f1001) The thing itself goes into the fact's keeping: the lot by its own id (a part of a stack by a new one), or the loose
     thing's row with the fact as its holder. One lying here goes in unless it is too heavy to move (f1008)."""
@@ -595,16 +622,9 @@ def _into_fact(ws, who, held, fact, n, template):
         fact.data["things"].append(held.id)
         moved, uid, count = held.thing, held.id, 1
     else:
-        if held.store == "worn":
-            moved, count = player.character.equipment.pop(held.slot), 1
-        else:
-            count = min(n, held.thing.quantity)
-            moved = inventory.take_item(player.character.inventory, held.thing, count, exact=True)
-            if moved is None:
-                raise ValueError(f"invalid stock for pack lot {held.id!r}")
-        uid, what = moved.uid, inventory.label(moved)
+        moved = _off_them(ws, who, held, n)
+        uid, what, count = moved.uid, inventory.label(moved), moved.quantity
         fact.data["items"].append(moved.model_dump(mode="json"))
-        ws.store.save_player(player)
     ws.store.save_entity(fact)
     if held.owner:                                     # (f1008) what lay here was never theirs to be without
         operation.transfer(who, "out", what)
@@ -731,11 +751,13 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
     if held is None:
         return Transfer(n, why="gone")
     template = MOVES[pair]["line"]
-    if "kept" in pair and is_loose(held):
+    if ("kept" in pair or to == "spent") and is_loose(held):
         if _identity(held.thing) is None or _identity(ref.thing) != _identity(held.thing):
             return Transfer(n, why="gone")
     if to == "kept":
         transfer = _into_fact(ws, actor_id, held, standing, n, template)
+    elif to == "spent":
+        transfer = _use_up(ws, actor_id, held, n, template)
     elif ref.store == "kept":
         transfer = _out_of_fact(ws, actor_id, held, standing, to, n, room, template)
     elif ref.store == "pack":
@@ -748,7 +770,7 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
                     else _move_object(ws, actor_id, held, to, n, template))
     else:
         transfer = _into_pack(ws, actor_id, held, n, room, template)
-    if transfer.credits:
+    if transfer.credits or to == "spent" and transfer.delivered:
         op.moved.append(transfer)
     op.unfinished_move = False
     return transfer

@@ -35,6 +35,7 @@ KINDS = {                                     # what each row means; add() refus
     "arrived": "(f711) someone of the place has come looking for the player and is here",
     "happened": "(f711) something of a matter happened here, in front of the player",
     "carried": "a thing in the world the player carries in hand, no item of the pack",
+    "spent": "a thing of the player's used up for good",
     "left": "a thing left lying here, not taken",
     "paid": "coin the player paid out",
     "given": "coin or a thing the player handed to someone (a companion; (f797) a gift taken)",

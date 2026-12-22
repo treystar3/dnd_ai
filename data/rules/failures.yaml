@@ -55,6 +55,13 @@ stood:
     - "You take {what}. It's yours now."
     - "You pack away {what}."
     - "You come away with {what}."
+  spent:                     # (f1016) a thing used up in an act
+    - "You've used up {what}."
+    - "That's the last you'll see of {what}. It's used up."
+    - "{what}: used up."
+    - "You no longer have {what}. It's spent."
+    - "You use up {what}."
+    - "There goes {what}. It won't be back."
   paid:
     - "You pay {who} {amount}."
     - "You hand over {amount} to {who}."

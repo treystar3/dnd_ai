@@ -171,6 +171,7 @@ class Stub:
             stakes = old.get("stakes") or {}
             out.update(stakes={"check": stakes.get("check") or "strength", "hard": stakes.get("hard") or "fair"}, fail=old.get("fail") or "time_lost")
         return {**out, "needs": old.get("needs") or [], "works": old.get("works") or "You do what you set out to do.",
+                "spends": [], "takes": [], "ends_at": "where they were", "took": "a moment",
                 "standing": {code: "unchanged" for code in (fields.get("standing") or {}).get("properties", ())}, "lasting": "no",
                 **({"changes": old.get("changes") or []} if "changes" in fields else {})}
 

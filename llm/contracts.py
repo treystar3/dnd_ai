@@ -2071,14 +2071,23 @@ class OvercomeRuling(ActRuling):
     remove_condition: str = Field(default="", exclude_if=lambda value: not value)
 
 
+class LeftCoin(BaseModel):
+    """(f1016) A count of the character's own coin that stays somewhere; 0 is none."""
+    count: int = Field(0, ge=0)
+    unit: str = ""
+
+
 class Leave(BaseModel):
     """(f1002) One thing an act leaves true if it works: of what (`on`, a code or "here"), where in words, the sentence of how it now
-    stands, and the character's own things (`which`) that stay there as part of it."""
+    stands, and what stays there as part of it: the character's own things (`which`), a loose thing of the place (`puts_there`, f1016)
+    and a count of their coin."""
     on: str
     at: str = ""
     what: str
     own_things: Literal["none", "left there"] = "none"
     which: list[str] = []
+    puts_there: str = "none"
+    coin: LeftCoin = LeftCoin()
     blocks: bool = False
     secret: bool = False
     called: str = ""
@@ -2086,13 +2095,19 @@ class Leave(BaseModel):
 
 class ActRuling3(ActRuling):
     """(f1002) The act's ruling where standing facts are in play (engine/act.py protocol 3): what was read, whether it is done now or
-    only asked about, what each standing fact comes to, and what the act leaves. The context's `strict` sends a sentence and its things
+    only asked about, what the act uses up, takes along, where it ends and how long it takes (f1016), what each standing fact comes to,
+    and what the act leaves. The context's `strict` sends a sentence and its things
     that disagree back once; without it the leave keeps only what can stand."""
     reads: str
     doing: str                                     # one of the context's `doing` (engine/act.py DOES, ASKS)
+    spends: list[str] = []                         # codes of their things, never the purse's
+    takes: list[str] = []                          # a loose thing's code, or a small thing's name
+    ends_at: str = ""                              # a part's code, or the context's `stays`
+    took: str = ""                                 # one of the context's `took`
     standing: dict[str, Literal["unchanged", "gone"]] = {}
     lasting: Literal["no", "yes"] = "no"
     leaves: list[Leave] = []
+    unmoved: list[str] = []                        # (f1016) the contract's own, in no schema: things listed as left that no kept leave holds
 
     @model_validator(mode="after")
     def what_it_leaves(self, info: ValidationInfo):
@@ -2101,7 +2116,14 @@ class ActRuling3(ActRuling):
             raise ValueError(f"doing: one of {', '.join(ctx['doing'])}")
         if self.sense == "no":
             self.standing, self.lasting, self.leaves = {}, "no", []
+            self.spends, self.takes, self.ends_at, self.took, self.unmoved = [], [], "", "", []
             return self
+        self.ends_at, self.took = self.ends_at or ctx["stays"], self.took or ctx["took"][0]
+        for name, given, known in (("spends", self.spends, ctx["spendable"]), ("ends_at", [self.ends_at], [ctx["stays"], *ctx["parts"]]),
+                                   ("took", [self.took], ctx["took"]), ("puts_there", [x.puts_there for x in self.leaves], ["none", *ctx["loose"]]),
+                                   ("coin", [x.coin.unit for x in self.leaves if x.coin.count], ctx["units"])):
+            if other := [x for x in given if x not in known]:
+                raise ValueError(f"{name}: {', '.join(other)} is none of {', '.join(known) or 'nothing'}")
         facts, things, places = ctx["facts"], ctx["things"], ctx["anchors"]
         if set(self.standing) != set(facts):
             raise ValueError(f"standing: one entry for each code in STANDING ({', '.join(facts) or 'none'}) and no other")
@@ -2110,7 +2132,8 @@ class ActRuling3(ActRuling):
         unknown = [c for x in self.leaves for c in ([x.on] if x.on not in places else []) + [w for w in x.which if w not in things]]
         if unknown:
             raise ValueError(f"leaves: on is a code from TARGETS or \"here\", which lists codes from YOUR THINGS, not {', '.join(unknown)}")
-        kept, listed, told, wrong = [], set(), set(), []
+        kept, listed, put, told, wrong = [], set(), set(), set(), []
+        said_left = [*self.unmoved, *(c for x in self.leaves if x.own_things == "left there" for c in x.which)]      # a kept ruling's too
         for x in self.leaves:
             which = [c for c in dict.fromkeys(x.which) if x.own_things == "left there"]
             unnamed = [things[c] for c in which if not ctx["named"](c, x.what)]
@@ -2121,17 +2144,31 @@ class ActRuling3(ActRuling):
             x.which = [c for c in which if things[c] not in unnamed and c not in listed]
             listed.update(x.which)
             x.own_things = "left there" if x.which else "none"
+            if x.puts_there in put:
+                wrong.append("puts_there: one thing is put in one place only")
+                x.puts_there = "none"
+            put.update({x.puts_there} - {"none"})
+            if ctx["nameless"](x):
+                wrong.append("what does not name the coin left there: name it, or its count is 0")
             for k in ("what", "at", "called"):
                 if (getattr(x, k) or k == "what") and (why := ctx["unsayable"](getattr(x, k))):
                     wrong.append(f"{k}: {why}")
                     setattr(x, k, ctx["mended"](getattr(x, k)))
-            residue = x.on in {facts[k] for k, how in self.standing.items() if how == "gone"} and not x.which and not x.blocks
+            residue = x.on in {facts[k] for k, how in self.standing.items() if how == "gone"} and not (
+                x.which or x.blocks or x.puts_there != "none" or x.coin.count)
             if x.what and x.what not in told and not residue:       # what an ended fact was on needs no fact to say that it ended
                 kept.append(x)
                 told.add(x.what)
+        if ctx["unpaid"](kept):
+            wrong.append("coin: more than their purse holds")
         if wrong and ctx.get("strict"):
             raise ValueError("leaves: " + "; ".join(dict.fromkeys(wrong)))
         self.leaves, self.lasting = kept, "yes" if kept else "no"
+        held = {c for x in kept for c in x.which}
+        self.unmoved = [c for c in dict.fromkeys(said_left) if c in things and c not in held]
+        self.spends = [c for c in dict.fromkeys(self.spends) if c not in held]       # (f1016) what is left somewhere is not used up...
+        named = [x if x in ctx["loose"] or not ctx["unsayable"](x) else ctx["mended"](x) for x in dict.fromkeys(self.takes)]
+        self.takes = [x for x in named if x and x not in put]                          # ...and what is put somewhere is not carried off
         self.uses = list(dict.fromkeys([x.on for x in kept if x.on != "here"] + [ch.target for ch in self.changes]))
         return self
 

@@ -76,7 +76,7 @@ with KEY():
           and as_a("iron handaxe").named_in("Two axes are sunk in the stump.") and as_a("warbow").named_in("A bow leans in the corner.")
           and not as_a("grey cloak").named_in("An oak chair is tipped against the table.") and not as_a("short spear").named_in("A pear lies on the sill."))
 
-    check("the narrator is told a thing was left that never left the hand", "STILL WITH THEM" not in t.told[0], t.told[0][-400:])
+    check("the narrator is not told that a thing the ruling listed never left them", "): dagger." in t.told[0].partition("STILL WITH THEM")[2], t.told[0][-400:])   # (f1016) always
     claimed = ruling(works="You leave the quarterstaff leaning on the table and walk off without your purse.",
                      leaves=[leave("the corner table", "A chair is tipped against the table.", ["ash quarterstaff"])])
     t = room.say("I lean my staff on the table.", claimed, who=SECOND)

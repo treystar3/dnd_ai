@@ -85,17 +85,17 @@ with KEY():
     t = room.say("I tuck my dagger behind the door frame.", ruling(leaves=[leave("the double doors", "A dagger lies hidden behind the frame.", ["dagger"], secret=True)]))
     check("...and what shuts nothing can be no secret", fact("behind the frame").data["secret"] and "behind the frame" not in room.seen_by(SECOND).block(), room.facts())
 
-    # ---------- 3. a thing of the place hidden: the maker's, and the second character's
+    # ---------- 3. a thing of the place hidden: the maker's, and the second character's (f1016: by the ruling's own `puts_there`)
     for who, other, name, word, at in (("", SECOND, "a brass lantern", "lantern", "behind the stalls"), (SECOND, "", "a cracked bell", "bell", "under the straw")):
         thing = lay(name, "It has seen better days.")
         room.inside(lambda w: lasting.leave(w, w.acting, on=thing.ref, at="", what=f"A ribbon is tied to the {word}."))
         HID = f"The {word} lies hidden {at}."
         assert listed(thing)["lying"] and listed(thing, SECOND)["targets"]
         with patch.object(act_outcome, "tell", side_effect=RuntimeError("the telling failed")):
-            t = room.say(f"I start to tuck the {word} away.", ruling(leaves=[leave(word, HID, at=at, secret=True)]), who=who)
+            t = room.say(f"I start to tuck the {word} away.", ruling(leaves=[leave(word, HID, at=at, secret=True, puts=word)]), who=who)
         check(f"the {word}: an act that fails leaves it half hidden", "rolled_back" in t.states and state(thing) == ("here", "") and fact(HID) is None and room.sound() == [],
               (t.states, state(thing), room.sound()))
-        t = room.say(f"I tuck the {word} out of sight.", ruling(leaves=[leave(word, HID, at=at, secret=True)]), who=who)
+        t = room.say(f"I tuck the {word} out of sight.", ruling(leaves=[leave(word, HID, at=at, secret=True, puts=word)]), who=who)
         hid = fact(HID)
         check("a thing hidden stays in plain sight for the next character", not any(listed(thing, other).values()), (listed(thing, other), t.failures))
         check("...in the words the place keeps of it", not any(word in m for m in room.store.load_place(PLACE).marks), room.store.load_place(PLACE).marks)
@@ -118,7 +118,7 @@ with KEY():
     # several sentences of one hidden thing, in either order: none is told, and none outlives its taking
     for who, other, name, word, first in (("", SECOND, "a tin lamp", "lamp", True), (SECOND, "", "a copper kettle", "kettle", False)):
         thing = lay(name, "It is empty.")
-        said = [leave(word, f"The {word} has a dented side."), leave(word, f"The {word} lies hidden in the chimney.", at="in the chimney", secret=True)]
+        said = [leave(word, f"The {word} has a dented side."), leave(word, f"The {word} lies hidden in the chimney.", at="in the chimney", secret=True, puts=word)]
         t = room.say(f"I dent the {word} and hide it.", ruling(leaves=said if first else said[::-1]), who=who)
         hid = fact(f"The {word} lies hidden")
         check(f"the {word}: another sentence of a hidden thing gives it away, or takes the act back", t.failures == [] and hid is not None
@@ -143,7 +143,7 @@ with KEY():
     for who, name in ((SECOND, "a clay pot"), ("", "a glass jar")):
         thing, word = lay(name, "It is plain."), name.split()[-1]
         room.inside(lambda w: objects.change(w.store, room.store.load_entity(thing.ref), "broken", w.minutes, "kicked"))
-        room.say(f"I hide the broken {word}.", ruling(leaves=[leave(word, f"The {word} lies hidden in the ash.", secret=True)]), who=who)
+        room.say(f"I hide the broken {word}.", ruling(leaves=[leave(word, f"The {word} lies hidden in the ash.", secret=True, puts=word)]), who=who)
         check(f"the broken {word} cannot be hidden", state(thing)[0] == "kept" and not listed(thing)["targets"], state(thing))
 
     # half done, it was seen: nothing is hidden, and the narrator is told so
@@ -156,7 +156,7 @@ with KEY():
     # ---------- too heavy to hide
     for who, name, word in (("", "a stone trough", "trough"), (SECOND, "an iron anvil", "anvil")):
         thing = lay(name, "It would take four to lift it.")
-        t = room.say(f"I hide the {word}.", ruling(leaves=[leave(word, f"The {word} lies hidden under sacking.", at="by the wall", secret=True)]), who=who)
+        t = room.say(f"I hide the {word}.", ruling(leaves=[leave(word, f"The {word} lies hidden under sacking.", at="by the wall", secret=True, puts=word)]), who=who)
         f = fact(f"The {word} lies")
         check(f"the {word}, too heavy to hide, is hidden in words", all(listed(thing, x)["targets"] for x in ("", SECOND)) and state(thing) == ("here", "")
               and f is not None and not f.data["secret"] and f.links["on"] == thing.ref, (state(thing), f, t.failures))

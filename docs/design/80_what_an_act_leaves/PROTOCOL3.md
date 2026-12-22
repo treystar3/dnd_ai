@@ -263,15 +263,44 @@ the bench against the pushed wording; the table is this document's last section.
 - **`doing`** keeps the pushed wording and its two values (`act.DOES`, `act.ASKS`): four other wordings were measured and none was
   better on every kind of line (the last section).
 - **`blocks`** means truly shut, and what shuts a way is never secret: the next character's ruling was not shown why the doors held.
-- **A secret fact on a loose thing of the place holds that thing**: it goes into the fact's keeping by the mover (`lying` to `kept`) and
+- **A secret fact on a loose thing of the place holds that thing** (replaced by `puts_there`, section 9): it goes into the fact's keeping by the mover (`lying` to `kept`) and
   the fact stands on the place, with the leave's `at`. A leave that holds the character's own things hides those, and the thing it is
   on stays where it is. A thing too heavy to move stays in sight: its fact is no secret, and the narrator is told so; so does one
   hidden on a partial success. What else the ruling says of a hidden thing stands on it, as hidden, and ends when it is taken out.
 - **`THE CHARACTER:`** begins with the name they go by, a public persona's while its disguise is worn (`engine/public_identity.py`). A kept
   ruling is kept for that name.
 
-Limits:
+## 9. What else the ruling says (f1016, 2026-12-22)
 
-- A secret MARK on a light loose thing of the place (a sign scratched under a stool) hides the whole thing: the ruling has no field to
-  tell a hidden thing from a hidden mark on a thing in sight. An explicit signal for "a thing of the place put somewhere" is to be
-  measured on the bench before the key goes on.
+Where this section differs from those above, this one is the code's truth. The six fields and their words are arm `y5` of the bench's
+study 31, set into `act.SYSTEM3` word for word and nothing else changed. The protocol number stays 3: no recording of protocol 3 is
+kept. A ruling kept for reuse in the older shape is never read as one of this (`act._key3`).
+
+- **The answer.** After `works` in a yes and a cost: `spends` (codes of YOUR THINGS but the purse's, to 3), `takes` (codes of the loose
+  things lying here, or a name of 3 to 40 characters, to 2), `ends_at` ("where they were" or the code of a part), `took` ("a moment",
+  "some minutes", "about an hour", "half a day"). In a leave, after `own_things` and `which`: `puts_there` ("none" or the code of a loose
+  thing lying here; left out when there is none) and `coin` (a count, 0 to 999, and its unit; left out without a purse). Every one is
+  required. The roads are not offered to `ends_at`: none was ever chosen, and a road is a journey.
+- **The request** has a line after `THE CHARACTER:`, `WHERE THE CHARACTER STANDS: f2 the double doors`, when they stand at a part it
+  lists. A kept ruling is kept for that part. The bench did not measure this line beside the new fields.
+- **`took`**: 60 and 300 minutes for the two long ones (`data/rules/act.yaml leaves.took`), in place of what the act costs as it is, whether
+  it works or fails; never on a refusal or a question. It passes hour by hour, as a wait does.
+- **`coin`**: the count goes from the purse into the fact. The sentence must name coin (sent back once; then none is taken). More than the
+  purse holds is sent back once; then that leave is not kept, and the narrator is told that it did not happen. None is taken for a leave
+  on a person (paid, owed or held is not decided). The whole purse in `which` goes before any count.
+- **`spends`**: gone by the mover (`spent`), as many of a stack as `works` counts, else one, when the act works or half works and `works`
+  names the thing. What the same answer leaves somewhere is not spent.
+- **A thing listed as left** that no kept leave holds (its sentence does not name it to the matcher, or its leave was not kept) is
+  remembered on the ruling (`unmoved`, in no schema), and the narrator is always told that it is still with them.
+- **`puts_there`** replaces the inference of section 8: the thing goes into that leave's fact, hidden when the leave is secret, held in
+  the open when not. `secret` without it hides nothing: a mark under a stool is secret and the stool stays. A thing too heavy to move
+  stays a loose thing here and the leave stands as written, what it shuts included; only its secrecy is refused, and the narrator is
+  then told the thing is in plain sight.
+- **`takes`, `ends_at`** are read and kept, and not acted on: the narrator is told the game did not do it.
+
+Decided limits:
+
+- Frugal Hands does not spare what an act uses up (`spends`).
+- A long act passes its hours without the interruptions a wait can meet.
+
+The engine's rule for each field that stands beside a leave is one row of `act.BESIDE`.

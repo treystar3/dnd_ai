@@ -27,6 +27,13 @@ leaves:
   most: 2                 # what one act leaves
   which: 3                # the things one of them holds
   things: 14              # listed of what they have: in hand first, then worn, then the pack
+  spends: 3               # (f1016) of their things one act uses up
+  takes: 2                # of the place's things one act carries off
+  take_least: 3
+  take: 40                # a small thing's name
+  coin_most: 999          # a count of coin left somewhere, in one unit
+  took: {a moment: null, some minutes: null, about an hour: 60, half a day: 300}      # minutes, by the ruling's word for it; null: what an act costs as it is
+  coin_words: [coin, coins, money, penny, pennies, purse]                       # with the units' own names, how a sentence names coin
   held: 6                 # named of what a standing fact holds
   nothing: [none, no one, nobody, nothing]      # a need of the model's that names nothing is no need
   not_to_hand: "they reach for {thing}, and it is not there to be left"      # told by the narrator, never shown as it stands
@@ -35,6 +42,10 @@ leaves:
     still_with_them: "STILL WITH THEM (the game did not move these; never show them left, given, lost or put anywhere): {names}."
     still_here: "STILL IN THIS PLACE (the game did not move them; never show them gone from it or come to another place): {place}."
     in_plain_sight: "STILL IN PLAIN SIGHT (the game did not move these, and anyone here sees them; never show them hidden or gone): {names}."
+    not_taken: "NOT TAKEN UP (the game put none of these in their hands; never show them picked up, pocketed or carried off): {names}."
+    not_reached: "NOT REACHED (the game did not move them there; never show them come to it or gone through it): {names}."
+    not_left: "THIS DID NOT HAPPEN (they have not so much coin, and none left their purse; never show it): {names}."
+    time_passed: "TIME PASSED (show that it did): {time}."
     partial: "it half works: it is done roughly, it took longer, and it was seen"
 
 # (f600) force counts only on a test of body or arms; talk, a performance or a plain yes never does (the owner, 2026-11-11)

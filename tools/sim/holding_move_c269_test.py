@@ -140,7 +140,7 @@ def stale(game):
 
 def rules(game):
     rows = list(holding.MOVES.values())
-    assert len(rows) == 11 and not holding.problems()
+    assert len(rows) == 14 and not holding.problems()
     assert holding.MOVES["lying", "pack"]["line"] == holding.MOVES["ground", "pack"]["line"]
     assert holding.problems(rows[:-1]) and holding.problems(rows + rows[:1])
     assert holding.problems(rows + [{"from": "worn", "to": "pack", "line": "{what}"}])

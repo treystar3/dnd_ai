@@ -9,5 +9,9 @@ moves:
   - {from: pack, to: kept, line: "Left at {where}: {what}."}
   - {from: hand, to: kept, line: "Left at {where}: {what}."}
   - {from: lying, to: kept, line: "Put by at {where}: {what}."}                 # (f1008) a loose thing of the place, hidden
+  # (f1016) gone for good in the doing of an act
+  - {from: hand, to: spent, line: "Used up: {what}."}
+  - {from: pack, to: spent, line: "Used up: {what}."}
+  - {from: worn, to: spent, line: "Used up: {what}."}
   - {from: kept, to: pack, line: "Back in the pack: {what}."}
   - {from: kept, to: hand, line: "Back in hand: {what}."}
