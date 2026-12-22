@@ -21,9 +21,11 @@ _EXCEPTION = re.compile(r"\b(?:except|but|not|without|keeping|other\s+than|apart
 _LOT_CONTEXT = re.compile(r"\b(?:as|while|when|once|before|after|if|unless)\b", re.I)
 _VAGUE = re.compile(r"\b(?:them|ones?|all|both|each|rest|others?|another|everything|something|anything|things?|lot|"
                     r"first|second|last|these|those|mine)\b", re.I)
-STORES = ("hand", "pack", "worn", "key", "ground", "lying")
+STORES = ("hand", "pack", "worn", "key", "ground", "lying", "kept")
 PAIRS = {("hand", "lying"): {"what"}, ("pack", "ground"): {"what", "days"}, ("lying", "hand"): {"what"},
-         ("lying", "pack"): {"what"}, ("ground", "pack"): {"what"}}
+         ("lying", "pack"): {"what"}, ("ground", "pack"): {"what"},
+         ("worn", "kept"): {"what", "where"}, ("pack", "kept"): {"what", "where"}, ("hand", "kept"): {"what", "where"},
+         ("kept", "pack"): {"what"}, ("kept", "hand"): {"what"}}
 REACHES = ("none", "same", "like")
 _TABLE = yamlio.safe_load((paths.BUNDLE / "data/rules/moves.yaml").read_text(encoding="utf-8"))
 _ROWS = _TABLE.get("moves") if isinstance(_TABLE, dict) else None
@@ -31,6 +33,15 @@ if not isinstance(_ROWS, list):
     _ROWS = []  # (c269) The startup check reports missing routes even when the table is absent.
 MOVES = {(r["from"], r["to"]): r for r in _ROWS if isinstance(r, dict)
          and isinstance(r.get("from"), str) and isinstance(r.get("to"), str)}
+
+
+def _receipt(line, needs: set[str]) -> bool:
+    """A receipt filled from exactly these fields, plainly, with no dash in it."""
+    try:
+        fields = [(key, spec, conversion) for _, key, spec, conversion in Formatter().parse(line) if key is not None]
+    except (TypeError, ValueError):
+        return False
+    return {key for key, _, _ in fields} == needs and not any(spec or conv for _, spec, conv in fields) and "—" not in line and "–" not in line
 
 
 def problems(rows=None) -> list[str]:
@@ -44,12 +55,7 @@ def problems(rows=None) -> list[str]:
             bad.append(f"moves.yaml unknown or repeated route {pair}")
             continue
         seen.add(pair)
-        try:
-            fields = [(key, spec, conversion) for _, key, spec, conversion in Formatter().parse(line) if key is not None]
-            if ({key for key, _, _ in fields} != PAIRS[pair] or any(spec or conv for _, spec, conv in fields)
-                    or "—" in line or "–" in line):
-                raise ValueError
-        except ValueError:
+        if not _receipt(line, PAIRS[pair]):
             bad.append(f"moves.yaml invalid receipt for {pair}, expected {sorted(PAIRS[pair])}")
     return bad + [f"moves.yaml missing route {pair}" for pair in sorted(PAIRS.keys() - seen)]
 
@@ -175,6 +181,9 @@ def reach(ws, actor_id: str, among: Iterable[str]) -> list[Ref]:
         elif store == "lying":
             refs.extend(Ref("", store, place, e.ref, e.name, "", 1, e)
                         for e in objects.here(ws.store, place, ws.minutes))
+        elif store == "kept":
+            from engine import lasting, presence
+            refs.extend(lasting.held(ws.store, place, actor_id, people=[n.id for n in presence.people_for(ws, actor_id)]))
         else:
             raise ValueError(f"unknown item store {store!r}")
     return refs
@@ -525,6 +534,104 @@ def _into_pack(ws, who, held, n, room, template):
     return Transfer(n, delivered, debits, credits, tuple(by_id[uid] for uid in increments), why, tuple(rows))
 
 
+def is_loose(ref: Ref) -> bool:
+    """A thing of the world, carried in the hand or lying about, and no item of the pack."""
+    return isinstance(ref.thing, Entity)
+
+
+def kept_refs(fact: Entity, things: Iterable[Entity]) -> list[Ref]:
+    """(f1001) What a standing fact holds, as lots: its items by their own ids, then its loose things. The fact is their place."""
+    held = [item_ref("", "kept", fact.ref, Item.model_validate(d)) for d in fact.data["items"]]
+    return held + [Ref("", "kept", fact.ref, e.ref, e.name, "", 1, e) for e in things]
+
+
+def _into_fact(ws, who, held, fact, n, template):
+    """(f1001) The thing itself goes into the fact's keeping: the lot by its own id (a part of a stack by a new one), or the loose
+    thing's row with the fact as its holder."""
+    player, what = ws.player_of(who), held.name
+    operation.current().unfinished_move = True
+    if held.store == "hand":
+        objects.keep(ws.store, held.thing, fact.ref, player.location, ws.minutes)
+        fact.data["things"].append(held.id)
+        moved, uid, count = held.thing, held.id, 1
+    else:
+        if held.store == "worn":
+            moved, count = player.character.equipment.pop(held.slot), 1
+        else:
+            count = min(n, held.thing.quantity)
+            moved = inventory.take_item(player.character.inventory, held.thing, count, exact=True)
+            if moved is None:
+                raise ValueError(f"invalid stock for pack lot {held.id!r}")
+        uid, what = moved.uid, inventory.label(moved)
+        fact.data["items"].append(moved.model_dump(mode="json"))
+        ws.store.save_player(player)
+    ws.store.save_entity(fact)
+    operation.transfer(who, "out", what)
+    row = results.result("left", {"what": what}, of=who, cause="kept", ref=fact.ref, item=uid, count=count,
+                         line=template.format(what=what, where=fact.name), say=f"The player left {what} at {fact.name}.", carry=True,
+                         **for_eyes(fact))
+    return Transfer(n, count, (Debit(held.owner, held.store, held.place, held.id, count),), (Credit("", "kept", fact.ref, uid, count),),
+                    (moved,), "" if count == n else "short", (row,))
+
+
+def for_eyes(fact) -> dict:
+    """A secret fact's rows are for those who know of it."""
+    return {"visible_to": [f"character:{c}" for c in fact.data["known"]]} if fact.data["secret"] else {}
+
+
+def _out_of_fact(ws, who, held, fact, to, n, room, template):
+    """(f1001) A held thing taken back: an item to the pack, a loose thing to the hand."""
+    loose = is_loose(held)
+    if loose != (to == "hand"):
+        raise ValueError("a loose thing goes to the hand, an item to the pack")
+    operation.current().unfinished_move = True
+    if loose:
+        why = objects.take(ws.store, held.thing, who, ws.minutes)
+        if why:
+            return Transfer(n, why=why)
+        what, count, increments = held.name, 1, {held.id: 1}
+        fact.data["things"] = [r for r in fact.data["things"] if r != held.id]
+    else:
+        player, lot, increments = ws.player_of(who), held.thing, {}
+        piece = lot.model_copy(deep=True, update={"quantity": min(n, lot.quantity)})
+        ground = inventory.ground_items(ws.store.load_place(player.location), ws.minutes)
+        inventory.add(player.character.inventory, piece, room, credited=increments, keep_uid=piece.quantity == lot.quantity,
+                      reserved_ids={it.uid for it in ground})
+        count = sum(increments.values())
+        if not count:
+            return Transfer(n, why="no_room")
+        ws.store.save_player(player)
+        what, left = inventory.label(piece.model_copy(update={"quantity": count})), lot.quantity - count
+        fact.data["items"] = [d if d["uid"] != lot.uid else {**d, "quantity": left} for d in fact.data["items"] if d["uid"] != lot.uid or left]
+    ws.store.save_entity(fact)
+    row = results.result("carried" if loose else "gained", {"what": what}, of=who, ref=fact.ref, item=next(iter(increments)), count=count,
+                         line=template.format(what=what), say=f"The player took back {what}.", carry=True, **for_eyes(fact))
+    operation.transfer(who, "in", what, row)
+    return Transfer(n, count, (Debit("", "kept", fact.ref, held.id, count),), tuple(Credit(who, to, "", uid, k) for uid, k in increments.items()),
+                    (held.thing,), "" if count == n else "short", (row,))
+
+
+def pour(store, fact, into) -> None:
+    """(f1001) Everything one standing fact holds goes to another by its own identity: no character's hand is in it, so no seat is asked."""
+    for ref in fact.data["things"]:
+        objects.hand_on(store, store.load_entity(ref), into.ref, into.place)
+    for part in ("items", "things", "coin"):
+        into.data[part] += fact.data[part]
+        fact.data[part] = type(fact.data[part])()
+    store.save_entity(fact)
+    store.save_entity(into)
+
+
+def holds(ws, actor_id: str, ref: Ref) -> Ref | None:
+    """(f1001) The character's own thing this ref names, as it is now, or None: worn, in the pack or in the hand, and the same thing."""
+    if ref.store not in ("worn", "pack", "hand") or ref.owner != actor_id:
+        return None
+    live = [r for r in reach(ws, actor_id, (ref.store,)) if r == ref]
+    if len(live) != 1 or ref.store == "hand" and (_identity(live[0].thing) is None or _identity(live[0].thing) != _identity(ref.thing)):
+        return None
+    return live[0]
+
+
 def verify_move_row(ws, op) -> None:
     """(c269) A caught stale or unsaved-seat error must still prevent the outer player save."""
     slot = ws.store.active_player_slot
@@ -538,8 +645,19 @@ def verify_move_row(ws, op) -> None:
     ws.store.require_current_pack(ws.player_of(who))
 
 
-def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like", room: int | None = None) -> Transfer:
-    """(c269) Recheck a selected lot in its actor's save operation before giving credit for moving it."""
+def require_operation(ws, actor_id: str):
+    """(c269) The open operation, which must be this character's own on this scene and its save row."""
+    op = operation.current()
+    if (not actor_id or op is None or op.actor != actor_id
+            or op.move_origin is None or op.move_origin[0] != id(ws)):
+        raise ValueError("a transfer requires the character's bound operation")
+    verify_move_row(ws, op)
+    return op
+
+
+def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like", room: int | None = None, fact: str = "") -> Transfer:
+    """(c269) Recheck a selected lot in its actor's save operation before giving credit for moving it. (f1001) `fact`: the standing
+    fact a thing goes into; one that comes out names its fact as its place. Who may take or end a fact is engine/lasting.py's to say."""
     op = operation.current()
     if op is not None and op.move_origin is not None:
         op.verify_move_row = True
@@ -548,20 +666,32 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
         raise ValueError("invalid route, reach or quantity")
     if to == "pack" and (type(room) is not int or room < 0):
         raise ValueError("pack entry requires a nonnegative slot limit")
-    if (not actor_id or op is None or op.actor != actor_id
-            or op.move_origin is None or op.move_origin[0] != id(ws)):
-        raise ValueError("a transfer requires the character's bound operation")
-    verify_move_row(ws, op)
-    if ref.owner != (actor_id if ref.store in ("hand", "pack") else ""):
+    if bool(fact) != (to == "kept"):
+        raise ValueError("a thing goes into a standing fact, and only there")
+    op = require_operation(ws, actor_id)
+    if ref.owner != (actor_id if ref.store in ("hand", "pack", "worn") else ""):
         raise ValueError("the selected store belongs to another character")
-    live = reach(ws, actor_id, (ref.store,))
+    standing = None
+    if "kept" in pair:
+        from engine import lasting
+        standing = lasting.standing(ws.store, fact or ref.place)
+        if standing is None:
+            return Transfer(n, why="gone")
+    live = lasting.refs(ws.store, standing) if ref.store == "kept" else reach(ws, actor_id, (ref.store,))
     if ref.store == "pack" and len({r.id for r in live}) != len(live):
         raise ValueError("duplicate pack lot ID")
     held = next((r for r in live if r == ref), None)
     if held is None:
         return Transfer(n, why="gone")
     template = MOVES[pair]["line"]
-    if ref.store == "pack":
+    if "kept" in pair and is_loose(held):
+        if _identity(held.thing) is None or _identity(ref.thing) != _identity(held.thing):
+            return Transfer(n, why="gone")
+    if to == "kept":
+        transfer = _into_fact(ws, actor_id, held, standing, n, template)
+    elif ref.store == "kept":
+        transfer = _out_of_fact(ws, actor_id, held, standing, to, n, room, template)
+    elif ref.store == "pack":
         transfer = _drop_pack(ws, actor_id, held.thing, n, reach_to, template)
     elif ref.store in ("hand", "lying"):
         identity = _identity(held.thing)

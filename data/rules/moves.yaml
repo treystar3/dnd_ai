@@ -4,3 +4,9 @@ moves:
   - {from: lying, to: hand, line: "Now in hand: {what}."}
   - {from: lying, to: pack, line: "Now in the pack: {what}."}
   - {from: ground, to: pack, line: "Now in the pack: {what}."}
+  # (f1001) into and out of a standing fact's keeping (engine/lasting.py)
+  - {from: worn, to: kept, line: "Left at {where}: {what}."}
+  - {from: pack, to: kept, line: "Left at {where}: {what}."}
+  - {from: hand, to: kept, line: "Left at {where}: {what}."}
+  - {from: kept, to: pack, line: "Back in the pack: {what}."}
+  - {from: kept, to: hand, line: "Back in hand: {what}."}

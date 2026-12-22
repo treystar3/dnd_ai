@@ -1265,6 +1265,8 @@ def check() -> list[str]:
     from engine import holding, told
     bad += told.problems()                                             # (f661) what the engine decided, told to the player
     bad += holding.problems()                                          # (c269) a shown move must name the facts its route supplies
+    from engine import lasting
+    bad += lasting.problems()                                          # (f1001) what an act leaves standing: its caps and its lines
     bad += deal_problems()                                             # (f878) the deal card's words
     from engine import inventory as _inventory
     bad += _inventory.word_problems()                                  # (f845) the gift words and the parting words

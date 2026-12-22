@@ -9,6 +9,7 @@ writes nothing."""
 from __future__ import annotations
 
 import contextvars
+import functools
 import re
 from pathlib import Path
 from typing import Callable
@@ -124,18 +125,19 @@ def gift_taken(trust: float, traits) -> bool:
     return trust + sum(weights.get(t, 0) for t in (traits or ())) >= float((P.get("gift") or {}).get("refuse_below", 0))
 
 
-RESERVED = {"kind", "amount", "why", "say", "facts", "op", "told", "of"}     # the row's own keys: never a caller's field
+RESERVED = {"kind", "amount", "why", "say", "facts", "op", "told", "of", "shown"}     # the row's own keys: never a caller's field
 
 
 def move(character, amount: int, why: str, *, say: str | None = None, who: str = "", facts: dict | None = None, upto: bool = False,
-         **fields) -> int:
+         line: str = "", **fields) -> int:
     """(f802) The one way coin moves: `amount` copper into the character's purse (less than 0: out of it), for a reason of purse.yaml's
     whys, and one row of the turn's record of the kind that reason names, saying whose purse it was, with `say` (what the narrator and
     a person answering are told: by default purse.yaml's words for the direction, filled with `who`, the other party; '' tells nobody,
     for coin an event already tells) and the caller's own fields. A deal settled at no coin (0, with words) is still a row. Never below
     zero: refused, nothing moved and the refusal written to the fault log (a cost is checked before it is moved), unless `upto`, which
-    takes what there is. Returns the amount moved."""
-    from engine import ledger
+    takes what there is. (f1001) `line`: the engine's receipt for it, held ahead of the prose (engine/results.py). Returns the amount
+    moved."""
+    from engine import ledger, results
     kinds = (P.get("whys") or {}).get(why)
     if not kinds:
         raise ValueError(f"no such reason for coin to move: {why}")
@@ -162,7 +164,8 @@ def move(character, amount: int, why: str, *, say: str | None = None, who: str =
     row = {k: v for k, v in fields.items() if v not in (None, "")}
     if say:
         row["say"] = say
-    ledger.add(kind, facts, amount=abs(amount), why=why, of=getattr(character, "id", ""), **row)   # the row first: a refused one moves nothing
+    write = functools.partial(results.result, line=line) if line else ledger.add
+    write(kind, facts, amount=abs(amount), why=why, of=getattr(character, "id", ""), **row)   # the row first: a refused one moves nothing
     character.coins += amount
     return amount
 

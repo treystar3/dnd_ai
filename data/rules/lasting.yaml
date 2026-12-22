@@ -1,0 +1,41 @@
+# WHAT AN ACT LEAVES STANDING (f1001, engine/lasting.py). A standing fact is one sentence that stays true of a part of a place, a loose
+# thing, a person or the place itself, with the very things and coin that stay there as part of it. The numbers are owed a playtest.
+enabled: false        # whether an act's ruling leaves facts in play; nothing reads it yet but lasting.enabled()
+
+what_most: 200        # the longest sentence a fact keeps, in characters
+
+# THE BOUNDS. A new fact always stands. A fact that holds something or shuts a way never ends by age; no count unbars a way, reveals a
+# secret or loses a thing. Past a count the oldest that hold nothing and shut nothing end (a secret last); then the oldest that hold
+# something and shut nothing are folded into the place's heap: their sentence ends, and their things stay held there until someone takes
+# them. A heap counts toward nothing and stands while it holds anything.
+#   So a place keeps at most per_place facts, ended_kept ended ones, one open heap and one hidden heap for each set of characters who share
+#   a secret, and over that only by the facts that shut a way, whatever their number, and the one just left. What a heap holds is bounded
+#   by the things characters gave up to it, never by a count.
+per_place: 12         # standing at one place
+per_person: 6         # standing on one person (folded into the heap where they are)
+holding_most: 16      # holding things or coin, left by one character, wherever they stand
+ended_kept: 12        # ended facts whose rows stay, at one place or on one person
+fade_days: 60         # one that holds nothing, shuts nothing and is no secret ends after this, when a character is next there
+
+shown: {ruling: 8, narrator: 6, speaker: 4}      # the most a reader is given: a shut way first, then the newest
+named_most: 8                                    # of one fact's things, the most a reader's line names
+
+heap:                                            # what facts let go of, as a reader's line has it
+  name: "the loose things"
+  open: "They lie here in the open."
+  hidden: "They lie here out of sight."
+
+receipts:                                        # the player reads these; a thing's own going in or out is in moves.yaml
+  coin_left: "Put by: {amount}."
+  coin_back: "Back in your purse: {amount}."
+  left: "Left lying here: {what}."               # put there by the character, or no room for it on them
+  folded: "Now lying loose here: {what}."        # what it was part of stands no more
+  hidden: "Still hidden here: {what}."           # the same, of a secret this character knows
+
+words:                                           # after a fact's sentence, for a ruling, the narrator or a person speaking
+  holds: "holds {what}"
+  more: "and {n} more"
+  shuts: "shuts the way"
+  secret: "secret, known to you"
+  yours: "left by you"
+  this_place: "this place"

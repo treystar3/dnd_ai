@@ -96,11 +96,25 @@ def item_problems(store, *, live_player=None, duplicate_ids=None) -> list[str]:
             bag(stock or [], f"{npc} stock")
 
         holders = store._db.execute("SELECT ref, kind, state, owner, place, json_extract(json, '$.data') FROM entities "
-                                    "WHERE kind IN ('support_carrier', 'object') OR (kind = 'stock' AND state = 'held')")
+                                    "WHERE kind IN ('support_carrier', 'object', 'fact') OR (kind = 'stock' AND state = 'held')").fetchall()
+        # (f1001) A standing fact holds items, loose things and coin; the two ends of each loose thing must agree.
+        kept_by = {thing: ref for ref, kind, state, _, _, saved in holders if kind == "fact" and state == "standing"
+                   for thing in json.loads(saved)["things"]}
+        kept = {ref for ref, kind, state, *_ in holders if kind == "object" and state == "kept"}
+        problems.extend(f"{fact} holds {thing!r}, which is not kept" for thing, fact in kept_by.items() if thing not in kept)
         for ref, kind, state, owner, place, saved in holders:
             data = json.loads(saved) if saved else {}
             if kind == "support_carrier":
                 bag(data.get("cargo", []), f"{ref} cargo")
+            elif kind == "fact":
+                if state != "standing" and (data["items"] or data["things"] or data["coin"]):
+                    problems.append(f"{ref} has ended and still holds something")
+                bag(data["items"], f"{ref} holds")
+                if type(data["coin"]) is not int or data["coin"] < 0:
+                    problems.append(f"{ref} holds invalid coin {data['coin']!r}")
+            elif state == "kept":
+                if owner != kept_by.get(ref):
+                    problems.append(f"{ref} is kept by {owner!r}, which does not hold it")
             elif kind == "stock":
                 quantity(data.get("count"), f"held stock {ref}")
             elif state == "carried":

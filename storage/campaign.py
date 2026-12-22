@@ -560,18 +560,19 @@ class CampaignStore:
             row = self._db.execute("SELECT json FROM entities WHERE ref = ?", (ref,)).fetchone()
         return Entity.model_validate_json(row[0]) if row else None
 
-    def find_entities(self, kind: str = "", state: str | tuple = "", owner: str = "", place: str = "") -> list:
-        """Entities by kind, state (one or several), owner and place; any left empty is not a condition. Oldest first."""
+    def find_entities(self, kind: str = "", state: str | tuple = "", owner: str = "", place: str | tuple = "") -> list:
+        """Entities by kind, state and place (one or several), and owner; any left empty is not a condition. Oldest first."""
         from core.models import Entity
         where, args = [], []
-        for col, val in (("kind", kind), ("owner", owner), ("place", place)):
+        for col, val in (("kind", kind), ("owner", owner)):
             if val:
                 where.append(f"{col} = ?")
                 args.append(val)
-        if state:
-            states = (state,) if isinstance(state, str) else tuple(state)
-            where.append(f"state IN ({', '.join('?' * len(states))})")
-            args += list(states)
+        for col, val in (("place", place), ("state", state)):
+            if val:
+                vals = (val,) if isinstance(val, str) else tuple(val)
+                where.append(f"{col} IN ({', '.join('?' * len(vals))})")
+                args += list(vals)
         sql = "SELECT json FROM entities" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY rowid"
         with self._lock:
             return [Entity.model_validate_json(r[0]) for r in self._db.execute(sql, args)]
@@ -719,6 +720,10 @@ class CampaignStore:
                 raw = self._players.text(slot)
                 if raw and uid in raw and held(self._player_from_row(slot, raw)):
                     return True
+            # (f1001) A thing left as part of a standing fact is held too.
+            facts = self._db.execute("SELECT json FROM entities WHERE kind = 'fact' AND state = 'standing' AND instr(json, ?) > 0", (uid,))
+            if any(it["uid"] == uid for (raw,) in facts for it in json.loads(raw)["data"]["items"]):
+                return True
             rows = self._db.execute("SELECT json FROM places WHERE instr(json, ?) > 0", (uid,))
             return any(it.uid == uid for (raw,) in rows
                        for it in inventory.ground_items(PlaceState.model_validate_json(raw), self.meta.minutes))
@@ -1282,12 +1287,17 @@ class CampaignStore:
         cols = ("id", "json") + NPC_COLUMNS
         sets = ", ".join(f"{c} = excluded.{c}" for c in NPC_COLUMNS)
         with self._lock, self.transaction():
+            was = self._db.execute("SELECT location FROM npcs WHERE id = ?", (npc.id,)).fetchone() if npc.gone else None
             # (c179) Only an explicit stock write can publish a shelf, including one left in memory after rollback.
             self._db.execute(f"""INSERT INTO npcs ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})
                                  ON CONFLICT(id) DO UPDATE SET {sets}, json = json_set(excluded.json,
                                      '$.stock', json(coalesce(json_extract(npcs.json, '$.stock'), '[]')),
                                      '$.stock_day', coalesce(json_extract(npcs.json, '$.stock_day'), -1))""",
                              (npc.id, npc.model_dump_json(exclude={"memories", "memory_total"})) + tuple(idx[c] for c in NPC_COLUMNS))
+            # (f1001) Every way out of the world is written here, so what stood on a person ends with them. A save before v9 has no registry.
+            if npc.gone and self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='entities'").fetchone():
+                from engine import lasting
+                lasting.person_gone(self, npc.id, npc.location or (was[0] if was else ""))
             kinds = set()
             for m in npc.memories:                        # a memory made this turn becomes a row; the ones already rows are left alone
                 if m.id is None:

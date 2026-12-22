@@ -255,6 +255,23 @@ def take(store, e, cid: str, minute: int) -> str:
     return ""
 
 
+def keep(store, e, holder: str, place: str, minute: int) -> None:
+    """(f1001) A carried thing stays as part of what stands here (engine/lasting.py): the fact holds it, and it is neither in a hand nor
+    lying about, so it is not picked up, trimmed or faded until the fact lets it go."""
+    displace(store, e)
+    e.owner, e.place = holder, place
+    e.data["touched"] = minute
+    entities.move(store, e, "kept", minute, "left as part of what stands here")
+
+
+def hand_on(store, e, holder: str, place: str) -> None:
+    """(f1001) A kept thing goes from one standing fact to another."""
+    if e.state != "kept":
+        raise ValueError(f"{e.ref} is {e.state}, not kept")
+    e.owner, e.place = holder, place
+    store.save_entity(e)
+
+
 def drop(store, e, place: str, minute: int) -> None:
     """A character sets a thing down where they stand: it lies there, nobody's (the cap and the fading apply to it again)."""
     displace(store, e)
@@ -361,7 +378,7 @@ def problems() -> list[str]:
     if "heavy" not in (O.get("tags") or {}):
         bad.append("objects.yaml tags: needs 'heavy' (a heavy thing is never carried off)")
     spec = entities.L.get("object") or {}
-    need = {"here", "carried", "hidden", "broken", "destroyed", "gone"}
+    need = {"here", "carried", "kept", "hidden", "broken", "destroyed", "gone"}
     if not need <= set(spec.get("states") or ()):
         bad.append(f"lifecycles.yaml object: needs the states {sorted(need)}")
     return bad
