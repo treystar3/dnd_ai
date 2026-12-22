@@ -353,21 +353,24 @@ class PlanRepairs:
                 a.kind, a.destination = "look", ""
 
     @staticmethod
+    def walk_said(text: str, a) -> tuple[list[str], bool]:
+        """(f652) The parts of the typed line that say a walk: those naming where it goes, else those with a verb of going, else all of
+        it; and (f1012) whether any names where it goes."""
+        named = {w for w in re.findall(r"[a-z]+", (a.destination or "").lower()) if len(w) >= 4}
+        parts = [p for p in re.split(r"[.;!?,]|\s+(?:and then|then|and|but|while)\s+", (text or "").lower()) if p.strip()]
+        naming = [p for p in parts if named & set(re.findall(r"[a-z]+", p))]
+        return naming or [p for p in parts if WALKING.search(p)] or parts, bool(naming)
+
+    @staticmethod
     def walk_words(text: str, a) -> str:
         """(f652) A walk's own words: its destination, its summary, and the part of the typed line that says the walk (a clause with a
         verb of going or the destination's own words); the whole line only when no part of it does. "I point out the wires" is not."""
-        dest = (a.destination or "").lower()
-        named = {w for w in re.findall(r"[a-z]+", dest) if len(w) >= 4}
-        parts = [p for p in re.split(r"[.;!?,]|\s+(?:and then|then|and|but|while)\s+", (text or "").lower()) if p.strip()]
-        said = ([p for p in parts if named & set(re.findall(r"[a-z]+", p))]                  # the part naming where, else one that goes
-                or [p for p in parts if WALKING.search(p)] or parts)
-        return " ".join([dest, (a.summary or "").lower(), *said])
+        return " ".join([(a.destination or "").lower(), (a.summary or "").lower(), *PlanRepairs.walk_said(text, a)[0]])
 
     @staticmethod
     def unsaid(text: str, a) -> bool:
-        """(f1012) A walk the line never says: no words of its own, and where it goes is named nowhere in the line."""
-        named = {w for w in re.findall(r"[a-z]+", (a.destination or "").lower()) if len(w) >= 4}
-        return not a.summary and not named & set(re.findall(r"[a-z]+", (text or "").lower()))
+        """(f1012) A walk the line never says: no words of its own, and where it goes is named in no part of the line."""
+        return not a.summary and not PlanRepairs.walk_said(text, a)[1]
 
     def fishing(self, text: str, plan: list) -> list | None:
         """"I fish in the river for my supper" is one attempt where they stand: a search, forage or look about fishing becomes it, and
