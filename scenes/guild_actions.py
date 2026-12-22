@@ -620,7 +620,7 @@ class GuildActions:
         from engine.domain_events import CreatureKilled
         for e in dead:
             if getattr(e, "spawn", ""):
-                for s in events.on_kills(self.store, [e], self.minutes, self.world):
+                for s in events.on_kills(self.store, [e], self.minutes, self.world, live=self.live_rows()):
                     console.note(f"{cap_first(s['name'])} is dead." if s["boss"] else f"That's the end of the {s['name']} that were troubling this place.")
             self.notice(CreatureKilled(minute=self.minutes, place=self.player.location, creature=e.creature, level=e.level, rank=e.rank,
                                        spawn=getattr(e, "spawn", "")))

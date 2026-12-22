@@ -61,7 +61,7 @@ class RoadActions:
         for nid in self.store.load_place(road["id"]).residents:
             npc = self.store.load_npc(nid)
             if not npc.gone and nid not in walking:
-                pulse.remove_npc(self.store, self.world, npc, "moved on along the road", self.minutes, dead=False)
+                pulse.remove_npc(self.store, self.world, npc, "moved on along the road", self.minutes, dead=False, live=self.live_rows())
         self.player.road = None
         self.world.remove_place(road["id"])                         # (f451) the only place ever taken off the map, with its ways
         self.end_conversation()

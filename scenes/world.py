@@ -241,6 +241,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             raise ValueError(f"this scene holds no character {actor_id!r}")
         return self.player
 
+    def live_rows(self) -> list:
+        """(f925) The character records this scene holds in memory, for a writer that would otherwise edit a saved row behind them."""
+        return [self.player_of(self.acting)]
+
     @actor.bound
     def notice(self, event, *people) -> None:
         """The world notices a deed of the player's (engine/reactions.py). `people` are the records this code holds for anyone in it, so
@@ -1614,8 +1618,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                         self.stood = False
                         console.note(self.STALE_OFFER)
                         return name not in self.MENU_COMMANDS
-                    if self.store.versioned_actor_rows or name == "useitem":
-                        self.store.refresh_player(self.player_of(self.acting))
+                    with self.store.character_rows(self.acting) as saved:   # (f925) every input reads its row first, as turn() does
+                        if saved:
+                            self.store.refresh_player(self.player_of(self.acting))
                     if config.LODGING_AGREEMENTS:
                         self.recent_narration = self.store.load_story()[0][-6:]
                     selected = None
