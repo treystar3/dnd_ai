@@ -1,29 +1,22 @@
 """(f942) A situation's borrowed moment shape carries no effects on the character: what a situation does to people comes from its own
 parts, never from a template made for someone walking in on a quarrel. The plain arrival moment keeps its effect."""
-import copy, random, shutil, sys
+import copy, random, sys
 sys.path.insert(0, ".")
 import simlib
 simlib.install(simlib.Stub("warrior", 1))
 from engine import matters, moments, pools, pulse, threads
-from npc.traits import load_traits
-from scenes.world import WorldScene
-from storage.campaign import CampaignStore, PlayerState
 from ui import console
-from world.loader import load_world
 bad = []
 def check(n, ok, x=""):
     print(("ok   " if ok else "FAIL ") + n, "" if ok else x)
     if not ok: bad.append(n)
 
-world = load_world()
-shutil.rmtree("saves/borrowed_shape_942", ignore_errors=True)
-store = CampaignStore.open_or_create("borrowed_shape_942"); store.meta.seed = 7; store.save_meta()
-char, _ = simlib.make_character("warrior", random.Random(2))
-store.save_player(PlayerState(character=char, location="parth"))
+g = simlib.campaign("borrowed_shape_942", seed=7, char_seed=2, location="parth")     # (f450) the one way a test opens a campaign
+store = g.store
 console.put("narrate", lambda text: None)
 console.put("note", lambda text: None)
 console.put("ledger", lambda text: None)
-ws = WorldScene(store, world, load_traits(), store.load_player()); ws.player.mentor["never"] = True
+ws = g.scene
 ws.enter("parth")
 state = pulse.empty_state(ws.minutes); store.save_world_state(state)
 
@@ -82,6 +75,6 @@ for i in range(60):
     hurt += pools.current(c, "health") < top
 check("the plain quarrel moment on an arrival still bruises on some arrivals", 5 <= hurt < 60, hurt)
 
-shutil.rmtree("saves/borrowed_shape_942", ignore_errors=True)
+g.close()
 print("\nFAILED: " + ", ".join(bad) if bad else "\nALL PASS")
 sys.exit(1 if bad else 0)
