@@ -197,6 +197,12 @@ is never told on protocol 3, except by the c210 road-relief calls, which keep th
    is gained, opened, moved or learned.` An act that works and leaves nothing is told as done from `works`, with `Nothing lasting
    is different.` The player's typed words stay withheld from the narrator on a worked act, as today. `reads` is never sent to the
    narrator and never shown: it may hold codes.
+   - On later turns the narrator's request holds what stands where the character is (`lasting.told`: STANDING HERE), and after it what
+     ended there lately (f1026: NO LONGER SO HERE): the newest three (`ended_told`) that ended within 24 hours of the game's clock
+     (`ended_told_hours`), each by its sentence alone. Only what this character could have been told while it stood, never the loose things,
+     never a word said in a talk (it was still said), never a fact its age or a count ended (a bound is no deed: `lasting.BOUNDS`), and never
+     a sentence that stands there again. The narrator alone is given it: the words gone stale are in their own earlier passage,
+     which they are shown again, and the turn that ended the fact may have been another character's.
 9. **The deed.** `Acted` is published with the people present as witnesses and, for each fact left, the fact's ref, so the
    memory feature (f1004) can key a row to it. In this feature the event only carries them.
 

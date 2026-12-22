@@ -86,14 +86,17 @@ def _loose(fact) -> bool:
     return bool(fact.data.get("loose"))
 
 
+BOUNDS = ("faded", "folded")     # (f1026) why a fact ended by its age or a count, never by a deed: nobody is told it is over
+
+
 def _aged(fact, minute: int) -> bool:
     return _bare(fact) and not fact.data["secret"] and not _owed(fact) and minute - fact.since >= L["fade_days"] * 1440
 
 
-def _at(store, place: str, people=None) -> list:
-    """The facts standing at a place and on the people there (those named, else everyone whose place it is), oldest first."""
+def _at(store, place: str, people=None, state: str = "standing") -> list:
+    """The facts standing (or ended, `state`) at a place and on the people there (those named, else everyone whose place it is), oldest first."""
     ids = [r.id for r in store.npc_rows(location=place, gone=False)] if people is None else people
-    return store.find_entities(kind="fact", state="standing", place=(place, *(f"npc:{i}" for i in ids)))
+    return store.find_entities(kind="fact", state=state, place=(place, *(f"npc:{i}" for i in ids)))
 
 
 def _private(fact) -> bool:
@@ -264,10 +267,23 @@ def _block(to: str, rows: list[str]) -> str:
 
 
 def told(ws, viewer_id: str, to: str) -> str:
-    """(f1004) The block of what stands where this character is, for the "narrator" or the "reader" of what they type."""
+    """(f1004) The block of what stands where this character is, for the "narrator" or the "reader" of what they type. (f1026) The narrator is
+    also told what ended here lately: their own earlier passage may still have it so."""
     hidden = L["told"]["hidden"] if to == "narrator" else ""
+    over = _block("ended", _ended(ws, viewer_id)) if to == "narrator" and enabled() else ""
     return _block(to, [_line(ws.store, f, _name(ws.store, f, viewer_id), hidden if f.data["secret"] else "", said=spoken_to(ws, f, viewer_id, to))
-                       for f in _shown(_perceives(ws, viewer_id), "narrator")])
+                       for f in _shown(_perceives(ws, viewer_id), "narrator")]) + over
+
+
+def _ended(ws, viewer_id: str) -> list[str]:
+    """(f1026) The sentences that ended where this character is within the last hours, of facts they could have been told, newest first and each
+    once: never a heap's, a word said in a talk, one that stands here again, or one its age or a count ended."""
+    place, people = ws.player_of(viewer_id).location, _people(ws, viewer_id)
+    again = {f.data["what"] for f in _at(ws.store, place, people)}
+    lately = [f for f in _at(ws.store, place, people, "ended") if _known(f, viewer_id) and not _loose(f) and f.data["what"] not in again
+              and not f.data["source"].get("said") and f.history[-1][3] not in BOUNDS    # a word was still said; a bound is no deed
+              and ws.minutes - f.since <= L["ended_told_hours"] * 60]                   # an ended row's `since` is the minute it ended
+    return list(dict.fromkeys(f.data["what"] for f in sorted(reversed(lately), key=lambda f: -f.since)))[:L["ended_told"]]
 
 
 def knowledge(fact):
@@ -525,7 +541,7 @@ def fade(ws, actor_id: str, place: str, *, keep: str = "") -> list[dict]:
         if _lost(store, f):
             _let_go(store, actor_id, f, "what it was on is gone", ws.minutes, line="folded", openly=False, sees=_sees(ws, actor_id, f))
         elif _aged(f, ws.minutes):
-            _finish(store, actor_id, f, "faded", ws.minutes, told=False)
+            _finish(store, actor_id, f, BOUNDS[0], ws.minutes, told=False)
     _cap(ws, actor_id, lambda: store.find_entities(kind="fact", state="standing", place=place), L["per_place"], keep)
     return op.rows[first:]
 
@@ -580,9 +596,9 @@ def _cap(ws, actor_id: str, rows, most: int, keep: str) -> None:
     spare.sort(key=lambda f: (_owed(f), _holds(f), f.data["secret"] and not _holds(f)))
     for f in spare[:max(0, len(found) - most)]:
         if _holds(f):
-            _let_go(ws.store, actor_id, f, "folded", ws.minutes, line="folded", openly=False, sees=_sees(ws, actor_id, f))
+            _let_go(ws.store, actor_id, f, BOUNDS[1], ws.minutes, line="folded", openly=False, sees=_sees(ws, actor_id, f))
         else:
-            _finish(ws.store, actor_id, f, "faded", ws.minutes, told=False)
+            _finish(ws.store, actor_id, f, BOUNDS[0], ws.minutes, told=False)
 
 
 def _take(ws, actor_id: str, ref):
@@ -631,7 +647,7 @@ def _finish(store, actor_id: str, fact, why: str, minute: int, told: bool) -> No
 
 # ---------- the startup check
 
-NUMBERS = ("what_most", "named_most", "per_place", "per_person", "holding_most", "ended_kept", "fade_days", "seen_weight")
+NUMBERS = ("what_most", "named_most", "per_place", "per_person", "holding_most", "ended_kept", "ended_told", "ended_told_hours", "fade_days", "seen_weight")
 SHOWN = ("ruling", "narrator", "speaker")
 FILLED = {"receipts": {"coin_left": {"amount"}, "coin_back": {"amount"}, "coin_taken": {"amount"}, "left": {"what"}, "folded": {"what"}, "hidden": {"what"},
                        "said": {"who", "what"}},
@@ -641,7 +657,7 @@ FILLED = {"receipts": {"coin_left": {"amount"}, "coin_back": {"amount"}, "coin_t
           "spoken": {"mark": {"when", "whom", "them"}, "narrator": set(), "reader": set(), "ruling": set(), "speaker": set(), "other": {"me"}, "someone": set(),
                      "talk": {"them", "what"}, "heard": {"them", "what"}},
           "told": {"narrator": set(), "reader": set(), "speaker": set(), "at": {"where"}, "borne": {"where"}, "as_said": {"where"}, "place_words": set(),
-                   "you": set(), "hidden": set(), "saw": set(), "saw_done": set(), "unseen": set(), "heap": {"name", "things", "what"}, "memory": {"them", "what"}}}
+                   "you": set(), "hidden": set(), "saw": set(), "saw_done": set(), "unseen": set(), "heap": {"name", "things", "what"}, "memory": {"them", "what"}, "ended": set()}}
 
 
 def problems(D: dict | None = None) -> list[str]:
@@ -663,9 +679,13 @@ def problems(D: dict | None = None) -> list[str]:
                 ok = False
             if not ok:
                 bad.append(f"lasting.yaml {part}.{k}: needs a line filled from {sorted(needs) or 'nothing'}, with no dash")
+    if not bad and D["ended_told"] > D["ended_kept"]:
+        bad.append("lasting.yaml ended_told: no more than ended_kept, whose rows it is read from")
     if not bad:                                                          # (f1004) a cap raised has its blocks' size looked at again
         for to, most in (("narrator", "narrator"), ("reader", "narrator"), ("speaker", "speaker")):
-            need, given = len(D["told"][to]) + D["shown"][most] * 2 * D["what_most"], (D.get("block_most") or {}).get(to)
+            need = len(D["told"][to]) + D["shown"][most] * 2 * D["what_most"]
+            need += len(D["told"]["ended"]) + D["ended_told"] * D["what_most"] if to == "narrator" else 0
+            given = (D.get("block_most") or {}).get(to)
             if not whole(given) or given < need:
                 bad.append(f"lasting.yaml block_most.{to}: needs a whole number, at least the {need} characters its caps let sentences and places fill")
     spec = entities.L.get("fact") or {}

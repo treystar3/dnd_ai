@@ -15,6 +15,8 @@ per_place: 12         # standing at one place
 per_person: 6         # standing on one person (folded into the heap where they are)
 holding_most: 16      # holding things or coin, left by one character, wherever they stand
 ended_kept: 12        # ended facts whose rows stay, at one place or on one person
+ended_told: 3         # (f1026) of those that ended lately where a character is, the most their narrator is told are over
+ended_told_hours: 24  # ...and for how long after
 fade_days: 60         # one that holds nothing, shuts nothing and is no secret ends after this, when a character is next there
 seen_weight: 1        # (f1004) the importance of a person's memory of seeing one made (memory rows: 1 routine to 3 defining)
 
@@ -61,6 +63,7 @@ spoken:                                          # (f1021) a word of a talk, tol
 
 told:                                            # (f1004) what stands, in the requests of whoever writes, reads or speaks next
   narrator: "STANDING HERE (true, and still so)"
+  ended: "NO LONGER SO HERE (it ended; never tell it as still so)"      # (f1026) the narrator's alone, after what stands
   reader: "STANDING HERE (what earlier acts left; real, and still so)"
   speaker: "WHAT STANDS HERE (true; you know it)"
   at: "(at {where})"                             # after the sentence: where it stands
