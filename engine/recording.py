@@ -44,7 +44,7 @@ from pathlib import Path
 import config
 from core import paths
 from core.typed import help_question
-from engine import actor
+from engine import actor, lasting   # (f1002) lasting: act.protocol() asks it when a recording begins, so it is loaded here and not first then
 from llm.errors import Failure                  # (f527) the interface's own failure kinds, no model client
 
 ROOT = Path(__file__).resolve().parent.parent
