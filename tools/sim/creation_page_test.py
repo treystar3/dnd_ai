@@ -4,7 +4,7 @@
 - In the window each step is a page (console.creation): cards for the abilities and the traits with filters, the attributes shaped with
   buttons and the numbers they give, her last words over it all. The page answers with hidden lines read without the model.
 - The page's own sums (the sentence, the pools) are the engine's: run here with node against the Python, so they cannot drift apart."""
-import json, random, re, shutil, subprocess, sys, types
+import json, random, re, shutil, subprocess, sys, tempfile, types
 sys.path.insert(0, ".")
 import simlib
 simlib.install(simlib.Stub("warrior", 3))
@@ -78,7 +78,7 @@ cc.generate_actives = lambda i: offered
 _gp = cc.generate_passives
 cc.generate_passives = lambda i, actives, rng=None: _gp(i, actives, random.Random(2))
 SAVED = []
-cc.save_character = lambda c, path=None: (SAVED.append(c), Path("/tmp/creation_page_test.json"))[1]
+cc.save_character = lambda c, path=None: (SAVED.append(c), Path(tempfile.gettempdir()) / "creation_page_test.json")[1]
 uc.put("creation", lambda d: (PAGES.append(d), True)[1])
 uc.put("creation_done", lambda: PAGES.append("done"))
 answers = ["create:who " + json.dumps(dwarf), "create:name Brenna Ashforge", "create:calling a smith who fights with a hammer", "create:confirm",

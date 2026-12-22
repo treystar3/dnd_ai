@@ -7,9 +7,9 @@ sys.path.insert(0, ".")
 import simlib
 simlib.install(simlib.Stub("warrior", 1))
 import config
-LOGP = "/tmp/claude-0/-home-user-dnd-ai/8b9b3e33-6d8e-58d7-85b0-03b5c8fa35c4/scratchpad/pulse_test.jsonl"
-import os
-if os.path.exists(LOGP): os.remove(LOGP)
+import os, tempfile
+SCRATCH = tempfile.mkdtemp(prefix="pulse_budget_")                    # (f932) a folder of this run's own: two suites never share the log
+LOGP = os.path.join(SCRATCH, "pulse_test.jsonl")
 config.PULSE_LOG_PATH = LOGP
 from engine import pulse, pulselog, threads
 from llm.contracts import ThreadTelling
@@ -139,5 +139,6 @@ stop2 = _roads.make_stop(world, stop["id"], "greywood", 0.5, 60, "a ford", "", "
 check("a stop made from a stop is named after the towns", "between the way" not in stop2["place"]["name"] and "Parth" in stop2["place"]["name"] and "Greywood" in stop2["place"]["name"], stop2["place"]["name"])
 del world.places[stop["id"]]
 shutil.rmtree("saves/pulse_budget_test", ignore_errors=True)
+shutil.rmtree(SCRATCH, ignore_errors=True)
 print("\nFAILED: " + ", ".join(bad) if bad else "\nALL PASS")
 sys.exit(1 if bad else 0)
