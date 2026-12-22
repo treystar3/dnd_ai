@@ -351,9 +351,9 @@ class InventoryActions:
             return named == {to}
         return bool(self.partner and self.partner.id == to) or [n.id for n in self.present if not n.gone] == [to]
 
-    def refuse_lot_choice(self, line, fallback="", *, needed_by_rest=None):
+    def refuse_lot_choice(self, line, fallback="", *, needed_by_rest=None, eyes=None):
         self.refuse_for(self.acting, line or fallback, needed_by_rest,
-                        narrator_reason=self.LOT_UNCLEAR if line else "")
+                        narrator_reason=self.LOT_UNCLEAR if line else "", eyes=eyes)
 
     def to_pack(self, item: Item, why: str = "") -> Stowed:
         """Add to the pack; anything that does not fit is left on the ground here. (f417) It says which, and the turn's record keeps both,
@@ -779,10 +779,10 @@ class InventoryActions:
             self.narrate(f"The player picks up {obj.name} and carries it.", text)
         return True
 
-    def not_lifted(self, name: str, why: str, text: str) -> None:
+    def not_lifted(self, name: str, why: str, text: str, eyes: dict | None = None) -> None:
         """A loose thing that did not come to the hand (objects.take): "heavy" or "full"."""
         from engine import objects
-        self.failed(self.acting, why=why)       # (f839) not got: its mark on the turn's record
+        self.failed(self.acting, why=why, eyes=eyes)       # (f839) not got: its mark on the turn's record
         if why == "heavy":
             self.narrate(f"The player tries to lift {name}, but it is far too heavy to carry off; it stays where it lies.", text)
         else:
@@ -799,10 +799,10 @@ class InventoryActions:
             return False
         said = self.step_words(intent, text, stock=[*ground, *(r.thing for r in held if not holding.is_loose(r))])
         bound = holding.bind(self, who, "pick_up", intent.item, said, ("ground", "lying", "kept"))
+        ref, eyes = bound.ref, lasting.eyes(self.store, bound.between if bound.ref is None else (bound.ref,))
         if bound.refusal:
-            self.refuse_lot_choice(bound.refusal)
+            self.refuse_lot_choice(bound.refusal, eyes=eyes)
             return True
-        ref = bound.ref
         if ref is None and said.how != "withheld" and self.coin_word(intent.item or text):
             fact = lasting.coin_here(self, who, said.text or text)
             if fact is None:
@@ -817,9 +817,9 @@ class InventoryActions:
             self.narrate(f"The player picks up {got.rows[0]['facts']['what']}."
                          + (" There is no room in their pack for the rest, which stays where it is." if got.status == "part" else ""), text)
         elif holding.is_loose(ref):
-            self.not_lifted(ref.name, got.why, text)
+            self.not_lifted(ref.name, got.why, text, eyes)
         else:
-            self.refuse(lasting.L["refused"]["no_room"].format(what=inv.label(ref.thing)))
+            self.refuse_for(who, lasting.L["refused"]["no_room"].format(what=inv.label(ref.thing)), eyes=eyes)
         return True
 
     def carried_named(self, words: str):

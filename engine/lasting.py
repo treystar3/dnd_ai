@@ -101,23 +101,24 @@ def here(store, place: str, viewer_id: str, minute: int | None = None, people=No
     return [f for f in _at(store, place, people) if _known(f, viewer_id) and not (minute is not None and _aged(f, minute))]
 
 
-def on(store, ref: str) -> list:
-    """Every fact that stands on a part, a thing, a person or a place, oldest first."""
+def on(store, ref: str, place: str = "") -> list:
+    """Every fact that stands on a part, a thing, a person or a place, oldest first. `place`: where that is, when the caller has it."""
     kind, _, rest = ref.partition(":")
-    e = store.load_entity(ref) if kind in ("feature", "object") else None
-    place = rest if kind == "place" else ref if kind == "npc" else e.place if e is not None else ""
+    if not place:
+        e = store.load_entity(ref) if kind in ("feature", "object") else None
+        place = rest if kind == "place" else ref if kind == "npc" else e.place if e is not None else ""
     return [f for f in store.find_entities(kind="fact", state="standing", place=place) if f.links["on"] == ref]
 
 
-def shuts(store, part_ref: str, viewer_id: str = ""):
+def shuts(store, part_ref: str, viewer_id: str = "", place: str = ""):
     """The newest fact that shuts this part, or None. It is shut to everyone, whoever knows why; with `viewer_id`, the newest that this
     character knows of."""
-    return next((f for f in reversed(on(store, part_ref)) if f.data["shuts"] and (not viewer_id or _known(f, viewer_id))), None)
+    return next((f for f in reversed(on(store, part_ref, place)) if f.data["shuts"] and (not viewer_id or _known(f, viewer_id))), None)
 
 
 def way_shut(store, part, viewer_id: str = "") -> str:
     """(f1003) Why the way to a part is shut by what stands on it, for features.obstruction; "" when nothing does (shuts)."""
-    fact = shuts(store, part.ref, viewer_id)
+    fact = shuts(store, part.ref, viewer_id, part.place)
     return L["refused"]["way_shut"].format(name=part.name, what=fact.data["what"]) if fact is not None else ""
 
 
@@ -126,6 +127,13 @@ def held(store, place: str, viewer_id: str, people=None) -> list[holding.Ref]:
     first, so that of two alike a character picks up their own (f1003)."""
     found = here(store, place, viewer_id, people=people)
     return [r for f in sorted(found, key=lambda f: f.owner != viewer_id) for r in refs(store, f)]
+
+
+def eyes(store, lots) -> dict:
+    """(f1003) Whose eyes a row about these lots is for, as its fields (holding.for_eyes): those who know every secret that holds one."""
+    hiding = [f for ref in {r.place for r in lots if r.store == "kept"} if (f := standing(store, ref)) is not None and f.data["secret"]]
+    known = set.intersection(*(set(f.data["known"]) for f in hiding)) if hiding else set()
+    return {"visible_to": [f"character:{c}" for c in sorted(known)]} if hiding else {}
 
 
 def coin_here(ws, viewer_id: str, words: str = ""):
@@ -413,9 +421,9 @@ def take_coin(ws, actor_id: str, fact, amount: int | None = None) -> int:
     return coin
 
 
-def met(ws, actor_id: str, part_ref: str):
+def met(ws, actor_id: str, part):
     """(f1003) This character is stopped by what shuts a part, and so knows of it from now on, secret or not. Returns the fact, or None."""
-    fact = shuts(ws.store, part_ref)
+    fact = shuts(ws.store, part.ref, place=part.place)
     if fact is not None and not _known(fact, actor_id):
         holding.require_operation(ws, actor_id)
         fact.data["known"].append(actor_id)
@@ -447,14 +455,14 @@ def person_gone(store, npc_id: str, last_place: str) -> None:
         _support_gone(store, f, "the one it was on is gone", last_place or f.data["made_at"])
 
 
-def thing_moved(store, ref: str, to: str) -> None:
+def thing_moved(store, thing, to: str) -> None:
     """(f1003) A loose thing is on its way to `to`, a state of its lifecycle, or "elsewhere" in the same place (engine/objects.py displace,
     which every mover of one passes): what stood on it ends, but for a thing that breaks, is mended or is found where it lies, and but for
     what this same operation left on a thing it also moved there."""
     if to in objects.LYING:
         return
     op = operation.current()
-    for f in on(store, ref):
+    for f in on(store, thing.ref, thing.place):
         if not (to == "elsewhere" and op is not None and f.data["source"]["op"] == op.id):
             _support_gone(store, f, "what it was on was moved or is gone", f.place)
 

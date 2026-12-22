@@ -89,6 +89,41 @@ check("...and the player is not told why", NO_ROOM in r.shown and rows(r, "refus
 room.character().inventory[:] = spare
 room.store.save_player(room.ws.player_of(me))
 
+room.inside(lambda w: lasting.end(w, me, full, things="left"))
+pick("ash quarterstaff")
+
+
+# ---------- a hidden thing not had: whatever refuses it, the rows are for those who know of it
+def hidden_no(text, name, words):
+    r = room.say(text, kind="pick_up", item=name)
+    mine_only = [f"character:{me}"]
+    named = [x for x in r.rows if x["kind"] in ("refused", "failed")]
+    check(f"a hidden thing is named to everyone when it is not had ({words})", named and all(x.get("visible_to") == mine_only for x in named)
+          and any(words in t for t in r.shown + r.told + [str(named)]), (r.rows, r.shown))
+
+
+sack = leave("A dagger lies under the hearthstone.", "STAFFB", secret=True)
+room.character().inventory += [Item(uid=f"FULL{i}", base="handaxe", name="handaxe") for i in range(room.ws.pack_slots() - len(room.character().inventory))]
+room.store.save_player(room.ws.player_of(me))
+hidden_no("I pick up the ash quarterstaff.", "ash quarterstaff", "no room in your pack")
+room.character().inventory[:] = spare
+toys = [room.inside(lambda w, i=i: objects.make(w.store, PLACE, f"a clay cup {i}", "A cup.", "authored", w.minutes))[0] for i in range(objects.O["carried_most"])]
+bell = room.inside(lambda w: objects.make(w.store, PLACE, "a brass bell", "A bell.", "authored", w.minutes))[0]
+room.inside(lambda w: objects.take(w.store, w.store.load_entity(bell.ref), me, w.minutes))
+gong = leave("A brass bell lies under the hearthstone.", bell.ref, secret=True)
+for t in toys:
+    room.inside(lambda w: objects.take(w.store, w.store.load_entity(t.ref), me, w.minutes))
+hidden_no("I pick up the brass bell.", "brass bell", "full")
+for e in [e for e in objects.carried(room.store, me) if e.ref != room.whistle.ref]:
+    room.inside(lambda w: objects.change(w.store, e, "destroyed", w.minutes, "broken up"))
+room.character().inventory += [Item(uid=f"OLD{s}", base="quarterstaff", name="oak quarterstaff", source=s) for s in ("Old Tam", "Nell")]
+room.store.save_player(room.ws.player_of(me))
+two = leave("Two staves lie under the hearthstone.", "OLDOld Tam", "OLDNell", secret=True)
+hidden_no("I pick up the oak quarterstaves.", "oak quarterstaves", "Which one")
+for f in (sack, gong, two):
+    room.inside(lambda w: lasting.end(w, me, f))
+full = leave("A quarterstaff stands by the hearth.", "STAFFB")
+
 # ---------- the heap, and loose things
 heap_of = room.inside(lambda w: lasting.end(w, me, full, things="left"))
 r = pick("ash quarterstaff")

@@ -3119,10 +3119,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.refuse_for(self.acting, say, needed_by_rest)
 
     def refuse_for(self, actor_id: str, say: str, needed_by_rest: bool | None = None, shown: bool = True, *,
-                   private: bool = False, narrator_reason: str = "") -> None:
+                   private: bool = False, narrator_reason: str = "", eyes: dict | None = None) -> None:
         """(f839) refuse() for this character's step: its row keeps what the step was after and whose it was (engine/act.py reads them);
         `shown` False when the page has already been told why, so the reason is not read twice: a ledger row alone, never the refusal log
-        (which keeps the refusals the page shows)."""
+        (which keeps the refusals the page shows). `eyes`: whom its row is for, when a few know of what it names (f1003)."""
         from engine import actions, refusals
         st = self.step
         kind = getattr(st, "kind", "") if st is not None else ""
@@ -3131,7 +3131,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         # (c273) A list of choices on the page can report the single unresolved action to the narrator.
         fact = narrator_reason or reason
         ledger.add("refused", step=kind, what=what, why=reason, after=self.after_of(st), of=actor_id,
-                   **({"visible_to": [f"character:{actor_id}"]} if private or getattr(st, "_compound", None) else {}),
+                   **({"visible_to": [f"character:{actor_id}"]} if private or getattr(st, "_compound", None) else eyes or {}),
                    say=(f"NOT DONE, never show it done: {what} ({fact})." if what else f"NOT DONE, never show it done: {fact}."))
         if shown:
             console.note(say)
@@ -3157,7 +3157,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if step is not None else {}
         return {k: v for k, v in held.items() if k != "target"} if ("item" in held or "ware" in held) else held
 
-    def failed(self, actor_id: str, step=None, after: dict | None = None, why: str = "", *, proposed: bool = False) -> None:
+    def failed(self, actor_id: str, step=None, after: dict | None = None, why: str = "", *, proposed: bool = False,
+               eyes: dict | None = None) -> None:
         """(f839) This character's step tried for a thing and did not get it, with no refusal: its mark on the turn's record beside
         refuse_for's, with what it was after. No telling of its own: the handler that ran it has told it. `step`: the live one when
         not given. (f878) `proposed`: the step waits on a deal card, so nothing changed hands, and no reader of failures takes it for one
@@ -3165,7 +3166,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         st = step if step is not None else self.step
         ledger.add("failed", step=getattr(st, "kind", "") if st is not None else "",
                    what=(getattr(st, "summary", "") or "").strip() if st is not None else "", why=why,
-                   after=after if after is not None else self.after_of(st), of=actor_id, **({"proposed": True} if proposed else {}))
+                   after=after if after is not None else self.after_of(st), of=actor_id, **({"proposed": True} if proposed else {}), **(eyes or {}))
 
     def reload_after_rollback(self) -> None:
         """The database was rolled back to before the turn; what the scene holds in memory must match it again. (f455) First the session

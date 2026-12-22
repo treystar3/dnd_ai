@@ -564,7 +564,8 @@ class CampaignStore:
         """Entities by kind, state and place (one or several), and owner; any left empty is not a condition. Oldest first."""
         from core.models import Entity
         where, args = [], []
-        for col, val in (("kind", kind), ("owner", owner)):
+        by = "+" if place or owner else ""       # (f1003) a place or an owner is few rows: never the index by kind, the whole world's
+        for col, val in ((by + "kind", kind), ("owner", owner)):
             if val:
                 where.append(f"{col} = ?")
                 args.append(val)

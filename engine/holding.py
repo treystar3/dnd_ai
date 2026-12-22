@@ -86,6 +86,7 @@ class Bound:
     also: tuple[Ref, ...] = ()
     how: str = "nothing"
     refusal: str = ""
+    between: tuple[Ref, ...] = ()              # (f1003) the lots a refusal asks which of
 
 
 @dataclass(frozen=True)
@@ -414,7 +415,7 @@ def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iter
         # (c307) B1 understands irregular plurals; B3 chooses between lots of its match.
         selection = inventory.select_lot([lot.thing for lot in lots], ref.thing.name, clause=clause, world=ws.world)
         if selection.refusal:
-            return Bound(refusal=selection.refusal)
+            return Bound(refusal=selection.refusal, between=tuple(lots))
         if selection.unavailable or selection.item is None:
             return Bound()
         ref = next(lot for lot in lots if lot.thing is selection.item)

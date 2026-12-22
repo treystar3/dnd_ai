@@ -880,7 +880,7 @@ class PartActions:
         if observing and e.data.get("clue") and target != "contents":
             opened, reason, eyes = features.try_way(self, self.acting, e)
             if not opened:
-                self.refuse_for(self.acting, reason, private=bool(eyes))
+                self.refuse_for(self.acting, reason, eyes=eyes)
                 return True
         h = e.data.get("holds", "none")
         if target != "contents" and features.can_observe(e, self.acting):
@@ -970,9 +970,9 @@ class PartActions:
             return False
         if "confidence_source" in subject.data and reading.action in {"exterior", "reads_now"}:
             return self.inspect_record(subject, reading.action)
-        opened, reason, eyes = features.try_way(self, self.acting, subject)
+        opened, reason, eyes = features.try_way(self, self.acting, subject, stopped=player.spot == subject.ref)
         if not opened or player.spot != subject.ref:
-            self.refuse_for(self.acting, reason or cap_first(failures.missed_clause("move", {"where": subject.name})), private=bool(eyes))
+            self.refuse_for(self.acting, reason or cap_first(failures.missed_clause("move", {"where": subject.name})), eyes=eyes)
             return False
         if _inspectable(subject) and features.can_read(subject, self.acting) and reading.action in {"reads_now", "inspect"}:
             if isinstance(reading, PublicInspectionAttempt):
@@ -1000,7 +1000,7 @@ class PartActions:
             self.remember_receipt({"type": "narration", "text": shown})
             _keep_subject(self, record.ref)
             return True
-        opened, reason, eyes = features.try_way(self, actor, record)
+        opened, reason, eyes = features.try_way(self, actor, record, stopped=player.spot == record.ref)
         reading = record.data.get("readings", {}).get(actor)
         source_ref = record.data["confidence_source"]
         source = self.store.load_entity(source_ref) if isinstance(source_ref, str) and source_ref else None
@@ -1016,7 +1016,7 @@ class PartActions:
             reason = f"The character cannot read {record.name} without permission" + (f" from {author}." if author else ".")
             next_step = failures.missed_clause("talk", {"who": author}) if author else ""
         if reason:
-            self.refuse_for(actor, reason, shown=False, private=bool(eyes))
+            self.refuse_for(actor, reason, shown=False, eyes=eyes)
             fallback = reason if not opened else f"Closed now: {record.name}." + (f" {cap_first(next_step)}." if next_step else "")
             shown = witness_publication.denial_page(record, reason, next_step, fallback, self)
             ledger.this_turn()[-1]["told"] = True

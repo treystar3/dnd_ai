@@ -276,15 +276,18 @@ def open_now(e, minutes: int, store=None, viewer: str = "") -> tuple[bool, str]:
     return clear, reason
 
 
-def try_way(ws, who: str, e) -> tuple[bool, str, dict]:
-    """(f1003) open_now() for a character who tries the way and is told why it is shut: one stopped by a hidden thing knows of it from now
-    on. The third is whose eyes that reason is for, as a row's fields (holding.for_eyes)."""
-    ok, why = open_now(e, ws.minutes, ws.store)
+def try_way(ws, who: str, e, stopped: bool = True) -> tuple[bool, str, dict]:
+    """(f1003) open_now() for a character who is told why the way is shut, and whose eyes that is for, as a row's fields (holding.for_eyes).
+    One stopped by a hidden thing knows of it from now on; one who only looks from elsewhere (`stopped` False) is told what they know."""
+    ok, why = open_now(e, ws.minutes, ws.store, "" if stopped else who)
     if ok or not obstruction(e, ws.minutes)[0]:
         return ok, why, {}
     from engine import holding, lasting
-    fact = lasting.met(ws, who, e.ref)
+    fact = lasting.met(ws, who, e) if stopped else lasting.shuts(ws.store, e.ref, who, e.place)
     return ok, why, holding.for_eyes(fact) if fact is not None else {}
+
+
+# ---------- what a part holds
 
 def roll_holds(world, store, place, kind: str, rng: random.Random, want: str = "") -> dict:
     """What a new part holds, by weight: a safe place grows no lairs or hazards; a lair is one of the place's own creatures."""

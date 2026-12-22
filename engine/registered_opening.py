@@ -113,25 +113,25 @@ def selection(ws, actor_id, targets, ruling, text):
 
 
 def check(ws, actor_id, opening):
-    """(the panel, why it cannot be opened now or "", whether that is for this character alone)."""
+    """(the panel, why it cannot be opened now or "", whose eyes that is for: features.try_way)."""
     entity = ws.store.load_entity(opening.ref) if opening.ref else None
     if not reachable(ws, actor_id, entity):
-        return entity, "That doorway is out of reach." if entity else features.F["refused"]["unknown"], False
+        return entity, "That doorway is out of reach." if entity else features.F["refused"]["unknown"], {}
     if not features.obstruction(entity, ws.minutes, ws.store)[0]:
         _, why, eyes = features.try_way(ws, actor_id, entity)
-        return entity, why, bool(eyes)
+        return entity, why, eyes
     position = entity.data["operable"]["position"]
     if not opening.authorized or position != "closed":
-        return entity, f"The way to {entity.name} is {position}.", False
-    return entity, "", False
+        return entity, f"The way to {entity.name} is {position}.", {}
+    return entity, "", {}
 
 
 def finish(ws, actor_id, opening, degree, minutes):
     from engine.domain_events import Acted
     from ui import console
-    entity, why, private = check(ws, actor_id, opening)
+    entity, why, eyes = check(ws, actor_id, opening)
     if why:
-        ws.refuse_for(actor_id, why, private=private)
+        ws.refuse_for(actor_id, why, eyes=eyes)
         return ""
     if degree not in {"success", "strong success"}:
         ws.notice(Acted(minute=ws.minutes, place=entity.place, what=operation.current().text, degree=degree, by=actor_id))

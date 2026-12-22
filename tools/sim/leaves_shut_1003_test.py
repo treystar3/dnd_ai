@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, ".")
 sys.path.insert(0, "tools/sim")
-from leaves_stage_1002 import PLACE, SECOND, Room, check, finish
+from leaves_stage_1002 import KEY, PLACE, SECOND, Room, check, finish, leave, ruling
 
 from engine import crossings, deed_marks, features, holding, lasting, operation, registered_opening, world_improv
 from scenes import material_declaration
@@ -115,6 +115,32 @@ check("one who does not know of a hidden thing is told of it, or that the way is
       and not any(CORD in x or "shut" in x for x in features.lines(second)), (with_viewer, features.lines(second)))
 check("...and the one who does is not told", any(CORD in x for x in features.lines(ws)), features.lines(ws))
 walk(room, room.doors, SECOND)
+
+
+def knows():
+    return lasting.standing(room.store, hid.ref).data["known"]
+
+
+def tells(rows, words):
+    """The rows that carry these words and do not say whose eyes they are for."""
+    return [x for x in rows if words in str({k: v for k, v in x.items() if k != "visible_to"}) and "visible_to" not in x]
+
+
+looked, op = room.inside(lambda w: w.inspect_focused(SimpleNamespace(subject_ref=room.cellar.ref, action="inspect"), SimpleNamespace(seek=""), "I look at it."), SECOND)
+check("a look from elsewhere tells a secret, or teaches it (inspect_focused)", looked is False and knows() == [me]
+      and not any(CORD in t for _, t in room.shown) and CORD not in str(op.rows), (knows(), room.shown[-2:], op.rows))
+book = room.store.load_entity(room.cellar.ref)
+book.data.update(confidence_source="", private_account="The keeper owes nine silver.")
+_, op = room.inside(lambda w: w.inspect_record(book, "reads_now"), SECOND)
+check("...or a record read from elsewhere (inspect_record)", knows() == [me] and not any(CORD in t for _, t in room.shown) and CORD not in str(op.rows)
+      and not book.data.get("readings"), (knows(), room.shown[-2:], op.rows))
+access, _ = room.inside(lambda w: deed_marks.route_access(w, SECOND, w.store.load_entity(room.cellar.ref)), SECOND)
+check("...or an arrow's way checked from elsewhere (deed_marks)", knows() == [me] and CORD not in str(access), (knows(), access))
+access, _ = room.inside(lambda w: deed_marks.route_access(w, me, w.store.load_entity(room.cellar.ref)))
+check("the arrow's way hides a secret from the one who knows it, or keeps it unmarked", CORD in access["reason"] and access.get("visible_to") == [f"character:{me}"], access)
+_, op = room.inside(lambda w: w.inspect_focused(SimpleNamespace(subject_ref=room.cellar.ref, action="inspect"), SimpleNamespace(seek=""), "I look at it."))
+check("a refused look writes a secret where everyone reads", any(CORD in str(x) for x in op.rows) and not tells(op.rows, CORD), op.rows)
+
 r = walk(room, room.cellar, SECOND)
 known = lasting.standing(room.store, hid.ref).data["known"]
 check("whoever is stopped by a secret does not learn of it", CORD_SHUT in r.shown and known == [me, SECOND], (r.shown, known))
@@ -208,6 +234,47 @@ record = room.store.load_entity(nook.ref)
 record.data.update(confidence_source="", private_account="The keeper owes nine silver.")
 room.inside(lambda w: w.inspect_record(record, "reads_now"))
 check("a private record is read past the bar (inspect_record)", not record.data.get("readings") and any(NOOK in t for _, t in room.shown[-1:]), room.shown[-1:])
+
+# ---------- only what stands on a part shuts a way, and its line claims no more
+with KEY():
+    room.say("I tie a rope across the taproom to bar it.", ruling(leaves=[leave("here", "A rope is tied across the taproom.", ["rope"], blocks=True)]), who=SECOND)
+rope = next(f for f in room.facts() if f.data["what"] == "A rope is tied across the taproom.")
+line = next(x for _, ref, x in lasting.lines(room.ws, me, "narrator") if ref == rope.ref)
+r = walk(room, room.table, SECOND)
+walk(room, room.cellar, SECOND)
+check("a fact on the place says it shuts a way no reader shuts, or stops a walk", not rope.data["shuts"] and "shuts the way" not in line
+      and spot(room, SECOND) == room.cellar.ref, (line, spot(room, SECOND)))
+
+# ---------- what it costs: every read of facts goes by the place, however many stand in the world
+SQL = []
+
+
+def traced(fn):
+    """The reads of facts fn makes, as the store ran them."""
+    SQL.clear()
+    room.store._db.set_trace_callback(lambda q: SQL.append(q) if q.startswith("SELECT") and "FROM entities" in q and "'fact'" in q else None)
+    try:
+        fn()
+    finally:
+        room.store._db.set_trace_callback(None)
+    return list(SQL)
+
+
+def plan(sql):
+    return " ".join(r[3] for r in room.store._db.execute("EXPLAIN QUERY PLAN " + sql))
+
+
+for f in room.facts():
+    room.inside(lambda w: lasting._let_go(w.store, me, f, "cleared", w.minutes, line="left", openly=True, sees=False) if not f.data.get("loose") else None)
+free = room.store.load_entity(room.doors.ref)
+reads = {"a walk's": traced(lambda: room.inside(lambda w: w.walk_to_part(free))),
+         "a room with people's": traced(lambda: lasting.here(room.store, PLACE, me, people=["one", "two", "three"])),
+         "one character's own": traced(lambda: room.store.find_entities(kind="fact", state="standing", owner=me))}
+plans = {k: [plan(q) for q in qs] for k, qs in reads.items()}
+check("a walk with nothing standing costs more than one read of facts", len(reads["a walk's"]) == 1, reads["a walk's"])
+check("a read of facts goes through every fact of the world", all(plans.values()) and all("entities_place" in p for k in ("a walk's", "a room with people's") for p in plans[k])
+      and all("entities_owner" in p for p in plans["one character's own"]), plans)
+print("     the plan with people present:", plans["a room with people's"], file=sys.__stdout__)
 
 # ---------- the Chalk Door stays another way in, and no reader is left out unsaid
 wall = SimpleNamespace(warded=False, beyond=(PLACE, doors.ref), here=(PLACE, room.cellar.ref))

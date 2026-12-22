@@ -141,8 +141,9 @@ def prepare(ws, who, action, *, surface_ref, material_ref="", shape="", placemen
 
 
 def route_access(ws, who, target):
-    opened, reason, _ = features.try_way(ws, who, target)
-    facts = {"ref": target.ref, "name": target.name, "open": opened, "reason": reason}
+    """A way as this character finds it from where they are: a look, which teaches no secret (f1003)."""
+    opened, reason, eyes = features.try_way(ws, who, target, stopped=False)
+    facts = {"ref": target.ref, "name": target.name, "open": opened, "reason": reason, **eyes}
     if target.data.get("open") == "low_tide":
         facts["band"] = features.tide(ws.minutes)[0]
     return facts

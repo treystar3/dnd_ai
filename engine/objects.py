@@ -339,7 +339,7 @@ def displace(store, e, to: str = "elsewhere") -> None:
     """A sign ceases to mark its spot when the sign or its anchor is displaced (c151), and what stands on a thing ends when it is moved
     (f1003). `to`: the state it is on its way to, or "elsewhere" in the same place."""
     from engine import lasting
-    lasting.thing_moved(store, e.ref, to)
+    lasting.thing_moved(store, e, to)
     e.data.pop("placement", None)
     if "physical_item" in e.data:
         from engine import physical_placement

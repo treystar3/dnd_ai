@@ -1495,9 +1495,9 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
     what = world_improv.what_of(words or text)
     if opening is not None:
         from engine import registered_opening
-        _, reason, private = registered_opening.check(ws, actor_id, opening)
+        _, reason, eyes = registered_opening.check(ws, actor_id, opening)
         if reason:
-            ws.refuse_for(actor_id, reason, private=private)
+            ws.refuse_for(actor_id, reason, eyes=eyes)
             return ""
     moment = projection or act_outcome.private_action(text, T, A["private_actions"])
     if not moment:
@@ -1948,8 +1948,9 @@ def _stand(ws, actor_id: str, S: Scene, r, degree: str, text: str) -> tuple[list
             ended.append(f.ref)
     for x in r.leaves:
         own = [S.thing(c) for c in x.which]
+        shuts = x.blocks and on[x.on].startswith("feature:")   # (f1003) no reader of a shut way asks but of a part
         left.append(lasting.leave(ws, actor_id, on=on[x.on], at=x.at, what=x.what, things=[o.lot(x.what) for o in own if o.ref],
-                                  coin=sum(o.coin for o in own), shuts=x.blocks, secret=x.secret and degree != "partial", called=x.called,
+                                  coin=sum(o.coin for o in own), shuts=shuts, secret=x.secret and degree != "partial", called=x.called,
                                   rough=degree == "partial", source={"reads": r.reads, "line": text, **({"seen": []} if x.secret and degree != "partial" else {})}))
     return left, ended
 

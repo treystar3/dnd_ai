@@ -185,8 +185,10 @@ def visible_mark(ws, *, arriving=False):
     return _finding({"status":"inspected", "mark":site["mark"], "direction":direction}, site["surface"]["name"])
 
 
-def _publish(ws, event, text, step):
+def _publish(ws, event, text, step, access=None):
     event.observation["deed_evidence"] = True
+    if "visible_to" in (access or {}):
+        event.observation["visible_to"] = access["visible_to"]       # (f1003) a secret in the way's reason
     if label := getattr(step, "_selected_offer", ""):
         event.observation["selected_offer"] = label
         text = getattr(step, "_offer_declaration", "") or label
@@ -213,7 +215,7 @@ def arrival(ws, origin_ref, destination, text):
         op.result_facts["deed_arrival"] = {"from":origin_ref, "to":destination.ref, "visible_mark":seen}
         if access:
             op.result_facts["deed_arrival"]["access"] = access
-    _publish(ws, page, text, ws.step if guided else None)
+    _publish(ws, page, text, ws.step if guided else None, access)
     return True
 
 
@@ -258,4 +260,4 @@ def execute(ws, step, text):
     if decision.status == "follow" and result.get("mark"):
         finding += " You cannot identify a way to follow from it."
     event = passage_facts.observation(surface, surface, finding)
-    _publish(ws, event, text, step)
+    _publish(ws, event, text, step, result.get("access"))
