@@ -2089,7 +2089,7 @@ class ActRuling3(ActRuling):
     only asked about, what each standing fact comes to, and what the act leaves. The context's `strict` sends a sentence and its things
     that disagree back once; without it the leave keeps only what can stand."""
     reads: str
-    doing: Literal["does it now", "only asks or plans"]
+    doing: str                                     # one of the context's `doing` (engine/act.py DOES, ASKS)
     standing: dict[str, Literal["unchanged", "gone"]] = {}
     lasting: Literal["no", "yes"] = "no"
     leaves: list[Leave] = []
@@ -2097,6 +2097,8 @@ class ActRuling3(ActRuling):
     @model_validator(mode="after")
     def what_it_leaves(self, info: ValidationInfo):
         ctx = _ctx(info)
+        if self.doing not in ctx["doing"]:
+            raise ValueError(f"doing: one of {', '.join(ctx['doing'])}")
         if self.sense == "no":
             self.standing, self.lasting, self.leaves = {}, "no", []
             return self

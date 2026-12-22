@@ -251,3 +251,27 @@ and showed two faults the bench could not:
 Still open after both: `doing` is wrongly "only asks or plans" on about 2 lines in 98, different ones each run ("I pick the lock
 of the cellar ... and lead them out quietly.", "I call out for the hermit who lives here."): lines with a second step or a person
 not yet there. The player is then told what it would take and nothing is done. The next arm to try moves `doing` after `works`.
+
+## 8. What the first live runs changed (f1008, 2026-12-22)
+
+Where this section differs from sections 2 to 5, this one is the code's truth. The wording of `doing`, `blocks` and `what` was chosen on
+the bench against the pushed wording; the table is this document's last section.
+
+- **A no is always a refusal** (section 5.1): `act.only_asked` is true only for a yes or a cost. "I grow wings and fly away." came back
+  `no` and `only asks`, and the player was told nothing. A real question whose answer is no is refused with that answer, and is kept.
+  The telling follows `sense`, the cost follows `doing`: a no to a line that only asks takes no time.
+- **`doing`** keeps the pushed wording and its two values (`act.DOES`, `act.ASKS`): four other wordings were measured and none was
+  better on every kind of line (the last section).
+- **`blocks`** means truly shut, and what shuts a way is never secret: the next character's ruling was not shown why the doors held.
+- **A secret fact on a loose thing of the place holds that thing**: it goes into the fact's keeping by the mover (`lying` to `kept`) and
+  the fact stands on the place, with the leave's `at`. A leave that holds the character's own things hides those, and the thing it is
+  on stays where it is. A thing too heavy to move stays in sight: its fact is no secret, and the narrator is told so; so does one
+  hidden on a partial success. What else the ruling says of a hidden thing stands on it, as hidden, and ends when it is taken out.
+- **`THE CHARACTER:`** begins with the name they go by, a public persona's while its disguise is worn (`engine/public_identity.py`). A kept
+  ruling is kept for that name.
+
+Limits:
+
+- A secret MARK on a light loose thing of the place (a sign scratched under a stool) hides the whole thing: the ruling has no field to
+  tell a hidden thing from a hidden mark on a thing in sight. An explicit signal for "a thing of the place put somewhere" is to be
+  measured on the bench before the key goes on.

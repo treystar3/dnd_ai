@@ -346,10 +346,11 @@ def appear(ws, actor_id: str, n):
     return npc
 
 
-def refuse(ws, actor_id: str, v: dict, words: str, text: str) -> None:
-    """No, in the world's own words: nothing made, nothing broken, a moment spent, and what could be tried instead."""
+def refuse(ws, actor_id: str, v: dict, words: str, text: str, minutes: int = 1) -> None:
+    """No, in the world's own words: nothing made, nothing broken, a moment spent (none for a question), and what could be tried instead."""
     from engine import ledger, refusals, world_improv
-    ws.advance(1)
+    if minutes:
+        ws.advance(minutes)
     ledger.add("refused", say=f"What the player tries does not happen: {v['answer']}")
     refusals.note("refused", text, v["why"], ws.player_of(actor_id).location, ws.store.meta.turn)
     instead = f" They could instead: {'; '.join(v['instead'])}." if v.get("instead") else ""

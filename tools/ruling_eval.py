@@ -460,7 +460,7 @@ class Bench:
                 return None, None, None
             v = act.validate(self.ws, self.ws.acting, T, r, source=None if three else line)
             self.last = v
-            done = v.ok and not (three and act.only_asked(r, v))     # a line taken for a question does nothing: no yes
+            done = v.ok and not (three and act.only_asked(r))     # a line taken for a question does nothing: no yes
             return r, ("yes" if done else "no"), self.moved(case, T, v)
         r = ruling.ask(self.ws, self.ws.acting, line, line)
         if r is None:

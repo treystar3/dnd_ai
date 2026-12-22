@@ -236,16 +236,26 @@ def find(things: list, phrase: str):
     return best if score >= 3 else None
 
 
-def take(store, e, cid: str, minute: int) -> str:
-    """A character picks a thing up: '' when carried, else why not ('heavy', 'full')."""
-    if "heavy" in e.data.get("tags", []):
-        return "heavy"
-    if len(carried(store, cid)) >= int(O["carried_most"]):
-        return "full"
-    displace(store, e, "carried")
+def _lifted(store, e, to: str) -> None:
+    """A thing leaves where it lies for a hand or a fact's keeping: its words come off the place, and that it was broken stays with it."""
+    displace(store, e, to)
     _unmark(store, e)
     if config.LODGING_AGREEMENTS and e.state == "broken":
         e.data["condition"] = "broken"
+
+
+def heavy(e) -> bool:
+    """Too heavy to be moved from where it lies."""
+    return "heavy" in e.data.get("tags", [])
+
+
+def take(store, e, cid: str, minute: int) -> str:
+    """A character picks a thing up: '' when carried, else why not ('heavy', 'full')."""
+    if heavy(e):
+        return "heavy"
+    if len(carried(store, cid)) >= int(O["carried_most"]):
+        return "full"
+    _lifted(store, e, "carried")
     e.owner = cid
     if "physical_item" in e.data:
         from engine import physical_placement
@@ -256,9 +266,9 @@ def take(store, e, cid: str, minute: int) -> str:
 
 
 def keep(store, e, holder: str, place: str, minute: int) -> None:
-    """(f1001) A carried thing stays as part of what stands here (engine/lasting.py): the fact holds it, and it is neither in a hand nor
-    lying about, so it is not picked up, trimmed or faded until the fact lets it go."""
-    displace(store, e, "kept")
+    """(f1001) A thing carried, or lying here (f1008), stays as part of what stands here (engine/lasting.py): the fact holds it, and it is
+    neither in a hand nor lying about, so it is not picked up, trimmed or faded until the fact lets it go."""
+    _lifted(store, e, "kept")
     e.owner, e.place = holder, place
     e.data["touched"] = minute
     entities.move(store, e, "kept", minute, "left as part of what stands here")

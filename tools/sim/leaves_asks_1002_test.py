@@ -1,5 +1,5 @@
-"""(f1002) A line that only asks what would happen, or speaks of later, is answered and not done (engine/act.py decide3). Each check is
-named by the fault it catches, on a question of the first character's and a plan of the second's, through the real turn.
+"""(f1002) A line that only asks what would happen is answered and not done (engine/act.py decide3); one whose answer is no is refused
+(f1008). Each check is named by the fault it catches, on a question of each character's, through the real turn.
 Run: python tools/sim/leaves_asks_1002_test.py"""
 import sys
 
@@ -12,8 +12,7 @@ room = Room("leaves_asks_1002")
 ASKS = "only asks or plans"
 BAR = leave("the double doors", "An ash quarterstaff is slid through both handles.", ["ash quarterstaff"], blocks=True)
 CASES = [("", "Could I bar the doors with my staff?", ruling(doing=ASKS, works="You would need only to slide the staff through both handles.", leaves=[BAR]), "A"),
-         (SECOND, "Tomorrow I will bar the doors with my staff.", ruling("cost", doing=ASKS, works="You would need only to slide the staff through.", leaves=[BAR]), "B"),
-         ("", "Could I fly out through the chimney?", ruling("no", doing=ASKS, answer="You would need only wings, and you have none."), "A")]
+         (SECOND, "What would happen if I barred the doors with my staff?", ruling("cost", doing=ASKS, works="You would need only to slide the staff through.", leaves=[BAR]), "B")]
 with KEY():
     room.say("I hum a tune.", ruling())
     rulings = lambda: {who: len(rows) for who, rows in room.store.load_act_rulings().items()}
@@ -27,6 +26,12 @@ with KEY():
         check("...it is not answered", len(t.told) == 1 and "THE PLAYER ONLY ASKS OR CONSIDERS: nothing is done and nothing changes." in t.told[0]
               and "You would need only" in t.told[0], (t.told, t.failures))
         check("...or it is kept, so doing it later is taken for asking", rulings() == before, rulings())
+    # (f1008) a real question whose answer is no is that answer, in the world's voice: told and kept as a refusal, and free as a question
+    before = rulings()
+    t = room.say("Could I fly out through the chimney?", ruling("no", doing=ASKS, answer="You would need wings, and you have none."))
+    check("a question whose answer is no is passed over as only asked", "does not happen" in t.told[0] and "You would need wings" in t.told[0]
+          and any(r["kind"] == "refused" for r in t.rows) and room.facts() == [], (t.told, t.rows))
+    check("...or takes time, or is not kept", t.minutes == 0 and sum(rulings().values()) == sum(before.values()) + 1, (t.minutes, rulings()))
     # what the character can do is the engine's to say (f618), whatever the ruling called the line
     from engine import ruling as R
     t = room.say("I fly up to the rafters.", ruling(requires=["flight"], works="You rise to the rafters and perch there."))

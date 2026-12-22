@@ -8,5 +8,6 @@ moves:
   - {from: worn, to: kept, line: "Left at {where}: {what}."}
   - {from: pack, to: kept, line: "Left at {where}: {what}."}
   - {from: hand, to: kept, line: "Left at {where}: {what}."}
+  - {from: lying, to: kept, line: "Put by at {where}: {what}."}                 # (f1008) a loose thing of the place, hidden
   - {from: kept, to: pack, line: "Back in the pack: {what}."}
   - {from: kept, to: hand, line: "Back in hand: {what}."}

@@ -77,11 +77,11 @@ object:
   start: here
   final: [destroyed, gone]
   moves:
-    here: [carried, hidden, broken, destroyed, gone]
+    here: [carried, kept, hidden, broken, destroyed, gone]
     carried: [here, kept, destroyed, gone]          # a thing is broken where it lies, never in hand
     kept: [carried]                                 # (f1001) held by a standing fact (its owner is the fact) until someone takes it
     hidden: [here, carried, gone]
-    broken: [here, carried, destroyed, gone]
+    broken: [here, carried, kept, destroyed, gone]
 
 # (f1001) A standing fact: what an act left lastingly true of a part of a place, a thing, a person or the place (engine/lasting.py). It
 # stands until something ends it; the row says why, and the last few ended are kept (data/rules/lasting.yaml ended_kept).

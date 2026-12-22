@@ -24,7 +24,8 @@ A = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" 
 _STOP = set(A.get("filler") or ())
 EARLIER_KINDS = ("refused", "failed")           # (f839) the rows of a step not done that the ruling is told of and never makes
 RULING_PROTOCOL = 2  # (c181) A recording retains the request contract its model actually saw.
-DOES = "does it now"                            # (f1002) the ruling's word for an act done, against one only asked about or planned
+DOES = "does it now"                            # (f1002) the ruling's word for an act done...
+ASKS = "only asks or plans"                     # (f1008) ...and for one only asked about or planned; SYSTEM3 says when each is meant
 PURSE = "coin purse"                            # (f1002) what the character's coin is called where a ruling can leave it somewhere
 
 
@@ -124,7 +125,9 @@ Rule with:
                        shelf); then `which` lists their codes. "none" for whatever is only used or used up in the doing and
                        for whatever they still carry: the tool that cut, drew or wrote, the food that was eaten, the hands
                        that did the work. Things of the place (a chair, a table, a cart, a nail) are never theirs.
-              blocks - true only when, while it stands, it stops or hinders anyone passing, opening or using what it is on.
+              blocks - true only when, while it stands, nobody can get through, open or use what it is on until it is taken
+                       away or broken (a bar through door handles, a boulder in a passage). False for what only trips, slows,
+                       marks or warns.
               secret - true only when it is out of sight, done so that others would not find or know of it.
               called - the name the act gives a creature or thing, if it gives one. Else empty.
   standing: for each code in STANDING (k1, k2), how this act, if it works, leaves it. "gone": the act takes it away, takes back the
@@ -217,7 +220,7 @@ class Scene(targets.Targets):
     def context(self) -> dict:
         """What the contract (ActRuling3) reads of the scene beside the targets."""
         on = {ref: code for code, ref in self.anchors().items()}
-        return {"things": {x.code: x.name for x in self.things}, "anchors": self.anchors(),
+        return {"doing": (DOES, ASKS), "things": {x.code: x.name for x in self.things}, "anchors": self.anchors(),
                 "facts": {c: on.get(f.links["on"], "") for c, f, _ in self.facts},
                 "named": lambda code, sentence: self.thing(code).named_in(sentence), "unsayable": _unsayable, "mended": _mended}
 
@@ -292,6 +295,13 @@ def scene(ws, actor_id: str, T) -> Scene:
 
 # ---------- the request
 
+def _goes_by(ws, actor_id: str) -> str:
+    """(f1008) The name this character goes by now: a public persona's while its disguise is worn, else their own."""
+    from engine import public_identity
+    mine = ws.player_of(actor_id)
+    return public_identity.display_name(mine, actor_id, public_identity.visible_ref(mine, actor_id))
+
+
 def request(ws, actor_id: str, T, words: str, text: str, *, scoped=False) -> str:
     from engine import checks, features, inventory, ruling, targets
     mine = ws.player_of(actor_id)
@@ -299,6 +309,7 @@ def request(ws, actor_id: str, T, words: str, text: str, *, scoped=False) -> str
     S = T if isinstance(T, Scene) else None          # (f1002) protocol 3: their things and what stands are lists of their own
     carries = "" if S else (f" carries {', '.join(i.name for i in c.equipment.values())[:200] or 'nothing'};"
                             f" in the pack {', '.join(inventory.label(i) for i in c.inventory[:12]) or 'nothing'};")
+    name = f"{_goes_by(ws, actor_id)}, " if S else ""
     abilities = ", ".join(a.name for a in c.actives[:12]) or "none"
     caps = "\n".join(f"  {k}: {v['about']}" for k, v in ruling.C.items())
     have = ", ".join(sorted(means(ws, actor_id))) or "none"
@@ -312,7 +323,7 @@ def request(ws, actor_id: str, T, words: str, text: str, *, scoped=False) -> str
         history = f"THE LAST PASSAGE: {last}\n" + earlier_block(ws, actor_id) + "\n"
     return (f"PLACE: {place.name} ({place.type}{', ' + place.biome if place.biome else ''}{', dangerous' if place.danger else ''})\n"
             "TARGETS (what the act can name, by code):\n" + ("\n".join(f"  {x}" for x in T.lines()) or "  (none)") + "\n"
-            f"THE CHARACTER: level {c.level} {c.custom_class or c.archetype.value};{carries} abilities {abilities}\n"
+            f"THE CHARACTER: {name}level {c.level} {c.custom_class or c.archetype.value};{carries} abilities {abilities}\n"
             f"WHAT THEY CAN DO BEYOND THE ORDINARY: {have}\n"
             f"CAPABILITIES:\n{caps}\n"
             f"CHECKS: {', '.join(sorted(checks.CHECKS))}, or an attribute ({', '.join(ruling.ATTRS)})\n"
@@ -522,7 +533,7 @@ def shape3(ws, S: Scene):
     if S.things:
         which = listed({"enum": [x.code for x in S.things]}, L["which"], 1)
         leave = {"anyOf": [leave, whole({**said, "own_things": {"enum": ["left there"]}, "which": which, **marks})]}
-    read = {"reads": words(L["reads"], L["reads_least"]), "doing": {"enum": [DOES, "only asks or plans"]}}
+    read = {"reads": words(L["reads"], L["reads_least"]), "doing": {"enum": [DOES, ASKS]}}
     stakes = whole({"check": {"enum": sorted(checks.CHECKS) + list(ruling.ATTRS)}, "hard": {"enum": [*ruling.HARDER, "beyond"]}})
     ends = {"standing": whole({c: {"enum": ["unchanged", "gone"]} for c, _, _ in S.facts})} if S.facts else {}
     parts = _change_shapes(S, S.parts())
@@ -1073,11 +1084,12 @@ def problems() -> list[str]:
             or "{thing}" not in str(V["not_to_hand"]) or hygiene.DASH.search(str(V["not_to_hand"])):
         bad.append("act.yaml leaves: what no longer than lasting.yaml what_most, nothing a list of words, not_to_hand a line with {thing} and no dash")
     else:
-        fills = {"how_it_went": "{works}", "still_with_them": "{names}", "partial": ""}
+        fills = {"how_it_went": "{works}", "still_with_them": "{names}", "in_plain_sight": "{names}", "partial": ""}
         told = V["telling"] if isinstance(V["telling"], dict) else {}
         if set(told) != set(fills) or any(not isinstance(told[k], str) or not told[k].strip() or hygiene.DASH.search(told[k])
                                           or re.findall(r"\{\w*\}", told[k]) != ([need] if need else []) for k, need in fills.items()):
-            bad.append("act.yaml leaves.telling: how_it_went with {works}, still_with_them with {names} and partial, each a line with no dash")
+            bad.append("act.yaml leaves.telling: how_it_went with {works}, still_with_them and in_plain_sight with {names}, and "
+                       "partial, each a line with no dash")
     if not (isinstance(A.get("filler"), list) and all(isinstance(x, str) and x for x in A["filler"])):
         bad.append("act.yaml filler: needs a list of words")
     E = A.get("earlier") or {}                                                  # (f839) the line's earlier steps not done
@@ -1249,12 +1261,12 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
     return resolve(ws, actor_id, T, v, words, text, made, projection=projection, continuing=continuing)
 
 
-def stopped(ws, actor_id: str, v: Checked, words: str, text: str) -> bool:
+def stopped(ws, actor_id: str, v: Checked, words: str, text: str, minutes: int = 1) -> bool:
     """Whether the act ends at the engine's check, told why: a no, a drop that would kill, a good they do not have, or what this line
-    already tried for and did not get."""
+    already tried for and did not get. `minutes`: what a no costs."""
     from engine import ruling, told
     if not v.ok:
-        ruling.refuse(ws, actor_id, {"answer": v.answer, "instead": v.instead, "why": v.why}, words, text)
+        ruling.refuse(ws, actor_id, {"answer": v.answer, "instead": v.instead, "why": v.why}, words, text, minutes=minutes)
         return True
     if v.deadly:                                     # (f623) warned first; tried again at this place, it is made
         if warned(ws, actor_id, v.body.size):
@@ -1800,14 +1812,15 @@ def act3(ws, actor_id: str, S: Scene, words: str, text: str, nth: int) -> str:
     return decide3(ws, actor_id, S, r, fresh, words, text, nth=nth)
 
 
-def only_asked(r, v: Checked) -> bool:
-    """(f1002) The line only asks or plans, so nothing is done. Never so for a no that the engine's own reading of a power overturned
-    (f618): the model's word for a line it would refuse is not the engine's."""
-    return r.doing != DOES and not (r.sense == "no" and v.ok)
+def only_asked(r) -> bool:
+    """(f1002) The line only asks, so nothing is done. Never so for a no: that is a refusal whatever the ruling called the line (f1008),
+    unless the engine's own reading of a power overturns it (f618)."""
+    return r.doing != DOES and r.sense != "no"
 
 
 def _key3(ws, actor_id: str, text: str, nth: int) -> str:
-    return ruled_key(ws, actor_id, text, nth=nth) + "|p3"      # never handed a ruling made in another protocol's form
+    # Never handed a ruling made in another protocol's form, or under another name of theirs (f1008): the ruling may have written it.
+    return f"{ruled_key(ws, actor_id, text, nth=nth)}|as {_goes_by(ws, actor_id)}|p3"
 
 
 def decide3(ws, actor_id: str, S: Scene, r, fresh: bool, words: str, text: str, continuing: str = "", *, nth=0) -> str:
@@ -1815,7 +1828,7 @@ def decide3(ws, actor_id: str, S: Scene, r, fresh: bool, words: str, text: str, 
     of the player's is judged here. Returns the roll's degree, "" when nothing was made."""
     from engine import act_outcome, body, lasting, ruling
     v = validate(ws, actor_id, S, r, body.reading(ws, actor_id, text or words))
-    if only_asked(r, v):
+    if only_asked(r):
         if ws.step is not None:
             ws.step._improv_unsettled = True               # no time, no mark and nothing after it: nothing was done
         act_outcome.tell(ws, "THE PLAYER ONLY ASKS OR CONSIDERS: nothing is done and nothing changes. Let them see what bears on it: "
@@ -1826,7 +1839,10 @@ def decide3(ws, actor_id: str, S: Scene, r, fresh: bool, words: str, text: str, 
         keep(ws, actor_id, S, text, r, key=key, step=step)
     else:
         use(ws, actor_id, text, key=key, step=step)
-    if stopped(ws, actor_id, v, f"{continuing} {words or text}" if continuing else words, text):
+    asked = r.doing != DOES and not v.ok                       # (f1008) told as the refusal it is, and free as a question is
+    if asked and ws.step is not None:
+        ws.step._improv_unsettled = True
+    if stopped(ws, actor_id, v, f"{continuing} {words or text}" if continuing else words, text, minutes=0 if asked else 1):
         return ""
     if v.ok and (lost := _not_to_hand(ws, actor_id, S, v.ruling)):
         ruling.refuse(ws, actor_id, {"answer": A["leaves"]["not_to_hand"].format(thing=lost.name), "instead": [], "why": lasting.REASONS["not_held"]},
@@ -1881,7 +1897,7 @@ def resolve3(ws, actor_id: str, S: Scene, v: Checked, text: str, made: list[str]
         changes, half_done = _halved(changes)
         refused += half_done
     first = len(operation.current().rows)
-    left, ended = _stand(ws, actor_id, S, r, degree, text) if worked else ([], [])
+    left, ended, in_sight = _stand(ws, actor_id, S, r, degree, text) if worked else ([], [], [])
     receipts = _receipts(operation.current().rows[first:], left)
     if rolled or left or ended or changes or made or drop:
         public = [f.data["what"] for f in left if not f.data["secret"]] + [_said(S, ch) for ch in changes] + made
@@ -1913,6 +1929,8 @@ def resolve3(ws, actor_id: str, S: Scene, v: Checked, text: str, made: list[str]
     event += room + (" WHAT IS TRUE FROM NOW ON (real; show it): " + " ".join(so) if so else "") + (" " + " ".join(receipts) if receipts else "") + drop
     if still := _still_theirs(ws, actor_id, S, r):
         event += " " + W3["still_with_them"].format(names=", ".join(x.name for x in still))
+    if in_sight:
+        event += " " + W3["in_plain_sight"].format(names=", ".join(in_sight))
     if refused:
         event += " WHAT DID NOT HAPPEN (the game refused it; never show it happening): " + "; ".join(_said(S, ch) for ch, _ in refused) + "."
     event += "" if so or receipts or made or drop else " Nothing lasting is different."
@@ -1937,22 +1955,32 @@ def _still_theirs(ws, actor_id: str, S: Scene, r) -> list:
     return [own for own in named if not any(words(own) <= w for w in went) and here(own)]
 
 
-def _stand(ws, actor_id: str, S: Scene, r, degree: str, text: str) -> tuple[list, list]:
-    """What the act leaves, each a standing fact with its things in its keeping, and the refs of the facts it ends."""
-    from engine import lasting
+def _stand(ws, actor_id: str, S: Scene, r, degree: str, text: str) -> tuple[list, list, list]:
+    """What the act leaves, each a standing fact with its things in its keeping, the refs of the facts it ends, and the names of the
+    things of the place it could not hide."""
+    from engine import holding, lasting
     ended, left, on = [], [], S.anchors()
     for f in (S.fact(c) for c, how in r.standing.items() if how == "gone"):
         # What it held comes back to the one who left it (or takes up what is nobody's); for anyone else it lies there to be picked up.
         lasting.end(ws, actor_id, f.ref, things="taken" if f.owner in ("", actor_id) else "left", why="undone by an act")
         if lasting.standing(ws.store, f.ref) is None:          # what lies loose stands on while any of it is left lying
             ended.append(f.ref)
-    for x in r.leaves:
-        own = [S.thing(c) for c in x.which]
-        shuts = x.blocks and on[x.on].startswith("feature:")   # (f1003) no reader of a shut way asks but of a part
-        left.append(lasting.leave(ws, actor_id, on=on[x.on], at=x.at, what=x.what, things=[o.lot(x.what) for o in own if o.ref],
-                                  coin=sum(o.coin for o in own), shuts=shuts, secret=x.secret and degree != "partial", called=x.called,
-                                  rough=degree == "partial", source={"reads": r.reads, "line": text, **({"seen": []} if x.secret and degree != "partial" else {})}))
-    return left, ended
+    # (f1008) A thing of the place that is hidden goes into the keeping of the fact that hides it, out of every list of what lies here. Not
+    # one their own thing is hidden at; and one that cannot be carried off, or was seen to be hidden, stays in sight and is no secret.
+    seen = degree == "partial"
+    hides = {on[x.on]: x for x in r.leaves if x.secret and on[x.on].startswith("object:") and not x.which}
+    lots = {} if seen else {ref: lot for ref in hides if (lot := holding.movable(ws, actor_id, ref))}
+    by = lambda x: on[x.on] in lots and hides[on[x.on]] is x
+    for x in sorted(r.leaves, key=by):                         # what else is said of a hidden thing first, while it lies here to be said of
+        own, ref = [S.thing(c) for c in x.which], on[x.on]
+        shuts = x.blocks and ref.startswith("feature:")        # (f1003) no reader of a shut way asks but of a part
+        # (f1008) What shuts a way is met by whoever tries it; all that is said of a hidden thing is as hidden as it is.
+        secret = ref in lots or x.secret and not seen and not shuts and (bool(x.which) or ref not in hides)
+        things = [o.lot(x.what) for o in own if o.ref] + ([lots[ref]] if by(x) else [])
+        left.append(lasting.leave(ws, actor_id, on=on["here"] if by(x) else ref, at=x.at, what=x.what, things=things,
+                                  coin=sum(o.coin for o in own), shuts=shuts, secret=secret, called=x.called, rough=seen,
+                                  source={"reads": r.reads, "line": text, **({"seen": []} if secret else {})}))
+    return left, ended, [ws.store.load_entity(ref).name for ref in hides if ref not in lots]
 
 
 def _failure(ws, S: Scene, r) -> dict:

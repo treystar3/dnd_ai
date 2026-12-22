@@ -25,7 +25,7 @@ STORES = ("hand", "pack", "worn", "key", "ground", "lying", "kept")
 PAIRS = {("hand", "lying"): {"what"}, ("pack", "ground"): {"what", "days"}, ("lying", "hand"): {"what"},
          ("lying", "pack"): {"what"}, ("ground", "pack"): {"what"},
          ("worn", "kept"): {"what", "where"}, ("pack", "kept"): {"what", "where"}, ("hand", "kept"): {"what", "where"},
-         ("kept", "pack"): {"what"}, ("kept", "hand"): {"what"}}
+         ("lying", "kept"): {"what", "where"}, ("kept", "pack"): {"what"}, ("kept", "hand"): {"what"}}
 REACHES = ("none", "same", "like")
 _TABLE = yamlio.safe_load((paths.BUNDLE / "data/rules/moves.yaml").read_text(encoding="utf-8"))
 _ROWS = _TABLE.get("moves") if isinstance(_TABLE, dict) else None
@@ -160,6 +160,10 @@ def item_ref(owner: str, store: str, place: str, it: Item, slot: str = "", *, wo
     return Ref(owner, store, place, it.uid, it.name, extra, it.quantity, it, slot)
 
 
+def _lying(place: str, e: Entity) -> Ref:
+    return Ref("", "lying", place, e.ref, e.name, "", 1, e)
+
+
 def reach(ws, actor_id: str, among: Iterable[str]) -> list[Ref]:
     """List just the requested stores, in order, from the named character's record and location."""
     player = ws.player_of(actor_id)
@@ -180,8 +184,7 @@ def reach(ws, actor_id: str, among: Iterable[str]) -> list[Ref]:
             ground = inventory.ground_items(ws.store.load_place(place), ws.minutes)
             refs.extend(item_ref("", store, place, it, world=ws.world) for it in ground)
         elif store == "lying":
-            refs.extend(Ref("", store, place, e.ref, e.name, "", 1, e)
-                        for e in objects.here(ws.store, place, ws.minutes))
+            refs.extend(_lying(place, e) for e in objects.here(ws.store, place, ws.minutes))
         elif store == "kept":
             from engine import lasting, presence
             refs.extend(lasting.held(ws.store, place, actor_id, people=[n.id for n in presence.people_for(ws, actor_id)]))
@@ -582,10 +585,12 @@ def kept_refs(fact: Entity, things: Iterable[Entity]) -> list[Ref]:
 
 def _into_fact(ws, who, held, fact, n, template):
     """(f1001) The thing itself goes into the fact's keeping: the lot by its own id (a part of a stack by a new one), or the loose
-    thing's row with the fact as its holder."""
+    thing's row with the fact as its holder. One lying here goes in unless it is too heavy to move (f1008)."""
     player, what = ws.player_of(who), held.name
+    if held.store == "lying" and objects.heavy(held.thing):
+        return Transfer(n, why="heavy")
     operation.current().unfinished_move = True
-    if held.store == "hand":
+    if is_loose(held):
         objects.keep(ws.store, held.thing, fact.ref, player.location, ws.minutes)
         fact.data["things"].append(held.id)
         moved, uid, count = held.thing, held.id, 1
@@ -601,7 +606,8 @@ def _into_fact(ws, who, held, fact, n, template):
         fact.data["items"].append(moved.model_dump(mode="json"))
         ws.store.save_player(player)
     ws.store.save_entity(fact)
-    operation.transfer(who, "out", what)
+    if held.owner:                                     # (f1008) what lay here was never theirs to be without
+        operation.transfer(who, "out", what)
     row = results.result("left", {"what": what}, of=who, cause="kept", ref=fact.ref, item=uid, count=count,
                          line=template.format(what=what, where=fact.name), say=f"The player left {what} at {fact.name}.", carry=True,
                          **for_eyes(fact))
@@ -665,6 +671,12 @@ def holds(ws, actor_id: str, ref: Ref) -> Ref | None:
     if len(live) != 1 or ref.store == "hand" and (_identity(live[0].thing) is None or _identity(live[0].thing) != _identity(ref.thing)):
         return None
     return live[0]
+
+
+def movable(ws, actor_id: str, thing_ref: str) -> Ref | None:
+    """(f1008) A loose thing lying in this character's reach, as the lot a standing fact can take, or None: what is too heavy stays."""
+    e = next((e for e in objects.within_reach(ws, actor_id) if e.ref == thing_ref and _identity(e) and not objects.heavy(e)), None)
+    return _lying(ws.player_of(actor_id).location, e) if e is not None else None
 
 
 def verify_move_row(ws, op) -> None:

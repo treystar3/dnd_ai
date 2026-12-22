@@ -24,7 +24,7 @@ from engine import entities, holding, hygiene, inventory, money, objects, operat
 
 L = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "lasting.yaml").read_text(encoding="utf-8"))
 REASONS = {
-    "not_held": "a thing this character does not have on them, or not so many of it",
+    "not_held": "a thing this character does not have on them or cannot move from here, or not so many of it",
     "coin": "more coin than their purse holds",
     "not_here": "the part, thing or person is not where this character is",
     "empty": "no sentence", "too_long": "a sentence past what_most",
@@ -323,8 +323,9 @@ def _begin(store, minute: int, name: str, place: str, on: str, what: str, *, mad
 def leave(ws, actor_id: str, *, on: str, at: str, what: str, things=(), coin: int = 0, shuts: bool = False, secret: bool = False,
           called: str = "", rough: bool = False, source: dict | None = None):
     """This character's act leaves something true of `on` ("feature:...", "object:...", "npc:<id>" or "place:<id>", where they are): the
-    sentence `what`, in words `at` where, with the `things` of theirs that stay as part of it (holding.Refs worn, in the pack or in hand;
-    a Ref's `n` is how many of a stack) and `coin` copper from their purse. Refused, with nothing written, when any of it cannot stand.
+    sentence `what`, in words `at` where, with the `things` that stay as part of it (holding.Refs of theirs worn, in the pack or in hand, a
+    Ref's `n` how many of a stack; or lying here and light enough to move, f1008) and `coin` copper from their purse. Refused, with
+    nothing written, when any of it cannot stand.
     `source` keeps what the ruling said (reads, line); its `seen` names who saw it, else everyone present did. Returns the fact."""
     holding.require_operation(ws, actor_id)
     store, me, people = ws.store, ws.player_of(actor_id), _people(ws, actor_id)
@@ -336,7 +337,7 @@ def leave(ws, actor_id: str, *, on: str, at: str, what: str, things=(), coin: in
     if len({holding.key(r) for r in things}) != len(things):
         raise Refused("not_held", "one thing named twice")
     for r in things:
-        live = holding.holds(ws, actor_id, r)
+        live = holding.movable(ws, actor_id, r.id) if r.store == "lying" else holding.holds(ws, actor_id, r)
         if live is None or type(r.n) is not int or not 1 <= r.n <= live.n:
             raise Refused("not_held", r.name)
     if type(coin) is not int or coin < 0 or coin > me.character.coins:
@@ -458,12 +459,12 @@ def person_gone(store, npc_id: str, last_place: str) -> None:
 def thing_moved(store, thing, to: str) -> None:
     """(f1003) A loose thing is on its way to `to`, a state of its lifecycle, or "elsewhere" in the same place (engine/objects.py displace,
     which every mover of one passes): what stood on it ends, but for a thing that breaks, is mended or is found where it lies, and but for
-    what this same operation left on a thing it also moved there."""
+    what this same operation left on a thing it also moved there, or put in a fact's keeping (f1008): that ends when it is taken out."""
     if to in objects.LYING:
         return
     op = operation.current()
     for f in on(store, thing.ref, thing.place):
-        if not (to == "elsewhere" and op is not None and f.data["source"]["op"] == op.id):
+        if not (to in ("elsewhere", "kept") and op is not None and f.data["source"]["op"] == op.id):
             _support_gone(store, f, "what it was on was moved or is gone", f.place)
 
 
@@ -481,7 +482,7 @@ def _lost(store, fact) -> bool:
     if kind not in ("feature", "object"):
         return False
     e = store.load_entity(fact.links["on"])
-    return e is None or (e.state == "gone" if kind == "feature" else e.place != fact.place or e.state not in objects.LYING)
+    return e is None or (e.state == "gone" if kind == "feature" else e.place != fact.place or e.state not in (*objects.LYING, "kept"))
 
 
 def _sees(ws, actor_id: str, fact) -> bool:
