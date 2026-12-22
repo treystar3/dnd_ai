@@ -2,6 +2,7 @@
 the stand-in handing the ruling. Each check is named by the fault it catches: a result with no home in state, a thing doubled or taken on
 the model's slip, a failure that leaves something. The second character stands beside the first with the same things of their own.
 Run: python tools/sim/leaves_made_1002_test.py"""
+from dataclasses import replace
 import sys
 
 sys.path.insert(0, ".")
@@ -65,6 +66,10 @@ with KEY():
     check("a word shared with another kind of thing names it (an ash table is no ash quarterstaff; two coins are no purse)",
           not staff.named_in("An ash table stands by the door.") and staff.named_in("A staff is jammed in the door.")
           and not purse.named_in("Two silver coins lie on the table.") and purse.named_in("A leather purse lies under the board."))
+    sword = replace(staff, ref=replace(staff.ref, name="copper longsword"))
+    check("a piece of a thing's word names it (a long limb of driftwood is no longsword; the sword is, and so is the longsword)",   # (f1015) live: the sword left the hand
+          not sword.named_in("A long limb of driftwood is wedged across the opening, blocking entry.") and not staff.named_in("A quarter of the door is ash.")
+          and sword.named_in("The sword is wedged across the opening.") and sword.named_in("A copper longsword bars the way."))
 
     check("the narrator is told a thing was left that never left the hand", "STILL WITH THEM" not in t.told[0], t.told[0][-400:])
     claimed = ruling(works="You leave the quarterstaff leaning on the table and walk off without your purse.",

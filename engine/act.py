@@ -169,13 +169,15 @@ class Own:
         """Whether a sentence of the model's names it, by the game's own matcher on what kind of thing it is: "an oak chair" is no oak staff."""
         from dataclasses import replace
         from engine import holding, items, objects
+        said = holding.words(sentence)
         if self.ref is None:
-            return bool(holding.words(PURSE.split()[-1]) & holding.words(sentence))
-        if holding.words(self.ref.name) <= holding.words(sentence):
+            return bool(holding.words(PURSE.split()[-1]) & said)
+        if holding.words(self.ref.name) <= said:
             return True
         base = "" if holding.is_loose(self.ref) or self.ref.thing.good else items.base_of(self.ref.thing).name
-        kind = replace(self.ref, name=objects._head(self.ref.name), extra=objects._head(base))
-        return holding.resolve([kind], sentence).ref is not None
+        kinds = holding.words(objects._head(self.ref.name)) | holding.words(objects._head(base))
+        # (f1015) by its own word or the end of it ("staff" of a quarterstaff), never a piece from its front ("a long limb" is no longsword)
+        return any(w == k or len(w) >= 4 and k.endswith(w) for k in kinds for w in said)
 
     def lot(self, sentence: str):
         """The ref a leave takes: of a stack as many as its sentence counts, else one. No number is asked of the model, and none is never all."""
