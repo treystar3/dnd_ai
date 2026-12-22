@@ -1,13 +1,13 @@
 {
- "made": "2026-12-22T14:07:26+00:00",
+ "made": "2026-12-22T14:44:44+00:00",
  "seed": 147,
  "steps": 0,
  "turn": 1,
- "data": "4df942c94683b6c700750dd542a97ceab4e13b81ec96990d8c933c7ea3a56049",
+ "data": "32c519c09f6021ef223df226f6754b32fc0e73d43e31da381cea9d7265c0a7df",
  "words": "5406dd49fbf87c537c8d761851b20c768020dcba2f6a8531f5fa7d0b9ac61f44",
  "model": "gemma4-12b-bb722270",
  "version": "0.0.5.7",
- "commit": "759ebb1079fa6527855d045ac110380de328d336",
+ "commit": "f35921cd93d5fbc4e82567ce32628980fc701e27",
  "start": {
   "kv": "cc0c02d3d0e0670afb8ea8a27979aabebbe24b47fbe322ebb93d1bde9242fcf6",
   "places": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
