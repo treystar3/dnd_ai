@@ -501,3 +501,16 @@ engine now holds as one where it is told in the same words. The owner's yes is o
   in another verb ("agreed", then "promised"). One that only leaves words out is taken for the same: "not a knight", then "a knight".
 - One character is never named to another: a word that is not theirs is "someone else".
 - Several characters at once, decide then speak, a hire, the mentor and a remark are not asked, and keep today's rows.
+
+## 12. The plan under the key
+
+What becomes of a line's steps before and between the rulings, under `lasting.enabled()`; with it off the plan is as it was.
+
+- **A clause read twice is the act's alone** (f1005, `engine/intent_audit.py _whole`): where one clause was read both as an improvised act and
+  as handling steps that may give way (`gives_way`) and are aimed at no person, only the act is run, since its ruling judges the clause whole.
+- **A walk the act made is not made again** (f1023, `intent_audit.walk_made`): a later step that only goes on within the place (`goes`: a move,
+  a way down) is passed over without a word when an earlier act's ruling walked the character and that act's clause holds the step's own words.
+  A walk to another place or to someone across town is made, since no ruling makes one.
+- **A walk within the place that names no known part of it is an act** (f1024, `scenes/plan_repairs.py move_elsewhere`): it was a look, and
+  the page then showed a room nobody had made; now the ruling says there is none, or needs one and the place makes it. One that names a
+  known part, or someone here, stays the walk it is.

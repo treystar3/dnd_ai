@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from engine import actions
+from engine import actions, lasting
 from ui import console
 
 
@@ -330,7 +330,8 @@ class PlanRepairs:
 
     def move_elsewhere(self, text: str, plan: list) -> None:
         """A move that is not a journey: in a delve, out means leave_dungeon and on to the next chamber is the delve; a roof or a wall is
-        a climb (other); upstairs, the bar, a table, their room is within the place (look). (f652) Each read from the move's own words,
+        a climb (other); upstairs, the bar, a table, their room is within the place (look; with standing facts on, the act's ruling, f1024,
+        unless it is a part of the place). (f652) Each read from the move's own words,
         its destination and its summary, never a word elsewhere in the line ("I point out the wires, and we go on" is no way out)."""
         for a in plan:
             if a.kind != "move":
@@ -350,7 +351,18 @@ class PlanRepairs:
             if HIGH.search(dest.lower()) and (CLIMB.search(own) or not GOING.search(own)):
                 a.kind, a.destination, a.summary = "other", "", a.summary or text
             elif WITHIN.search(own) and not self.local_person(dest):
-                a.kind, a.destination = "look", ""
+                if not lasting.enabled():
+                    a.kind, a.destination = "look", ""
+                elif part := self.part_named(dest):                      # (f1024) by its id: a place elsewhere may hold the same word
+                    a.destination = part
+                else:                                                    # the ruling says there is no such room, or the place makes one
+                    a.kind, a.destination, a.summary = "other", "", a.summary or text
+
+    def part_named(self, dest: str) -> str:
+        """(f1024) The id of the known part of this place a walk's destination names, by its id or its name; "" when it names none."""
+        from engine import features, objects
+        parts = features.offered(self, self.player_of(self.acting).location)
+        return next((e.ref for e in parts if dest == e.ref or objects.same_thing(e.name, dest)), "")
 
     @staticmethod
     def walk_said(text: str, a) -> tuple[list[str], bool]:
