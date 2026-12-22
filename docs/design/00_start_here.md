@@ -77,6 +77,7 @@ decision 7).
 | Combat on the one ruling: written, not yet read by the owner | Doc 43 |
 | Play first: a draft with questions | Doc 35 (main checkout only) |
 | Phone play: "none of this will be built until later" `[owner, 2026-11-24]` | Doc 44 |
+| **Doc 80, what an act leaves** (a proposal of 2026-12-22, on the branch `claude/trusting-albattani-ihr2uf`): an answer to honoring and remembering any unanticipated action, measured on the real model before it was built. Its first slice is built on that branch behind `data/rules/lasting.yaml enabled`, which ships off; nothing of it is on `main`. It goes back on earlier decisions, each listed with its evidence, and each needs the owner's yes. | Doc 80, sections 5 and 8 |
 
 ## 4. What to read for which task
 
@@ -90,7 +91,7 @@ Read this page, then `GOALS.md` (the pillars, "How it is built", "Checking a cha
 | Reading the typed line | Doc 70 section 3.7 and survey S02 | Doc 39 (approved, unbuilt), doc 63 |
 | Things, packs, coin, trade | Doc 70 section 3.3 and survey S03 | Doc 38 (one purse, built), doc 05 |
 | The page, the turn's record, the recordings | Doc 70 sections 3.4 to 3.6 and survey S06 | Docs 40 and 37 |
-| Improvised acts, rulings, what the world answers | Doc 70 section 3.8 and survey S05 | Docs 02, 14, 19 |
+| Improvised acts, rulings, what the world answers | Doc 70 section 3.8 and survey S05 | Docs 02, 14, 19; doc 80 (a proposal of 2026-12-22, with its own survey and live measures) |
 | Fights, and lasting facts on a person or thing | Doc 70 section 3.9 and survey S04 | Doc 34 (built), doc 43 (a proposal) |
 | Several players | Doc 45 section 2 | Survey S07 |
 | Model calls, the budget, time on the card | Survey S10 | Doc 36 |
