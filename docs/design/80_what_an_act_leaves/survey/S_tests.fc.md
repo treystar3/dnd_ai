@@ -43,7 +43,7 @@ default stand-in ruling does to an improvised line, and "one deed" for the first
 | 11 | In `tools/approaches.py` a line's expectation is its reading only; state is compared only live against reopened; outcome keys refused, moved, stood, changed, said; stub or live, never mixed | confirmed | `98-106`, `680-739`, `971` and `983` (the judge), `997-1000`, `1372-1373` |
 | 12 | A ruling `blocked` writes `now: {blocked: minute + 1440}`, refuses a later walk with a note, leaves the object used as it was; picking it up leaves the part blocked; `barred` has no end and refuses a second character | confirmed | Re-ran `recipe_b`, `recipe_c`, `recipe_d`: `{"blocked": 2040}` at minute 600; `{"barred": 0}`; the second character's `action:move` row `closed`. `data/rules/features.yaml:108-118`. Two notes in section 5 |
 | 13 | A promise with `they_promised` writes one `promise_heard` row, source the character, no obligation, shown after a reopen under YOUR MEMORIES OF THEM | confirmed | Re-ran `recipe_e`; `tools/sim/promise_493_test.py` passes (24 checks); `simlib.py:1056-1075`. True for a line that holds one of eighteen listed words only (section 6, miss 4) |
-| 14 | On Linux the CUDA build is made from source by `tools/fetch_runtime.py`; the three model files come from registry.ollama.ai; `tools/runpod_night.sh` runs any command after set-up through `THEN` | confirmed | `tools/fetch_runtime.py:100-142`; `data/runtime/server.yaml:32-35` and `45-63`; `tools/runpod_night.sh:19`, `84-89`, `102-107`; "73 minutes against 28" is `docs/measure/2026-11-12_phase2_pod.md:236`. Read, not run. One note in section 5 |
+| 14 | On Linux the CUDA build is made from source by `tools/fetch_runtime.py`; the three model files come from the model registry named in data/runtime/server.yaml; `tools/runpod_night.sh` runs any command after set-up through `THEN` | confirmed | `tools/fetch_runtime.py:100-142`; `data/runtime/server.yaml:32-35` and `45-63`; `tools/runpod_night.sh:19`, `84-89`, `102-107`; "73 minutes against 28" is `docs/measure/2026-11-12_phase2_pod.md:236`. Read, not run. One note in section 5 |
 
 ---
 
@@ -123,10 +123,10 @@ afraid changed that person's row, wrote an event and a deed, and left `action:ot
 (`probe/out_calls_probe_test.txt`, third line). `statehash.changes` is the complete probe.
 
 **Claim 14.** `runpod_night.sh` fetches the model files before anything else (84) under `set -e`: on a box that
-cannot reach registry.ollama.ai the six tries take about seven minutes and `THEN` never runs. From this cloud
+cannot reach the model registry named in data/runtime/server.yaml the six tries take about seven minutes and `THEN` never runs. From this cloud
 session at 03:24 UTC the registry did answer: a HEAD on the pinned chat file returned 200 with content-length
 7381383680 and on the embedder 274290656, the pinned sizes. So the report's MEMORY paragraph (from the stored note:
-"registry.ollama.ai could not be reached from a cloud session") is not true of this session now. What is refused here
+"the model registry named in data/runtime/server.yaml could not be reached from a cloud session") is not true of this session now. What is refused here
 is `https://github.com/ggml-org/llama.cpp` (403 from the session's proxy: "GitHub access to this repository is not
 enabled for this session"), which is what `--from-source` clones; the release download URL answers 302. None of this
 says anything about the pod.
@@ -273,7 +273,7 @@ only after the script can carry a full act ruling.
   the repository. Copy it to scratch first or open it with `immutable=1` (learned by doing it here).
 - A fresh `simlib.campaign` entered by hand has no world state, and the first act's deed is dropped without a word;
   `g.reopen()` first opens it as the game does (run here).
-- registry.ollama.ai answered this cloud session with the pinned sizes at 03:24 UTC on 2026-12-22, against the stored
+- the model registry named in data/runtime/server.yaml answered this cloud session with the pinned sizes at 03:24 UTC on 2026-12-22, against the stored
   note that says cloud sessions cannot reach it; the llama.cpp repository itself is refused by the session's proxy
   (checked here with two HEAD requests). The stored note is from memory, not from the repository.
 - The f470 ratchet test prints "legacy tasks this session: []" at this checkout (run here).

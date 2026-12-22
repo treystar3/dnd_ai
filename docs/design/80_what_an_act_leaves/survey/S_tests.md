@@ -266,7 +266,7 @@ A new store and the replay:
 Needs on the box: an NVIDIA driver, Python 3.12 or newer (CLAUDE.md "Python 3.12+ (nested f-strings)"; e.g.
 tools/approaches.py:1701 nests the same quote inside an f-string), a 30 GB container disk (tools/HOSTED.md:26-31), and about
 11.2 GB of card memory for each server run at once (10,262 MiB chat + 892 MiB embedder, HOSTED.md:12-14). Outbound reach to
-github.com (the llama.cpp clone), registry.ollama.ai (the three model files, data/runtime/server.yaml:45-63), PyPI, and the
+github.com (the llama.cpp clone), the model registry named in data/runtime/server.yaml (the three model files, data/runtime/server.yaml:45-63), PyPI, and the
 NVIDIA apt repository if the image's nvcc is older than 12.8 (tools/runpod_night.sh:60-70).
 
 One command sets the box up and then runs any command in place of a night (`THEN`, runpod_night.sh:19, 102-107):
@@ -363,7 +363,7 @@ Driving a Runpod pod without SSH: `python tools/runpod_jupyter.py --pod ID night
 "offloaded 49/49 layers to GPU", and `run.json` server section for `class: minimum`; `--mss-proxy` for a path that drops large
 packets.
 
-MEMORY (the session's note, 2026-12-22, not verified by me): registry.ollama.ai could not be reached from a cloud session; Docker
+MEMORY (the session's note, 2026-12-22, not verified by me): the model registry named in data/runtime/server.yaml could not be reached from a cloud session; Docker
 Hub's `ai/gemma4:12b-q4_K_M` is the same model at the same quantisation but not the same bytes. If that is the only file at hand,
 fetch_runtime.py refuses it (pinned sha256, fetch_runtime.py:70-73) and runtime_cli refuses to start (runtime_cli.py:127-129);
 the way round is a llama-server started by hand and `DND_BACKEND=llama DND_LLAMA_URL=http://127.0.0.1:PORT`, and every report
@@ -623,7 +623,7 @@ Switches in this area and how they ship (checked in data or config, not in prose
 ## 8. Open questions
 
 1. Which Python does the pod image carry? The code needs 3.12 or newer and tools/HOSTED.md does not say.
-2. Can the pod reach registry.ollama.ai for the pinned model files (MEMORY says a cloud session could not)?
+2. Can the pod reach the model registry named in data/runtime/server.yaml for the pinned model files (MEMORY says a cloud session could not)?
 3. May a hosted model act as the judge of honor and remember in a measuring tool (doc 10 question 1)?
 4. Who reads the scenario lines before they are kept (constraint 11), given a 24 hour session without the owner?
 5. Was tools/hour_run.py ever run with `--live`? Doc 42 says "tried on the stand-in model only"; I found no record of a live run.
