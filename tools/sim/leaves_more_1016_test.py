@@ -15,7 +15,7 @@ from engine import act, data_check, holding, inventory, lasting, objects
 room = Room("leaves_more_1016")
 ws = room.ws
 TELL = act.A["leaves"]["telling"]
-ASKS = "only asks or plans"
+ASKS = act.ASKS
 BOTH = (("", SECOND), (SECOND, ""))
 LINE = 5                                       # the minutes any line takes beside what its act does
 said = lambda t: " ".join(t.told)

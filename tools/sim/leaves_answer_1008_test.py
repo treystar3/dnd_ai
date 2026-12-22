@@ -15,7 +15,7 @@ from engine import ruling as R
 
 room = Room("leaves_answer_1008")
 ws = room.ws
-ASKS = "only asks or plans"
+ASKS = act.ASKS
 IN_SIGHT = act.A["leaves"]["telling"].get("in_plain_sight", "no such line").split("(")[0]
 
 
@@ -197,9 +197,9 @@ with KEY():
         t = room.say("When the room is quiet I'll mark the table with chalk.", ruling(leaves=[leave("the corner table", MARK)]), who=who)
         check("a line ruled as done now is only answered", fact(MARK) is not None and t.minutes > 0 and "it works" in t.told[0], (t.told, t.failures))
         offered = {tuple(v["properties"]["doing"]["enum"]) for v in t.asked[0].schema["anyOf"]}
-        check("...or the ruling is offered other words for it", offered == {(act.DOES, ASKS)}, offered)
+        check("...or the ruling is offered other words for it", offered == {(act.DOES, act.DOES_ASKS, ASKS)}, offered)
     own = act.SYSTEM3[act.SYSTEM3.index("  doing:"):act.SYSTEM3.index("  sense:")]
-    check("the instructions name other words than the grammar takes", all(f'"{word}"' in own for word in (act.DOES, act.ASKS)), own)
+    check("the instructions name other words than the grammar takes", all(f'"{word}"' in own for word in (act.DOES, act.DOES_ASKS, act.ASKS)), own)
     r = act.shape3(ws, room.seen_by())
     try:
         r.model_validate({"reads": "They ask of it.", "doing": "only asks", "sense": "no", "answer": "No.", "requires": [], "instead": []},

@@ -38,7 +38,7 @@ with KEY():
     room.say(look, ruling())              # the time of day does not turn between these lines: a ruling reads it
     kept = room.say(look, ruling())
     check("the same act with nothing changed is asked again", kept.asked == [] and "it works" in kept.told[0], len(kept.asked))
-    check("...or a ruling asked in one protocol is found by another", all(r["key"].endswith("|p3.1") for r in room.store.load_act_rulings()[room.ws.acting]))
+    check("...or a ruling asked in one protocol is found by another", all(r["key"].endswith("|p3.2") for r in room.store.load_act_rulings()[room.ws.acting]))
     room.inside(lambda ws: ws.to_pack(Item(uid="CHISEL", base="dagger", name="chisel")))
     check("a ruling is used again once the character has a thing it was not shown", len(room.say(look, ruling()).asked) == 1 and room.say(look, ruling()).asked == [])
     room.say("I sand the letters away.", ruling(gone=["K.M."]))

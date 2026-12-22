@@ -24,8 +24,7 @@ A = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" 
 _STOP = set(A.get("filler") or ())
 EARLIER_KINDS = ("refused", "failed")           # (f839) the rows of a step not done that the ruling is told of and never makes
 RULING_PROTOCOL = 2  # (c181) A recording retains the request contract its model actually saw.
-DOES = "does it now"                            # (f1002) the ruling's word for an act done...
-ASKS = "only asks or plans"                     # (f1008) ...and for one only asked about or planned; SYSTEM3 says when each is meant
+DOES, DOES_ASKS, ASKS = "does it", "does it and asks how it goes", "only asks or supposes"      # (f1018) the kinds of line SYSTEM3 tells apart
 STAYS = "where they were"                       # (f1016) the ruling's word for an act that moves them to no other part
 PURSE = "coin purse"                            # (f1002) what the character's coin is called where a ruling can leave it somewhere
 
@@ -88,10 +87,12 @@ not happen (a no that says what is in the way). A lie told to be believed is a c
 Rule with:
   reads:    one short sentence saying what the character is doing, to what and with what, naming by its code any STANDING fact
             the act undoes, uses or runs into. Write this first.
-  doing:    "does it now" for nearly every line: the character does or says it now, in the world. "only asks or plans" only when
-            the line is itself a question put to the game (could I, can I, what if, is there, how deep) or speaks only of a later
-            time or a condition not yet met (I will, tomorrow, later, if he leaves then I): then nothing is done, `works` answers
-            what it would take, and nothing is left or undone.
+  doing:    what kind of line this is. "does it" for nearly every line: the character does or says it, now, in the world; so
+            too when they say what they set about (I'll bar the door), wait for something (I wait until dusk) or act on a
+            chance (if he turns away I slip past). "does it and asks how it goes" when they do a thing and ask about its
+            outcome (I pull the lever, what happens?): rule on the deed. "only asks or supposes" only when nothing is done in
+            the world: a question to the game (could I, is there, how deep) or a deed only supposed (what if I, what would
+            happen if I, say I did): then nothing is done, `works` answers it, and nothing is left or undone.
   sense:    "yes"  - it makes sense and they can simply do it with what they have (walk on, call out, look closely, sit down).
             "cost" - it makes sense, but it could really fail, and failing would cost them something: it takes real skill
                      or strength, or carries a risk (climbing a wall, forcing a door, sneaking past a guard, lying to be
@@ -99,7 +100,10 @@ Rule with:
                      knot, scratching a mark, snuffing a candle) is a yes, however long it takes.
             "no"   - it does not make sense in this world or for this character: impossible for anyone (summoning a dragon from
                      nothing, conjuring gold, making the sun set), or it needs a power they do not have.
-  requires: the names from CAPABILITIES the attempt needs, whether or not the character has them. Most attempts need none.
+  requires: the names from CAPABILITIES the attempt needs, whether or not the character has them. A name belongs here only when
+            the act is that power itself (flying, walking through a wall, holding a conversation with an animal). What hands,
+            voice and wits can try needs none, whatever it is done to: an animal fed, called, led, named, calmed or taught needs
+            none. Most attempts need none.
   stakes:   check - one of CHECKS, or an attribute, when chance decides it; hard - easy, fair, hard, or beyond: past anything someone
             with what they have could do, however they try (it then does not happen). A cost always names its check.
   needs:    only a person or a thing that is in none of TARGETS, YOUR THINGS and STANDING and that the act cannot happen without
@@ -277,7 +281,7 @@ class Scene(targets.Targets):
         """What the contract (ActRuling3) reads of the scene beside the targets."""
         on = {ref: code for code, ref in self.anchors().items()}
         coins = next((x.coin for x in self.things if x.ref is None), 0)
-        return {"doing": (DOES, ASKS), "took": list(A["leaves"]["took"]), "stays": STAYS, "parts": self.of("feature"), "loose": self.of("object"),
+        return {"doing": (DOES, DOES_ASKS, ASKS), "took": list(A["leaves"]["took"]), "stays": STAYS, "parts": self.of("feature"), "loose": self.of("object"),
                 "spendable": [x.code for x in self.things if x.ref], "units": _units(), "unpaid": lambda leaves: self.unpaid(leaves, coins),
                 "nameless": self.nameless,
                 "things": {x.code: x.name for x in self.things}, "anchors": self.anchors(),
@@ -621,7 +625,7 @@ def shape3(ws, S: Scene):
     if S.things:
         which = listed({"enum": [x.code for x in S.things]}, L["which"], 1)
         leave = {"anyOf": [leave, whole({**said, "own_things": {"enum": ["left there"]}, "which": which, **marks})]}
-    read = {"reads": words(L["reads"], L["reads_least"]), "doing": {"enum": [DOES, ASKS]}}
+    read = {"reads": words(L["reads"], L["reads_least"]), "doing": {"enum": [DOES, DOES_ASKS, ASKS]}}
     stakes = whole({"check": {"enum": sorted(checks.CHECKS) + list(ruling.ATTRS)}, "hard": {"enum": [*ruling.HARDER, "beyond"]}})
     ends = {"standing": whole({c: {"enum": ["unchanged", "gone"]} for c, _, _ in S.facts})} if S.facts else {}
     parts = _change_shapes(S, S.parts())
@@ -1911,12 +1915,12 @@ def act3(ws, actor_id: str, S: Scene, words: str, text: str, nth: int) -> str:
 def only_asked(r) -> bool:
     """(f1002) The line only asks, so nothing is done. Never so for a no: that is a refusal whatever the ruling called the line (f1008),
     unless the engine's own reading of a power overturns it (f618)."""
-    return r.doing != DOES and r.sense != "no"
+    return r.doing == ASKS and r.sense != "no"
 
 
 def _key3(ws, actor_id: str, text: str, nth: int) -> str:
     # Never handed a ruling made in another protocol's form, or under another name of theirs (f1008): the ruling may have written it.
-    return f"{ruled_key(ws, actor_id, text, nth=nth)}|as {_goes_by(ws, actor_id)}|p3.1"      # (f1016) nor one in protocol 3's first shape
+    return f"{ruled_key(ws, actor_id, text, nth=nth)}|as {_goes_by(ws, actor_id)}|p3.2"      # (f1018) nor one in an older shape or words
 
 
 def decide3(ws, actor_id: str, S: Scene, r, fresh: bool, words: str, text: str, continuing: str = "", *, nth=0) -> str:
@@ -1935,7 +1939,7 @@ def decide3(ws, actor_id: str, S: Scene, r, fresh: bool, words: str, text: str, 
         keep(ws, actor_id, S, text, r, key=key, step=step)
     else:
         use(ws, actor_id, text, key=key, step=step)
-    asked = r.doing != DOES and not v.ok                       # (f1008) told as the refusal it is, and free as a question is
+    asked = r.doing == ASKS and not v.ok                       # (f1008) told as the refusal it is, and free as a question is
     if asked and ws.step is not None:
         ws.step._improv_unsettled = True
     if stopped(ws, actor_id, v, f"{continuing} {words or text}" if continuing else words, text, minutes=0 if asked else 1):

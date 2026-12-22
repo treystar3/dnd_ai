@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import simlib
 from core.models import Item
-from engine import checks, features, inventory, lasting, objects
+from engine import act, checks, features, inventory, lasting, objects
 
 PLACE, SECOND = "tilted_plough", "rowan"
 KEY = lambda on=True: patch.dict(lasting.L, {"enabled": on})
@@ -40,7 +40,7 @@ def leave(on, what, which=(), at="", blocks=False, secret=False, called="", puts
                 coin=dict(zip(("count", "unit"), coin)), blocks=blocks, secret=secret, called=called)
 
 
-def ruling(sense="yes", works="You do it with care, and it holds.", leaves=(), gone=(), doing="does it now", needs=(), stakes=None, fail="time_lost",
+def ruling(sense="yes", works="You do it with care, and it holds.", leaves=(), gone=(), doing=act.DOES, needs=(), stakes=None, fail="time_lost",
            answer="", requires=(), instead=(), spends=(), takes=(), ends_at="where they were", took="a moment", **more):
     """What the stand-in answers a request: a function of the request, its names turned into the request's codes. (f1016) `takes`: names of
     TARGETS, or (name,) for a small thing by its name alone."""

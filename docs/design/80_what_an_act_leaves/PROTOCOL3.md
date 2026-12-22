@@ -55,10 +55,12 @@ it does not happen (a no that says what is in the way). A lie told to be believe
 ```
   reads:    one short sentence saying what the character is doing, to what and with what, naming by its code any STANDING fact
             the act undoes, uses or runs into. Write this first.
-  doing:    "does it now" for nearly every line: the character does or says it now, in the world. "only asks or plans" only when
-            the line is itself a question put to the game (could I, can I, what if, is there, how deep) or speaks only of a later
-            time or a condition not yet met (I will, tomorrow, later, if he leaves then I): then nothing is done, `works` answers
-            what it would take, and nothing is left or undone.
+  doing:    what kind of line this is. "does it" for nearly every line: the character does or says it, now, in the world; so
+            too when they say what they set about (I'll bar the door), wait for something (I wait until dusk) or act on a
+            chance (if he turns away I slip past). "does it and asks how it goes" when they do a thing and ask about its
+            outcome (I pull the lever, what happens?): rule on the deed. "only asks or supposes" only when nothing is done in
+            the world: a question to the game (could I, is there, how deep) or a deed only supposed (what if I, what would
+            happen if I, say I did): then nothing is done, `works` answers it, and nothing is left or undone.
   sense:    "yes"  - (today's line)
             "cost" - it makes sense, but it could really fail, and failing would cost them something: it takes real skill
                      or strength, or carries a risk (climbing a wall, forcing a door, sneaking past a guard, lying to be
@@ -116,7 +118,7 @@ Five variants (`anyOf`), each an object whose `required` list is exactly its pro
 
 \* `standing` is present only when the request holds at least one STANDING fact.
 
-- `reads`: string, 10 to 200. `doing`: enum `does it now`, `only asks or plans`.
+- `reads`: string, 10 to 200. `doing`: enum `does it`, `does it and asks how it goes`, `only asks or supposes`.
 - `stakes`: object, both required: `check` (enum: the checks and the attributes, no empty value), `hard` (enum `easy`, `fair`,
   `hard`, `beyond`). `fail`: enum of `act.yaml fails`.
 - `needs`: today's Need array, at most 2.
@@ -138,7 +140,7 @@ In `act.decide` and `act.resolve`, on the protocol 3 path only. None of c201's w
 `act_object_scope.allows`, not `act_outcome.private_action`, not `act_outcome.unsupported` (the fixed "could not be settled" line
 is never told on protocol 3, except by the c210 road-relief calls, which keep their own path under protocol 2 rules).
 
-1. **`doing: only asks or plans`.** Nothing is written, no time passes, nothing is rolled, the ruling is not kept for reuse. The
+1. **`doing: only asks or supposes`.** Nothing is written, no time passes, nothing is rolled, the ruling is not kept for reuse. The
    narrator is told `THE PLAYER ONLY ASKS OR CONSIDERS: nothing is done and nothing changes. Let them see what bears on it: <works
    or answer>`.
 2. **`sense: no`.** As today: `ruling.refuse` with the answer and what to try instead; kept for reuse.
@@ -260,8 +262,8 @@ the bench against the pushed wording; the table is this document's last section.
 - **A no is always a refusal** (section 5.1): `act.only_asked` is true only for a yes or a cost. "I grow wings and fly away." came back
   `no` and `only asks`, and the player was told nothing. A real question whose answer is no is refused with that answer, and is kept.
   The telling follows `sense`, the cost follows `doing`: a no to a line that only asks takes no time.
-- **`doing`** keeps the pushed wording and its two values (`act.DOES`, `act.ASKS`): four other wordings were measured and none was
-  better on every kind of line (the last section).
+- **`doing`** has three kinds (f1018): `act.DOES`, `act.DOES_ASKS` and `act.ASKS`. The engine reads one thing of it: a line that only asks
+  or supposes is answered and nothing is done; a deed asked about is done as any deed is. The bench's table is the last section.
 - **`blocks`** means truly shut, and what shuts a way is never secret: the next character's ruling was not shown why the doors held.
 - **A secret fact on a loose thing of the place holds that thing** (replaced by `puts_there`, section 9): it goes into the fact's keeping by the mover (`lying` to `kept`) and
   the fact stands on the place, with the leave's `at`. A leave that holds the character's own things hides those, and the thing it is

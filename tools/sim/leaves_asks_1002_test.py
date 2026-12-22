@@ -6,10 +6,10 @@ import sys
 sys.path.insert(0, ".")
 sys.path.insert(0, "tools/sim")
 from leaves_stage_1002 import KEY, SECOND, Room, check, finish, leave, ruling
-from engine import domain_events
+from engine import act, domain_events
 
 room = Room("leaves_asks_1002")
-ASKS = "only asks or plans"
+ASKS = act.ASKS
 BAR = leave("the double doors", "An ash quarterstaff is slid through both handles.", ["ash quarterstaff"], blocks=True)
 CASES = [("", "Could I bar the doors with my staff?", ruling(doing=ASKS, works="You would need only to slide the staff through both handles.", leaves=[BAR]), "A"),
          (SECOND, "What would happen if I barred the doors with my staff?", ruling("cost", doing=ASKS, works="You would need only to slide the staff through.", leaves=[BAR]), "B")]

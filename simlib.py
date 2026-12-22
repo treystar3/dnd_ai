@@ -164,7 +164,7 @@ class Stub:
     @staticmethod
     def _ruled3(old, fields):
         """(f1002) The same ruling in the form of protocol 3 (engine/act.py shape3): done now, every standing fact left as it is, nothing left."""
-        out = {"reads": "The character does what the line says.", "doing": "does it now", "sense": old["sense"]}
+        out = {"reads": "The character does what the line says.", "doing": "does it", "sense": old["sense"]}
         if old["sense"] == "no":
             return {**out, "answer": old.get("answer") or "It does not happen.", "requires": old.get("requires") or [], "instead": old.get("instead") or []}
         if old["sense"] == "cost":

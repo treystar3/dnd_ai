@@ -13,7 +13,7 @@ from engine import act, act_outcome, entities, features, lasting, objects, prese
 room = Room("leaves_goes_1016")
 ws = room.ws
 TELL = act.A["leaves"]["telling"]
-ASKS = "only asks or plans"
+ASKS = act.ASKS
 BOTH = (("", SECOND), (SECOND, ""))
 said = lambda t: " ".join(t.told)
 me = lambda who: room.scenes[who].player_of(room.scenes[who].acting)

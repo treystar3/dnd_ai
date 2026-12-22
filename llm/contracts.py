@@ -2099,7 +2099,7 @@ class ActRuling3(ActRuling):
     and what the act leaves. The context's `strict` sends a sentence and its things
     that disagree back once; without it the leave keeps only what can stand."""
     reads: str
-    doing: str                                     # one of the context's `doing` (engine/act.py DOES, ASKS)
+    doing: str                                     # one of the context's `doing` (engine/act.py DOES, DOES_ASKS, ASKS)
     spends: list[str] = []                         # codes of their things, never the purse's
     takes: list[str] = []                          # a loose thing's code, or a small thing's name
     ends_at: str = ""                              # a part's code, or the context's `stays`
