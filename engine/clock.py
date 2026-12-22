@@ -111,11 +111,14 @@ def header(minutes: int, place_name: str) -> str:
 
 
 def describe_duration(m: int) -> str:
+    # (f944) One minute is "1 minute", as one hour is "1 hour".
+    def minutes(n: int) -> str:
+        return f"{n} minute{'s' if n != 1 else ''}"
     if m < 60:
-        return f"{m} minutes"
+        return minutes(m)
     hours, rest = divmod(m, 60)
     text = f"{hours} hour{'s' if hours != 1 else ''}"
-    return text + (f" {rest} minutes" if rest else "")
+    return text + (f" {minutes(rest)}" if rest else "")
 
 
 def wait_receipt(minutes: int, sleeping: bool, interrupted: bool) -> str:
