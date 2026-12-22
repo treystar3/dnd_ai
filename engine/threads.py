@@ -451,7 +451,7 @@ def scene_shape(th: dict):
     base = next((s for s in moments.M.get("shapes") or [] if s["id"] == sid), None) if sid else None
     if not base:
         return None
-    shape = dict(base)
+    shape = {k: v for k, v in base.items() if k != "effects"}      # (f942) a shape made for an arrival never hurts through a situation
     stage = th["stages"][th["stage"]]["description"]
     d = (st or {}).get("doings") or {}
     shape["brief"] = f"{stage} It is part of a situation the town knows as: {th['title']}. " + base.get("brief", "")
