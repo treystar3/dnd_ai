@@ -955,7 +955,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         elif self.revisit:
             self.weight_hint = "brief"                                   # (f347) seen before: what has changed
         self.people_of(place_id)
-        if self.revisit:                                                                      # (f348) who has moved on to something else since: true change for the narrator
+        if self.revisit and not self.first_arrival:                                           # (f348) who has moved on to something else since: true change for the narrator
             from engine import doings
             self.__dict__.setdefault("_arrival_lines", []).extend(doings.changed_lines(getattr(self, "_doing_changes", []), who=self.acting))
         from engine import moments
@@ -1051,7 +1051,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             pulselog.mark("stay", line, self.minutes, place=self.player.location)                      # (f355)
 
     def brevity(self) -> str:
-        if getattr(self, "revisit", False):
+        if getattr(self, "revisit", False) and not getattr(self, "first_arrival", False):    # (f943) a place peopled before is still new to a character who has not been here
             return (" The player has been here before: the place and its people have been seen. Say what the "
                     "GAME STATE shows has changed since; if nothing has, say only that they are back, and never invent a change.")
         return ""
@@ -1338,7 +1338,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def _open_character(self) -> None:
         moved = self.open_world()                                           # (f736) and the lines that tell who it stood elsewhere
         recovered = self.recover_unshown()                                  # (f467) first: what stood before the game last closed, never shown
-        first_time = self.store.meta.turn == 0
+        first_time = self.store.meta.turn == 0 and not recovered          # (f949) a first line recovered at this open: no waking written over it
         me = self.player_of(self.acting)
         if me.location in me.visited:
             self.restore(me.location)                                       # (f764) stood here before: put back, never arrived at again
@@ -6975,8 +6975,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 from llm.contracts import CombatIntent
                 self.combat.turn(text, forced=CombatIntent(kind="ability", ability=opener))
             return
+        from engine import truth
         prisoner = self.prisoner_here(intent)
-        if prisoner:
+        # (f948) a blow aimed at another one here, by settle_target's own list, is never the prisoner's death
+        aimed_past = (intent.target and intent.target not in self.player_of(self.acting).prisoners
+                      and any(p.id == intent.target for p in truth.scene_of(self).present_people()))
+        if prisoner and not aimed_past:
             self.execute_prisoner(prisoner, text)
             return
         if self.hunt_named(intent, text, opener=opener):

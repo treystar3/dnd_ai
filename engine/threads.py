@@ -30,23 +30,29 @@ SLOTS = ("town", "place", "wild", "neighbour", "road", "region", "season", "crea
 PLACE_SLOTS = ("town", "place", "wild", "neighbour", "road")
 PERSON_SLOTS = ("role", "role2")
 _SLOT = re.compile(r"\{([A-Za-z][a-z0-9]*)\}")
+_ARTICLED = re.compile(r"(?:(?<![A-Za-z0-9'])([Aa])n? )?\{([A-Za-z][a-z0-9]*)\}")        # (f946) a slot with the article before it
 _SPLIT = re.compile(r",\s+(?:or |and )?|;\s+")
 
 
 # ---------- words: the parts a place lends a situation
 
 def fill(text: str, words: dict) -> str:
-    """{slot} filled from words; {Slot} capitalises the first letter. A slot the place could not fill makes the line unusable: ''."""
+    """{slot} filled from words; {Slot} capitalises the first letter. A slot the place could not fill makes the line unusable: ''.
+    An article 'a' or 'an' just before a slot agrees with the word put there (f946): a vowel first is 'an'."""
     missing = []
 
     def one(m):
-        key = m.group(1)
+        key = m.group(2)
         v = words.get(key[0].lower() + key[1:])
         if not v:
             missing.append(key)
             return ""
-        return (v[0].upper() + v[1:]) if key[0].isupper() else v
-    out = _SLOT.sub(one, text)
+        v = (v[0].upper() + v[1:]) if key[0].isupper() else v
+        art = m.group(1)
+        if art:
+            art += "n " if v[0] in "AEIOUaeiou" else " "
+        return (art or "") + v
+    out = _ARTICLED.sub(one, text)
     return "" if missing else out
 
 
@@ -451,7 +457,7 @@ def scene_shape(th: dict):
     base = next((s for s in moments.M.get("shapes") or [] if s["id"] == sid), None) if sid else None
     if not base:
         return None
-    shape = dict(base)
+    shape = {k: v for k, v in base.items() if k != "effects"}      # (f942) a shape made for an arrival never hurts through a situation
     stage = th["stages"][th["stage"]]["description"]
     d = (st or {}).get("doings") or {}
     shape["brief"] = f"{stage} It is part of a situation the town knows as: {th['title']}. " + base.get("brief", "")

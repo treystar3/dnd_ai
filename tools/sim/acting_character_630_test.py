@@ -184,7 +184,7 @@ LITERALS = {                                             # the string "player" o
     "engine/severity.py": 1,                             # whom a thing concerns
     "engine/truth.py": 9,                                # the player's viewer, the facet of that name and its facts
     "scenes/banter_actions.py": 5,                       # whom a memory concerns; a hook's name; a key of a speaker's context
-    "services/fight.py": 3,                              # the first player fighter's id; a captive's owner
+    "services/fight.py": 2,                              # the first player fighter's id
     "npc/models.py": 3,                                  # an older record's one character
     "storage/invariants.py": 3,                          # where a problem is; one id among a record's
     "core/models.py": 1,                                 # the saved id itself

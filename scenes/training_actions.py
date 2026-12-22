@@ -31,6 +31,13 @@ class TrainingActions:
     def fee(self, amount: float) -> int:
         return round(amount * (1 if self.player.guild_rank else T["outsider_multiplier"]))
 
+    def tuition(self, have: int) -> tuple[int, int]:
+        """(f952) A tutoring lesson's price and minutes for a skill already at `have`: the one source the menu, the charge, the clock and
+        the narrator's line all read."""
+        t = T["tutoring"]
+        fee = self.fee((t["base_fee"] + t["fee_per_session"] * (have // t["bonus"])) * (1 - self.mech("arcane_tutor") / 100))
+        return fee, t["hours"] * 60 // (2 if self.owns("meditative_study") else 1)
+
     def pay_for_training(self, fee: int, what: str, about: str = "") -> bool:
         """The fee taken, or the refusal said (in `what`'s words). (f804) `about` is what the narrator is told it paid for, when `what` is
         too bare for that."""
@@ -80,8 +87,9 @@ class TrainingActions:
         d, t, a = T["drills"], T["tutoring"], T["abilities"]
         console.note("The instructor teaches:")
         console.note(f"  drills: {money.words(self.fee(d['fee_per_level'] * c.level))}, {d['hours']} hours, once a day")
-        console.note(f"  tutoring in {', '.join(t['skills'])}: from {money.words(self.fee(t['base_fee']))}, "
-                     f"{t['hours']} hours, +{t['bonus']}% each time up to +{t['cap']}%")
+        fee, minutes = self.tuition(0)
+        console.note(f"  tutoring in {', '.join(t['skills'])}: from {money.words(fee)}, "
+                     f"{clock.describe_duration(minutes)}, +{t['bonus']}% each time up to +{t['cap']}%")
         console.note(f"  a new ability or passive trait: {money.words(self.fee(a['base_fee'] + a['fee_per_level'] * c.level))}, "
                      f"{a['hours']} hours (you hold {len(c.actives)} of {self.ability_slots()} abilities "
                      f"and {len(c.passives)} of {self.passive_slots()} traits)")
@@ -115,15 +123,15 @@ class TrainingActions:
         if have >= t["cap"]:
             self.refuse(f"There's nothing more the instructor can teach you about {skill}.")
             return
-        fee = self.fee((t["base_fee"] + t["fee_per_session"] * (have // t["bonus"])) * (1 - self.mech("arcane_tutor") / 100))
+        fee, minutes = self.tuition(have)
         if not self.pay_for_training(fee, f"a lesson in {skill}"):
             return
-        self.advance(t["hours"] * 60 // (2 if self.owns("meditative_study") else 1))
+        self.advance(minutes)
         c.trained[skill] = min(t["cap"], have + t["bonus"])
         self.store.save_player(self.player)
         console.note(f"Studied {skill} with {teacher.label(self.acting)}. Paid {money.fmt(fee)}. "
                      f"{skill.capitalize()} +{c.trained[skill]}% from training.")
-        self.narrate(f"The player spends {t['hours']} hours learning {skill} from {teacher.label(self.acting)} - practice, "
+        self.narrate(f"The player spends {clock.describe_duration(minutes)} learning {skill} from {teacher.label(self.acting)} - practice, "
                      "correction, and the knack of it starting to settle in.", text)
 
     def passive_slots(self) -> int:
