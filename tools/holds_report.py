@@ -1,6 +1,6 @@
 """(f922) python tools/holds_report.py SAVE [--minute N] [--json] [--character ID] [--include-ended]
 
-What holds on each person and thing in a save, home by home (docs/design/72_engine_plan.md 5.2, docs/design/70_engine_map/S04): the
+What holds on each person and thing in a save, home by home (docs/design/72_engine_plan.md 5.2, docs/design/70_engine_map/S04_lasting_facts.md): the
 first form of "what holds on a person or thing". Read only: the save is opened as a copy or immutable, never through CampaignStore
 (whose opening makes the folder, sets the journal mode and migrates), and nothing in the save's folder is touched. SAVE is required.
 Meant for a save the game has closed: a running game may checkpoint between the two copies of a waiting -wal, and the reading is then wrong.
