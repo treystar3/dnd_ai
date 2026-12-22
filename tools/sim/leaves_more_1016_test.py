@@ -313,6 +313,9 @@ with KEY():
     check("an answer without the new fields is refused", takes() is not None and takes().spends == [] and takes().leaves[0].coin.count == 0)
     check("a code of none of the lists is taken", all(takes(**{k: v}) is None for k, v in (("spends", ["i99"]), ("spends", [purse]), ("ends_at", "r1"), ("took", "a year"),
           ("puts_there", "o99"), ("coin", {"count": 2, "unit": "doubloon"}))) and takes(coin={"count": 0, "unit": "gold"}) is not None)
+    most = act.A["leaves"]["coin_most"]
+    check("a count of coin past data's most is cut, or taken (f844: refused)", takes(coin={"count": most + 1, "unit": "copper"}) is None
+          and all(k["properties"]["coin"]["properties"]["count"]["maximum"] == most for k in kinds))
     check("a name with a code in it is told to the narrator", takes(takes=["k1: the silver ring", "a pebble"]).takes == ["a pebble"])
     bare = room.scenes[SECOND]
     c = room.character(SECOND)

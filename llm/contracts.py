@@ -2124,6 +2124,8 @@ class ActRuling3(ActRuling):
                                    ("coin", [x.coin.unit for x in self.leaves if x.coin.count], ctx["units"])):
             if other := [x for x in given if x not in known]:
                 raise ValueError(f"{name}: {', '.join(other)} is none of {', '.join(known) or 'nothing'}")
+        if any(x.coin.count > ctx["coin_most"] for x in self.leaves):      # (f844) its bound is data's, refused past it and never cut
+            raise ValueError(f"coin: a count is at most {ctx['coin_most']}")
         facts, things, places = ctx["facts"], ctx["things"], ctx["anchors"]
         if set(self.standing) != set(facts):
             raise ValueError(f"standing: one entry for each code in STANDING ({', '.join(facts) or 'none'}) and no other")

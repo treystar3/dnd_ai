@@ -282,7 +282,8 @@ class Scene(targets.Targets):
         on = {ref: code for code, ref in self.anchors().items()}
         coins = next((x.coin for x in self.things if x.ref is None), 0)
         return {"doing": (DOES, DOES_ASKS, ASKS), "took": list(A["leaves"]["took"]), "stays": STAYS, "parts": self.of("feature"), "loose": self.of("object"),
-                "spendable": [x.code for x in self.things if x.ref], "units": _units(), "unpaid": lambda leaves: self.unpaid(leaves, coins),
+                "spendable": [x.code for x in self.things if x.ref], "units": _units(), "coin_most": A["leaves"]["coin_most"],
+                "unpaid": lambda leaves: self.unpaid(leaves, coins),
                 "nameless": self.nameless,
                 "things": {x.code: x.name for x in self.things}, "anchors": self.anchors(),
                 "facts": {c: on.get(f.links["on"], "") for c, f, _ in self.facts},

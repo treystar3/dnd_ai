@@ -64,6 +64,7 @@ BOUNDED = {                      # bounded once in data: (file, key path); one p
     "WorkOffer.minutes": ("data/rules/work.yaml", ("max_minutes",)),
     "ActionIntent.count": ("data/rules/inventory.yaml", ("most_at_once",)),
     "FeatSize.size": ("data/rules/body.yaml", ("most",)),
+    "LeftCoin.count": ("data/rules/act.yaml", ("leaves", "coin_most")),      # (f1016) and no more than the purse holds: leaves_more_1016_test
     "StatValues.strength": ("data/rules/progression.yaml", ("starting_cap",)),
 }
 for s in ("dexterity", "constitution", "intelligence", "wisdom", "charisma"):
