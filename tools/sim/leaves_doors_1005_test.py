@@ -153,6 +153,21 @@ with key(False):
     got = line(ws, "I hide my glove under the loose floorboard.", [one("hide my glove", checks=["stealth"], mark="a glove under the floorboard")])
     check("key off: the mark is written beside a handled check", got["marks"] == ["a glove under the floorboard"], got)
 
+# ---- a refused handling step before it (live: "I wedge driftwood across the way" was read as a pick-up and then the act; the pick-up
+#      was refused and the act never started)
+REFUSED_FIRST = [{"kind": "pick_up", "item": "rope", "summary": "pick up the rope"}, one("tie the rope across the door")]      # no rope lies here: a counted good stays refused
+with key(True):
+    got = line(ws, "I pick up the rope and tie it across the door.", REFUSED_FIRST)
+    check("an improvised step is never started because a handling step before it was refused",
+          got["ruled"] == [(ws.acting, "tie the rope across the door")] and got["asked"] == 1, got)
+    got = line(second, "I pick up the rope and tie it across the door.", REFUSED_FIRST)
+    check("...the same for another character", got["ruled"] == [("rowan", "tie the rope across the door")], got)
+    got = line(ws, "I pick up the rope and greet the clerk.", [REFUSED_FIRST[0], {"kind": "talk", "target": clerk.id, "speech": "Good day.", "summary": "greet the clerk"}])
+    check("a step that is not improvised runs after a refusal it rested on (it must still be held back)", "talk" not in got["ran"], got)
+with key(False):
+    got = line(ws, "I pick up the rope and tie it across the door.", REFUSED_FIRST)
+    check("key off: the act after a refused step is held back as before", got["ruled"] == [] and got["asked"] == 0, got)
+
 check("the key ships off", lasting.enabled() is False)
 g.close()
 print(f"\n{len(bad)} failed" if bad else "\nall ok", file=sys.__stdout__)

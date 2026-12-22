@@ -3141,6 +3141,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         after = plan[plan.index(st) + 1:] if st is not None and any(p is st for p in plan) else []
         if needed_by_rest and kind == "pick_up" and after and all(a.kind in self.WALKS for a in after):
             needed_by_rest = False                      # (f662) a walk on never needs a thing not picked up
+        if needed_by_rest and lasting.enabled() and after and all(a.kind == "other" for a in after):
+            needed_by_rest = False                      # (f1005) an improvised step is still ruled: its ruling is shown what was not done (f839)
         if needed_by_rest:
             self.halted = True
 
