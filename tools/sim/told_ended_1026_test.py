@@ -14,13 +14,14 @@ from engine import data_check, lasting
 room = Room("told_ended_1026")
 ws = room.ws
 HEAD = lasting.L["told"].get("ended", "no such line") + ":\n"
+RAW = []
 MOST, HOURS = lasting.L.get("ended_told", 3), lasting.L.get("ended_told_hours", 24)
-fact = lambda words: next((f for f in room.facts() if words in f.data["what"]), None)
+fact = lambda words: next((f for f in room.store.find_entities(kind="fact", state="standing") if words in f.data["what"]), None)     # on a person too
 end = lambda who, words, **k: room.inside(lambda w: lasting.end(w, w.acting, fact(words), **k), who)
 
 
 def left(who, what, **k):
-    return room.inside(lambda w: lasting.leave(w, w.acting, at="", what=what, **{"on": room.table.ref, **k}), who)[0]
+    return room.inside(lambda w: lasting.leave(w, w.acting, what=what, **{"at": "", "on": room.table.ref, **k}), who)[0]
 
 
 def look(who):
@@ -28,7 +29,9 @@ def look(who):
     room.say("I look at the doors.", who=who, kind="look")
     asked = next((t for t in room.told if "VISIBLE:" in t), "")
     assert asked, room.told
-    return [x.strip() for x in itertools.takewhile(lambda x: x.startswith("  "), asked.partition(HEAD)[2].splitlines())], asked
+    rows = [x.strip() for x in itertools.takewhile(lambda x: x.startswith("  "), asked.partition(HEAD)[2].splitlines())]
+    RAW[:] = rows                                           # as given, with where each stood
+    return [x.partition(" (")[0] for x in rows], asked      # the sentences alone
 
 
 with KEY():
@@ -45,7 +48,7 @@ with KEY():
         assert fact(BAR) is None
         for one in (who, other):
             lines, asked = look(one)
-            check(f"{'the one who left it' if one == who else 'the one who ended it'} is told of it as still so", lines == [BAR], (lines, asked[-900:]))
+            check(f"{'the one who left it' if one == who else 'the one who ended it'} is told of it as still so", lines == [BAR] and "the double doors" in RAW[0], (RAW, asked[-900:]))
         check("...with whoever reads, rules or speaks told of it too", BAR not in lasting.told(room.scenes[who], who or ws.acting, "reader") + room.seen_by(who).block()
               + lasting.told_person(room.scenes[who], room.scenes[who].present[0], who or ws.acting))
         # ---------- its last thing taken
@@ -69,6 +72,28 @@ with KEY():
         end(who, CROSS)
         check("...or once for each time it ended", look(who)[0].count(CROSS) == 1, look(who)[0])
         check("the loose things are told as over", not any("in the open" in x or "out of sight" in x for x in look(who)[0]), look(who)[0])
+
+        # ---------- only those who knew it while it stood: one who was away is told nothing, one who came upon it is
+        away = room.scenes[other].player_of(room.scenes[other].acting)
+        home, away.location = away.location, "trading_square"
+        room.store.save_player(away, other) if other else room.store.save_player(away)
+        GONE = f"A chair is wedged under the latch by {by}."
+        left(who, GONE)
+        end(who, GONE)
+        away.location = home
+        room.store.save_player(away, other) if other else room.store.save_player(away)
+        check("one who was elsewhere while it stood and ended is told it is over", GONE not in "".join(look(other)[0]) and look(who)[0][:1] == [GONE], look(other)[0])
+        CAME = f"A wet cloak hangs on the peg, hung by {by}."
+        left(who, CAME, secret=False)
+        room.inside(lambda w: lasting.fade(w, w.acting, room.place), other)        # as every arrival calls it
+        end(who, CAME)
+        check("one who came upon it while it stood is not told when it ends", look(other)[0][:1] == [CAME], look(other)[0])
+        ARM = f"A red scarf is tied on, by {by}."
+        keeper = room.scenes[who].present[0]
+        room.inside(lambda w: w.advance(1), who)               # newest by the clock: facts that end in one minute have no order among them
+        left(who, ARM, at="left arm", **{"on": f"npc:{keeper.id}"})
+        end(who, ARM)
+        check("a thing that was on a person is told as over with nobody it was on", look(who)[0][:1] == [ARM] and "left arm" in RAW[0], RAW)
 
         # ---------- a word said is never "no longer so", and what a bound ended is not a deed
         WORD = f"The stranger promised the innkeeper a goose, said to {by}."

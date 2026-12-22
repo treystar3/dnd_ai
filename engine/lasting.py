@@ -276,14 +276,15 @@ def told(ws, viewer_id: str, to: str) -> str:
 
 
 def _ended(ws, viewer_id: str) -> list[str]:
-    """(f1026) The sentences that ended where this character is within the last hours, of facts they could have been told, newest first and each
-    once: never a heap's, a word said in a talk, one that stands here again, or one its age or a count ended."""
+    """(f1026) What ended where this character is within the last hours, of the facts they knew while those stood (they left it, were there
+    when it was left, or came upon it: `known`), newest first and each once, as it was told while it stood: never a heap's, a word said in
+    a talk, one that stands here again, or one its age or a count ended."""
     place, people = ws.player_of(viewer_id).location, _people(ws, viewer_id)
     again = {f.data["what"] for f in _at(ws.store, place, people)}
-    lately = [f for f in _at(ws.store, place, people, "ended") if _known(f, viewer_id) and not _loose(f) and f.data["what"] not in again
+    lately = [f for f in _at(ws.store, place, people, "ended") if viewer_id in f.data["known"] and not _loose(f) and f.data["what"] not in again
               and not f.data["source"].get("said") and f.history[-1][3] not in BOUNDS    # a word was still said; a bound is no deed
               and ws.minutes - f.since <= L["ended_told_hours"] * 60]                   # an ended row's `since` is the minute it ended
-    return list(dict.fromkeys(f.data["what"] for f in sorted(reversed(lately), key=lambda f: -f.since)))[:L["ended_told"]]
+    return list(dict.fromkeys(_line(ws.store, f, _name(ws.store, f, viewer_id)) for f in sorted(reversed(lately), key=lambda f: -f.since)))[:L["ended_told"]]
 
 
 def knowledge(fact):
@@ -417,7 +418,7 @@ def leave(ws, actor_id: str, *, on: str, at: str, what: str, things=(), coin: in
     if type(coin) is not int or coin < 0 or coin > me.character.coins:
         raise Refused("coin", str(coin))
 
-    there = _characters(store, me.location) if source.get("said") else set()                # (f1021) they heard it
+    there = _characters(store, me.location) if source.get("said") or not secret else set()  # (f1021) they heard it; (f1026) or saw it left
     fact = _begin(store, ws.minutes, name, place, on, what, made_at=me.location, known=sorted({actor_id, *there}), owner=actor_id, secret=bool(secret),
                   at=at, shuts=bool(shuts), called=called, rough=bool(rough), seen=sorted(people) if seen is None else list(seen), source=source)
     eyes = holding.for_eyes(fact)
@@ -542,6 +543,9 @@ def fade(ws, actor_id: str, place: str, *, keep: str = "") -> list[dict]:
             _let_go(store, actor_id, f, "what it was on is gone", ws.minutes, line="folded", openly=False, sees=_sees(ws, actor_id, f))
         elif _aged(f, ws.minutes):
             _finish(store, actor_id, f, BOUNDS[0], ws.minutes, told=False)
+        elif not _private(f) and not _loose(f) and actor_id not in f.data["known"]:     # (f1026) who has stood where it stands knows it: told when it ends
+            f.data["known"].append(actor_id)
+            store.save_entity(f)
     _cap(ws, actor_id, lambda: store.find_entities(kind="fact", state="standing", place=place), L["per_place"], keep)
     return op.rows[first:]
 

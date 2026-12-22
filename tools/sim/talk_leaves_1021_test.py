@@ -293,7 +293,7 @@ with KEY():
 
         mark = room.inside(lambda w: lasting.leave(w, w.acting, on=room.table.ref, at="", what="A star is cut in the table."), who)[0]
         check("a fact an act leaves is kept from who did not see it made", all("A star is cut" in x for x in shows(second)) and "A star is cut" in
-              lasting.told_person(room.scenes[who], absent, ref(who)) and mark.data["known"] == [ref(who)], (mark.data["known"], shows(second)[0]))
+              lasting.told_person(room.scenes[who], absent, ref(who)) and ref(who) in mark.data["known"], (mark.data["known"], shows(second)[0]))     # (f1026) and whoever saw it left
         room.inside(lambda w: lasting.end(w, w.acting, mark), who)
 
         # ---------- a talk that may leave no fact is today's talk, and keeps today's row
