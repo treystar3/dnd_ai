@@ -77,12 +77,17 @@ def _bare(fact) -> bool:
     return not _holds(fact) and not fact.data["shuts"]
 
 
+def _owed(fact) -> bool:
+    """(f1021) A word given in a talk (engine/said.py) that someone has still to keep: nothing owed ends by age."""
+    return fact.data["source"].get("owes", "nobody") != "nobody"
+
+
 def _loose(fact) -> bool:
     return bool(fact.data.get("loose"))
 
 
 def _aged(fact, minute: int) -> bool:
-    return _bare(fact) and not fact.data["secret"] and minute - fact.since >= L["fade_days"] * 1440
+    return _bare(fact) and not fact.data["secret"] and not _owed(fact) and minute - fact.since >= L["fade_days"] * 1440
 
 
 def _at(store, place: str, people=None) -> list:
@@ -321,12 +326,14 @@ def _begin(store, minute: int, name: str, place: str, on: str, what: str, *, mad
 
 
 def leave(ws, actor_id: str, *, on: str, at: str, what: str, things=(), coin: int = 0, shuts: bool = False, secret: bool = False,
-          called: str = "", rough: bool = False, source: dict | None = None):
+          called: str = "", rough: bool = False, source: dict | None = None,
+          late: str = ""):
     """This character's act leaves something true of `on` ("feature:...", "object:...", "npc:<id>" or "place:<id>", where they are): the
     sentence `what`, in words `at` where, with the `things` that stay as part of it (holding.Refs of theirs worn, in the pack or in hand, a
     Ref's `n` how many of a stack; or lying here and light enough to move, f1008, and nobody else's) and `coin` copper from their purse. Refused, with
     nothing written, when any of it cannot stand.
-    `source` keeps what the ruling said (reads, line); its `seen` names who saw it, else everyone present did. Returns the fact."""
+    `source` keeps what the ruling said (reads, line); its `seen` names who saw it, else everyone present did. `late` (f1021): a line for the
+    page, shown where it now is. Returns the fact."""
     holding.require_operation(ws, actor_id)
     store, me, people = ws.store, ws.player_of(actor_id), _people(ws, actor_id)
     source = dict(source or {})
@@ -346,7 +353,7 @@ def leave(ws, actor_id: str, *, on: str, at: str, what: str, things=(), coin: in
     fact = _begin(store, ws.minutes, name, place, on, what, made_at=me.location, known=[actor_id], owner=actor_id, secret=bool(secret),
                   at=at, shuts=bool(shuts), called=called, rough=bool(rough), seen=sorted(people) if seen is None else list(seen), source=source)
     eyes = holding.for_eyes(fact)
-    results.result("changed", {"what": name}, of=actor_id, ref=fact.ref, say=what, carry=True, passage_only=not things and not coin, **eyes)
+    results.result("changed", {"what": name}, of=actor_id, ref=fact.ref, say=what, carry=True, late=late, passage_only=not (things or coin or late), **eyes)
     for r in things:
         if holding.move(ws, actor_id, r, "kept", r.n, reach_to="none", fact=fact.ref).delivered != r.n:
             raise RuntimeError(f"{r.name} was held and did not move")      # checked above: the whole operation goes back
@@ -491,11 +498,12 @@ def _sees(ws, actor_id: str, fact) -> bool:
 
 
 def _cap(ws, actor_id: str, rows, most: int, keep: str) -> None:
-    """Past a count the oldest bare facts end, those no secret first; then the oldest that hold something are folded into the heap. One
+    """Past a count the oldest bare facts end, those no secret first; then the oldest that hold something are folded into the heap, and a
+    word still owed (f1021) goes last of all. One
     that shuts a way, a heap and the fact just left are never touched, so a place can stand over its count by those alone."""
     found = [f for f in rows() if not _loose(f)]
     spare = [f for f in found if f.ref != keep and not f.data["shuts"]]
-    spare.sort(key=lambda f: (_holds(f), f.data["secret"] and not _holds(f)))
+    spare.sort(key=lambda f: (_owed(f), _holds(f), f.data["secret"] and not _holds(f)))
     for f in spare[:max(0, len(found) - most)]:
         if _holds(f):
             _let_go(ws.store, actor_id, f, "folded", ws.minutes, line="folded", openly=False, sees=_sees(ws, actor_id, f))
@@ -551,7 +559,8 @@ def _finish(store, actor_id: str, fact, why: str, minute: int, told: bool) -> No
 
 NUMBERS = ("what_most", "named_most", "per_place", "per_person", "holding_most", "ended_kept", "fade_days", "seen_weight")
 SHOWN = ("ruling", "narrator", "speaker")
-FILLED = {"receipts": {"coin_left": {"amount"}, "coin_back": {"amount"}, "left": {"what"}, "folded": {"what"}, "hidden": {"what"}},
+FILLED = {"receipts": {"coin_left": {"amount"}, "coin_back": {"amount"}, "left": {"what"}, "folded": {"what"}, "hidden": {"what"},
+                       "said": {"who", "what"}},
           "refused": {"way_shut": {"name", "what"}, "no_room": {"what"}},
           "heap": {"name": set(), "open": set(), "hidden": set()},
           "words": {"holds": {"what"}, "more": {"n"}, "shuts": set(), "secret": set(), "yours": set(), "this_place": set()},

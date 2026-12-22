@@ -268,6 +268,8 @@ class Stub:
 
     def a_NPCReply(self, u, k):
         out = {"speech": "Quiet enough, most days.", "intent": "small_talk", **(getattr(self, "reply_extra", None) or {})}   # (f482) a test's planted words
+        if "anyOf" in k["format"]:                          # (f1021) asked what the exchange leaves: nothing, unless a test planted it
+            out.setdefault("after", "nothing new")
         if self.ask_help and "WORK YOU HAVE OFFERED" not in u:
             r = self.rng.random()
             if r < 0.5:

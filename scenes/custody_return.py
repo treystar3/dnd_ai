@@ -171,6 +171,8 @@ class CustodyPage:
             answer = decision.answer if decision is not None else reply
             writing = {k: str(getattr(answer, k, "") or "") for k in
                        ("remember", "journal_note", "they_promised", "offers_work", "offers_quest", "impression")}
+            if left := getattr(answer, "what", ""):
+                writing["what"] = left                     # (f1021) what the exchange leaves is judged with the rest
             if self.accepts(reply.speech, gesture=reply.gesture, new_item=getattr(answer, "gives", None), writing=writing):
                 return reply
             if decision is not None:

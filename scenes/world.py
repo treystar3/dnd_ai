@@ -5858,6 +5858,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f847) answer_only (a person standing by in a fight): they answer, and nothing changes hands: no work handed in, no key
         item given, no secret given up (whose telling pays and moves the arc)."""
         from llm.observation_reading import unaddressed
+        in_fight = answer_only
         if voice := unaddressed(intent, self.acting):
             from engine import operation
             operation.spoke(voice.words)
@@ -6184,6 +6185,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                   reasons=self.frame_reasons(npc, reply, revealed, check_note), **checked)     # (f347) the engine decides if there is a frame
         else:
             self.show_speech(speaker, reply, npc, keeper_reply=keeper_reply)
+        if not (restricted or in_fight):                    # (f1021) a word said to some alone is no fact everyone here is shown
+            from engine import said as said_facts
+            said_facts.keep(self, self.acting, npc, reply, said, text)
 
         if not seller_publication and reply.speech and ((part and part.mode == "speech") or
                              (inv.RULES.get("verify_purchase_authority") and not restricted and not keeper_reply)):

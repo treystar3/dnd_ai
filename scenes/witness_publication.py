@@ -344,7 +344,7 @@ class WitnessPage:
     def spoken_answer(answer):
         # (c164) A private entry supports this answer, never a new shared memory, note, item or offer.
         return answer.model_copy(update=dict(remember="", they_promised="", journal_note="", offers_work=None,
-                                             offers_quest=None, gives=None))
+                                             offers_quest=None, gives=None, **({"after": "", "what": ""} if hasattr(answer, "after") else {})))
 
     def choose(self, draft, decision=None):
         correction = ("Answer each question the entry supports. State what you cannot tell from it in your own voice."
@@ -359,7 +359,7 @@ class WitnessPage:
             item = self.delivery(answer.gives, decision.intent if decision is not None else reply.intent)
             from scenes.inventory_actions import key_item_receipt
             other = {}
-            for field in ("journal_note", "remember", "they_promised", "offers_quest", "offers_work"):
+            for field in ("journal_note", "remember", "they_promised", "offers_quest", "offers_work", "what"):       # (f1021) `what` the exchange leaves
                 if value := getattr(answer, field, None):
                     other[field] = value.model_dump() if isinstance(value, BaseModel) else value
             if self.accepts(reply.speech, gesture=self.shown_gesture(reply), new_item=item.name if item else None,

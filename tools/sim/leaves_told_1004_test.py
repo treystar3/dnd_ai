@@ -222,6 +222,7 @@ for key in (False, True):
         beyond = played(f"leaves_away_1004_{key}", True)
     if key:                                 # (f1007) under the key the narrator is also told the purse: that, and nothing of what stands
         beyond = [(t, re.sub(r"(?m)^(THE PLAYER: [^\n]*?); purse: [^\n;]*$", r"\1", u)) for t, u in beyond]
+        beyond = [(t, u.partition("\n\nWHAT THIS EXCHANGE LEAVES")[0]) for t, u in beyond]      # (f1021) and a reply is asked what the talk leaves
     check(f"with nothing standing here a request is not byte for byte what it was (key {'on' if key else 'off'})", beyond == without,
           [(a[0], b[0]) for a, b in zip(beyond, without) if a != b][:4])
 check("...and the lines asked the narrator, the reader and a person", {"Narration", "ActionPlan", "NPCReply", "Parting"} <= {t for t, _ in without},

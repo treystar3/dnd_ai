@@ -484,7 +484,9 @@ def grammar_problems() -> list[str]:
     items = [(c.__name__, c) for c in [*classes, action_reading.ContractReading]] + [("NPCReplyMany(2)", contracts.many_reply(["a", "b"])),
                                                   ("NPCReplyMany(3, promised)", contracts.many_reply(["a", "b", "c"], promised=True)),
                                                   ("NPCReply(no note)", contracts.reply_contract(False, noted=False)),      # (f808)
-                                                  ("NPCReply(promised, no note)", contracts.reply_contract(True, noted=False))]
+                                                  ("NPCReply(promised, no note)", contracts.reply_contract(True, noted=False)),
+                                                  ("NPCReply(leaves)", contracts.reply_contract(leaves=True)),               # (f1021)
+                                                  ("NPCReply(promised, no note, leaves)", contracts.reply_contract(True, False, True))]
     for name, cls in items:
         try:
             gbnf.grammar(cls.model_json_schema())

@@ -304,6 +304,29 @@ PROMISE_ASK = ("they_promised: if what was just said to you promises you somethi
                "promised, in a few words (answering more than one, in the block of the one who promised it); if it promises you nothing, "
                "leave it empty. It is their word, not yet done.")       # (f493) given only when the line may promise something (engine/brief.py promised)
 
+# (f1021) Measured live word for word (docs/design/80_what_an_act_leaves.md): a change here is measured again first.
+LEAVES_ASK = """after the fields you already know, your reply also says:
+  after: what this exchange leaves true from now on, that either of you could be held to tomorrow.
+    "something is now so" when, in what was just said: they told you who they are (a name, a trade, an office, who sent
+    them) or a thing you could act on or pass on (a danger, an event, a debt, a right they claim); or they plainly gave you
+    their word (I will, I promise, you have my word: to bring, pay, do or come back); or they threatened you; or you gave
+    them your word, agreed to keep a thing for them or do them a service, or let them use a room or a thing of this place,
+    and your speech plainly says yes.
+    "only talked of, not settled" when such a thing was asked about, offered or wished, and no word was given: a question
+    about what might be ("what if I promised", "would you", "how much to"), a maybe or a plan ("I might", "if the season is
+    kind", "I am thinking of"), a request you answer with a maybe, a price or a condition.
+    "nothing new" for everything else, and that is most replies: a greeting, a question and its answer, directions, news,
+    gossip, an opinion, a joke, thanks, haggling talk, buying or selling at your prices (the game moves the coin), anything
+    asked of you that you turn down, and the words promise, swear, owe, tell or deal said in passing.
+  kind: only after "something is now so", which one: "they told you something about themselves or the world" (true or false,
+    it was said: never judge here whether you believe it); "they promised you something"; "they threatened you"; "you
+    promised them something"; "you agreed to keep or do something for them"; "you let them use something here".
+  what: one plain sentence, third person, as it was said: who told or promised whom what, how many, and by when ("The stranger
+    promised the miller two sacks of barley by market day."). Call the one in front of you the stranger, or the name they gave;
+    call yourself by your trade. Never that it is true, believed or already done.
+  who_owes: who must still do something because of it: "nobody" for a thing told, a threat, or a thing you let them use;
+    "they" for their promise; "you" for what you promised or agreed to."""
+
 
 def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[tuple[str, str]],
                         player_text: str, nearby: list[str], here_with: list[str], people_known: list[str],
@@ -311,14 +334,16 @@ def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[t
                         land: list[str] = (), buildings: list[str] = (), truth_text: str = "",
                         stance: str = "", voice_fact: str = "", voice_lines: list[str] = (), material: list[str] = (), unsaid: str = "",
                         worn: list[str] = (), now: int | None = None, *, who: str, work: dict | None = None, pronoun: str = "",
-                        promised: bool = False, exemplars: str = "", source_name=None, remark: bool = False, name_line: str = "", stands: str = ""):
+                        promised: bool = False, exemplars: str = "", source_name=None, remark: bool = False, name_line: str = "", stands: str = "",
+                        leaves: bool = False):
     """(f347) The request in typed parts (engine/prompt.py), so the gateway can tell an instruction from a fact and send back a reply that
     lifts the instructions' wording. (f850) remark: `player_text` is what has just happened, standing where what they say stands;
     name_line, the engine's word that they give their name. stance: how they are for this conversation (engine/voice_rules.roll_stance); voice_fact and
     voice_lines: their people and tongue, and this reply's lines on how they talk (engine/voice_profile.resident_lines); material: a
     saying offered to be said as it is; unsaid: what they said lately, so they say something new. who (f480): the id of the character
     in front of them, whose view of them (engine/regard.py) the request reads. promised (f493): what was said may promise them
-    something, and the reply's contract asks what (PROMISE_ASK). source_name (f827): how they name whom a remembered thing came from."""
+    something, and the reply's contract asks what (PROMISE_ASK). source_name (f827): how they name whom a remembered thing came from.
+    leaves (f1021): the reply's contract asks what the exchange leaves (LEAVES_ASK), the last thing said."""
     from engine.prompt import Prompt
     p = Prompt()
     p.fact(_identity(npc, place, trait_lines, time_label, nearby, here_with, people_known, buildings, truth_text, land))
@@ -349,6 +374,8 @@ def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[t
     p.fact(f'THEY SAY: "{player_text}"')                     # (f375) no length: they say what they would say
     if promised:
         p.instruction(PROMISE_ASK, "A PROMISE?")
+    if leaves:
+        p.instruction(LEAVES_ASK, "WHAT THIS EXCHANGE LEAVES")
     return p
 
 

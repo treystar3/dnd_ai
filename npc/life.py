@@ -419,7 +419,7 @@ def _brief(npc, store, world, convo, player_text, rng, who, decision=None):
 
 
 def _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun, promised=False, exemplars="",
-             remark=False, name_line="", face="", stands=""):
+             remark=False, name_line="", face="", stands="", leaves=False):
     """(f487) A townsperson's request for one reply, whichever contract it goes under: the lore for the line, how they talk, what they
     sell, the request itself; promised (f493): what was said may promise them something, so the reply asks what. Returns (prompt,
     facts, recent). (f850) remark: `player_text` is what has just happened (npc/prompts.py conversation_prompt)."""
@@ -437,7 +437,7 @@ def _request(npc, store, world, catalog, convo, player_text, extra, truth_text, 
             unsaid=banter.unsaid_rule(list(npc.said), player_text), worn=list(worn), now=store.meta.minutes, who=who,
             work=_offered(store, npc, who, face), pronoun=pronoun, promised=promised, exemplars=exemplars,
             source_name=source_names(npc, store, world),                                     # (f827) how they name whom a memory came from
-            remark=remark, name_line=name_line, stands=stands,                               # (f1004) what earlier acts left here
+            remark=remark, name_line=name_line, leaves=leaves, stands=stands,                # (f1004) what earlier acts left here
         )
     return prompt, b.picked, b.recent
 
@@ -459,14 +459,16 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
     under a system prompt of its own and the speech alone (remark); gives_name, the engine has decided they give their name, and the
     gateway checks the words for it. The rest of what converse takes (a decision, the story's rules) is no part of the request."""
     import types
-    from engine import brief
+    from engine import brief, lasting
     from engine import reply as _reply, voices
     from llm import contracts
+    leaves = not remark and lasting.enabled()                                      # (f1021) the reply says what the exchange leaves
     promised = not remark and brief.promised(player_text) and (said is None or bool(said.strip()))   # (f493) only when the line may make one
     name_line = str(_reply.R["tells"]["name"]) if remark and gives_name else ""
     npc = perceived or npc
     prompt, facts, recent = _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun,
-                                     promised, exemplars, remark=remark, name_line=name_line, face=face, stands=stands)
+                                     promised, exemplars, remark=remark, name_line=name_line, face=face, stands=stands,
+                                     leaves=leaves)
     when_due = _reply.note_when_due()                       # (f808) the note's place only when one is due (reply.yaml note_when_due)
     context = {"known": known, "recent": recent, "last": npc.said[-1] if npc.said else "",      # (f349) last: no opener twice running
                "given_also": list(given_also),              # (f486) the town's list, for the checks, given or not
@@ -479,7 +481,7 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
             context["gives_name"] = npc.name                # (f850) the gateway's name check, sent back once
     else:
         system = prompts.CONVERSATION_SYSTEM_UNNOTED if when_due else prompts.CONVERSATION_SYSTEM
-        contract = contracts.reply_contract(promised, noted or not when_due)
+        contract = contracts.reply_contract(promised, noted or not when_due, leaves)
         context["wage_minute"] = relaxed["wage_minute"] = store.meta.minutes
     return types.SimpleNamespace(system=system, prompt=prompt, contract=contract, context=context, facts=facts,
                                  relaxed=relaxed)

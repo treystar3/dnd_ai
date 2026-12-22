@@ -33,6 +33,7 @@ receipts:                                        # the player reads these; a thi
   left: "Left lying here: {what}."               # put there by the character, or no room for it on them
   folded: "Now lying loose here: {what}."        # what it was part of stands no more
   hidden: "Still hidden here: {what}."           # the same, of a secret this character knows
+  said: "Remembered by {who}: {what}"            # (f1021) what a talk left with a person; {what} is a whole sentence
 
 refused:                                         # (f1003) why a step stops at what stands; the player reads these
   way_shut: "The way to {name} is shut. {what}"  # {what}: the fact's own sentence

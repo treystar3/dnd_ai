@@ -1243,6 +1243,14 @@ class NPCAnswerPromised(NPCAnswer):
     they_promised: str = Field("", json_schema_extra={"maxLength": _PROMISE_CHARS})
 
 
+# (f1021) What an exchange leaves, in the words measured live (npc/prompts.py LEAVES_ASK): only the last of AFTER keeps anything.
+AFTER = ("nothing new", "only talked of, not settled", "something is now so")
+LEFT_KINDS = ("they told you something about themselves or the world", "they promised you something", "they threatened you",
+              "you promised them something", "you agreed to keep or do something for them", "you let them use something here")
+WHO_OWES = ("nobody", "they", "you")
+_ALWAYS_WRITTEN = ("speech", "intent", "reveals", "trust_change", "told_own_name", "learned_player_name", "remember", "journal_note", "they_promised")
+
+
 class NPCReply(BaseModel):
     REPLY: ClassVar[bool] = True
     speech: str
@@ -1258,6 +1266,10 @@ class NPCReply(BaseModel):
     offers_quest: QuestOffer | None = None
     journal_note: str = ""
     they_promised: SkipJsonSchema[str] = ""     # (f486, G4) a promise the one in front of you made you; (f493) asked for only in NPCReplyPromised
+    after: SkipJsonSchema[str] = ""             # (f1021) one of AFTER, asked for only by _leaving; a prose field by its name (hygiene.yaml), of fixed words
+    kind: SkipJsonSchema[str] = ""              # with the last of AFTER alone: one of LEFT_KINDS,
+    what: SkipJsonSchema[str] = ""              # the sentence of it,
+    who_owes: SkipJsonSchema[str] = ""          # and one of WHO_OWES
 
     _blank = blank_placeholders("gesture", "remember", "learned_player_name", "journal_note", "they_promised")
     _promise = promise_field()
@@ -1266,12 +1278,20 @@ class NPCReply(BaseModel):
     def spoken(self):
         return [("", self.speech)]
 
+    @model_validator(mode="after")
+    def what_it_leaves(self):
+        """(f1021) Anything short of the whole keeps nothing, and the reply stands: a talk's reply is the page."""
+        if not (getattr(self, "ASKS_LEAVES", False) and self.after == AFTER[-1] and self.kind in LEFT_KINDS and self.who_owes in WHO_OWES):
+            self.after = self.kind = self.what = self.who_owes = ""
+        return self
+
     def answers(self, to: str = "") -> list[NPCAnswer]:
-        """(f487) The one block of a reply to one character, for the one commit path (npc/life.py apply_answer)."""
+        """(f487) The one block of a reply to one character, for the one commit path (npc/life.py apply_answer). (f1021) A reply that says
+        what the exchange leaves carries no promise beside it: the standing fact is its record (engine/said.py)."""
         made = NPCAnswerPromised if getattr(self, "ASKS_PROMISE", False) else NPCAnswer        # (f493) a promise asked for is carried
         return [made(to=to, trust_change=self.trust_change, learned_name=self.learned_player_name, remember=self.remember,
-                          they_promised=self.they_promised, journal_note=self.journal_note, offers_work=self.offers_work,
-                          offers_quest=self.offers_quest, gives=self.gives)]
+                          they_promised="" if getattr(self, "ASKS_LEAVES", False) else self.they_promised, journal_note=self.journal_note,
+                          offers_work=self.offers_work, offers_quest=self.offers_quest, gives=self.gives)]
 
     @model_validator(mode="after")
     def clean_note(self):
@@ -2592,11 +2612,38 @@ class NPCReplyPromised(NPCReply):
     they_promised: str = Field("", json_schema_extra={"maxLength": _PROMISE_CHARS})
 
 
-def reply_contract(promised: bool = False, noted: bool = True):
+def _leaving(base):
+    """(f1021) A reply's contract that also says what the exchange leaves, in the shape measured live: the fields a reply always carries, then
+    `after`, and only with its last value what is kept; all required, so they are written in this order, the rest after them."""
+    import copy
+    shown = base.model_json_schema()
+    props = shown["properties"]
+    first = [k for k in _ALWAYS_WRITTEN if k in props]
+    kept = {"kind": {"enum": list(LEFT_KINDS)}, "what": {"type": "string", "minLength": 12, "maxLength": 200}, "who_owes": {"enum": list(WHO_OWES)}}
+
+    def variant(after, more):
+        new = {"after": {"enum": list(after)}, **more}
+        return {"type": "object", "properties": {**{k: props[k] for k in first}, **new, **{k: v for k, v in props.items() if k not in first}},
+                "required": [*first, *new]}
+    schema = {"title": shown["title"], "anyOf": [variant(AFTER[:-1], {}), variant(AFTER[-1:], kept)], **({"$defs": shown["$defs"]} if "$defs" in shown else {})}
+
+    class Leaving(base):
+        ASKS_LEAVES: ClassVar[bool] = True
+
+        @classmethod
+        def model_json_schema(cls, *a, **k) -> dict:
+            return copy.deepcopy(schema)
+    Leaving.__name__ = Leaving.__qualname__ = base.__name__
+    return Leaving
+
+
+def reply_contract(promised: bool = False, noted: bool = True, leaves: bool = False):
     """(f808) The contract for one townsperson's reply, made for the call as decision_contract is (f726): today's reply, or the
     promised one; with no note due (noted False) the same under the same name and title, journal_note skipped from its schema and
-    grammar and any that comes back dropped (note_field)."""
+    grammar and any that comes back dropped (note_field). (f1021) `leaves`: it also says what the exchange leaves (_leaving)."""
     from pydantic import create_model
+    if leaves:
+        return _leaving(reply_contract(promised, noted))
     base = NPCReplyPromised if promised else NPCReply
     if noted:
         return base

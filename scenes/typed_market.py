@@ -342,6 +342,8 @@ class SellerPublication:
             for name in ("learned_name", "learned_player_name"):
                 if hasattr(answer, name):
                     cleared[name] = ""
+        if hasattr(answer, "after"):
+            cleared["after"] = ""                          # (f1021) nor does the exchange leave anything beside them
         answer = answer.model_copy(update=cleared)
         fields = {"gesture": ""}
         if self.decision.product_fact or self.decision.coverage:

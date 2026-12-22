@@ -447,3 +447,45 @@ work on the card; the answer's median 280 to 510 characters. One caution for who
 servers. A third is started with part or all of the model on the processor (the game's own start line says "class below"),
 which is some twenty times slower and is not the machine the measure is for; a live run started that way was stopped and run
 again.
+
+## 11. What a talk leaves (f1021, 2026-12-22)
+
+Most unintended input that is speech never reaches the act's ruling, rightly. Under `lasting.enabled()` the plain reply of one townsperson
+to one character (`npc_conversation`) says what the exchange leaves, and one standing fact on that person holds it.
+
+**What it goes back on.** The owner's answers for Bundle D (GOALS.md, 2026-11-03): "A promise made in words is remembered as a claim by the
+one it was made to; the engine judges only the obligations it makes", and what townsfolk remember is kept "as their claim ... never as
+fact". Under the key the claim row (`promise_heard`) is not written for such a reply, and what was said stands as a fact shown to that
+person, the narrator, the reader and the next ruling. What stays of the decision: the sentence says who told or promised what, never that
+it is true, and the engine judges nothing by it. The evidence is the talk bench (`TALK_BENCH.md`): on lines
+holding one of its words, today's promise field kept a promise from plain talk 9 times in 22, from a question or a plan 4 in 4, and took one
+asked of the person for the speaker's 8 in 8; the gate kept nothing on 114 of 114 plain first lines. The owner's yes is owed before the key goes on.
+
+**The interface** is the bench's frozen arm t4.
+
+- The answer (`llm/contracts.py _leaving`): the fields a reply always carries, all required, in today's order (`journal_note` and
+  `they_promised` where they are asked for today); then `after`, one of "nothing new", "only talked of, not settled", "something is now so";
+  and in a second variant, only with the last of these, `kind` (six values), `what` (12 to 200 characters) and `who_owes` ("nobody",
+  "they", "you"). `gesture`, `gives`, `offers_work` and `offers_quest` stay optional and are written after them.
+- The paragraph (`npc/prompts.py LEAVES_ASK`) is the request's last instruction, after THEY SAY and `A PROMISE?`. The system instructions
+  are unchanged.
+- An answer that is not whole keeps nothing, and the reply stands: nothing is sent back for it.
+
+**The engine's rules** (`engine/said.py keep`, called by `on_talk` once the reply has been shown):
+
+- One fact for one thing: when a fact this character left on this person by a talk, of the same kind, is the same sentence by the test
+  two memories are held to (`engine/party.py _same_memory`), nothing is written. A thing the person promised and one they agreed to do are
+  one kind.
+- Else `lasting.leave` on the person, by the acting character: no secret, holding nothing, shutting nothing, with its kind, who owes and
+  the typed line in `source`. The page shows one line after the speech.
+- A word someone still owes never ends by age, and is the last to go at the person's count (`lasting.py _owed`). A claim or a threat
+  is a bare fact.
+- Nothing is kept when nothing was said aloud (f825), when the talk was not open to everyone here (the fact would be shown to all), of
+  one standing by in a fight, or of a reply that was voided or cleared (a written entry, a market's terms).
+
+**Decided limits:**
+
+- No coin and no thing moves on a word; no deadline and no count is read out of the sentence; no belief follows from it (the deception
+  roll decides that); and no line of a talk ends a fact.
+- Two promises that differ only in a number or a day can be the same sentence to the test, and then the first stands.
+- Several characters at once, decide then speak, a hire, the mentor and a remark are not asked, and keep today's rows.
