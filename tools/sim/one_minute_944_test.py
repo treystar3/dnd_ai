@@ -11,7 +11,6 @@ sys.path.insert(0, str(Path.cwd()))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import simlib                                    # (f741) a test run by hand gets saves and logs folders of its own
 from engine import clock, mapview
-from world.loader import load_world
 
 bad = []
 
@@ -29,7 +28,9 @@ for m, want in CASES.items():
     check(f"describe_duration({m}) is {want!r}", got == want, repr(got))
 
 # The map's view, driven with a world whose first road is one minute long.
-world = load_world()
+simlib.install(simlib.Stub("warrior", 1))
+g = simlib.campaign("one_minute_944")                    # (f450) the one way a test opens a campaign; its world is the map's
+world = g.world
 real = mapview.graph(world)
 a = next(i for i in sorted(real) if real[i])
 b = sorted(real[a])[0]
@@ -46,6 +47,7 @@ aways = [n["away"] for n in v["nodes"] if n["id"] == b]
 check("the map's one minute road reads '1 minute'", labels == ["1 minute"], labels)
 check("the place one minute away reads '1 minute'", aways == ["1 minute"], aways)
 
+g.close()
 print()
 print("FAIL: " + ", ".join(bad) if bad else "all ok")
 sys.exit(1 if bad else 0)
