@@ -314,13 +314,14 @@ def counted(name: str | None) -> list[tuple[str, str]]:
     return found
 
 
-def counted_elsewhere(ws, actor_id: str, name: str | None) -> bool:
-    """(f1006) Whether this names a thing the game counts that is not in this character's keeping (pack, hand, worn)."""
+def counted_elsewhere(ws, actor_id: str, name: str | None, here: tuple[str, ...] = ()) -> bool:
+    """(f1006) Whether this names a thing the game counts that is not in this character's keeping (pack, hand, worn), nor (f1025) in
+    the stores `here` where the step's handler looks."""
     found = counted(name)
     if not found:
         return False
     gear = [words(own) for what, i in found if what == "gear" for own in (items.CATALOG[i].name, items.CATALOG[i].label) if own]
-    for ref in reach(ws, actor_id, ("worn", "pack", "hand")):
+    for ref in reach(ws, actor_id, ("worn", "pack", "hand", *here)):
         if is_loose(ref):
             if objects.same_thing(name, ref.name):
                 return False
@@ -686,8 +687,10 @@ def _out_of_fact(ws, who, held, fact, to, n, room, template):
         what, left = inventory.label(piece.model_copy(update={"quantity": count})), lot.quantity - count
         fact.data["items"] = [d if d["uid"] != lot.uid else {**d, "quantity": left} for d in fact.data["items"] if d["uid"] != lot.uid or left]
     ws.store.save_entity(fact)
+    mine = fact.owner == who                                 # (f1025) only the one who left it takes it back
     row = results.result("carried" if loose else "gained", {"what": what}, of=who, ref=fact.ref, item=next(iter(increments)), count=count,
-                         line=template.format(what=what), say=f"The player took back {what}.", carry=True, **for_eyes(fact))
+                         line=(template if mine else MOVES[("lying", to)]["line"]).format(what=what),
+                         say=f"The player took {'back ' if mine else ''}{what}.", carry=True, **for_eyes(fact))
     operation.transfer(who, "in", what, row)
     return Transfer(n, count, (Debit("", "kept", fact.ref, held.id, count),), tuple(Credit(who, to, "", uid, k) for uid, k in increments.items()),
                     (held.thing,), "" if count == n else "short", (row,))

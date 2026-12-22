@@ -7413,14 +7413,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         return (lasting.enabled() and intent is self.step and not getattr(intent, "_entered_ruling", False)
                 and self.step_words(intent, text, stock=stock).how != "withheld")
 
-    def no_record(self, intent: ActionIntent, text: str, say: str = "", *, tell=None, stock=None) -> None:
+    def no_record(self, intent: ActionIntent, text: str, say: str = "", *, tell=None, stock=None, here: tuple[str, ...] = ()) -> None:
         """(f1006) The handler holds no record of what the line names. With standing facts on (engine/lasting.py enabled), a step of a kind
         that falls back (engine/actions.py) is ruled on as on_other's line is, once; else `say` is told as ever: by `tell`, or refused. Told
-        as ever too: a pane's command (no step), a deed the line withholds, and a thing the game counts that is not the character's.
-        `stock`: where the handler looked."""
+        as ever too: a pane's command (no step), a deed the line withholds, and a thing the game counts that is neither the character's
+        nor (f1025) in the stores `here` of their reach. `stock`: where the handler looked."""
         from engine import actions, holding
         kind = actions.BY_KIND.get(getattr(intent, "kind", ""))
-        if not (lasting.enabled() and kind is not None and kind.falls_back and not holding.counted_elsewhere(self, self.acting, intent.item)
+        if not (lasting.enabled() and kind is not None and kind.falls_back and not holding.counted_elsewhere(self, self.acting, intent.item, here)
                 and self.hands_over(intent, text, stock)):
             (tell or self.refuse)(say)
             return

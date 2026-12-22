@@ -1004,6 +1004,7 @@ class InventoryActions:
         player = self.player_of(self.acting)
         state = self.store.load_place(player.location)
         ground = inv.ground_items(state, self.minutes)
+        LIES = ("ground", "lying", "kept")                 # (f1025) where a pick-up looks: what a fact standing here holds is here
         if self.held_off(intent, text, stock=ground):
             return
         if self.take_kept(intent, text, ground):
@@ -1012,7 +1013,7 @@ class InventoryActions:
         if not clause:
             unsure, named = "I'm not sure what you meant. Could you say it another way?", intent.item
             if named and not self.coin_word(named) and not self.in_reach(("ground", "lying", "kept"), named):
-                self.no_record(intent, text, unsure, stock=ground)         # (f1006) its item lies nowhere here
+                self.no_record(intent, text, unsure, stock=ground, here=LIES)         # (f1006) its item lies nowhere here
                 return
             self.refuse(unsure)
             return
@@ -1029,7 +1030,7 @@ class InventoryActions:
             self.refuse("You cannot find it in that spot.")
             return
         if choice.unavailable:
-            self.no_record(intent, text, "You cannot find it in that spot.", stock=ground)     # (f1006) the lot named does not lie here
+            self.no_record(intent, text, "You cannot find it in that spot.", stock=ground, here=LIES)     # (f1006) the lot named does not lie here
             return
         item = choice.item
         if not item and self.coin_word(intent.item or text):        # (f384) loot coin goes straight to the purse
@@ -1040,7 +1041,7 @@ class InventoryActions:
         good = inv.is_good(intent.item or "")
         if not item and good:                                # (f677) one of the game's own goods, and none lies here: the engine says so
             from engine import told                          # (f680) in the good's own name, never the line's words
-            self.no_record(intent, text, told.say("none_here", self.store.meta.turn, thing=inv.good_name(good)), stock=ground)
+            self.no_record(intent, text, told.say("none_here", self.store.meta.turn, thing=inv.good_name(good)), stock=ground, here=LIES)
             return
         if not item:                                         # not an item the game keeps: an ordinary bit of the scenery is narrated, and kept nowhere
             from scenes import world_prompts as wp

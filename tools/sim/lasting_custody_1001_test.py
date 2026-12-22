@@ -148,7 +148,7 @@ check("...the first character's things have not moved", [(i.uid, i.quantity) for
 check("...the way is free again and the row keeps its reason", lasting.shuts(store, doors.ref) is None
       and store.load_entity(fact.ref).state == "ended" and store.load_entity(fact.ref).history[-1][3] == "drawn out")
 check("...and the rows it declared are the second character's", got and all(r["of"] == guest_id for r in got), got)
-check("...told to them once", ("ledger", "Back in the pack: quarterstaff.") in SHOWN, SHOWN[-3:])
+check("...told to them once, as taken, never as taken back (f1025)", ("ledger", "Now in the pack: quarterstaff.") in SHOWN, SHOWN[-3:])
 
 # ---- taken and left
 act(ws, lambda: lasting.end(ws, me, secret))
