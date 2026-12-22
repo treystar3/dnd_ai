@@ -924,10 +924,7 @@ class ArcActions(QuestSiteActions):
                 console.note(f"You release {freed.name} back to the wild.")
                 self.narrate(f"The player lets their tamed companion {freed.name} go back to the wild. Describe the parting.", text)
                 return
-            if intent.target:
-                self.refuse("There's no one here to let go.")
-            else:
-                self.no_record(intent, text, "There's no one here to let go.")       # (f1006) aimed at nobody: a rope, a boat
+            self.refuse("There's no one here to let go.")
             return
         self.settle_prisoner(npc, "release", text)
 

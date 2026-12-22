@@ -1,9 +1,11 @@
 """(f1006) A step whose handler holds no record of what the line names goes to the act's one ruling, never to a parser line.
 "I lean my quarterstaff beside the doors." was read as a drop, and the drop looks in the pack: "You aren't carrying that.", with the
-staff in the character's hand. Held here, each check named by the fault it catches, over every kind that takes no coin and no goods and
-is aimed at no person: with the key on (engine/lasting.py enabled) the step is ruled once, outside the transaction, and the handler's
-own words are neither shown nor written; a rule's no, a deed the line withholds, a pane's command, a good the game counts and a kind
-that takes coin keep their refusal; with the key off every one of them answers as before. The second character types them too.
+staff in the character's hand. Held here, each check named by the fault it catches, over every kind declared to fall back
+(engine/actions.py falls_back): with the key on (engine/lasting.py enabled) the step is ruled once, outside the transaction, and the
+handler's own words are neither shown nor written; what a ruling picks up is in the hand after it. A rule's no, a deed the line
+withholds, a pane's command, a kind whose point no ruling can do (a walk, a hide, a shirt put on) and a thing the game counts that is
+not theirs (engine/holding.py counted_elsewhere) keep their refusal; with the key off every one answers as before. The second character
+types them too.
 Run: python tools/sim/leaves_no_record_1006_test.py"""
 import re
 import sys
@@ -17,7 +19,7 @@ SHOWN = simlib.quiet_console()
 import config
 config.AUDIT_ENABLED = False                          # the reading is the plan the test hands over: what the handler does with it is the point
 from core.models import KeyItem
-from engine import act, inventory as inv, items, lasting, ledger, operation
+from engine import actions, holding, inventory as inv, items, lasting, objects, operation
 from engine.actions import TIME_COST
 
 bad = []
@@ -32,14 +34,16 @@ def check(n, ok, x=""):
 YES = {"sense": "yes", "why": "nothing hinders it"}      # and a thing it leaves, another each line: an act that leaves nothing is unsettled
 NO = {"sense": "no", "why": "the wall is sheer", "answer": "The stones give no hold for it."}
 RULING = {"now": YES}
+MAKES = {"now": None}                                     # the things the ruling needs, when not the one its line ends on
 ASKED, LOG, TOLD = [], [], []
 
 
 def ruling_for(u, k):
     m = re.search(r"THE PLAYER TRIES: (.*)", u)
     ASKED.append(m.group(1).strip() if m else "")
-    left = {"kind": "thing", "name": f"a {ASKED[-1].split()[-1]}", "what": "it stands by the wall"}      # named by the line, as the act asks
-    old = {**RULING["now"], "needs": [left]} if RULING["now"] is YES else RULING["now"]
+    left = {"kind": "thing", "name": f"a {ASKED[-1].split()[-1]}", "what": "a small thing, close by"}      # named by the line, as the act asks
+    needs = [left] if MAKES["now"] is None else [{**left, "name": n} for n in MAKES["now"]]
+    old = {**RULING["now"], "needs": needs} if RULING["now"] is YES else RULING["now"]
     fields = k["format"]["anyOf"][0]["properties"] if "anyOf" in k["format"] else {}
     return simlib.Stub._ruled3(old, fields) if "doing" in fields else old       # the ruling in the form the key asks for (f1002)
 
@@ -127,7 +131,7 @@ staged(ws)
 ws.maybe_encounter = lambda *a, **k: False
 host = outfit(ws)
 trade = next(it for it in host.character.inventory if it.good)
-unkept = next(x.name for x in inv.GOODS.values() if x.id not in act.A["carried_goods"] and x.id not in {k for r in inv.RECIPES.values() for k in r.makes}
+unkept = next(x.name for x in inv.GOODS.values() if x.id not in ("rope",) and x.id not in {k for r in inv.RECIPES.values() for k in r.makes}
               and inv.is_good(x.name) == x.id and x.id != trade.good and inv.find_recipe(x.name) is None)
 
 # ---------------------------------------------------------------- 1. the found case, the time it takes, and a ruling that says no
@@ -148,7 +152,6 @@ site(ws, "a thing never had, dropped", "I drop the oar.", {"kind": "drop", "item
 site(ws, "a thing never had, thrown away", "I throw away the crate.", {"kind": "discard", "item": "crate"}, "You don't have that.")
 site(ws, "a drop whose words were not found", "I sigh, stretch, then set my quarterstaff by the hearth.", {**DROP, "summary": "set my quarterstaff by the hearth"},
      "You aren't carrying that.")
-site(ws, "a kit good that does not lie here", "I pick up the rope from the peg.", {"kind": "pick_up", "item": "rope"}, inv.GOODS["rope"].name)
 site(ws, "a bit of the scenery", "I pocket a tuft of fleece.", {"kind": "pick_up", "item": "a tuft of fleece"}, "It is not anything the game keeps", row=False)
 site(ws, "a thing never had, used", "I use the loose brick.", {"kind": "use", "item": "loose brick"}, "You have nothing like that you can use.")
 site(ws, "a thing carried that has no use of its own, used", "I use my dagger to wedge the shutter.", {"kind": "use", "item": "dagger"}, "can't be used like that")
@@ -158,22 +161,78 @@ with BOXLESS:
     site(ws, "no box to take from", "I retrieve my quarterstaff from the gate.", {"kind": "retrieve", "item": "quarterstaff"}, "There's no item box here.")
 with patch.object(type(ws), "can_store", lambda self: True):
     site(ws, "a thing never had, stored", "I store the paddle.", {"kind": "store", "item": "paddle"}, "You aren't carrying that.")
-    site(ws, "a thing not in the box", "I retrieve the kettle.", {"kind": "retrieve", "item": "kettle"}, "That isn't in your item box.")
-site(ws, "a thing never had, worn", "I wear the barrel lid.", {"kind": "equip", "item": "barrel lid"}, "You aren't carrying anything matching", row=False)
 site(ws, "a thing with no recipe", "I craft a bird snare.", {"kind": "craft", "item": "bird snare"}, "You don't know how to make that.")
-site(ws, "nothing to skin", "I skin the bark off the birch.", {"kind": "harvest"}, "There's nothing here to skin or butcher.")
-site(ws, "no dungeon to go down", "I descend into the well.", {"kind": "delve"}, "You need to be at a dungeon's entrance to go down.")
-site(ws, "no dungeon to leave", "I climb out of the ditch.", {"kind": "leave_dungeon"}, "You're not down in a dungeon.", row=False)
-site(ws, "nobody to let go", "I release the mooring line.", {"kind": "release"}, "There's no one here to let go.")
-site(ws, "no place of that name", "I go to the zzyrm.", {"kind": "move", "destination": "zzyrm"}, "nothing here goes by that name")
+check("a kind nobody examined falls back", {a.kind for a in actions.ACTIONS if a.falls_back}
+      == {"drop", "discard", "pick_up", "use", "store", "retrieve", "craft"} and actions.Action("new", "a new kind").falls_back is False)
+
+# ---------------------------------------------------------------- 2b. what the ruling of a pick-up makes is picked up
+
+
+def in_hand(ws) -> list:
+    return [e.name for e in objects.carried(ws.store, ws.acting)]
+
+
+def lying(ws) -> list:
+    return [e.name for e in objects.here(ws.store, ws.player_of(ws.acting).location, ws.minutes)]
+
+
+def picks(ws, text, item, makes) -> dict:
+    MAKES["now"] = makes
+    try:
+        return line(ws, text, {"kind": "pick_up", "item": item, "summary": text.removeprefix("I ").rstrip(".")})
+    finally:
+        MAKES["now"] = None
+
+
+r = picks(ws, "I pocket a sprig of heather.", "a sprig of heather", ["a sprig of heather"])
+check("a trifle told as pocketed lies on the ground", "the sprig of heather" in in_hand(ws) and "the sprig of heather" not in lying(ws), (in_hand(ws), lying(ws), r))
+check("...ruled twice, told twice, or its receipt not shown", len(r["asked"]) == 1 and sum(t == "Narration" for t, _ in r["log"]) == 1
+      and "Now in hand: the sprig of heather." in r["page"], r)
+before = in_hand(ws)
+r = picks(ws, "I pocket a snail shell.", "a snail shell", [])
+check("a pick-up whose ruling made nothing takes something", len(r["asked"]) == 1 and in_hand(ws) == before, (r, in_hand(ws)))
+r = picks(ws, "I pocket a feather and its quill.", "a feather", ["a feather", "a quill"])
+check("a pick-up whose ruling made two things takes one unasked", len(r["asked"]) == 1 and in_hand(ws) == before
+      and {"the feather", "the quill"} <= set(lying(ws)), (r, in_hand(ws), lying(ws)))
+RULING["now"] = NO
+r = picks(ws, "I pocket a splinter of the beam.", "a splinter of the beam", None)
+check("a pick-up refused by its ruling takes something", len(r["refused"]) == 1 and in_hand(ws) == before, (r, in_hand(ws)))
+RULING["now"] = YES
+
+# ---------------------------------------------------------------- 2c. the things the game counts
+for name, want in (("steel longsword", True), ("ruby", True), ("bear hide", True), ("a healing draught", True), ("the old staff", True), ("iron gate", False),
+                   ("tuft of fleece", False), ("loose brick", False), ("horseshoe", False), ("", False)):
+    check(f"counted({name!r}) is {want}", bool(holding.counted(name)) is want, holding.counted(name))
+hide = items.make_raw("bear_hide")
+host.character.equipment["main_hand"] = items.make("longsword").model_copy(update={"name": "steel longsword"})
+host.character.inventory.append(hide)
+ws.store.save_player(host, ws.acting)
+site(ws, "a steel longsword in hand, read as a drop", "I lean my steel longsword beside the fence.", {"kind": "drop", "item": "steel longsword"},
+     "You aren't carrying that.")
+site(ws, "a bear hide held, used as no rule covers", "I use my bear hide as a blanket.", {"kind": "use", "item": "bear hide"}, "can't be used like that")
+check("...the hide or the sword is gone or doubled", [it.uid for it in host.character.inventory].count(hide.uid) == 1
+      and host.character.equipment["main_hand"].name == "steel longsword", host.character)
+host.character.equipment["main_hand"] = items.make("quarterstaff")
+ws.store.save_player(host, ws.acting)
+site(ws, "a staff called by less than its name", "I prop my staff beside the ladder.", {"kind": "drop", "item": "staff"}, "You aren't carrying that.")
+for name in ("longsword", "ruby"):
+    all_ = lambda: in_hand(ws) + lying(ws) + [it.name for it in host.character.inventory]
+    MAKES["now"] = [f"a {name}"]
+    r = line(ws, f"I dig a gleam out of the {name} seam.", {"kind": "other", "summary": f"dig a gleam out of the {name} seam"})
+    check(f"a {name} the game counts is made by a ruling's need", r["asked"] and not any(name in n for n in all_()), (r, all_()))
+    r = picks(ws, f"I pocket the gleam beside the {name}.", "the gleam", [f"a {name}"])
+    check(f"...or picked up out of nothing ({name})", r["asked"] and not any(name in n for n in all_()), (r, all_()))
+MAKES["now"] = None
 
 # ---------------------------------------------------------------- 3. the steps after it
 READ = {"kind": "retrieve", "item": "quarterstaff", "summary": "retrieve my quarterstaff from the pillar"}
 AFTER = {"kind": "drop", "item": "dagger", "summary": "drop my dagger"}
 TWO = "I retrieve my quarterstaff from the pillar and drop my dagger."
-r = line(ws, TWO, READ, AFTER, on=False)
+with BOXLESS:
+    r = line(ws, TWO, READ, AFTER, on=False)
 check("key off: the halt after a refusal is gone", not any("Left here" in t for t in r["page"]) and len(r["refused"]) == 1, r)
-r = line(ws, TWO, READ, AFTER)
+with BOXLESS:
+    r = line(ws, TWO, READ, AFTER)
 check("the steps after a handed-over step are halted as after a refusal", r["asked"] == [READ["summary"]] and any("Left here" in t for t in r["page"]), r)
 
 # ---------------------------------------------------------------- 4. a no that is a rule's, a withheld deed, a counted good, coin, a pane
@@ -182,9 +241,24 @@ for on in (False, True):
     key = "key on" if on else "key off"
     stays(ws, f"a key item dropped ({key})", "I drop the brass warrant.", {"kind": "drop", "item": "brass warrant"}, "You can't drop it.", on)
     stays(ws, f"a deed the line withholds ({key})", "I don't drop my quarterstaff.", {"kind": "drop", "item": "quarterstaff"}, "You aren't carrying that.", on)
-    stays(ws, f"a thing in the pack with no such use ({key})", f"I use the {trade.name}.", {"kind": "use", "item": trade.name}, "can't be used like that", on)
     stays(ws, f"a good the game counts, not lying here ({key})", f"I pick up the {unkept}.", {"kind": "pick_up", "item": unkept}, unkept, on)
     stays(ws, f"a good the game counts, with no recipe ({key})", f"I craft {unkept}.", {"kind": "craft", "item": unkept}, "You don't know how to make that.", on)
+    for text, step, words in (
+            ("I pick up the longsword.", {"kind": "pick_up", "item": "longsword"}, "It is not anything the game keeps"),
+            ("I pick up the ruby.", {"kind": "pick_up", "item": "ruby"}, "It is not anything the game keeps"),
+            ("I pick up the rope.", {"kind": "pick_up", "item": "rope"}, inv.GOODS["rope"].name),
+            ("I drop my longsword.", {"kind": "drop", "item": "longsword"}, "You aren't carrying that."),
+            ("I use the mana tonic.", {"kind": "use", "item": "mana tonic"}, "You have nothing like that you can use.")):
+        stays(ws, f"a thing the game counts and they have not, {text} ({key})", text, step, words, on)
+    for text, step, words in (
+            ("I wear the barrel lid.", {"kind": "equip", "item": "barrel lid"}, "You aren't carrying anything matching"),
+            ("I retrieve the kettle.", {"kind": "retrieve", "item": "kettle"}, "That isn't in your item box."),
+            ("I skin the bark off the birch.", {"kind": "harvest"}, "There's nothing here to skin or butcher."),
+            ("I descend into the well.", {"kind": "delve"}, "You need to be at a dungeon's entrance to go down."),
+            ("I climb out of the ditch.", {"kind": "leave_dungeon"}, "You're not down in a dungeon."),
+            ("I release the mooring line.", {"kind": "release"}, "There's no one here to let go."),
+            ("I go to the zzyrm.", {"kind": "move", "destination": "zzyrm"}, "nothing here goes by that name")):
+        stays(ws, f"a kind whose point no ruling can do, {step['kind']} ({key})", text, step, words, on)
     stays(ws, f"coin on the ground ({key})", "I pick up the coins.", {"kind": "pick_up", "item": "coins"}, "There's no coin lying here.", on)
     who = next(n for n in ws.present)
     stays(ws, f"a person who is no captive ({key})", f"I release {who.name}.", {"kind": "release", "target": who.id}, "There's no one here to let go.", on)
@@ -230,6 +304,9 @@ try:
         site(ws, "the second character's staff in hand", LEAN, DROP, "You aren't carrying that.")
         site(ws, "the second character's bit of scenery", "I pocket a wisp of straw.", {"kind": "pick_up", "item": "a wisp of straw"},
              "It is not anything the game keeps", row=False)
+        r = picks(ws, "I pocket a sprig of thyme.", "a sprig of thyme", ["a sprig of thyme"])
+        check("the second character's trifle lies on the ground, or is in the first's hand", "the sprig of thyme" in in_hand(ws) and len(r["asked"]) == 1
+              and "the sprig of thyme" not in [e.name for e in objects.carried(ws.store, me.character.id)], (in_hand(ws), r))
         with BOXLESS:
             site(ws, "the second character's missing box", "I retrieve my quarterstaff from the hatch.", {"kind": "retrieve", "item": "quarterstaff"}, "There's no item box here.")
         RULING["now"] = NO

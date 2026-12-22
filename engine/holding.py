@@ -291,6 +291,40 @@ def _public_names():
     return chain((entry.name for entry in stock), *objects.O["tags"].values())
 
 
+def counted(name: str | None) -> list[tuple[str, str]]:
+    """(f1006) What the game counts that this names, as (what it is, its id): a good, a material, a gem, a piece of gear. By the kind of
+    thing named, so a steel longsword is a longsword and an iron gate is nothing counted. These come from the game's own sources alone."""
+    name = " ".join((name or "").replace("_", " ").split())
+    good = inventory.is_good(name)
+    found = [("good", good)] if good in inventory.GOODS else []
+    asked = words(name)
+    for what, table in (("material", items.MATERIALS), ("gem", items.GEMS), ("gear", items.CATALOG)):
+        for x in table.values():
+            if what == "gear" and x.slot == "none":
+                continue
+            if any(own and words(own) <= asked and objects.same_thing(own, name) for own in (x.name, getattr(x, "label", ""))):
+                found.append((what, x.id))
+    return found
+
+
+def counted_elsewhere(ws, actor_id: str, name: str | None) -> bool:
+    """(f1006) Whether this names a thing the game counts that is not in this character's keeping (pack, hand, worn)."""
+    found = counted(name)
+    if not found:
+        return False
+    gear = [words(own) for what, i in found if what == "gear" for own in (items.CATALOG[i].name, items.CATALOG[i].label) if own]
+    for ref in reach(ws, actor_id, ("worn", "pack", "hand")):
+        if is_loose(ref):
+            if objects.same_thing(name, ref.name):
+                return False
+        elif {("good", ref.thing.good), ("material", ref.thing.material if ref.thing.base == "raw_material" else ""),
+              ("gear", ref.thing.base)} & set(found):
+            return False
+        elif not ref.thing.good and any(shared_words(w, own := words(items.base_of(ref.thing).name) | words(ref.name)) == w for w in gear):
+            return False                                        # "my staff" is the quarterstaff they hold
+    return True
+
+
 def _known_item_name(asked: set[str]) -> bool:
     """(c307) B1 recognizes these public names even when there is no physical reference in reach."""
     return any(shared_words(asked, words(name), whole_words=True) for name in _public_names())

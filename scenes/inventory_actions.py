@@ -557,10 +557,9 @@ class InventoryActions:
         from engine import quests
         return quests.names_person(npc, for_whom)                        # (f545's reviews) whole names and trades, one reading
 
-    def stock_names(self, bag, name: str) -> bool:
-        """(f1006) Whether the bag holds a lot of this name, or several to choose among."""
-        lot = inv.select_lot(bag, name, world=self.world)
-        return lot.item is not None or bool(lot.choices)
+    def in_reach(self, stores: tuple[str, ...], name: str) -> bool:
+        """(f1006) Whether anything in these stores of the acting character's reach goes by this name, by the one resolver."""
+        return holding.resolve(holding.reach(self, self.acting, stores), name).ref is not None
 
     def on_discard(self, intent, text: str) -> None:
         key = self.find_key(intent.item or text)
@@ -862,7 +861,7 @@ class InventoryActions:
         pack = player.character.inventory
         if not clause:
             named = intent.item                            # (f1006) the step's words not found: no record only when its item is held nowhere
-            if named and not (self.stock_names(pack, named) or self.find_key(named) or self.carried_named(named)):
+            if named and not self.in_reach(("pack", "hand", "key"), named):
                 self.no_record(intent, text, missing)
                 return
             self.refuse(missing)
@@ -912,8 +911,7 @@ class InventoryActions:
         clause = self.lot_clause(intent, text, stock=ground)
         if not clause:
             unsure, named = "I'm not sure what you meant. Could you say it another way?", intent.item
-            if named and not (self.coin_word(named) or self.stock_names(ground, named)
-                              or objects.find(objects.here(self.store, state.id, self.minutes), named)):
+            if named and not self.coin_word(named) and not self.in_reach(("ground", "lying", "kept"), named):
                 self.no_record(intent, text, unsure, stock=ground)         # (f1006) its item lies nowhere here
                 return
             self.refuse(unsure)
@@ -1617,7 +1615,7 @@ class InventoryActions:
             if choice.refusal:
                 self.refuse("There's no item box here.")
             else:
-                self.no_record(intent, text, "There's no item box here.", lacks="item box")    # (f1006) "I stow it under the bench"
+                self.no_record(intent, text, "There's no item box here.")    # (f1006) "I stow it under the bench"
             return
         if choice.refusal:
             self.refuse_lot_choice(choice.refusal)
@@ -1655,14 +1653,14 @@ class InventoryActions:
             return
         item = inv.take_item(player.stash, choice.item, max(1, intent.count or 99)) if choice.item else None
         if not item:
-            self.no_record(intent, text, "That isn't in your item box.")
+            self.refuse("That isn't in your item box.")
             return
         self.to_pack(item)
         self.store.save_player(player)
         console.ledger(f"Took from the item box: {inv.label(item, origin=True)}.")
 
     def on_equip(self, intent, text: str) -> None:
-        self.equip_command(intent.item or text, lambda say: self.no_record(intent, text, say, tell=console.action_result))   # (f1006)
+        self.equip_command(intent.item or text)
 
     def companion_alive(self) -> bool:
         """A bound companion travels with the player (companions recover between fights)."""
@@ -1752,7 +1750,7 @@ class InventoryActions:
         if not recipe:
             names = ", ".join(inv.GOODS[next(iter(r.makes))].name for r in inv.RECIPES.values())
             unknown = f"You don't know how to make that. You can make: {names}."
-            if inv.is_good(intent.item or ""):             # (f1006) a good the game knows, and no way to make it: a rule's no
+            if holding.counted(intent.item):               # (f1006) a thing the game knows, and no way to make it: a rule's no
                 self.refuse(unknown)
             else:
                 self.no_record(intent, text, unknown)

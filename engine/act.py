@@ -1838,9 +1838,9 @@ def decide3(ws, actor_id: str, S: Scene, r, fresh: bool, words: str, text: str, 
 
 def _needed(ws, S: Scene, needs) -> list:
     """The needs that name something the world does not hold yet: never a code, a word for nothing, a thing already listed, in the
-    character's own keeping or in a standing fact's (a second purse beside the one on the belt), or one of the game's own goods (a good
+    character's own keeping or in a standing fact's (a second purse beside the one on the belt), or one the game counts (it
     comes from the game's own sources; a kit good not carried refuses the act: good_lacking)."""
-    from engine import inventory, lasting, objects
+    from engine import holding, lasting, objects
     own = [x.name for x in S.things] + [x.name for _, f, _ in S.facts for x in lasting.refs(ws.store, f)]
     own += [PURSE for _, f, _ in S.facts if f.data["coin"]]
     there = [_bare_name(t.line) for t in S.rows] + own + [objects._head(name) for name in own]
@@ -1848,7 +1848,7 @@ def _needed(ws, S: Scene, needs) -> list:
     def new(n) -> bool:
         name = " ".join(re.sub(r"\(.*?\)", " ", n.name).split()).strip(" .").lower()
         return not (name in A["leaves"]["nothing"] or _CODE.fullmatch(name) or any(objects.same_thing(name, x) for x in there)
-                    or (n.kind == "thing" and inventory.is_good(name) and not _good_of(name)))
+                    or (n.kind == "thing" and holding.counted(name) and not _good_of(name)))
     return [n for n in needs if new(n)]
 
 

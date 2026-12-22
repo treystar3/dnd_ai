@@ -3290,7 +3290,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.enchant_command("")
         return True
 
-    def equip_command(self, query: str, missing=None) -> None:
+    def equip_command(self, query: str) -> None:
         c = self.player_of(self.acting).character
         if not query:
             console.action_result("Equip what? Use #inventory to see your items, then e.g. #equip 1 or #equip spear")
@@ -3304,7 +3304,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if worn:                                                  # (f420) already in hand: that is a yes, quietly, never "not carrying"
                 console.action_result(f"{cap_first(items.display_name(worn))} is already {'in hand' if items.base_of(worn).slot in ('main_hand', 'off_hand') else 'on'}.")
                 return
-            (missing or console.action_result)(f"You aren't carrying anything matching '{query}'.")
+            console.action_result(f"You aren't carrying anything matching '{query}'.")
             return
         with self.outfit_change(self.acting):
             console.action_result(equipment.equip(c, item))
@@ -5573,7 +5573,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     self.ask_landmark(named[0])
                     return
                 console.debug(f"'{dest}' is not a place - stopping the action chain")
-                self.no_record(intent, text, self.no_such_place(dest))
+                self.refuse(self.no_such_place(dest))
                 return
         if dest in self.world.places:
             from engine import mapview
@@ -7372,20 +7372,33 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.advance(TIME_COST["other"])               # (f882) what the turn's dispatch charges the same act as "other"
         return degree
 
-    def no_record(self, intent: ActionIntent, text: str, say: str = "", *, tell=None, lacks: str | None = None, stock=None) -> None:
-        """(f1006) The handler holds no record of what the line names. With standing facts on (engine/lasting.py enabled) the step is ruled
-        on as on_other's line is, once; else `say` is told as ever: by `tell`, or refused. Told as ever too: a pane's command (no step), a
-        deed the line withholds, a kind that takes something or is aimed at a person, and a good the game counts that no ruling is held to
-        (act.yaml carried_goods are). `lacks`: what is not here, when it is not the step's item; `stock`: where the handler looked."""
-        from engine import act, actions, lasting
+    def no_record(self, intent: ActionIntent, text: str, say: str = "", *, tell=None, stock=None) -> None:
+        """(f1006) The handler holds no record of what the line names. With standing facts on (engine/lasting.py enabled), a step of a kind
+        that falls back (engine/actions.py) is ruled on as on_other's line is, once; else `say` is told as ever: by `tell`, or refused. Told
+        as ever too: a pane's command (no step), a deed the line withholds, and a thing the game counts that is not the character's.
+        `stock`: where the handler looked."""
+        from engine import actions, holding, lasting
         kind = actions.BY_KIND.get(getattr(intent, "kind", ""))
-        if (lasting.enabled() and intent is self.step and not getattr(intent, "_entered_ruling", False)
-                and kind is not None and kind.kind != "other" and not kind.takes and not kind.targeted
-                and inv.is_good(intent.item if lacks is None else lacks) in ("", *act.A["carried_goods"])
+        if not (lasting.enabled() and intent is self.step and not getattr(intent, "_entered_ruling", False)
+                and kind is not None and kind.falls_back and not holding.counted_elsewhere(self, self.acting, intent.item)
                 and self.step_words(intent, text, stock=stock).how != "withheld"):
-            self.rule_on_sought(intent, text)
+            (tell or self.refuse)(say)
             return
-        (tell or self.refuse)(say)
+        before = len(ledger.this_turn())
+        degree = self.rule_on_sought(intent, text)
+        if kind.kind == "pick_up" and degree in ("strong success", "success", "partial"):
+            self.take_made([r["ref"] for r in ledger.this_turn()[before:] if r["kind"] == "made" and r.get("ref")], text)
+
+    def take_made(self, made: list[str], text: str) -> None:
+        """(f1006) A ruled pick-up ends as any does: the one loose thing its ruling made is in the character's hand, by the mover, its receipt
+        shown and its row handed to the ruling's own passage. None made, or several: none is chosen for them."""
+        from engine import holding
+        lying = [x for x in holding.reach(self, self.acting, ("lying",)) if x.id in made]
+        if len(made) != 1 or not lying:
+            return
+        got = holding.move(self, self.acting, lying[0], "hand")
+        if not got.delivered:
+            self.not_lifted(lying[0].name, got.why, text)
 
 
 from scenes import intercepts as _intercepts                                     # noqa: E402

@@ -29,6 +29,9 @@ Fields:
   gives_way (f1005) the act's ruling may take the place of a step of this kind: its handler writes nothing the ruling cannot (where a
             character stands, what lies where, what is said) and guards nothing of value (coin, goods, a contract, a fight, a captive,
             a power, rest, the item box)
+  falls_back (f1006) where this kind's handler holds no record of what the step names, the step goes to the act's ruling: what the kind
+            does, a ruling can do or rightly refuse (set a thing of the character's somewhere, use it in a way no rule covers, make a
+            trifle of the place)
   note      what it is, for anyone reading this table"""
 from __future__ import annotations
 
@@ -53,6 +56,7 @@ class Action:
     audit_adds: bool = False       # (f699) the audit may add it where the first reading had none, when the line's own words ask for it
     takes: str = ""                # (f845) "coin" or "goods": what a step of this kind takes, declared (TAKING)
     gives_way: bool = False        # (f1005) the act's ruling may take its place; a kind nobody examined never gives way
+    falls_back: bool = False       # (f1006) a step its handler finds no record for is ruled on; a kind nobody examined is refused as ever
 
 
 TAKING = ("", "coin", "goods")
@@ -107,27 +111,27 @@ ACTIONS: tuple[Action, ...] = (
     Action("ability", "use one of the character's abilities", fills=("ability",), verbs=("attack", "stab", "shoot", "kill", "cast", "heal"),
            needed_by_rest=False, prompt="""outside a fight, they use one of YOUR ABILITIES - only when they name it or plainly describe
                doing exactly what it does. Watching, noticing, studying or reading someone is look."""),
-    Action("use", "use an item they carry", fills=("item", "count"), words=("use", "drink", "eat", "quaff"),
+    Action("use", "use an item they carry", falls_back=True, fills=("item", "count"), words=("use", "drink", "eat", "quaff"),
            needed_by_rest=False, prompt="""they drink, eat, apply or use a consumable or food from YOUR PACK"""),
-    Action("drop", "drop an item here", gives_way=True, fills=("item", "count"), verbs=("drop", "discard"),
+    Action("drop", "drop an item here", gives_way=True, falls_back=True, fills=("item", "count"), verbs=("drop", "discard"),
            needed_by_rest=False, prompt="""they drop, leave or set down something from YOUR PACK"""),
-    Action("pick_up", "pick something up from the ground", gives_way=True, fills=("item", "count"), unread=("count",), words=("pick up", "loot"),
+    Action("pick_up", "pick something up from the ground", gives_way=True, falls_back=True, fills=("item", "count"), unread=("count",), words=("pick up", "loot"),
            prompt="""they pick up or take something listed ON THE GROUND HERE"""),
     Action("give", "give an item or coin to someone here", fills=("item", "count"), targeted=True, verbs=("give", "hand", "bribe"), words=("offer",),
            prompt="""they give or hand something from YOUR PACK or KEY ITEMS to a person here"""),
     Action("show", "show someone an item or key item", fills=("item", "count"), unread=("count",), targeted=True, verbs=("give", "hand", "show"), words=("present",),
            needed_by_rest=False, prompt="""they show, present or display something (usually from KEY ITEMS) to a person here"""),
-    Action("discard", "throw an item away for good", fills=("item", "count"), verbs=("discard", "drop"),
+    Action("discard", "throw an item away for good", falls_back=True, fills=("item", "count"), verbs=("discard", "drop"),
            needed_by_rest=False, prompt="""they throw away, get rid of, burn or destroy something from KEY ITEMS"""),
-    Action("store", "put an item in the item box", fills=("item", "count"), words=("stow",),
+    Action("store", "put an item in the item box", falls_back=True, fills=("item", "count"), words=("stow",),
            needed_by_rest=False, prompt="""they put something into their ITEM BOX (only if one is here)"""),
-    Action("retrieve", "take an item out of the item box", fills=("item", "count"),
+    Action("retrieve", "take an item out of the item box", falls_back=True, fills=("item", "count"),
            prompt="""they take something out of their ITEM BOX (only if one is here)"""),
     Action("equip", "wear or wield an item", fills=("item", "count"), unread=("count",), verbs=("equip", "wield", "wear"),
            prompt="""they equip, wield, wear, draw or put on gear from YOUR PACK"""),
     Action("forage", "forage for herbs and materials", verbs=("harvest", "forage"),
            prompt="""they gather, forage, pick or collect herbs or plants"""),
-    Action("craft", "make something from materials", fills=("item", "count"), unread=("count",), verbs=("craft", "forge"),
+    Action("craft", "make something from materials", falls_back=True, fills=("item", "count"), unread=("count",), verbs=("craft", "forge"),
            prompt="""they make, brew, cook, forge, sew or craft something themselves - a RECIPE, or gear such as a
                jerkin, helm, spear or shield from materials in YOUR PACK"""),
     Action("work", "take, do or finish paid work for someone", targeted=True, words=("haul", "labour", "labor", "chop", "dig"),
