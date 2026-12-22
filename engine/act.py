@@ -654,6 +654,7 @@ def shape3(ws, S: Scene):
 def ask3(ws, actor_id: str, S: Scene, words: str, text: str):
     """(f1002) The ruling under protocol 3, or None when the model cannot give one. Words and things that disagree are sent back once;
     then the leave keeps only what can stand (llm/contracts.py ActRuling3)."""
+    from engine import ruling
     from llm.gateway import LLMError, generate
     from ui import console
     instructions = SYSTEM3
@@ -662,9 +663,11 @@ def ask3(ws, actor_id: str, S: Scene, words: str, text: str):
         rule = SYSTEM[SYSTEM.index("  changes:"):SYSTEM.index("  fail:")]
         instructions = SYSTEM3.replace("  fail:", rule + "  fail:", 1)
     known = context(ws, S)
+    have = ruling.means_of(ws, actor_id)                 # (f1022) a yes that needs a power they lack is sent back once, to be a no or to need none
+    lacked = [cap for cap, spec in ruling.C.items() if cap not in have and not spec.get("without")]
     try:
         return generate("act_ruling", instructions, request(ws, actor_id, S, words, text), shape3(ws, S), temperature=0.3, max_tokens=900,
-                        retries=1, validation_context={**known, "strict": True}, relaxed_context=known)
+                        retries=1, validation_context={**known, "strict": True, "lacked": lacked}, relaxed_context=known)
     except LLMError as e:
         console.debug(f"act ruling: none ({e})")
         return None
