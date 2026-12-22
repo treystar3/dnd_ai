@@ -3,8 +3,8 @@
 A thing a ruling makes for an attempt is an entity of kind `object` (lifecycle in data/rules/lifecycles.yaml), ref
 `object:<place>:<slug>`, lying at its place (`here`), carried by a character (`carried`, the owner its id), hidden or broken where it
 lies; destroyed or gone, its row is deleted. The place keeps its words as a mark while it lies there.
-Its tags (cover, heavy, flammable, ...) are read from the words of its name and what it is, so a ruling can be checked against what a
-thing can do. Unowned things the world made are capped per place and fade when nobody touches them; carried ones are capped per
+Its tags (cover, heavy, flammable, ...) are read from the words of its name and what it is (heavy and climbable from its name alone,
+f1014), so a ruling can be checked against what a thing can do. Unowned things the world made are capped per place and fade when nobody touches them; carried ones are capped per
 character. Every function takes the character's id, never the one player.
 """
 from __future__ import annotations
@@ -79,8 +79,9 @@ def needs_failed_item(tried: str, needed: str) -> bool:
 
 def tags_for(name: str, what: str = "") -> list[str]:
     """What a thing can be used as or for, by the words of its name and what it is (objects.yaml tags)."""
-    words = _words(f"{name} {what}")
-    return [t for t, ws in (O.get("tags") or {}).items() if words & {w.rstrip("s") for w in ws}]
+    named = set(O.get("of_the_name") or ())                # (f1014) what it is, never where the sentence says it lies
+    own, said = _words(name), _words(f"{name} {what}")
+    return [t for t, ws in (O.get("tags") or {}).items() if (own if t in named else said) & {w.rstrip("s") for w in ws}]
 
 
 _COUNTS = r"(?:the|a|an|some|one|two|three|four|five|six|several|a few|a pair of|\d+)"
@@ -380,6 +381,9 @@ def problems() -> list[str]:
     for t, ws in (O.get("tags") or {}).items():
         if not (isinstance(ws, list) and ws and all(isinstance(w, str) and w for w in ws)):
             bad.append(f"objects.yaml tags.{t}: needs a list of words")
+    of_name = O.get("of_the_name")
+    if not isinstance(of_name, list) or not all(isinstance(t, str) and t in (O.get("tags") or {}) for t in of_name):
+        bad.append("objects.yaml of_the_name: needs a list of tags from tags")
     for k in ("per_place", "carried_most", "fade_days"):
         v = O.get(k)
         if not (isinstance(v, int) and not isinstance(v, bool) and v > 0):

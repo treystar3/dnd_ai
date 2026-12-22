@@ -206,7 +206,7 @@ check("picking one up is recorded as carried in hand, with what it is for a line
 check("objects.yaml and the lifecycle pass their startup checks", objects.problems() == [])
 was = dict(objects.O)
 objects.O.update(per_place=0, tags={k: v for k, v in was["tags"].items() if k != "heavy"})
-check("...and a cap of 0 or no 'heavy' fails them", len(objects.problems()) == 2, objects.problems())
+check("...and a cap of 0 or no 'heavy' fails them", len(objects.problems()) == 3, objects.problems())
 objects.O.clear(); objects.O.update(was)
 
 # ---- scenery with nothing behind it is narrated as before
