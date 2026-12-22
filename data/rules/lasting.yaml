@@ -20,6 +20,7 @@ seen_weight: 1        # (f1004) the importance of a person's memory of seeing on
 
 shown: {ruling: 8, narrator: 6, speaker: 4}      # the most a reader is given: a shut way first, then the newest
 named_most: 8                                    # of one fact's things, the most a reader's line names
+block_most: {narrator: 4500, reader: 4500, speaker: 3200}   # (f1004) the characters each request's block stays under at the caps above
 
 heap:                                            # what facts let go of, as a reader's line has it
   name: "the loose things"
@@ -46,7 +47,7 @@ words:                                           # after a fact's sentence, for 
   this_place: "this place"
 
 told:                                            # (f1004) what stands, in the requests of whoever writes, reads or speaks next
-  narrator: "STANDING HERE (true, and still so; show it when it would be noticed, and write nothing against it)"
+  narrator: "STANDING HERE (true, and still so)"
   reader: "STANDING HERE (what earlier acts left; real, and still so)"
   speaker: "WHAT STANDS HERE (true; you know it)"
   at: "(at {where})"                             # after the sentence: where it stands
@@ -57,4 +58,6 @@ told:                                            # (f1004) what stands, in the r
   hidden: "(hidden; known only to them)"
   saw: "(you saw the stranger do it)"            # the one speaking saw it made, by the one in front of them
   saw_done: "(you saw it done)"                  # ...by someone else, or by a face they do not know for this one's
+  unseen: "(done out of sight; you saw it)"      # ...of a secret, beside either
+  heap: "{name}: {things}. {what}"               # what was let go of: its things are what is there
   memory: "I saw {them} do this: {what}"         # the row each person who saw it keeps ({them}: whoever did it, as they know them)

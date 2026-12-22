@@ -11,7 +11,8 @@ import simlib
 stub = simlib.Stub("warrior", 7)
 simlib.install(stub)
 SHOWN = simlib.quiet_console()
-from engine import actor, lasting, memory, reply
+from core.models import Item
+from engine import actor, holding, lasting, memory, reply
 from llm.gateway import LLMError
 from ui import console
 
@@ -139,14 +140,32 @@ mark = leave(ws, MARK, on=f"npc:{later.id}", source={"seen": [later.id]})
 check("one who bears a fact is not told it is on them", f"  {MARK} (on you){YES}" in talk(ws, later, me), talk(ws, later, me))
 check("...and keeps it as done to them", [(r["kind"], r["about"]) for r in rows(store, later.id)] == [("experienced", f"lasting:{mark.ref}")],
       rows(store, later.id))
-check("...or the one beside them is told it is on somebody unnamed", f"  {MARK} (on {later.label(me)})" in talk(ws, saw, me), talk(ws, saw, me))
+check("...or the one beside them has it under the player's name for them, not their own", later.label(me) != later.name
+      and f"  {MARK} (on {later.name})" in talk(ws, saw, me), talk(ws, saw, me))
 
 hid = leave(ws, HID, at="under the third floorboard", secret=True, source={"seen": [saw.id]})
 check("a secret is told to one who did not see it made", not any(HID in l for l in talk(ws, later, me)), talk(ws, later, me))
-check("...or kept from the one who did", f"  {HID} (under the third floorboard){YES}" in talk(ws, saw, me), talk(ws, saw, me))
+check("...or kept from the one who did", any(HID in l for l in talk(ws, saw, me)), talk(ws, saw, me))
+check("...or told them with no word that it is secret", f"  {HID} (under the third floorboard){YES} (done out of sight; you saw it)" in talk(ws, saw, me)
+      and sum("out of sight" in l for l in talk(ws, saw, me)) == 1, talk(ws, saw, me))
 unseen = leave(ws, "A coin is hidden in the wall.", secret=True, source={"seen": []})
 check("...or remembered by one who did not", not any("in the wall" in r["text"] for n in (saw, later) for r in rows(store, n.id)))
 act(ws, lambda: [lasting.end(ws, me, lasting.standing(store, f.ref)) for f in (unseen, mark, hid)])
+
+# ---- what a fact holds, and what one let go of
+c = ws.player_of(me).character
+c.inventory, c.coins = [Item(uid="STAFF", base="quarterstaff", name="quarterstaff"), Item(uid="KNIFE", base="dagger", name="dagger")], 5000
+act(ws, lambda: store.save_player(ws.player_of(me)))
+pack = {r.id: r for r in holding.reach(ws, me, ("pack",))}
+bar = leave(ws, "A quarterstaff is slid through both door handles.", at="the double doors", things=[pack["STAFF"]], shuts=True)
+wedge = leave(ws, "A dagger is wedged under the bench.", things=[pack["KNIFE"]], coin=300)
+act(ws, lambda: lasting.end(ws, me, wedge, things="left"))
+got = talk(ws, saw, me)
+check("a person is told that things lie here, or something holds, and not what", got[:2] == [
+      f"  A quarterstaff is slid through both door handles. (at the double doors) (holds quarterstaff){YES}",
+      "  The loose things: dagger, 3 silver. They lie here in the open."], got)
+heap = next(f for f in lasting.here(store, PLACE, me) if f.data.get("loose"))
+act(ws, lambda: [lasting.end(ws, me, lasting.standing(store, f.ref)) for f in (bar, heap)])
 
 # ---- a second character beside the first
 other = simlib.copy_for_guest(ws.player_of(me), "rowan")
@@ -159,6 +178,15 @@ theirs = act(second, lambda: lasting.leave(second, "rowan", on=f"place:{PLACE}",
 check("...or their act is remembered as the first one's", [r["subject"] for r in rows(store, saw.id) if r["about"] == f"lasting:{theirs.ref}"] == ["rowan"],
       rows(store, saw.id))
 act(second, lambda: lasting.end(second, "rowan", theirs))
+simlib.stood_beside(ws, "rowan", location="redstone")
+far = simlib.copy_for_guest(ws.player_of(me), "sorrel")
+far.location = "redstone"
+store.save_player(far, "sorrel")
+third = g.session.scene(g.catalog, store.load_player("sorrel"), out=console.channel())
+act(third, lambda: lasting.leave(third, "sorrel", on="place:redstone", at="", what="The lamps of Redstone are out.", source={"seen": []}))
+got = lasting.told_person(ws, store.load_npc(away.id), "rowan")
+check("one who faces a second character is told what stands around the scene's own", got == HEAD + "  The lamps of Redstone are out.\n", got)
+del ws.player_of
 
 # ---- a load
 before = rows(store, saw.id)

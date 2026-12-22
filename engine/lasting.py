@@ -145,24 +145,30 @@ def _people(ws, actor_id: str) -> dict:
 def lines(ws, viewer_id: str, to: str) -> list[tuple[str, str, str]]:
     """What stands where this character is, for a "ruling", the "narrator" or a "speaker": (code, ref, one line of words), a shut way
     first, then the newest, as many as lasting.yaml shows them. A person speaking is told no secret, and not who left what."""
-    people, W = _people(ws, viewer_id), L["words"]
-    found = here(ws.store, ws.player_of(viewer_id).location, viewer_id, ws.minutes, people)
+    W, found = L["words"], _perceives(ws, viewer_id)
     if to == "speaker":
         found = [f for f in found if not f.data["secret"]]
-    found = sorted(reversed(found), key=lambda f: not f.data["shuts"])[:L["shown"][to]]
     out = []
-    for i, f in enumerate(found, 1):
+    for i, f in enumerate(_shown(found, to), 1):
         name = _name(ws.store, f, viewer_id)
         where = ", ".join(x for x in (name if f.place.startswith("npc:") else "", f.data["at"]) if x) or name
-        things, most = _named(ws.store, f), L["named_most"]
-        if len(things) > most:
-            things = [*things[:most], W["more"].format(n=len(things) - most)]
-        notes = [W["holds"].format(what=", ".join(things))] if things else []
+        things = _held_words(ws.store, f)
+        notes = [W["holds"].format(what=things)] if things else []
         notes += [W["shuts"]] if f.data["shuts"] else []
         notes += [W["secret"]] if f.data["secret"] else []
         notes += [W["yours"]] if f.owner == viewer_id and to != "speaker" else []
         out.append((f"k{i}", f.ref, f"{where}: {f.data['what']}" + (f" [{'; '.join(notes)}]" if notes else "")))
     return out
+
+
+def _perceives(ws, viewer_id: str) -> list:
+    """(f1004) What stands where this character is and they know of, oldest first."""
+    return here(ws.store, ws.player_of(viewer_id).location, viewer_id, ws.minutes, _people(ws, viewer_id))
+
+
+def _shown(found: list, to: str) -> list:
+    """(f1004) As many as lasting.yaml shows this reader, a shut way first, then the newest."""
+    return sorted(reversed(found), key=lambda f: not f.data["shuts"])[:L["shown"][to]]
 
 
 def _name(store, fact, viewer_id: str) -> str:
@@ -177,31 +183,43 @@ def _named(store, fact) -> list[str]:
     return things + ([money.words(fact.data["coin"])] if fact.data["coin"] else [])
 
 
-def _place_words(ws, viewer_id: str, fact, people: dict, reader: str = "") -> str:
-    """(f1004) Where a fact stands, in brackets after its sentence, or "" for the place itself. `reader`: the person being told."""
-    T, kind, at = L["told"], fact.links["on"].partition(":")[0], fact.data["at"]
-    if kind == "npc":
-        nid = fact.links["on"].partition(":")[2]
-        whom = T["you"] if nid == reader else people[nid].label(viewer_id) if nid in people else fact.name
-        return T["borne"].format(where=", ".join(x for x in (whom, at) if x))
-    where = at or ("" if kind == "place" else fact.name)
-    if not where:
-        return ""
-    return T["as_said" if where.split()[0].lower() in T["place_words"].split() else "borne" if kind == "object" and not at else "at"].format(where=where)
+def _held_words(store, fact) -> str:
+    """(f1004) The same for whoever is told of it: so many by name and the rest by count, or "" when it holds nothing."""
+    things, most = _named(store, fact), L["named_most"]
+    return ", ".join([*things[:most], L["words"]["more"].format(n=len(things) - most)] if len(things) > most else things)
 
 
-def _listed(head: str, rows) -> str:
+def _line(store, fact, whom: str, *marks: str) -> str:
+    """(f1004) A fact in a request: its sentence, where it stands and what it holds; the heap, by its things first. `whom`: what it is on,
+    as the one being told calls it."""
+    T, kind, at, things = L["told"], fact.links["on"].partition(":")[0], fact.data["at"], _held_words(store, fact)
+    if _loose(fact):
+        said = T["heap"].format(name=fact.name, things=things, what=fact.data["what"])
+        parts = [said[:1].upper() + said[1:]]
+    else:
+        way = "at"
+        if kind == "npc":
+            way, where = "borne", ", ".join(x for x in (whom, at) if x)
+        elif at:
+            way, where = "as_said" if at.split()[0].lower() in T["place_words"].split() else "at", at
+        elif kind == "object":
+            way, where = "borne", whom
+        else:
+            where = "" if kind == "place" else whom
+        parts = [fact.data["what"], T[way].format(where=where) if where else "", f"({L['words']['holds'].format(what=things)})" if things else ""]
+    return hygiene.undash(" ".join(x for x in (*parts, *marks) if x), count=False)
+
+
+def _block(to: str, rows: list[str]) -> str:
     """(f1004) A request's block, a line for each fact; "" when there is none, so the request stays as it was."""
-    return "".join([f"{head}:\n", *(f"  {hygiene.undash(' '.join(x for x in row if x), count=False)}\n" for row in rows)]) if rows else ""
+    return "".join([f"{L['told'][to]}:\n", *(f"  {row}\n" for row in rows)]) if rows else ""
 
 
 def told(ws, viewer_id: str, to: str) -> str:
     """(f1004) The block of what stands where this character is, for the "narrator" or the "reader" of what they type."""
-    T, people = L["told"], _people(ws, viewer_id)
-    found = [standing(ws.store, ref) for _, ref, _ in lines(ws, viewer_id, "narrator")]
-    if to == "reader":
-        return _listed(T["reader"], [(f.data["what"],) for f in found])
-    return _listed(T["narrator"], [(f.data["what"], _place_words(ws, viewer_id, f, people), T["hidden"] if f.data["secret"] else "") for f in found])
+    hidden = L["told"]["hidden"] if to == "narrator" else ""
+    return _block(to, [_line(ws.store, f, _name(ws.store, f, viewer_id), hidden if f.data["secret"] else "")
+                       for f in _shown(_perceives(ws, viewer_id), "narrator")])
 
 
 def knowledge(fact):
@@ -230,14 +248,21 @@ def _saw(ws, npc, fact, facing: str) -> str:
 
 
 def told_person(ws, npc, facing: str) -> str:
-    """(f1004) The block of what stands for a person of the world who is about to speak to the character `facing` in this scene: what
-    truth.Viewer says they know of the facts on them, on the others here and at the place."""
-    from engine import truth
-    people = {**_people(ws, ws.acting), npc.id: npc}
+    """(f1004) The block of what stands for a person of the world who is about to speak to the character `facing`: what truth.Viewer
+    says they know of the facts on them, on the others there and at the place."""
+    from engine import public_identity, truth
+    beside = facing if public_identity.state_for(ws, facing) is not None else ws.acting   # one here by a sheet alone, no record yet (c122)
+    people = {**_people(ws, beside), npc.id: npc}
     viewer = truth.viewer_for_npc(npc, ws.world)
-    found = [f for f in _at(ws.store, ws.player_of(ws.acting).location, people) if not _aged(f, ws.minutes) and viewer.sees(knowledge(f))]
-    found = sorted(reversed(found), key=lambda f: not f.data["shuts"])[:L["shown"]["speaker"]]
-    return _listed(L["told"]["speaker"], [(f.data["what"], _place_words(ws, ws.acting, f, people, npc.id), _saw(ws, npc, f, facing)) for f in found])
+    found = [f for f in _at(ws.store, ws.player_of(beside).location, people) if not _aged(f, ws.minutes) and viewer.sees(knowledge(f))]
+
+    def whom(f) -> str:
+        nid = f.links["on"].partition(":")[2] if f.links["on"].startswith("npc:") else ""
+        if nid == npc.id:
+            return L["told"]["you"]
+        return people[nid].name or people[nid].label("") if nid in people else f.name     # as WHO IS HERE has them (truth.View.present_lines)
+    return _block("speaker", [_line(ws.store, f, whom(f), _saw(ws, npc, f, facing), L["told"]["unseen"] if f.data["secret"] else "")
+                              for f in _shown(found, "speaker")])
 
 
 # ---------- the one writer
@@ -522,14 +547,14 @@ FILLED = {"receipts": {"coin_left": {"amount"}, "coin_back": {"amount"}, "left":
           "heap": {"name": set(), "open": set(), "hidden": set()},
           "words": {"holds": {"what"}, "more": {"n"}, "shuts": set(), "secret": set(), "yours": set(), "this_place": set()},
           "told": {"narrator": set(), "reader": set(), "speaker": set(), "at": {"where"}, "borne": {"where"}, "as_said": {"where"}, "place_words": set(),
-                   "you": set(), "hidden": set(), "saw": set(), "saw_done": set(), "memory": {"them", "what"}}}
+                   "you": set(), "hidden": set(), "saw": set(), "saw_done": set(), "unseen": set(), "heap": {"name", "things", "what"}, "memory": {"them", "what"}}}
 
 
 def problems(D: dict | None = None) -> list[str]:
     """(engine/data_check.py) lasting.yaml's shape, and the lifecycle this module moves a fact through."""
     D = L if D is None else D
     whole = lambda v: type(v) is int and v > 0
-    bad = [f"lasting.yaml {k}: is no key of it" for k in sorted(set(D) - {"enabled", "shown", *NUMBERS, *FILLED})]
+    bad = [f"lasting.yaml {k}: is no key of it" for k in sorted(set(D) - {"enabled", "shown", "block_most", *NUMBERS, *FILLED})]
     if type(D.get("enabled")) is not bool:
         bad.append("lasting.yaml enabled: needs true or false")
     bad += [f"lasting.yaml {k}: needs a whole number above 0" for k in NUMBERS if not whole(D.get(k))]
@@ -544,6 +569,11 @@ def problems(D: dict | None = None) -> list[str]:
                 ok = False
             if not ok:
                 bad.append(f"lasting.yaml {part}.{k}: needs a line filled from {sorted(needs) or 'nothing'}, with no dash")
+    if not bad:                                                          # (f1004) a cap raised has its blocks' size looked at again
+        for to, most in (("narrator", "narrator"), ("reader", "narrator"), ("speaker", "speaker")):
+            need, given = len(D["told"][to]) + D["shown"][most] * 2 * D["what_most"], (D.get("block_most") or {}).get(to)
+            if not whole(given) or given < need:
+                bad.append(f"lasting.yaml block_most.{to}: needs a whole number, at least the {need} characters its caps let sentences and places fill")
     spec = entities.L.get("fact") or {}
     if spec.get("start") != "standing" or spec.get("final") != ["ended"] or (spec.get("moves") or {}).get("standing") != ["ended"]:
         bad.append("lifecycles.yaml fact: begins standing and ends ended")

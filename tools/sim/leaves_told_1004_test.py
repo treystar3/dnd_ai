@@ -11,11 +11,12 @@ import simlib
 stub = simlib.Stub("warrior", 7)
 simlib.install(stub)
 SHOWN = simlib.quiet_console()
-from engine import actor, features, lasting
+from core.models import Item
+from engine import actor, features, holding, lasting
 from ui import console
 
 PLACE = "guild_house"
-STANDS = "STANDING HERE (true, and still so; show it when it would be noticed, and write nothing against it):\n"
+STANDS = "STANDING HERE (true, and still so):\n"
 READS = "STANDING HERE (what earlier acts left; real, and still so):\n"
 bad = []
 ASKED = []                                  # (the contract's title, the request) of every call, in order
@@ -116,12 +117,13 @@ got = turn(ws)
 check("the narrator is not told what stands", told(got["Narration"]) == [
     f"  {SLID} (at the double doors)", f"  {HID} (under the third floorboard) (hidden; known only to them)",
     f"  {CUT} (at the table by the hearth)"], got["Narration"])
-check("the reader is not told what stands", read(got["ActionPlan"]) == [f"  {SLID}", f"  {HID}", f"  {CUT}"], got["ActionPlan"][-600:])
+check("the reader is not told what stands", read(got["ActionPlan"]) == [f"  {SLID} (at the double doors)",
+      f"  {HID} (under the third floorboard)", f"  {CUT} (at the table by the hearth)"], got["ActionPlan"][-600:])
 check("...or a code of the machinery is shown to either", not any(r in t for r in (slid.ref, cut.ref, hid.ref, "  k1") for t in got.values()))
 
 theirs = asked_of(second)
 check("a secret fact is told to one who does not know it", told(theirs["Narration"]) == [f"  {SLID} (at the double doors)",
-      f"  {CUT} (at the table by the hearth)"] and read(theirs["ActionPlan"]) == [f"  {SLID}", f"  {CUT}"]
+      f"  {CUT} (at the table by the hearth)"] and read(theirs["ActionPlan"]) == told(theirs["Narration"])
       and not any("floorboard" in t for t in theirs.values()), theirs)
 
 ws = g.reopen(opening=False)
@@ -133,14 +135,32 @@ check("what stands is forgotten at a load", told(got["Narration"]) is not None a
 act(ws, lambda: lasting.end(ws, me, lasting.standing(store, slid.ref)))
 got = turn(ws)
 check("an ended fact is still told as standing", told(got["Narration"]) == [f"  {HID} (under the third floorboard) (hidden; known only to them)",
-      f"  {CUT} (at the table by the hearth)"] and SLID not in read(got["ActionPlan"]), got["Narration"])
+      f"  {CUT} (at the table by the hearth)"] and not any(SLID in l for l in read(got["ActionPlan"])), got["Narration"])
 
 # ---- a person bears one, and a loose thing: the words say on whom
 who = ws.present[0]
 chalk = "A chalk cross is drawn on the coat."
 leave(ws, chalk, on=f"npc:{who.id}", at="on the back")
 got = turn(ws)
-check("a fact on a person does not say whose it is", f"  {chalk} (on {who.label(me)}, on the back)" in told(got["Narration"]), told(got["Narration"]))
+check("a fact on a person does not say whose it is", f"  {chalk} (on {who.label(me)}, on the back)" in told(got["Narration"])
+      and f"  {chalk} (on {who.label(me)}, on the back)" in read(got["ActionPlan"]), (told(got["Narration"]), read(got["ActionPlan"])))
+
+# ---- what a fact holds, and what one let go of
+c = ws.player_of(me).character
+c.inventory, c.coins = [Item(uid="STAFF", base="quarterstaff", name="quarterstaff"), Item(uid="KNIFE", base="dagger", name="dagger")], 5000
+act(ws, lambda: store.save_player(ws.player_of(me)))
+pack = lambda uid: [next(r for r in holding.reach(ws, me, ("pack",)) if r.id == uid)]
+slid = leave(ws, SLID, on=doors.ref, at="the double doors", shuts=True, things=pack("STAFF"))
+wedge = leave(ws, "A dagger is wedged under the bench.", things=pack("KNIFE"), coin=300)
+act(ws, lambda: lasting.end(ws, me, wedge, things="left"))
+got = turn(ws)
+HELD, HEAP = f"  {SLID} (at the double doors) (holds quarterstaff)", "  The loose things: dagger, 3 silver. They lie here in the open."
+for name, lines in (("narrator", told(got["Narration"])), ("reader", read(got["ActionPlan"]))):
+    check(f"the {name} is told that things lie here, or something holds, and not what", lines[0] == HELD and HEAP in lines, lines)
+act(ws, lambda: lasting.end(ws, me, lasting.standing(store, slid.ref), things="left"))
+got = turn(ws)
+check("a heap a second thing falls into is told by the first alone", "  The loose things: dagger, quarterstaff, 3 silver. They lie here in the open."
+      in told(got["Narration"]), told(got["Narration"]))
 
 # ---- the cap
 shut = leave(ws, SLID, on=doors.ref, at="the double doors", shuts=True)
@@ -148,8 +168,30 @@ MARKS = [leave(ws, f"A mark numbered {w} is chalked on the wall.") for w in ("on
 got = turn(ws)
 most = lasting.L["shown"]["narrator"]
 check("more facts than the cap are shown, or the shut way is not first", len(told(got["Narration"])) == most == len(read(got["ActionPlan"]))
-      and told(got["Narration"])[0] == f"  {SLID} (at the double doors)" and read(got["ActionPlan"])[0] == f"  {SLID}"
+      and told(got["Narration"])[0] == read(got["ActionPlan"])[0] == f"  {SLID} (at the double doors)"
       and "numbered seven" in told(got["Narration"])[1], told(got["Narration"]))
+
+# ---- the blocks' size at the caps: the longest sentences, each fact holding as many things as are named
+long = lambda i: (f"Sentence {i} of the longest a fact keeps, " + "word after word after word " * 12)[:lasting.L["what_most"] - 1].strip() + "."
+named, facts = lasting.L["named_most"], lasting.L["shown"]["narrator"]
+c = ws.player_of(me).character
+c.inventory = [Item(uid=f"T{i}", base="dagger", name="gravedigger's silver knife") for i in range(named * facts)]
+act(ws, lambda: store.save_player(ws.player_of(me)))
+reach = {r.id: r for r in holding.reach(ws, me, ("pack",))}
+for i in range(facts):
+    leave(ws, long(i), at="under the loose floorboard that lies beside the cold hearth", shuts=True, secret=i % 2 == 0,
+          source={"seen": [who.id]}, things=[reach[f"T{i * named + k}"] for k in range(named)])
+who = store.load_npc(who.id)
+blocks = {"narrator": lasting.told(ws, me, "narrator"), "reader": lasting.told(ws, me, "reader"), "speaker": lasting.told_person(ws, who, me)}
+sizes = {to: len(b) for to, b in blocks.items()}
+check("a block at its caps is longer than the data allows, or the caps were not reached", all(0.6 * lasting.L["block_most"][to] < n <= lasting.L["block_most"][to]
+      for to, n in sizes.items()) and all(b.count("knife") == named * lasting.L["shown"][m] for (to, b), m in zip(blocks.items(), ("narrator", "narrator", "speaker"))),
+      sizes)
+print("     sizes at the caps:", sizes, file=sys.__stdout__)
+check("the data's own caps pass the startup check", lasting.problems() == [], lasting.problems())
+for wrong in ({"block_most": {**lasting.L["block_most"], "speaker": 900}}, {"shown": {**lasting.L["shown"], "narrator": 60}}, {"block_most": None}):
+    said = lasting.problems({**lasting.L, **wrong})
+    check(f"a cap past its block's size starts the game ({next(iter(wrong))})", said and all("block_most" in x for x in said), said)
 g.close()
 
 # ---- nothing in scope: every request is what it would be had no fact ever been left
