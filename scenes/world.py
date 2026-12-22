@@ -68,7 +68,7 @@ from scenes.part_actions import PartActions
 from scenes.listening import Listening
 from scenes.spell_actions import SpellActions
 from scenes import markup
-from engine import entities, failures, features, hygiene, ledger, mapview, mentor, needs, pulse, pulselog, questions, quests, roads, turnlog
+from engine import entities, failures, features, hygiene, lasting, ledger, mapview, mentor, needs, pulse, pulselog, questions, quests, roads, turnlog
 from engine import telling
 from engine import inventory as inv
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -4080,6 +4080,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if record_inspection is None:
                 return
         step_minutes = TIME_COST.get(intent.kind)
+        unruled = intent.kind == "other" and lasting.enabled()       # (f1005) as read: a check may make a talk of it below
         watching = getattr(intent, "approach", "") and intent.kind in ("look", "wait", "other", "search", "move")
         if record_inspection:
             actor.turn_of(self).add("ran", intent.kind)
@@ -4135,7 +4136,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     self.after_force(intent, text)
             if self.pending_beats:
                 self.narrate(" ".join(self.pending_beats), text)
-        if not record_inspection and not getattr(intent, "_improv_outcome_checked", False) and intent.mark.strip():
+        if not record_inspection and not unruled and not getattr(intent, "_improv_outcome_checked", False) and intent.mark.strip():
             self.add_mark(intent.mark.strip())
         if self.player.commissions:
             self.collect_commissions()

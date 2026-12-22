@@ -29,6 +29,7 @@ for _w in _law.L["words"]["unlock"]:
     VERB_KINDS.setdefault(_w, ("unlock", "steal"))
 FORCE_WORDS = set(_law.L["words"]["force"])
 from engine import actions as _actions
+from engine import lasting
 TAKES = frozenset(a.kind for a in _actions.ACTIONS if a.takes)     # (f845) declared on the action table: a step that takes coin or goods
 NO_STANDS = "the audit's no stands"                  # (f845) the reasons a count searches for
 REPEATED = "the second reading repeated the first"
@@ -189,6 +190,66 @@ def unasked(text: str, plan: list, proposal: list, sit: Situation) -> list[tuple
     return out
 
 
+def _clause(s) -> str:
+    """A step's summary as compared: two steps with one summary are one clause of the line. Takes a step or its dict."""
+    return re.sub(r"\W+", " ", ((s.get("summary") if isinstance(s, dict) else s.summary) or "").lower()).strip()
+
+
+def _of(s, name: str):
+    return s.get(name) if isinstance(s, dict) else getattr(s, name, None)
+
+
+def _may_give(s) -> bool:
+    """(f1005) May the act's ruling take this step's place? An act already, or of a kind that gives way (engine/actions.py), and neither
+    an approach to a quarry nor a watch the player chose. Takes a step or its dict."""
+    act = _actions.BY_KIND.get(_of(s, "kind"))
+    return act is not None and (act.kind == "other" or act.gives_way) and not _of(s, "approach") and not _of(s, "choice")
+
+
+def _whole(plan: list) -> list:
+    """(f1005) A clause read both as an improvised act and as handling steps is the act alone, in the clause's place: the ruling judges
+    it whole. Only where every other step of the clause may give way and none is of a kind aimed at a person."""
+    named = any(s.kind == "other" and _clause(s) and not _of(s, "approach") for s in plan)
+    acts, blank = {}, False
+    for s in plan:
+        if s.kind == "other" and _clause(s):
+            acts.setdefault(_clause(s), s)
+    for s in plan:
+        if not _may_give(s) or s.kind in TARGETED:
+            acts.pop(_clause(s), None)
+    out = []
+    for s in plan:
+        if s.kind == "other" and not _clause(s) and not _of(s, "approach"):     # (f1005) an act that says nothing is the line's other act again
+            if not named and not blank:
+                out.append(s)
+            blank = True
+            continue
+        act = acts.get(_clause(s))
+        if act is None:
+            out.append(s)
+        elif not any(act is p for p in out):
+            out.append(act)
+    return out
+
+
+def for_the_ruling(first: list, plan: list) -> bool:
+    """(f1005) May a line whose reading failed go to the act's ruling instead of back to the player? Its first reading, steps or their
+    dicts, is one clause, and every step of it, as read and as repaired, may give way."""
+    one = len(first) == 1 or (len({_clause(s) for s in first}) == 1 and bool(_clause(first[0])))
+    return one and all(_may_give(s) for s in [*first, *plan])
+
+
+def as_act(line: str, steps: list) -> list:
+    """(f1005) The line as one improvised act, by force when any reading of it was."""
+    from llm.contracts import ActionIntent
+    return [ActionIntent(kind="other", summary=line, force=any(_of(s, "force") for s in steps))]
+
+
+def only_acts(plan: list) -> bool:
+    """(f1005) Nothing but improvised acts: each is judged by its own ruling, whether or not the audit could be asked."""
+    return bool(plan) and all(s.kind == "other" and _may_give(s) for s in plan)
+
+
 def fix(plan: list, *, scoped_repeats=()) -> list:
     """Drop exact repeats, an 'other' that only restates another step, and a later step with nothing of its own (no target, item,
     ware, words...) whose summary is an earlier step's summary word for word ("I put 2 silver in the tithe box" as a give and again
@@ -200,6 +261,8 @@ def fix(plan: list, *, scoped_repeats=()) -> list:
             continue
         seen.add(k)
         out.append(s)
+    if lasting.enabled():
+        out = _whole(out)
     said = {re.sub(r"\W+", " ", s.summary.lower()).strip() for s in out if s.kind != "other" and s.summary.strip()}
     kept = [s for s in out if not (s.kind == "other" and re.sub(r"\W+", " ", s.summary.lower()).strip() in said)]
     bare = lambda s: not any(getattr(s, f, "") for f in ("destination", "target", "speech", "seek", "ware", "ability", "item"))
@@ -244,7 +307,7 @@ def risk_flags(text: str, plan: list, sit: Situation) -> list[str]:
     kinds = {s.kind for s in plan}
     if len(plan) >= 2 and not party_proposal(plan):
         flags.append("multi_intent")
-    if "other" in kinds:
+    if "other" in kinds and not lasting.enabled():       # (f1005) the act's ruling reads the line itself
         flags.append("other_intent")
     if MONEY.search(low) and kinds & {"buy", "sell", "give", "talk", "other", "work", "commission"}:
         flags.append("money_context")
@@ -309,7 +372,7 @@ def describe(plan: list, sit: Situation, whole: bool | None = None) -> str:
             bits.append(f"({listing})")
         if getattr(s, "force", False):
             bits.append("using physical force")
-        if s.speech:
+        if s.speech and not (s.kind == "other" and lasting.enabled()):       # (f1005) an act's copied words are not said aloud
             bits.append(f'saying "{cut(s.speech)}"')
         # (c210) An option's line already quotes its method; a summary that only repeats it is not shown twice.
         if s.summary and not (option and " ".join(s.summary.split()) == " ".join(getattr(s, "method_source", "").split())):
@@ -324,6 +387,7 @@ def describe(plan: list, sit: Situation, whole: bool | None = None) -> str:
     return "\n".join(parts)
 
 
+HANDED = "handed to the act's ruling"               # (f1005) the reason a count searches for
 LONE_LOOK = "a repair ended at a lone look"         # (f843) the reason a count searches for
 
 

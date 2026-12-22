@@ -3,7 +3,7 @@ import re
 import time
 
 import config
-from engine import intent_audit as ia
+from engine import intent_audit as ia, lasting
 from llm.contracts import AuditMeaning, AuditVerdict, Clarify
 from llm.gateway import generate
 from ui import console
@@ -196,6 +196,12 @@ class AuditActions:
             kinds = ", ".join(s.get("kind", "?") if isinstance(s, dict) else s.kind for s in (raw_plan or plan))
             res.status, res.reason = "failed", f"{ia.LONE_LOOK}: the line was first read as {kinds}, and the second reading kept none of it"
             told = "; ".join(ia.problems(ia.fix(plan), sit)) or UNSURE_WHY       # (f843) the step that could not happen; never the verdict on the first plan
+        handed = lasting.enabled() and res.status == "failed" and not first_overflow and ia.for_the_ruling(raw_plan or plan, plan)
+        acts = lasting.enabled() and res.status == "unsure" and ia.only_acts(res.plan)      # (f1005) each act's ruling is its check
+        if handed:                                                                      # (f1005) an ordinary act is ruled on, never asked back
+            res.plan = ia.as_act(self.line_text or text, [*(raw_plan or []), *plan])
+        if handed or acts:
+            res.reason = f"{ia.HANDED}: {res.reason}"
         self.log_turn(text, sit, raw_plan, res, time.perf_counter() - start)
         if res.dropped:
             console.debug(f"audit dropped its own unasked additions: {'; '.join(res.dropped)}")    # (f707)
@@ -203,6 +209,9 @@ class AuditActions:
             console.debug(f"audit changed the plan: {res.verdict or res.reason}")
         if res.status == "repeated":
             console.debug(f"audit said no and the second reading repeated the plan: {res.verdict}")
+        if handed or acts:
+            console.debug(f"audit {res.status}, {res.reason}")
+            return res.plan
         if res.status == "failed":
             console.debug(f"audit could not make sense of the plan: {res.reason}")
             self.ask_back("audit_failed", text, res.reason, res.meaning, told=told)     # (f321) the world asks; no system note

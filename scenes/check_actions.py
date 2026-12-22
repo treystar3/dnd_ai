@@ -5,7 +5,7 @@ import re
 import config
 
 from engine import regard                                   # (f480)
-from engine import checks, clock, law, money, purse
+from engine import checks, clock, lasting, law, money, purse
 from npc.life import promote
 from ui import console
 
@@ -104,6 +104,8 @@ class CheckActions:
         observed, surroundings = self.perception_subject(self.acting, intent, text) if scoped else (npc, ())
         if scoped:
             npc = observed
+        if intent.kind == "other" and lasting.enabled() and not (npc and any(c in checks.SOCIAL for c in wanted)):
+            return False                                # (f1005) the act's ruling names its own check: never two dice for one act
         if npc and npc.tier == "background":
             promote(npc, self.store, self.world, self.catalog)
         events, handled = [], intent.kind in ("look", "other", "search") or not intent.kind

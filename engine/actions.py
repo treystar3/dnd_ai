@@ -26,6 +26,9 @@ Fields:
             or worn at a time, a person where the handler finds its own. The player is not yet told; the list only shrinks
   takes     (f845) what a step of this kind takes: "coin", the player's coin (a price, a fee, a stake); "goods", another's goods; "" nothing.
             The audit's "no" stands on a second reading that keeps such a step (engine/intent_audit.py TAKES)
+  gives_way (f1005) the act's ruling may take the place of a step of this kind: its handler writes nothing the ruling cannot (where a
+            character stands, what lies where, what is said) and guards nothing of value (coin, goods, a contract, a fight, a captive,
+            a power, rest, the item box)
   note      what it is, for anyone reading this table"""
 from __future__ import annotations
 
@@ -49,6 +52,7 @@ class Action:
     unread: tuple[str, ...] = ()
     audit_adds: bool = False       # (f699) the audit may add it where the first reading had none, when the line's own words ask for it
     takes: str = ""                # (f845) "coin" or "goods": what a step of this kind takes, declared (TAKING)
+    gives_way: bool = False        # (f1005) the act's ruling may take its place; a kind nobody examined never gives way
 
 
 TAKING = ("", "coin", "goods")
@@ -75,7 +79,7 @@ QUARRY_STOPS = {
 
 
 ACTIONS: tuple[Action, ...] = (
-    Action("move", "go to a place, or to a person elsewhere", fills=("destination",), words=("go", "walk", "head", "travel", "ride", "set out", "set off"),
+    Action("move", "go to a place, or to a person elsewhere", gives_way=True, fills=("destination",), words=("go", "walk", "head", "travel", "ride", "set out", "set off"),
            prompt="""they want to go to one of the PLACES, or to a person listed under PEOPLE ELSEWHERE.
                Moving within the current place - upstairs, to their room, to a table, a corner, the bar,
                across the street - is look, not move. Going up to, approaching or walking over to someone
@@ -84,12 +88,12 @@ ACTIONS: tuple[Action, ...] = (
            prompt="""they set out to find somewhere NOT on the PLACES list: follow a stream or trail to see where it leads,
                look for a shortcut or a hidden way, hunt for a cave, ruin or spring, wander off the path.
                Put what they look for in seek. Naming a place from PLACES is move, never explore."""),
-    Action("look", "look around, or at something here", clock.LOOK_MINUTES, words=("look", "examine", "inspect", "listen"),
+    Action("look", "look around, or at something here", clock.LOOK_MINUTES, gives_way=True, words=("look", "examine", "inspect", "listen"),
            needed_by_rest=False, prompt="""they look around or take in their surroundings, or think aloud with no one to answer"""),
     Action("search", "search this place", fills=("seek",), words=("search",),
            prompt="""they search, hunt, track, explore, scout or look for creatures, game, enemies or signs of them
                (fishing is other; herbs are forage)"""),
-    Action("talk", "speak to someone here", clock.TALK_MINUTES, fills=("speech",), targeted=True,
+    Action("talk", "speak to someone here", clock.TALK_MINUTES, gives_way=True, fills=("speech",), targeted=True,
            prompt="""they speak to, ask, whisper to, greet, approach or look for a PERSON in PEOPLE HERE,
                or keep talking in the current conversation. Any spoken words count as talk. Handing in, reporting or
                turning in finished work (a contract, a request) is talk to the clerk or to whoever asked for it."""),
@@ -105,9 +109,9 @@ ACTIONS: tuple[Action, ...] = (
                doing exactly what it does. Watching, noticing, studying or reading someone is look."""),
     Action("use", "use an item they carry", fills=("item", "count"), words=("use", "drink", "eat", "quaff"),
            needed_by_rest=False, prompt="""they drink, eat, apply or use a consumable or food from YOUR PACK"""),
-    Action("drop", "drop an item here", fills=("item", "count"), verbs=("drop", "discard"),
+    Action("drop", "drop an item here", gives_way=True, fills=("item", "count"), verbs=("drop", "discard"),
            needed_by_rest=False, prompt="""they drop, leave or set down something from YOUR PACK"""),
-    Action("pick_up", "pick something up from the ground", fills=("item", "count"), unread=("count",), words=("pick up", "loot"),
+    Action("pick_up", "pick something up from the ground", gives_way=True, fills=("item", "count"), unread=("count",), words=("pick up", "loot"),
            prompt="""they pick up or take something listed ON THE GROUND HERE"""),
     Action("give", "give an item or coin to someone here", fills=("item", "count"), targeted=True, verbs=("give", "hand", "bribe"), words=("offer",),
            prompt="""they give or hand something from YOUR PACK or KEY ITEMS to a person here"""),
