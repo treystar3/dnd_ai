@@ -30,6 +30,7 @@ heap:                                            # what facts let go of, as a re
 receipts:                                        # the player reads these; a thing's own going in or out is in moves.yaml
   coin_left: "Put by: {amount}."
   coin_back: "Back in your purse: {amount}."
+  coin_taken: "Now in your purse: {amount}."     # (f1025) taken by one who did not put it by
   left: "Left lying here: {what}."               # put there by the character, or no room for it on them
   folded: "Now lying loose here: {what}."        # what it was part of stands no more
   hidden: "Still hidden here: {what}."           # the same, of a secret this character knows

@@ -50,6 +50,16 @@ with KEY():
     t = room.say("I take the ash quarterstaff.", None, who=SECOND, kind="pick_up", item="ash quarterstaff")
     check("one who takes back what they left themselves is not told so", held == ["fact standing"] and any("Back in" in x for x in t.shown)
           and any(str(r.get("say")) == "The player took back ash quarterstaff." for r in t.rows), (held, t.shown, [r.get("say") for r in t.rows]))
+    # coin the same: the one who put it by takes it back, another takes it
+    PURSE = leave("the double doors", "A few coins are tucked behind the door post.", coin=(3, "silver"))
+    room.say("I tuck three silver behind the door post.", ruling(works="The coins are out of sight.", leaves=[PURSE]))
+    t = room.say("I take the coins from behind the door post.", None, who=SECOND, kind="pick_up", item="coins")
+    check("one who takes coin another put by is told it is back in their purse", any("Now in your purse" in x for x in t.shown) and not any("Back in" in x for x in t.shown)
+          and any(str(r.get("say")).startswith("The player took 3 silver") for r in t.rows), (t.shown, [r.get("say") for r in t.rows]))
+    room.say("I tuck three silver behind the door post.", ruling(works="The coins are out of sight.", leaves=[PURSE]))
+    t = room.say("I take the coins from behind the door post.", None, kind="pick_up", item="coins")
+    check("one who takes back their own coin is not told so", any("Back in your purse" in x for x in t.shown)
+          and any(str(r.get("say")).startswith("The player took back 3 silver") for r in t.rows), (t.shown, [r.get("say") for r in t.rows]))
 with KEY(False):
     room.reopen()
     bare(SECOND)

@@ -591,9 +591,9 @@ def _take(ws, actor_id: str, ref):
 
 
 def _take_coin(ws, actor_id: str, fact, coin: int) -> None:
-    words, me = money.words(coin), ws.player_of(actor_id)
-    purse.move(me.character, coin, "put_by", facts={"what": words}, line=L["receipts"]["coin_back"].format(amount=words),
-               say=f"The player took back {words}.", own_receipt=True, **holding.for_eyes(fact))
+    words, me, mine = money.words(coin), ws.player_of(actor_id), fact.owner == actor_id     # (f1025) only the one who put it by takes it back
+    purse.move(me.character, coin, "put_by", facts={"what": words}, line=L["receipts"]["coin_back" if mine else "coin_taken"].format(amount=words),
+               say=f"The player took {'back ' if mine else ''}{words}.", own_receipt=True, **holding.for_eyes(fact))
     fact.data["coin"] -= coin
     ws.store.save_entity(fact)
     ws.store.save_player(me)
@@ -633,7 +633,7 @@ def _finish(store, actor_id: str, fact, why: str, minute: int, told: bool) -> No
 
 NUMBERS = ("what_most", "named_most", "per_place", "per_person", "holding_most", "ended_kept", "fade_days", "seen_weight")
 SHOWN = ("ruling", "narrator", "speaker")
-FILLED = {"receipts": {"coin_left": {"amount"}, "coin_back": {"amount"}, "left": {"what"}, "folded": {"what"}, "hidden": {"what"},
+FILLED = {"receipts": {"coin_left": {"amount"}, "coin_back": {"amount"}, "coin_taken": {"amount"}, "left": {"what"}, "folded": {"what"}, "hidden": {"what"},
                        "said": {"who", "what"}},
           "refused": {"way_shut": {"name", "what"}, "no_room": {"what"}},
           "heap": {"name": set(), "open": set(), "hidden": set()},
