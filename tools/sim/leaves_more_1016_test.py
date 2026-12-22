@@ -219,6 +219,14 @@ with KEY():
             room.inside(lambda w: lasting.end(w, w.acting, state(one)[1]), who)
             room.inside(lambda w: objects.drop(w.store, room.store.load_entity(one.ref), PLACE, w.minutes), who)
 
+        ON = f"A dagger lies on the {word}."
+        t = room.say(f"I lay my dagger on the {word}.", ruling(leaves=[leave(word, ON, ["dagger"], puts=word)]), who=who)
+        f = fact(ON)
+        check(f"the {word} their dagger is left on is moved with it (live: a warm stone under a bowl)", f is not None and f.links["on"] == thing.ref
+              and state(thing) == ("here", "") and len(f.data["items"]) == 1 and f.data["things"] == [] and listed(thing, other)
+              and not any(x.startswith("Put by") for x in t.shown), (f, state(thing), t.shown, t.failures))
+        room.inside(lambda w: lasting.end(w, w.acting, f), who)
+
         MARK = f"A small star is scratched under the {word}."
         t = room.say(f"I scratch a star under the {word} where none will look.", ruling(leaves=[leave(word, MARK, secret=True)]), who=who)
         f = fact(MARK)

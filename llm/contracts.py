@@ -2144,6 +2144,8 @@ class ActRuling3(ActRuling):
             x.which = [c for c in which if things[c] not in unnamed and c not in listed]
             listed.update(x.which)
             x.own_things = "left there" if x.which else "none"
+            if x.puts_there == x.on and (x.which or x.coin.count):
+                x.puts_there = "none"                  # (f1016) what their thing or coin is left on is where it lies, not a thing moved
             if x.puts_there in put:
                 wrong.append("puts_there: one thing is put in one place only")
                 x.puts_there = "none"
