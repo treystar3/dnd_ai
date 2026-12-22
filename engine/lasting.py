@@ -96,8 +96,13 @@ def _at(store, place: str, people=None) -> list:
     return store.find_entities(kind="fact", state="standing", place=(place, *(f"npc:{i}" for i in ids)))
 
 
+def _private(fact) -> bool:
+    """A fact for those who know of it alone: a secret, or (f1021) a word said, known to whoever was there to hear it."""
+    return fact.data["secret"] or bool(fact.data["source"].get("said"))
+
+
 def _known(fact, viewer_id: str) -> bool:
-    return not fact.data["secret"] or viewer_id in fact.data["known"]
+    return not _private(fact) or viewer_id in fact.data["known"]
 
 
 def here(store, place: str, viewer_id: str, minute: int | None = None, people=None) -> list:
@@ -266,9 +271,10 @@ def told(ws, viewer_id: str, to: str) -> str:
 
 
 def knowledge(fact):
-    """(f1004) A fact as the truth layer holds one: open to all, or a secret to the people of the world who saw it made."""
+    """(f1004) A fact as the truth layer holds one: open to all, or a secret or a word said to the people of the world who
+    were there."""
     from engine import truth
-    return truth.Fact("standing", fact.data["what"], frozenset(f"npc:{i}" for i in fact.data["seen"]) if fact.data["secret"] else frozenset({"all"}),
+    return truth.Fact("standing", fact.data["what"], frozenset(f"npc:{i}" for i in fact.data["seen"]) if _private(fact) else frozenset({"all"}),
                       id=fact.ref)
 
 
@@ -295,13 +301,13 @@ def _saw(ws, npc, fact, facing: str) -> str:
 
 
 def _heard(ws, npc, fact, whom: str, facing: str) -> str:
-    """(f1021) spoken() for a person of the world: the other one by the name they know that face by, and by none when they were not there."""
+    """(f1021) spoken() for a person of the world: the other one by the name they know that face by, and by none when they
+    no longer know who it was."""
     from engine import regard
     T = L["spoken"]
-    if npc.id not in fact.data["seen"]:
-        return spoken(ws, fact, whom, "speaker", T["someone"], npc.id)
     did, same = _did(ws, npc, fact, facing)
-    return spoken(ws, fact, whom, "speaker", "" if same else (did and regard.of(npc, did).knows_as) or T["other"].format(me=T["speaker"]), npc.id)
+    them = "" if same else regard.of(npc, did).knows_as or T["other"].format(me=T["speaker"]) if did else T["someone"]
+    return spoken(ws, fact, whom, "speaker", them, npc.id)
 
 
 def told_person(ws, npc, facing: str) -> str:
@@ -395,7 +401,8 @@ def leave(ws, actor_id: str, *, on: str, at: str, what: str, things=(), coin: in
     if type(coin) is not int or coin < 0 or coin > me.character.coins:
         raise Refused("coin", str(coin))
 
-    fact = _begin(store, ws.minutes, name, place, on, what, made_at=me.location, known=[actor_id], owner=actor_id, secret=bool(secret),
+    there = {c.character.id for c in store.characters() if c.location == me.location} if source.get("said") else set()     # (f1021) they heard it
+    fact = _begin(store, ws.minutes, name, place, on, what, made_at=me.location, known=sorted({actor_id, *there}), owner=actor_id, secret=bool(secret),
                   at=at, shuts=bool(shuts), called=called, rough=bool(rough), seen=sorted(people) if seen is None else list(seen), source=source)
     eyes = holding.for_eyes(fact)
     results.result("changed", {"what": name}, of=actor_id, ref=fact.ref, say=what, carry=True, late=late, passage_only=not (things or coin or late), **eyes)

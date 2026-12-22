@@ -16,10 +16,10 @@ def _alike(a: str, b: str) -> bool:
     return a == b or a in _GIVEN and b in _GIVEN
 
 
-def _same(a: str, b: str) -> bool:
-    """One thing said twice: the same words and numbers by the game's own reduction, or all of the shorter among the longer's."""
-    x, y = (holding.words(t) | set(re.findall(r"\d+", t)) for t in (a, b))
-    return x <= y or y <= x
+def _repeats(new: str, old: str) -> bool:
+    """One thing said again: every word and number of the new sentence, by the game's own reduction, is among the old one's."""
+    x, y = (holding.words(t) | set(re.findall(r"\d+", t)) for t in (new, old))
+    return x <= y
 
 
 def keep(ws, actor_id: str, npc, reply, line: str):
@@ -28,7 +28,7 @@ def keep(ws, actor_id: str, npc, reply, line: str):
     if reply.after != AFTER[-1]:
         return None
     what = hygiene.undash(hygiene.unwrap(hygiene.unescape(reply.what)))            # as the gateway mends a field that is prose
-    if any(_alike(f.data["source"].get("said", ""), reply.kind) and _same(what, f.data["what"])
+    if any(_alike(f.data["source"].get("said", ""), reply.kind) and _repeats(what, f.data["what"])
            for f in ws.store.find_entities(kind="fact", state="standing", owner=actor_id, place=f"npc:{npc.id}")):
         return None
     try:

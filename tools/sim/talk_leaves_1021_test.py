@@ -186,6 +186,14 @@ with KEY():
             check(f"two promises are one, or one is two: '{two}'", len(facts(who)) == n + 2 and shown == [1, 1, 0, 0], (shown, [f.data["what"] for f in facts(who)]))
             for f in facts(who)[n:]:
                 room.inside(lambda w: lasting.end(w, w.acting, f), who)
+        for one, two in (("The stranger said they are a knight.", "The stranger said they are not a knight."), ("The stranger promised to help.",
+                         "The stranger promised to help find her daughter in the mine by market day."), ("The stranger promised the innkeeper bread.",
+                         "The stranger promised the innkeeper bread and butter.")):
+            n = len(facts(who))
+            shown = [len(lines(talk("Mark that.", who, **kept(PROMISED, x, "they")))) for x in (one, two, one, two)]
+            check(f"what a repeat adds is lost: '{two}'", shown == [1, 1, 0, 0] and [f.data["what"] for f in facts(who)[n:]] == [one, two], (shown, [f.data["what"] for f in facts(who)]))
+            for f in facts(who)[n:]:
+                room.inside(lambda w: lasting.end(w, w.acting, f), who)
         WAKE = "The innkeeper agreed to wake the stranger at first light."
         talk("Can you wake me at first light?", who, **kept(AGREED, WAKE, "you"))
         t = talk("First light, mind.", who, **kept(GAVE, WAKE.replace(" at first light", ""), "you"))
@@ -209,6 +217,37 @@ with KEY():
         check("a dash in the sentence loses the word, or is shown", len(facts()) == n + 1 and "tax man" in facts(who)[-1].data["what"] and chr(0x2014) not in facts(who)[-1].data["what"]
               and len(lines(t)) == 1, (t.shown, facts(who)))
         room.inside(lambda w: lasting.end(w, w.acting, facts(who)[-1]), who)
+
+        # ---------- a word is known to those who heard it
+        def goes(where):
+            scene = room.scenes[second]
+            scene.player_of(scene.acting).location = where
+            room.store.save_player(scene.player_of(scene.acting), scene.acting)
+        CARD = f"The stranger said they once cheated at cards in {'Parth' if who else 'Ironvein'}."
+        shows = lambda w: [lasting.told(room.scenes[w], ref(w), "narrator"), lasting.told(room.scenes[w], ref(w), "reader"), room.seen_by(w).block()]
+        goes("redstone")
+        talk("I once cheated at cards.", who, **kept(TOLD, CARD))
+        goes(PLACE)
+        check("one who was not there is told what was said", not any(CARD in x for x in shows(second)), shows(second)[0])
+        check("...or the one who said it is not", all(CARD in x for x in shows(who)), shows(who)[0])
+        absent = next(n for n in map(room.store.load_npc, sorted(room.store.list_npcs())) if n.id not in facts(who)[-1].data["seen"] and not n.gone)
+        stood_by = room.store.load_npc(next(i for i in facts(who)[-1].data["seen"] if i != keeper.id))
+        hears = lambda n: CARD in lasting.told_person(room.scenes[who], n, ref(who))
+        check("...a person who was not there is, or keeps a memory of it", not hears(absent) and not any(CARD in m["text"] for m in simlib.remembered(room.store, absent.id)), absent.id)
+        check("...or the one it was said to, or who stood by, is not", hears(room.store.load_npc(keeper.id)) and hears(stood_by), stood_by.id)
+        forgot = room.store.load_npc(keeper.id)
+        with patch.object(lasting, "_did", lambda *a: ("", False)):
+            block = lasting.told_person(room.scenes[who], forgot, ref(who))
+        check("a word whose speaker is forgotten is said to be another's", "between you and someone)" in block and "someone else" not in block, block)
+        room.inside(lambda w: lasting.end(w, w.acting, facts(who)[-1]), who)
+        HERE = f"The stranger said they once won at cards in {'Parth' if who else 'Ironvein'}."
+        talk("I once won at cards.", who, **kept(TOLD, HERE))
+        check("a second character who was there is not told", all(HERE in x for x in shows(second)), shows(second)[0])
+        room.inside(lambda w: lasting.end(w, w.acting, facts(who)[-1]), who)
+        mark = room.inside(lambda w: lasting.leave(w, w.acting, on=room.table.ref, at="", what="A star is cut in the table."), who)[0]
+        check("a fact an act leaves is kept from who did not see it made", all("A star is cut" in x for x in shows(second)) and "A star is cut" in
+              lasting.told_person(room.scenes[who], absent, ref(who)) and mark.data["known"] == [ref(who)], (mark.data["known"], shows(second)[0]))
+        room.inside(lambda w: lasting.end(w, w.acting, mark), who)
 
         # ---------- a talk that may leave no fact is today's talk, and keeps today's row
         from scenes import investigation

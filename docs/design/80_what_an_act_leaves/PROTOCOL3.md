@@ -477,8 +477,8 @@ engine now holds as one where it is told in the same words. The owner's yes is o
 
 - Whether a talk may leave a fact is decided once, before the reply is asked (`on_talk`): something was said aloud (f825), for everyone here
   to hear (the fact would be shown to all), and not in a fight. Any other talk is asked under today's contract and keeps today's row.
-- One fact for one thing: when a fact this character left on this person by a talk, of the same kind, has the same words and numbers by the
-  game's own reduction (`holding.words`), or all of the shorter are among the longer's, nothing is written. A thing the person promised and
+- One fact for one thing: when a fact this character left on this person by a talk, of the same kind, already has every word and
+  number of the new sentence by the game's own reduction (`holding.words`), nothing is written: a repeat, or a shortened one. A thing the person promised and
   one they agreed to do are one kind. Nothing else is the same thing.
 - A dash in the sentence is mended as the gateway mends prose; what the store still refuses is not kept.
 - Else `lasting.leave` on the person, by the acting character: no secret, holding nothing, shutting nothing, with its kind, who owes and
@@ -487,6 +487,8 @@ engine now holds as one where it is told in the same words. The owner's yes is o
   is a bare fact.
 - It is told as what was said, when (`clock.ago`) and between whom, relative to whoever is told: their own talk, or someone else's
   (`lasting.py spoken`, lasting.yaml `spoken`). The person keeps a memory of the talk, those who stood by of what they heard, no one of a deed.
+- A word is known to those who heard it: the character who left it, each character at the place then (`known`) and each person present
+  (`seen`). No request of anyone else shows it, and nobody else keeps a memory of it. A fact an act leaves is there for all to see, as before.
 - A reply that was voided or cleared (a written entry, a market's terms) leaves nothing.
 
 **Decided limits:**
@@ -494,7 +496,7 @@ engine now holds as one where it is told in the same words. The owner's yes is o
 - No coin and no thing moves on a word; no deadline and no count is read out of the sentence; no belief follows from it (the deception
   roll decides that); and no line of a talk ends a fact.
 - A kept word is a record of what was said and when, and no talk ends it. With six words owed on one person a seventh ends the oldest.
-- A longer sentence that holds all the words of an earlier one ("bread", then "bread and salt") is taken for the same thing, and the same
-  promise told in another verb ("agreed", then "promised") for another.
+- A repeat that adds something (a deadline, "and butter", "not") is kept as a second fact beside the first, and so is the same promise told
+  in another verb ("agreed", then "promised"). One that only leaves words out is taken for the same: "not a knight", then "a knight".
 - One character is never named to another: a word that is not theirs is "someone else".
 - Several characters at once, decide then speak, a hire, the mentor and a remark are not asked, and keep today's rows.

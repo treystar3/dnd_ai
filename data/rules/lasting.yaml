@@ -54,7 +54,7 @@ spoken:                                          # (f1021) a word of a talk, tol
   ruling: "you"
   speaker: "the one in front of you"
   other: "someone else, not {me}"                # ...and when it is another's
-  someone: "someone"                             # ...to a person who was not there
+  someone: "someone"                             # ...to a person who no longer knows who it was
   talk: "In my talk with {them}: {what}"         # the row that person keeps ({them}: the other one, as they know them)
   heard: "I heard this said in a talk with {them}: {what}"      # ...and whoever stood by
 
