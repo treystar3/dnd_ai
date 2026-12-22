@@ -77,6 +77,7 @@ decision 7).
 | Combat on the one ruling: written, not yet read by the owner | Doc 43 |
 | Play first: a draft with questions | Doc 35 (main checkout only) |
 | Phone play: "none of this will be built until later" `[owner, 2026-11-24]` | Doc 44 |
+| An audit in which every past decision was open, and a side version built on the opposite of the first one it would reverse (f931). It asks which small mends to take into the game, and that doc 72 be held until both games have been played for an evening. Until the owner answers, doc 72 goes on as approved | `fireside/AUDIT.md` |
 
 ## 4. What to read for which task
 

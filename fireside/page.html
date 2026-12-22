@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fireside</title>
+<style>
+  :root { --night: #16110e; --board: #1f1814; --edge: #372a22; --ink: #eaddcb; --faint: #a08d7b; --ember: #ee8a45; --moss: #a9b77a; --blood: #d9685a;
+          --page: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; --plain: system-ui, "Segoe UI", sans-serif; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; height: 100dvh; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 21rem; color: var(--ink); font-family: var(--plain); overflow-wrap: anywhere;
+         font-size: .84rem; line-height: 1.45; background: radial-gradient(60rem 22rem at 35% 108%, #4b2411 0, transparent 70%), var(--night); }
+  body.bare { grid-template-columns: minmax(0, 1fr) 0; }
+  button { font: inherit; color: var(--faint); background: none; border: 1px solid var(--edge); border-radius: .4rem; padding: .3rem .7rem; cursor: pointer; }
+  button:hover:not(:disabled), button:focus-visible { color: var(--ink); border-color: var(--ember); }
+  button:disabled { opacity: .4; cursor: default; }
+  button.first { color: var(--night); background: var(--ember); border-color: var(--ember); font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--ember); outline-offset: 1px; }
+
+  #story { grid-area: 1 / 1; overflow-y: auto; padding: 2.5rem 1.5rem 1rem; scrollbar-color: var(--edge) transparent; }
+  .turn { max-width: 38rem; margin: 0 auto 2rem; }
+  .passage { font: 1.14rem/1.68 var(--page); white-space: pre-wrap; margin: 0; }
+  .line { font: italic 1.02rem/1.5 var(--page); color: var(--ember); margin: 0 0 .7rem; }
+  .dice { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: 0 0 .8rem; color: var(--faint); }
+  .die { width: 1.45rem; height: 1.45rem; display: grid; place-items: center; border: 1px solid var(--edge); border-radius: .3rem; background: var(--board); }
+  .die.best { color: var(--night); background: var(--ink); font-weight: 700; }
+  .grade { font-weight: 600; margin: 0 .4rem; color: var(--moss); }
+  .grade.badly { color: var(--blood); }
+  .tries, .why { flex-basis: 100%; }
+  .why { color: var(--faint); }
+  .why span { display: inline-block; margin-right: .9rem; }
+  .kept { list-style: none; margin: .8rem 0 0; padding: 0 0 0 .8rem; border-left: 2px solid var(--edge); color: var(--faint); }
+  .waiting { color: var(--faint); font: italic 1rem var(--page); }
+  .stakes { border: 1px solid var(--edge); border-left: 3px solid var(--ember); border-radius: .5rem; background: var(--board); padding: .9rem 1.1rem; }
+  .stakes.deadly { border-left-color: var(--blood); }
+  .stakes p { font: 1.04rem/1.5 var(--page); margin: 0 0 .5rem; }
+  .stakes .price { color: var(--ember); }
+  .stakes.deadly .price { color: var(--blood); }
+  .odds { display: flex; gap: 2px; margin: .3rem 0; }
+  .odds i { height: .45rem; border-radius: 2px; background: var(--moss); }
+  .odds i:nth-child(2) { background: var(--ember); }
+  .odds i:nth-child(3) { background: var(--blood); }
+
+  #table { overflow-y: auto; border-left: 1px solid var(--edge); background: var(--board); padding: 1.2rem; grid-row: 1 / span 2; grid-column: 2; scrollbar-color: var(--edge) transparent; }
+  .bare #table { display: none; }
+  h2 { font: 600 .72rem var(--plain); letter-spacing: .09em; text-transform: uppercase; color: var(--faint); margin: 1.4rem 0 .5rem; }
+  h2:first-child { margin-top: 0; }
+  .card { margin: 0 0 .75rem; }
+  .name { font: 600 1rem/1.3 var(--page); color: var(--ink); background: none; border: 0; padding: 0; text-align: left; }
+  .look { color: var(--faint); }
+  .fact { display: flex; gap: .4rem; justify-content: space-between; }
+  .fact::before { content: "·"; color: var(--ember); }
+  .fact span { flex: 1; }
+  .never { border: 0; padding: 0 .2rem; opacity: 0; }
+  :hover > .never, .never:focus-visible { opacity: 1; }
+  .who { display: flex; justify-content: space-between; }
+  .card .card { margin: .25rem 0 0 .8rem; }
+  .card .card .name { font-size: .92rem; font-weight: 400; }
+  .pips { letter-spacing: .12em; color: var(--ember); }
+  .pips i { font-style: normal; color: var(--edge); }
+  .offer { border: 1px solid var(--ember); border-radius: .5rem; padding: .8rem; margin-bottom: 1rem; display: grid; gap: .4rem; }
+  .offer button { text-align: left; color: var(--ink); }
+
+  #say { grid-area: 2 / 1; border-top: 1px solid var(--edge); padding: .8rem 1.5rem 1rem; }
+  #say > * { max-width: 38rem; margin-inline: auto; }
+  #lost { color: var(--blood); margin: 0 auto .5rem; }
+  textarea { width: 100%; display: block; resize: none; font: 1.08rem/1.5 var(--page); color: var(--ink); background: var(--board); border: 1px solid var(--edge);
+             border-radius: .5rem; padding: .6rem .8rem; field-sizing: content; min-height: 2.9rem; max-height: 11rem; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .55rem; align-items: center; }
+  #fold { margin-left: auto; }
+  #ideas { display: grid; gap: .3rem; }
+  #ideas button { text-align: left; font-family: var(--page); font-size: 1rem; }
+  #ideas button:last-child { margin-bottom: .5rem; }
+  #begin { max-width: 34rem; margin: 14vh auto 0; }
+  #begin h1 { font: 400 2.2rem/1.2 var(--page); margin: 0 0 .6rem; }
+  #begin p { color: var(--faint); font: 1.05rem/1.6 var(--page); }
+  @media (hover: none) { .never { opacity: .6; } }
+  @media (max-width: 52rem) {
+    body, body.bare { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); }
+    #table { grid-row: 3; grid-column: 1; border-left: 0; border-top: 1px solid var(--edge); max-height: 38dvh; }
+  }
+</style>
+<body class="bare">
+<main id="story" aria-live="polite"></main>
+<aside id="table" aria-label="What is on the table"></aside>
+<form id="say">
+  <p id="lost" role="alert" hidden></p>
+  <div id="ideas"></div>
+  <div id="speak" hidden>
+    <textarea id="line" rows="1" placeholder="What do you do?" aria-label="What do you do?" autocomplete="off"></textarea>
+    <div class="row">
+      <button type="button" data-do="ideas">Ideas</button>
+      <button type="button" data-do="again" title="The same thing happens, in other words">Tell it again</button>
+      <button type="button" data-do="back" title="The last turn never happened">Take it back</button>
+      <button type="button" id="fold" title="Show or hide what is on the table">Table</button>
+    </div>
+  </div>
+</form>
+<script>
+const $ = id => document.getElementById(id);
+const make = (tag, cls, ...inside) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside.filter(x => x)); return e; };
+const press = (text, act, cls) => { const b = make("button", cls, text); b.type = "button"; b.onclick = act; return b; };
+const send = asked => {
+  hear.busy({ busy: true });
+  fetch("/", { method: "POST", body: JSON.stringify(asked) }).then(r => r.ok || Promise.reject(r)).catch(() => {
+    hear.busy({ busy: false }); lost("Nobody heard that. Is the game still running?"); if (asked.what === "line") give(asked.text);
+  });
+};
+let turns = [], live = null, busy = false, first = "", given = "";            // live: the turn that is being told, not in the story yet
+
+// ---- the story
+
+const pips = (n, most) => { const p = make("span", "pips", "●".repeat(n)); p.append(make("i", "", "●".repeat(Math.max(0, most - n)))); return p; };
+const why = ({ because }) => make("div", "why", ...because.map(x => make("span", "", x)));
+const dice = ({ tries, roll }) => make("div", "dice", make("span", "tries", tries), ...roll.dice.map((d, n) => make("span", "die" + (n ? "" : " best"), String(d))),
+  make("span", "grade " + roll.grade, roll.grade), why(roll));
+const turn = t => make("article", "turn", t.line && make("p", "line", t.line), t.roll && dice(t), make("p", "passage", t.passage || ""),
+  t.notes?.length && make("ul", "kept", ...t.notes.map(n => make("li", "", n))));
+
+const last = () => {                                                          // where the last turn is read from: its first line stays in the window
+  const s = $("story"); return Math.min(s.lastElementChild.offsetTop - s.offsetTop, s.scrollHeight - s.clientHeight);
+};
+const atEnd = () => $("story").scrollTop > last() - 160;
+const end = () => { $("story").scrollTop = Math.max($("story").scrollTop, last()); };
+function lay(...what) { live?.remove(); live = turn(...what); $("story").append(live); end(); return live; }
+function passage() { return (live ?? lay({})).querySelector(".passage"); }
+
+function start() {
+  if (busy) return $("story").replaceChildren(make("p", "turn waiting", "Somebody is putting another log on. This is the longest wait there is."));
+  const who = make("textarea"); who.rows = 3; who.value = first; who.oninput = () => first = who.value; who.placeholder = "A ferryman's daughter who can hold her breath too long. I want my brother's name off the list of the drowned.";
+  const go = text => { first = text; send({ what: "begin", text }); };
+  const form = make("div", "", make("h1", "", "Sit down. Who are you, and what are you after?"),
+    make("p", "", "Say it however you like. Whatever you tell me is true, and the rest of the world will be made to go with it."), who,
+    make("div", "row", press("Begin", () => go(who.value), "first"), press("Surprise me", () => go(""))));
+  form.id = "begin"; $("story").replaceChildren(form); who.focus();
+}
+
+// ---- before the dice fall
+
+function stakes(e) {
+  const share = o => Object.entries(o).map(([grade, x]) => `${grade} ${Math.round(100 * x)}%`).join(", ");
+  const roll = push => send({ what: "roll", push });
+  const yes = press("Roll", () => roll(false), "first"), push = e.pushed && press("Push yourself: one more die, one grit", () => roll(true));
+  if (push) push.title = share(e.pushed);
+  const box = make("div", "stakes" + (e.deadly ? " deadly" : ""), make("p", "", e.tries),
+    make("p", "", "If it goes badly: " + e.badly, e.price && make("span", "price", ` (${e.price})`)),
+    make("p", "look", "At a cost: you have it, and some of that as well" + (e.part && ` (${e.part})`)),
+    e.against && make("div", "look", `${e.against.name} gives way `, pips(e.against.worn, e.against.tough)),
+    make("div", "look", e.dice), why(e),
+    make("div", "odds", ...Object.values(e.odds).map(x => { const i = make("i"); i.style.flex = x; return i; })), make("div", "look", share(e.odds)),
+    make("div", "row", yes, push, press("Not like that", () => send({ what: "leave" }))));
+  lay({ line: e.line }).querySelector(".passage").replaceWith(box, make("p", "passage")); end();
+  if (!$("line").value) yes.focus();                                          // else they are in the middle of saying something
+}
+function give(text) {                                                         // their words back, once
+  live?.remove(); live = null;
+  const l = $("line"); if (given !== text && !l.value.includes(text)) l.value = [text, l.value].filter(Boolean).join(" ");
+  given = text; l.focus();
+}
+
+// ---- the table
+
+const write = text => { const l = $("line"); l.value = (l.value + " " + text).trimStart(); l.focus(); };
+const never = (id, text) => { const x = press("×", () => send({ what: "strike", id, text }), "never"); x.title = "That is not how it was"; return x; };
+function card(t, ...more) {
+  return make("div", "card", make("div", "who", press(t.name, () => write(t.name), "name"), "pi".includes(t.id[0]) && never(t.id, t.name)), t.look && make("div", "look", t.look),
+    ...t.facts.map(f => make("div", "fact", make("span", "", f.text), never(f.id, f.text))), ...more, ...t.has.map(i => card(i)));
+}
+const part = (title, cards) => cards.length ? [make("h2", "", title), ...cards] : [];
+const table = w => $("table").replaceChildren(
+  ...(w.you.offers.length ? [make("div", "offer", "It has left its mark on you. How?", ...w.you.offers.map(o => press(o, () => send({ what: "grow", text: o }))))] : []),
+  ...part("You", [card(w.you, make("div", "", "Grit ", pips(w.you.grit, w.you.most), `  ${w.you.coins} silver`), ...w.you.traits.map(t => make("div", "", t.name + " ", pips(t.rank, t.rank))))]),
+  ...part(w.when, [card(w.here)]),
+  ...part("Here", w.people.map(p => card(p, p.mark && make("div", "look", p.mark), p.worn && make("div", "", "Giving way ", pips(p.worn, p.tough))))),
+  ...part("Within reach", w.things.map(i => card(i))),
+  ...[["Ways on", w.ways], ["Further off", w.further]].flatMap(([title, places]) => part(title, places.map(x =>
+    make("div", "card", press(x.name, () => write(`I go to ${x.name}.`), "name"), !x.seen && make("div", "look", "not been there"))))),
+  ...part("Unsettled", w.matters.map(m => card(m, m.tough && make("div", "", "Yours to end ", pips(m.worn, m.tough)), make("div", "", "Running out ", pips(m.run, m.size))))));
+
+// ---- what the game says
+
+const hear = {
+  busy: e => {
+    busy = e.busy; for (const b of document.querySelectorAll("[data-do], .stakes button")) b.disabled = busy;
+    if (busy) { lost(""); given = ""; } if (!turns.length) return start();
+    if (!busy && document.activeElement === document.body) $("line").focus();
+  },
+  story: e => {
+    const stay = !turns.length || atEnd(); turns = e.turns; live = null;
+    $("speak").hidden = !turns.length; $("say").hidden = !turns.length && $("lost").hidden;
+    for (const b of document.querySelectorAll("[data-do=again], [data-do=back]")) b.hidden = turns.length < 2;   // there is no turn yet, only how it began
+    document.body.classList.toggle("bare", !turns.length || localStorage.table === "off");
+    if (!turns.length) return start();
+    $("story").replaceChildren(...turns.map(turn)); if (stay) end();
+  },
+  world: e => e.you && table(e),
+  stakes: e => { if (e.line) stakes(e); },
+  settled: e => { document.querySelector(".stakes")?.remove(); live ?? lay({ line: e.line }); const p = passage(); if (e.roll) p.before(dice(e)); end(); },
+  words: e => { const stay = atEnd(); passage().append(e.text); if (stay) end(); },
+  ideas: e => $("ideas").replaceChildren(...e.ideas.map(i => press(i, () => { $("line").value = i; $("ideas").replaceChildren(); $("line").focus(); }))),
+  yours: e => give(e.line),
+  lost: e => lost(e.why),
+};
+const lost = why => { $("lost").textContent = why; $("lost").hidden = !why; $("say").hidden = !why && !turns.length; };
+let source;
+function listen() {                                                           // only while they look: a browser holds six such lines open in all
+  source?.close(); if (document.hidden) return;
+  source = new EventSource("/events");
+  source.onmessage = m => { const e = JSON.parse(m.data); hear[e.kind](e); };
+  source.onerror = () => lost("Nobody is at the table. Is the game still running?");
+  source.onopen = () => lost("");
+}
+document.onvisibilitychange = listen; listen();
+
+$("say").onsubmit = e => {
+  e.preventDefault();
+  const text = $("line").value.trim();
+  if (!text || busy) return;
+  lay({ line: text }); send({ what: "line", text });
+  $("line").value = ""; $("ideas").replaceChildren();
+};
+$("line").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("say").requestSubmit(); } };
+for (const b of document.querySelectorAll("[data-do]")) b.onclick = () => { $("ideas").replaceChildren(); send({ what: b.dataset.do }); };
+$("fold").onclick = () => { localStorage.table = localStorage.table === "off" ? "on" : "off"; document.body.classList.toggle("bare", localStorage.table === "off"); };
+</script>
+</body>
+</html>

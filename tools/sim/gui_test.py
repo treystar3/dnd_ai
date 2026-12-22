@@ -17,6 +17,7 @@ from ui.gui.bridge import Bridge, is_view
 from ui.gui import server
 from llm import backend, gateway
 from llm.sampling import Sampling
+from game_files import game_files
 
 # ---- view table matches the real # commands ----
 check("views", is_view("#character") and is_view("#Inventory") and is_view("#journal") and not is_view("#equip sword")
@@ -228,15 +229,12 @@ undo_source()
 
 # ---- nothing in the game may print or read the terminal by itself, or the GUI would miss it ----
 ALLOWED = {"ui/console.py", "ui/gui/__init__.py"}      # the GUI launcher writes only to stderr, before any window exists
-SKIP_DIRS = {"tools", "__pycache__", "saves", "logs", "dist", "build", "docs"}
 offenders = []
-for p in ROOT.rglob("*.py"):
-    rel = p.relative_to(ROOT).as_posix()
-    if rel.split("/")[0] in SKIP_DIRS or rel.startswith(".") or "/" not in rel and rel != "main.py":   # (f564) .venv, .claude
-        continue                      # top-level helper scripts (simbot, smoke tests) are not the game
+for p in game_files():                # (f931) the one definition of the game's code, not a list of its own
+    rel = p.as_posix()
     if rel in ALLOWED:
         continue
-    for node in ast.walk(ast.parse(p.read_text(encoding="utf-8"))):
+    for node in ast.walk(ast.parse((ROOT / p).read_text(encoding="utf-8"))):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("print", "input"):
             if rel == "main.py" and node.func.id == "input":
                 continue              # "Press Enter to close" in the terminal exe only

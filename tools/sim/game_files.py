@@ -15,6 +15,7 @@ NOT_GAME = {                                    # the top folders that are no pa
     "data": "what the code reads, checked by the startup check: no code",
     "docs": "the designs, the measures and the play notes",
     ".claude": "the agents' instructions and settings",
+    "fireside": "the side version, a game of its own (f931): neither imports the other",
 }
 HARNESS = {"simlib", "simbot", "simreport", "smoke_test", "bestiary_check", "world_check"}   # at the root: run by hand or by the tests
 TESTS = "tools/sim"                             # the tests: never the game, and never among the tools
