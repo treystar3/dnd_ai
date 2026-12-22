@@ -77,6 +77,8 @@ with KEY():
         SET = f"The {word} stands on the sill, set by {who or 'the first'}."
         t = room.say(f"I take the {word} and stand it on the sill.", ruling(takes=[word], leaves=[leave("here", SET, puts=word)]), who=who)
         check("a thing both put and taken is taken, or told as not taken", state(thing) == ("kept", fact(SET).ref) and not named(t, "not_taken"), (state(thing), t.told))
+        t = room.say("I pick a rope off the nail.", ruling(takes=[("a rope",)]), who=who)
+        check("a like thing they had all along hides that nothing was taken", "a rope" in named(t, "not_taken"), t.told)
         t = room.say("I gather a few twigs.", ruling(takes=[("a handful of dry twigs",)]), who=who)
         check("a small thing by its name alone is made", "dry twigs" in named(t, "not_taken") and not [e for e in objects.carried(room.store, ref(who)) if "twig" in e.name], t.told)
 
@@ -101,13 +103,20 @@ with KEY():
             if e.ref != room.whistle.ref:
                 room.inside(lambda w: objects.change(w.store, w.store.load_entity(e.ref), "gone", w.minutes, "tidied"), who)
 
-    # ---------- 2. a thing that is someone's
+    # ---------- 2. a thing that is someone's, and one of a kind that is sold here
     for who, other in BOTH:
         keeper = next(n for n in presence.people_for(room.scenes[who], ref(who)) if any(w.kind == "item" for w in situation_parts.wares(room.store, ws.world, n))) \
             if any(w.kind == "item" for n in presence.people_for(room.scenes[who], ref(who)) for w in situation_parts.wares(room.store, ws.world, n)) else None
         check("nobody here sells a thing: the stage is not the scene the check needs", keeper is not None, [n.role for n in ws.present])
         ware = next(w for w in situation_parts.wares(room.store, ws.world, keeper) if w.kind == "item")
-        for thing, whose in ((lay(f"a {'silver' if who else 'pewter'} brooch", owner=f"npc:{keeper.id}"), f"npc:{keeper.id}"), (lay(ware.name), "")):
+        own = lay(ware.name)
+        room.say("I pick up what I set down.", ruling(takes=[own.name.removeprefix("the ")]), who=who)
+        check(f"a loose {ware.name} is refused because someone here sells one", state(own)[0] in ("carried", "gone"), state(own))
+        if state(own)[0] == "carried":
+            room.inside(lambda w: objects.change(w.store, w.store.load_entity(own.ref), "gone", w.minutes, "tidied"), who)
+        whose = f"npc:{keeper.id}"
+        for thing in (lay(f"a {'silver' if who else 'pewter'} brooch", owner=whose), lay(f"a {'red' if who else 'blue'} shawl", owner=ref(other))):
+            whose = room.store.load_entity(thing.ref).owner
             before, events, w = room.store.load_npc(keeper.id).model_dump_json(), [], type(room.scenes[who])
             with patch.object(w, "notice", lambda self, e, *a, _was=w.notice, **k: (events.append(type(e).__name__), _was(self, e, *a, **k))[1]):
                 t = room.say(f"I pocket {thing.name}.", ruling("cost", takes=[thing.name.removeprefix("the ")]), who=who)
@@ -115,6 +124,15 @@ with KEY():
                   (state(thing), t.told, t.failures))
             check("...or a theft is recorded", events == ["Acted"] and before == room.store.load_npc(keeper.id).model_dump_json() and not any("heft" in x for x in t.shown),
                   (events, t.shown))
+            word = thing.name.split()[-1]
+            for hide in (False, True):
+                BAR = f"The {word} is stretched across the double doors{', unseen' if hide else ''}, by {who or 'the first'}."
+                t = room.say(f"I stretch the {word} across{' unseen' if hide else ''}.", ruling(leaves=[leave("the double doors", BAR, blocks=True, secret=hide, puts=word)]), who=who)
+                f = fact(BAR)
+                check(f"{thing.name}, someone's own, goes into a fact and is theirs no more", state(thing) == ("here", whose) and f is not None and f.data["things"] == [],
+                      (state(thing), f, t.failures))
+                check("...or the leave loses its force, or keeps its secrecy untold", f.data["shuts"] and not f.data["secret"] and (word in named(t, "in_plain_sight")) is hide, (f, t.told))
+                room.inside(lambda w: lasting.end(w, w.acting, f), who)
             room.inside(lambda w: objects.change(w.store, w.store.load_entity(thing.ref), "gone", w.minutes, "tidied"))
 
     # ---------- 3. where the act ends
@@ -128,6 +146,15 @@ with KEY():
         check("...or is told as not reached, or not told", not named(t, "not_reached") and "now at the corner table" in said(t), t.told)
         check("...or costs minutes of its own, or a second telling", t.minutes == minutes and len(t.told) == 1, (t.minutes, minutes, len(t.told)))
         check("...or moves the other", at(other) == room.doors.ref, at(other))
+        w = room.scenes[who]
+        room.inside(lambda w: w.advance((12 * 60 - w.minutes) % 1440), who)                      # noon, when people are about
+        cook = presence.people_for(w, ref(who))[0]
+        room.inside(lambda w: w.address_person(cook), who)
+        room.say("I shift my feet.", ruling(), who=who)
+        check("an act that goes nowhere ends the talk", w.partner is not None and w.partner.id == cook.id, w.partner)
+        room.say("I step across to the doors.", ruling(ends_at="the double doors"), who=who)
+        check("a ruled walk leaves the talk open behind them", w.partner is None and w.convo == [] and at(who) == room.doors.ref, (w.partner, at(who)))
+        at(who, room.table)
         t = room.say("I catch my breath.", ruling(ends_at="the corner table"), who=who)
         line = next((x for x in t.asked[0].request.splitlines() if x.startswith("WHERE THE CHARACTER STANDS")), "")
         check("the next ruling is not shown where they stand now", line.endswith("the corner table"), line)
@@ -159,5 +186,19 @@ with KEY():
         check("a road or a dungeon, whose walks have rules of their own, is walked by a ruling", at(other) == room.doors.ref and "corner table" in named(t, "not_reached"), (at(other), t.told))
         t = room.say("I go off to the table.", ruling(ends_at="the corner table"), who=other, kind="move", destination="the far side")
         check("a ruled walk that got there is told as moving nobody", at(other) != room.table.ref or named(t, "still_here") == "", t.told)
+    # ---------- 5. at a road stop: what they use up or pick up is no way past its hazard
+    from core.models import Item
+    for who, other in BOTH:
+        room.inside(lambda w: w.to_pack(Item(uid=f"SPARE{who or 'first'}", base="dagger", name="dagger")), who)
+        pebble = lay(f"a {'speckled' if who else 'striped'} pebble")
+        dealt = lambda: me(who).road["hazard"].get("dealt", False)
+        for line, answer, past in (("I snap my dagger.", ruling(works="You snap the dagger on a stone.", spends=["dagger"]), False),
+                                   ("I pocket the pebble.", ruling(takes=[pebble.name.removeprefix("the ")]), False),
+                                   ("I lay a plank over it.", ruling(leaves=[leave("here", f"A plank lies over the gap, set by {who or 'the first'}.")]), True)):
+            me(who).road = {"id": PLACE, "hazard": {"behind": "", "what": "a washed-out gap"}}
+            t = room.say(line, answer, who=who)
+            check(f"'{line}': the stop's hazard is {'as it was' if past else 'dealt with'}", dealt() is past and t.failures == [], (me(who).road, t.failures))
+        check("...or the act did not happen", state(pebble)[0] == "carried" and not any(i.uid == f"SPARE{who or 'first'}" for i in room.character(who).inventory), state(pebble))
+        me(who).road = None
     check("something is doubled or lost by the end", room.sound() == [], room.sound())
 finish()

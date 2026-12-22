@@ -160,7 +160,7 @@ is never told on protocol 3, except by the c210 road-relief calls, which keep th
    - the residue rule, a rule about records and never about words: a leave `on` the very thing a fact this same ruling marks
      `gone` was on, that holds none of the character's things and does not block, is dropped (measured: a ruling that rightly
      ended a fact often also wrote "the handles are clear of the staff" on the same target).
-   - two leaves with the same `what` keep the first.
+   - two leaves with the same `what` are sent back once (f1016); then the first is kept.
 4. **`act.validate` as today** for powers, stand-ins, `beyond`, the body's table, the people cap, a kit good carried (f706). A need
    is made by `ruling.make_room` only when the engine's own test that two names are one thing (`objects.same_thing`) finds it in
    none of TARGETS, the character's things and the things standing facts hold; otherwise the need is dropped (never a twin of a
@@ -293,20 +293,22 @@ kept. A ruling kept for reuse in the older shape is never read as one of this (`
 - **A thing listed as left** that no kept leave holds (its sentence does not name it to the matcher, or its leave was not kept) is
   remembered on the ruling (`unmoved`, in no schema), and the narrator is always told that it is still with them.
 - **`puts_there`** replaces the inference of section 8: the thing goes into that leave's fact, hidden when the leave is secret, held in
-  the open when not. `secret` without it hides nothing: a mark under a stool is secret and the stool stays. A thing too heavy to move
-  stays a loose thing here and the leave stands as written, what it shuts included; only its secrecy is refused, and the narrator is
+  the open when not. `secret` without it hides nothing: a mark under a stool is secret and the stool stays. A thing too heavy to move,
+  or that has an owner other than them, stays a loose thing here and the leave stands as written, what it shuts included; only its secrecy is refused, and the narrator is
   then told the thing is in plain sight.
 - **`takes`** (f1017): when the act works or half works, a loose thing comes to the character by the mover before the telling is written,
   one of the game's goods to the pack and any other to the hand. Not taken, and told so: what is too heavy or finds no room, what has an
-  owner or is what someone here sells (taking that is the steal action's), and a small thing by its name alone (nothing is made).
-- **`ends_at`** (f1017): when the act works or half works, the character stands at that part (`features.stand_at`, the native walk's one
-  write), after the act's own leaves are written, with no time of its own. A way that is shut, by this act too, a road and a dungeon
-  refuse it; the act stands as done and the narrator is told they did not get there.
+  owner other than them (taking that is the steal action's), and a small thing by its name alone (nothing is made).
+- **`ends_at`** (f1017): when the act works or half works, the character stands at that part (`features.stand_at`, the native walk's
+  one write; the talk ends as there), after the act's own leaves are written, with no time of its own. A way that is shut, by this act
+  too, a road and a dungeon refuse it; the act stands as done and the narrator is told they did not get there.
 
 Decided limits:
 
 - Frugal Hands does not spare what an act uses up (`spends`).
 - A part reached by `ends_at` is not explored by it: what it holds, a hazard too, is met by a walk or a search there.
-- A long act passes its hours without the interruptions a wait can meet.
+- A long act passes its hours without the interruptions a wait can meet: it costs no stamina and is not cut at a room's checkout.
+- Of a stack of which one is used up and one left somewhere, only the one left goes: one too few is spent.
+- An act that only uses up, takes up or walks, with no roll, is not published to witnesses.
 
 The engine's rule for each field that stands beside a leave is one row of `act.BESIDE`.

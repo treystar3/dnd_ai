@@ -135,8 +135,8 @@ with KEY():
         meat = lambda: sum(i.quantity for i in room.character(who).inventory if i.good == "venison")
         t = room.say("I hold something out to the dog.", ruling(works="You hold out your hand and the dog sniffs it.", spends=["venison"]), who=who)
         check("a thing the ruling does not name in its words is used up", meat() == 2 and "enison" in named(t, "still_with_them"), (meat(), t.told))
-        room.inside(lambda w: w.advance((14 * 60 - w.minutes) % 1440), who)              # a ruling is kept for a time of day...
-        room.say("I look about me.", ruling(), who=who)                                 # ...and for what the world did meanwhile, done now
+        room.inside(lambda w: w.advance((14 * 60 - w.minutes) % 1440), who)              # a ruling is kept for a time of day
+        room.say("I look about me.", ruling(), who=who)                                 # what the world did meanwhile is done now
         t = room.say("I coax the dog with meat.", ruling("cost", works=FED, spends=["venison"], fail="noticed"), who=who, roll="failure")
         check("a failure uses it up", meat() == 2, meat())
         t = room.say("I coax the dog with meat.", None, who=who, roll="partial")
@@ -257,9 +257,10 @@ with KEY():
         t = room.say("I carry the stool to the hearth.", ruling(takes=[stool.name], leaves=[leave("here", KEEP, puts=stool.name)]), who=who)
         check("a thing put somewhere is also told as not taken", state(stool)[0] == "kept" and not named(t, "not_taken"), (state(stool), t.told))
         ROPE = f"A rope is tied round the hearth for {who or 'the first'}."
-        room.say("I tie my rope round the hearth.", ruling(leaves=[leave("here", ROPE, ["rope"])]), who=who)
+        room.say("I tie my rope round the hearth.", ruling(leaves=[leave("here", ROPE, ["rope x2"])]), who=who)
+        tied = fact(ROPE)
         t = room.say("I take my rope back.", ruling(gone=[ROPE], takes=[("a rope",)]), who=who)
-        check("a thing the act took back is told as not taken", fact(ROPE) is None and not named(t, "not_taken"), t.told)
+        check("a thing the act took back is told as not taken", tied is not None and fact(ROPE) is None and not named(t, "not_taken"), (tied, t.told))
 
     # ---------- 6. where they stand is shown, and a ruling is kept for it
     for who, _ in BOTH:

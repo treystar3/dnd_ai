@@ -2014,7 +2014,7 @@ def resolve3(ws, actor_id: str, S: Scene, v: Checked, text: str, made: list[str]
     if told or made:
         if not rolled:
             console.note(" ".join(told + made))
-    elif ws.step is not None and not (left or receipts or falls or v.without):
+    elif ws.step is not None and not (left or ended or falls or v.without):
         ws.step._improv_personal = True                    # (c201) nothing was changed on a road stop either
     so = [f.data["what"] for f in left] + told
     W3 = A["leaves"]["telling"]
@@ -2088,17 +2088,18 @@ def _use_up(ws, actor_id: str, S: Scene, r, came: Came) -> None:
 
 def _take_up(ws, actor_id: str, S: Scene, r, came: Came) -> None:
     """(f1017) Each loose thing the ruling says they carry off comes to them by the mover, as a pick-up would bring it: one of the game's
-    goods to the pack, any other to the hand. What a pick-up would not give, what is someone's and what has only a name is not taken."""
-    from engine import holding, inventory, objects
+    goods to the pack, any other to the hand. What a pick-up would not give and what is someone's is not taken, nor what has only a name,
+    unless a thing of that name came to them in this act."""
+    from engine import holding, inventory, objects, operation
     for ref in (S.anchors()[x] for x in r.takes if x in S.of("object")):
         if lot := holding.unowned(ws, actor_id, ref):
             pack = inventory.is_good(lot.name) in inventory.GOODS
             holding.move(ws, actor_id, lot, "pack" if pack else "hand", room=ws.pack_slots() if pack else None)
-    theirs = [x.name for x in holding.reach(ws, actor_id, ("hand", "worn", "pack"))]
+    came_in = [x.name for t in operation.current().moved if any(c.owner == actor_id for c in t.credits) for x in t.things]
     lying = {x.id for x in holding.reach(ws, actor_id, ("lying",))}
     for x in r.takes:
         code = x in S.of("object")
-        if S.anchors()[x] in lying if code else not any(objects.same_thing(x, mine) for mine in theirs):
+        if S.anchors()[x] in lying if code else not any(objects.same_thing(x, name) for name in came_in):
             came.did_not("not_taken", _bare_name(S.get(x).line) if code else x)
 
 
@@ -2114,6 +2115,7 @@ def _end_at(ws, actor_id: str, S: Scene, r, came: Came) -> None:
     if clear:
         clear, why, eyes = features.try_way(ws, actor_id, part)
     if clear:
+        ws.end_conversation()
         features.stand_at(ws, actor_id, part)
         came.walked = True
         return
@@ -2122,8 +2124,7 @@ def _end_at(ws, actor_id: str, S: Scene, r, came: Came) -> None:
     came.did_not("not_reached", part.name)
 
 
-# (f1016) What a done act comes to beside what it leaves, by the ruling's field, and what the game does of it. How long it `took` is
-# spent whether it works or not (_time); a leave's own `puts_there` and `coin` go into its fact (_stand).
+# (f1016) A done act's fields beside its leaves, and the game's doing of each; `took` is spent even on a failure (_time).
 BESIDE = {"spends": _use_up, "takes": _take_up, "ends_at": _end_at}
 
 
@@ -2163,9 +2164,9 @@ def _stand(ws, actor_id: str, S: Scene, r, degree: str, text: str, came: Came) -
     unpaid = S.unpaid(r.leaves, ws.player_of(actor_id).character.coins)
     came.did_not("not_left", *(x.what.rstrip(". ") for x in unpaid))        # (f1016) no fact says that coin lies where none does
     leaves = [x for x in r.leaves if x not in unpaid]
-    # (f1016) A loose thing of the place goes where a leave's `puts_there` says and into its keeping; one too heavy to move stays in sight.
+    # (f1016) A loose thing goes into the keeping of the leave that puts it there; one too heavy, or someone's own, stays in sight.
     puts = {on[x.puts_there]: x for x in leaves if x.puts_there != "none"}
-    lots = {ref: lot for ref in puts if (lot := holding.movable(ws, actor_id, ref))}
+    lots = {ref: lot for ref in puts if (lot := holding.unowned(ws, actor_id, ref))}
     hidden, moved = {ref for ref in lots if puts[ref].secret and not seen}, set()
     for x in sorted(leaves, key=lambda x: x.puts_there != "none"):          # what else is said of such a thing first, while it lies here
         own, ref, put = [S.thing(c) for c in x.which], on[x.on], on.get(x.puts_there)

@@ -186,6 +186,15 @@ with KEY():
           and taken(strict=False, at="on k1").leaves[0].at == "")
     two = {**base, "lasting": "yes", "leaves": [good, {**good, "what": good["what"] + " Still."}]}
     r = act.shape3(ws, S).model_validate(two, context=known)
+    same = {**good, "own_things": "none", "which": []}
+    for more in ({"own_things": "left there", "which": [staff]}, {"coin": {"count": 1, "unit": "silver"}, "what": "A coin lies here."}):
+        pair = {**base, "lasting": "yes", "leaves": [{**same, "what": more.get("what", good["what"])}, {**same, **more}]}
+        try:
+            sent = act.shape3(ws, S).model_validate(pair, context={**known, "strict": True})
+        except ValueError as e:
+            sent = str(e)
+        loose = act.shape3(ws, S).model_validate(pair, context=known)
+        check("a second entry with the first's words is dropped without a word", "say each thing once" in str(sent) and len(loose.leaves) == 1, sent)
     check("one thing is left in two places", [x.which for x in r.leaves] == [[staff], []], r.leaves)
 
     # ---- a situation's parts keep their own words, and only there

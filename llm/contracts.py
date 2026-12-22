@@ -2156,6 +2156,8 @@ class ActRuling3(ActRuling):
                     setattr(x, k, ctx["mended"](getattr(x, k)))
             residue = x.on in {facts[k] for k, how in self.standing.items() if how == "gone"} and not (
                 x.which or x.blocks or x.puts_there != "none" or x.coin.count)
+            if x.what in told:
+                wrong.append("two entries of leaves say the same thing: say each thing once")
             if x.what and x.what not in told and not residue:       # what an ended fact was on needs no fact to say that it ended
                 kept.append(x)
                 told.add(x.what)
@@ -2166,9 +2168,9 @@ class ActRuling3(ActRuling):
         self.leaves, self.lasting = kept, "yes" if kept else "no"
         held = {c for x in kept for c in x.which}
         self.unmoved = [c for c in dict.fromkeys(said_left) if c in things and c not in held]
-        self.spends = [c for c in dict.fromkeys(self.spends) if c not in held]       # (f1016) what is left somewhere is not used up...
+        self.spends = [c for c in dict.fromkeys(self.spends) if c not in held]       # (f1016) what is left or put somewhere is not used up or carried off
         named = [x if x in ctx["loose"] or not ctx["unsayable"](x) else ctx["mended"](x) for x in dict.fromkeys(self.takes)]
-        self.takes = [x for x in named if x and x not in put]                          # ...and what is put somewhere is not carried off
+        self.takes = [x for x in named if x and x not in {leave.puts_there for leave in kept}]
         self.uses = list(dict.fromkeys([x.on for x in kept if x.on != "here"] + [ch.target for ch in self.changes]))
         return self
 

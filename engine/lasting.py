@@ -324,7 +324,7 @@ def leave(ws, actor_id: str, *, on: str, at: str, what: str, things=(), coin: in
           called: str = "", rough: bool = False, source: dict | None = None):
     """This character's act leaves something true of `on` ("feature:...", "object:...", "npc:<id>" or "place:<id>", where they are): the
     sentence `what`, in words `at` where, with the `things` that stay as part of it (holding.Refs of theirs worn, in the pack or in hand, a
-    Ref's `n` how many of a stack; or lying here and light enough to move, f1008) and `coin` copper from their purse. Refused, with
+    Ref's `n` how many of a stack; or lying here and light enough to move, f1008, and nobody else's) and `coin` copper from their purse. Refused, with
     nothing written, when any of it cannot stand.
     `source` keeps what the ruling said (reads, line); its `seen` names who saw it, else everyone present did. Returns the fact."""
     holding.require_operation(ws, actor_id)
@@ -337,7 +337,7 @@ def leave(ws, actor_id: str, *, on: str, at: str, what: str, things=(), coin: in
     if len({holding.key(r) for r in things}) != len(things):
         raise Refused("not_held", "one thing named twice")
     for r in things:
-        live = holding.movable(ws, actor_id, r.id) if r.store == "lying" else holding.holds(ws, actor_id, r)
+        live = holding.unowned(ws, actor_id, r.id) if r.store == "lying" else holding.holds(ws, actor_id, r)
         if live is None or type(r.n) is not int or not 1 <= r.n <= live.n:
             raise Refused("not_held", r.name)
     if type(coin) is not int or coin < 0 or coin > me.character.coins:
