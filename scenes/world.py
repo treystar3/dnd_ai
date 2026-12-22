@@ -1320,7 +1320,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def _open_character(self) -> None:
         moved = self.open_world()                                           # (f736) and the lines that tell who it stood elsewhere
         recovered = self.recover_unshown()                                  # (f467) first: what stood before the game last closed, never shown
-        first_time = self.store.meta.turn == 0
+        first_time = self.store.meta.turn == 0 and not recovered          # (f949) a first line recovered at this open: no waking written over it
         me = self.player_of(self.acting)
         if me.location in me.visited:
             self.restore(me.location)                                       # (f764) stood here before: put back, never arrived at again
