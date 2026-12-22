@@ -364,16 +364,19 @@ class PlanRepairs:
         return " ".join([dest, (a.summary or "").lower(), *said])
 
     def fishing(self, text: str, plan: list) -> list | None:
-        """"I fish in the river for my supper" is one attempt where they stand: not a hunt for fish (search) and not a journey to the
-        water, unless they said they go."""
+        """"I fish in the river for my supper" is one attempt where they stand: a search, forage or look about fishing becomes it, and
+        a walk whose own words name the fishing goes, unless the line says they go. Left as read: a plan where only talk speaks of
+        fishing, and a walk that is another deed (f1012)."""
+        def fishes(a) -> bool:
+            return bool(FISHING.search(f"{a.seek} {a.summary} {a.item}".lower()))
         low = text.lower()
-        if not FISHING.search(low):
+        if not FISHING.search(low) or not any(a.kind != "talk" and (fishes(a) or not (a.seek or a.summary or a.item)) for a in plan):     # (f1012) words told of it fish nothing
             return None
         kept = []
         for a in plan:
-            if a.kind in ("search", "forage", "look") and FISHING.search(f"{a.seek} {a.summary} {a.item}".lower()):
+            if a.kind in ("search", "forage", "look") and fishes(a):
                 a.kind, a.seek, a.summary = "other", "", a.summary or text
-            elif a.kind == "move" and not GOING.search(low):
+            elif a.kind == "move" and not GOING.search(low) and FISHING.search(self.walk_words(text, a).replace("_", " ")):   # (f1012) another deed's walk stays
                 continue
             kept.append(a)
         return kept or plan
