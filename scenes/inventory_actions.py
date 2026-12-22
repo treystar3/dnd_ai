@@ -557,6 +557,11 @@ class InventoryActions:
         from engine import quests
         return quests.names_person(npc, for_whom)                        # (f545's reviews) whole names and trades, one reading
 
+    def stock_names(self, bag, name: str) -> bool:
+        """(f1006) Whether the bag holds a lot of this name, or several to choose among."""
+        lot = inv.select_lot(bag, name, world=self.world)
+        return lot.item is not None or bool(lot.choices)
+
     def on_discard(self, intent, text: str) -> None:
         key = self.find_key(intent.item or text)
         if not key:
@@ -641,8 +646,13 @@ class InventoryActions:
             self.read_codex(item, text)                            # (f397) a codex teaches its named spell
             return
         if not item or not item.good or inv.GOODS[item.good].kind in ("herb", "trade"):        # (f545) a trade good is carried, never used
-            console.action_result(facts={"item": item.uid if item else None, "consumer": None, "consumed": False})
-            self.refuse("You have nothing like that you can use." if not item else f"{items.display_name(item)} can't be used like that.")
+            def unused(say):
+                console.action_result(facts={"item": item.uid if item else None, "consumer": None, "consumed": False})
+                self.refuse(say)
+            if not item:
+                self.no_record(intent, source_words, "You have nothing like that you can use.", tell=unused)   # (f1006) not in the pack
+                return
+            self.no_record(intent, source_words, f"{items.display_name(item)} can't be used like that.", tell=unused)   # (f1006) held, and no rule of its use
             return
         food = inv.GOODS[item.good].kind == "food"
         whom = None if lot_uid is not None and not text else self.used_on(intent, text)
@@ -811,11 +821,15 @@ class InventoryActions:
             return
         player = self.player_of(self.acting)
         clause = self.lot_clause(intent, text)
+        pack = player.character.inventory
         if not clause:
+            named = intent.item                            # (f1006) the step's words not found: no record only when its item is held nowhere
+            if named and not (self.stock_names(pack, named) or self.find_key(named) or self.carried_named(named)):
+                self.no_record(intent, text, missing)
+                return
             self.refuse(missing)
             return
         words = intent.item or clause
-        pack = player.character.inventory
         choice = inv.select_lot(pack, intent.item, clause=clause, world=self.world)
         loose = self.named_loose_lot(objects.carried(self.store, self.acting), pack, words, clause, choice)
         if loose:
@@ -824,8 +838,11 @@ class InventoryActions:
         if choice.refusal:
             self.refuse_lot_choice(choice.refusal)
             return
-        if choice.unavailable or choice.choices:
+        if choice.choices:
             self.refuse(missing)
+            return
+        if choice.unavailable:
+            self.no_record(intent, text, missing)          # (f1006) the lot named is not in the pack
             return
         if not choice.qualified and self.carried_named(words) is not None:
             self.drop_object(words, text)
@@ -834,7 +851,7 @@ class InventoryActions:
         if not item and (self.refuse_key(words, "drop") or self.drop_object(words, text)):
             return
         if not item:
-            self.refuse(missing)
+            self.no_record(intent, text, missing)          # (f1006) worn, left standing, or never had: not in the pack
             return
         state = self.store.load_place(player.location)
         inv.leave_on_ground(state, item, self.minutes)
@@ -854,7 +871,12 @@ class InventoryActions:
         ground = inv.ground_items(state, self.minutes)
         clause = self.lot_clause(intent, text, stock=ground)
         if not clause:
-            self.refuse("I'm not sure what you meant. Could you say it another way?")
+            unsure, named = "I'm not sure what you meant. Could you say it another way?", intent.item
+            if named and not (self.coin_word(named) or self.stock_names(ground, named)
+                              or objects.find(objects.here(self.store, state.id, self.minutes), named)):
+                self.no_record(intent, text, unsure, stock=ground)         # (f1006) its item lies nowhere here
+                return
+            self.refuse(unsure)
             return
         choice = inv.select_lot(ground, intent.item, clause=clause, world=self.world,
                                 holder=inv.ground_names(self.world.places.get(state.id)))
@@ -865,8 +887,11 @@ class InventoryActions:
         if choice.refusal:
             self.refuse_lot_choice(choice.refusal)
             return
-        if choice.unavailable or choice.choices:
+        if choice.choices:
             self.refuse("You cannot find it in that spot.")
+            return
+        if choice.unavailable:
+            self.no_record(intent, text, "You cannot find it in that spot.", stock=ground)     # (f1006) the lot named does not lie here
             return
         item = choice.item
         if not item and self.coin_word(intent.item or text):        # (f384) loot coin goes straight to the purse
@@ -877,11 +902,12 @@ class InventoryActions:
         good = inv.is_good(intent.item or "")
         if not item and good:                                # (f677) one of the game's own goods, and none lies here: the engine says so
             from engine import told                          # (f680) in the good's own name, never the line's words
-            self.refuse(told.say("none_here", self.store.meta.turn, thing=inv.good_name(good)))
+            self.no_record(intent, text, told.say("none_here", self.store.meta.turn, thing=inv.good_name(good)), stock=ground)
             return
         if not item:                                         # not an item the game keeps: an ordinary bit of the scenery is narrated, and kept nowhere
             from scenes import world_prompts as wp
-            self.narrate(wp.SCENERY_PICKUP.format(thing=(intent.item or "it").strip()), text)
+            self.no_record(intent, text, wp.SCENERY_PICKUP.format(thing=(intent.item or "it").strip()),
+                           tell=lambda event: self.narrate(event, text), stock=ground)      # (f1006) told as taken, and kept nowhere
             return
         inv.take_from_ground(state, item.uid, item.quantity)
         self.store.save_place(state)
@@ -1548,14 +1574,17 @@ class InventoryActions:
         if not choice.item and not choice.refusal and self.refuse_key(intent.item or clause, "store"):
             return
         if not self.can_store():
-            self.refuse("There's no item box here.")
+            if choice.refusal:
+                self.refuse("There's no item box here.")
+            else:
+                self.no_record(intent, text, "There's no item box here.", lacks="item box")    # (f1006) "I stow it under the bench"
             return
         if choice.refusal:
             self.refuse_lot_choice(choice.refusal)
             return
         item = inv.take_item(pack, choice.item, max(1, intent.count or 99)) if choice.item else None
         if not item:
-            self.refuse("You aren't carrying that.")
+            self.no_record(intent, text, "You aren't carrying that.")
             return
         leftover = inv.add(player.stash, item, self.stash_cap())
         if leftover:
@@ -1576,21 +1605,24 @@ class InventoryActions:
             console.note(f"{cap_first(inv.label(held))} is already in your pack.")     # (f429) "I pocket the wand" just picked up: a yes
             return
         if not self.can_store():
-            self.refuse("There's no item box here.")
+            if choice.item or choice.refusal:                     # (f1006) in the box, and no box here: that is the reason
+                self.refuse("There's no item box here.")
+            else:
+                self.no_record(intent, text, "There's no item box here.")
             return
         if choice.refusal:
             self.refuse_lot_choice(choice.refusal)
             return
         item = inv.take_item(player.stash, choice.item, max(1, intent.count or 99)) if choice.item else None
         if not item:
-            self.refuse("That isn't in your item box.")
+            self.no_record(intent, text, "That isn't in your item box.")
             return
         self.to_pack(item)
         self.store.save_player(player)
         console.ledger(f"Took from the item box: {inv.label(item, origin=True)}.")
 
     def on_equip(self, intent, text: str) -> None:
-        self.equip_command(intent.item or text)
+        self.equip_command(intent.item or text, lambda say: self.no_record(intent, text, say, tell=console.action_result))   # (f1006)
 
     def companion_alive(self) -> bool:
         """A bound companion travels with the player (companions recover between fights)."""
@@ -1679,7 +1711,11 @@ class InventoryActions:
             return
         if not recipe:
             names = ", ".join(inv.GOODS[next(iter(r.makes))].name for r in inv.RECIPES.values())
-            self.refuse(f"You don't know how to make that. You can make: {names}.")
+            unknown = f"You don't know how to make that. You can make: {names}."
+            if inv.is_good(intent.item or ""):             # (f1006) a good the game knows, and no way to make it: a rule's no
+                self.refuse(unknown)
+            else:
+                self.no_record(intent, text, unknown)
             return
         missing = inv.can_craft(self.pack, recipe)
         if missing:

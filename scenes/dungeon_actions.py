@@ -100,7 +100,7 @@ class DungeonActions:
     def on_delve(self, intent, text: str) -> None:
         d = self.dungeon_here()
         if not d:
-            self.refuse("You need to be at a dungeon's entrance to go down.")
+            self.no_record(intent, text, "You need to be at a dungeon's entrance to go down.")      # (f1006) no dungeon here at all
             return
         nxt = dungeons.next_chamber(d)
         last = len(d["floors"]) - 1
@@ -291,7 +291,10 @@ class DungeonActions:
 
     def on_leave_dungeon(self, intent, text: str) -> None:
         d = self.dungeon_here()
-        if not d or not self.player.delve:
+        if not d:
+            self.no_record(intent, text, "You're not down in a dungeon.", tell=console.note)        # (f1006) no dungeon here at all
+            return
+        if not self.player.delve:
             console.note("You're not down in a dungeon.")
             return
         self.player.delve = None

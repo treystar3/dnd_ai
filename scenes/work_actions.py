@@ -332,7 +332,7 @@ class WorkActions:
         state.carcasses = self.fresh_carcasses(state)
         if not state.carcasses:
             self.store.save_place(state)
-            self.refuse("There's nothing here to skin or butcher.")
+            self.no_record(intent, text, "There's nothing here to skin or butcher.")      # (f1006) "I skin the bark off the birch"
             return
         c = self.player.character
         chance = W["skin_chance"] + min(0.3, c.crafting_skill / 333)

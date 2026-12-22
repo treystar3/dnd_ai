@@ -3287,7 +3287,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.enchant_command("")
         return True
 
-    def equip_command(self, query: str) -> None:
+    def equip_command(self, query: str, missing=None) -> None:
         c = self.player_of(self.acting).character
         if not query:
             console.action_result("Equip what? Use #inventory to see your items, then e.g. #equip 1 or #equip spear")
@@ -3301,7 +3301,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if worn:                                                  # (f420) already in hand: that is a yes, quietly, never "not carrying"
                 console.action_result(f"{cap_first(items.display_name(worn))} is already {'in hand' if items.base_of(worn).slot in ('main_hand', 'off_hand') else 'on'}.")
                 return
-            console.action_result(f"You aren't carrying anything matching '{query}'.")
+            (missing or console.action_result)(f"You aren't carrying anything matching '{query}'.")
             return
         with self.outfit_change(self.acting):
             console.action_result(equipment.equip(c, item))
@@ -5570,7 +5570,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     self.ask_landmark(named[0])
                     return
                 console.debug(f"'{dest}' is not a place - stopping the action chain")
-                self.refuse(self.no_such_place(dest))
+                self.no_record(intent, text, self.no_such_place(dest))
                 return
         if dest in self.world.places:
             from engine import mapview
@@ -7368,6 +7368,21 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if not getattr(intent, "_improv_unsettled", False) and getattr(intent, "kind", "") not in TIME_COST:
             self.advance(TIME_COST["other"])               # (f882) what the turn's dispatch charges the same act as "other"
         return degree
+
+    def no_record(self, intent: ActionIntent, text: str, say: str = "", *, tell=None, lacks: str | None = None, stock=None) -> None:
+        """(f1006) The handler holds no record of what the line names. With standing facts on (engine/lasting.py enabled) the step is ruled
+        on as on_other's line is, once; else `say` is told as ever: by `tell`, or refused. Told as ever too: a pane's command (no step), a
+        deed the line withholds, a kind that takes something or is aimed at a person, and a good the game counts that no ruling is held to
+        (act.yaml carried_goods are). `lacks`: what is not here, when it is not the step's item; `stock`: where the handler looked."""
+        from engine import act, actions, lasting
+        kind = actions.BY_KIND.get(getattr(intent, "kind", ""))
+        if (lasting.enabled() and intent is self.step and not getattr(intent, "_entered_ruling", False)
+                and kind is not None and kind.kind != "other" and not kind.takes and not kind.targeted
+                and inv.is_good(intent.item if lacks is None else lacks) in ("", *act.A["carried_goods"])
+                and self.step_words(intent, text, stock=stock).how != "withheld"):
+            self.rule_on_sought(intent, text)
+            return
+        (tell or self.refuse)(say)
 
 
 from scenes import intercepts as _intercepts                                     # noqa: E402
