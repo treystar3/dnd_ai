@@ -381,8 +381,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         parts.append(f"carrying {held.name}" if held else "empty-handed")
         if (things := self.carried_things()):                # (f592) things in the world carried in hand
             parts.append(f"holding {', '.join(o.name for o in things)}")
-        if lasting.enabled():                                # (f1007) the coin on them, so a count of coins is never invented
-            parts.append(f"purse: {money.fmt(c.coins) if c.coins else 'empty'}")
+        if lasting.enabled():                                # (f1007) the coin on them, in words, so a count of coins is never invented or misread
+            parts.append(f"purse: {money.words(c.coins) if c.coins else 'empty'}")
         if getattr(c, "look_text", ""):                    # (f388) how they look, as they chose at the Threshold
             parts.insert(0, c.look_text.rstrip("."))
         return "; ".join(parts)
