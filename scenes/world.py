@@ -6970,8 +6970,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 from llm.contracts import CombatIntent
                 self.combat.turn(text, forced=CombatIntent(kind="ability", ability=opener))
             return
+        from engine import truth
         prisoner = self.prisoner_here(intent)
-        if prisoner:
+        # (f948) a blow aimed at another one here, by settle_target's own list, is never the prisoner's death
+        aimed_past = (intent.target and intent.target not in self.player_of(self.acting).prisoners
+                      and any(p.id == intent.target for p in truth.scene_of(self).present_people()))
+        if prisoner and not aimed_past:
             self.execute_prisoner(prisoner, text)
             return
         if self.hunt_named(intent, text, opener=opener):
