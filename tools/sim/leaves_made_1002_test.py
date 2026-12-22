@@ -70,6 +70,11 @@ with KEY():
     check("a piece of a thing's word names it (a long limb of driftwood is no longsword; the sword is, and so is the longsword)",   # (f1015) live: the sword left the hand
           not sword.named_in("A long limb of driftwood is wedged across the opening, blocking entry.") and not staff.named_in("A quarter of the door is ash.")
           and sword.named_in("The sword is wedged across the opening.") and sword.named_in("A copper longsword bars the way."))
+    as_a = lambda name: replace(staff, ref=replace(staff.ref, name=name))
+    check("a short head does not name its thing, or a tail too close to the whole does (the axe is the battleaxe, the bow the longbow; oak is no cloak, a pear no spear)",
+          as_a("steel battleaxe").named_in("The axe is wedged through the door handles.") and as_a("yew longbow").named_in("The bow hangs on the peg.")
+          and as_a("iron handaxe").named_in("Two axes are sunk in the stump.") and as_a("warbow").named_in("A bow leans in the corner.")
+          and not as_a("grey cloak").named_in("An oak chair is tipped against the table.") and not as_a("short spear").named_in("A pear lies on the sill."))
 
     check("the narrator is told a thing was left that never left the hand", "STILL WITH THEM" not in t.told[0], t.told[0][-400:])
     claimed = ruling(works="You leave the quarterstaff leaning on the table and walk off without your purse.",

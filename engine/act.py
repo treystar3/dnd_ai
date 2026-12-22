@@ -176,8 +176,9 @@ class Own:
             return True
         base = "" if holding.is_loose(self.ref) or self.ref.thing.good else items.base_of(self.ref.thing).name
         kinds = holding.words(objects._head(self.ref.name)) | holding.words(objects._head(base))
-        # (f1015) by its own word or the end of it ("staff" of a quarterstaff), never a piece from its front ("a long limb" is no longsword)
-        return any(w == k or len(w) >= 4 and k.endswith(w) for k in kinds for w in said)
+        # (f1015) by its own word or the end of it ("staff" of a quarterstaff, "axe" of a battleaxe), never a piece from its front ("a long
+        # limb" is no longsword) and never a tail too close to the whole ("oak" is no cloak)
+        return any(w == k or len(w) >= 3 and len(k) - len(w) >= 3 and k.endswith(w) for k in kinds for w in said)
 
     def lot(self, sentence: str):
         """The ref a leave takes: of a stack as many as its sentence counts, else one. No number is asked of the model, and none is never all."""
