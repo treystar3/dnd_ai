@@ -521,7 +521,7 @@ TWO_TO_MEND = {
 INTERRUPT_LEAVE = {
     ("llm/runtime.py", "start_for_game"): (1, "the game's own server failing to start: the plain line with the lock let go (f522); it starts "
                                               "before any campaign, so nothing can cancel it yet"),
-    ("main.py", "play"): (1, "the way out of creation: a cleanup that fails is written down and the way out goes on (f742); closing the "
+    ("main.py", "campaigns"): (1, "the way out of creation: a cleanup that fails is written down and the way out goes on (f742); closing the "
                              "session and discarding the game make no call an Interrupt could stop"),
     ("main.py", "guarded"): (1, "the top of the game: a cancel is let go just above it (except Cancelled), and whatever else reaches it ends "
                                 "the game and is written down"),

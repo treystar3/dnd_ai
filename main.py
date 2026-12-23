@@ -89,8 +89,6 @@ def main():
 
 def play(args, bridge=None):
     from llm.gateway import trim_log
-    from storage import saves
-    from storage.campaign import PlayerState, SaveRefused
     trim_log()
 
     screen = None
@@ -136,8 +134,15 @@ def play(args, bridge=None):
                 console.note(f"You've installed it already, but the game still says {info.get('current', VERSION)}. The installer for that release was "
                              "probably built before its version number went up, so installing it again won't change anything.")
 
+    campaigns(written, catalog, bridge, screen=screen, new=args.new)
+
+
+def campaigns(written, catalog, bridge, *, screen=None, new=False, prepare=None):
+    # (f961) The private phone runs this same solo loop with a model the host owns.
     from scenes import home
-    choice = ("new", "") if args.new else None
+    from storage import saves
+    from storage.campaign import PlayerState, SaveRefused
+    choice = ("new", "") if new else None
     while True:
         console.combat_state(None)                 # a fight from the game just left must not linger in the window
         if choice is None:
@@ -146,6 +151,8 @@ def play(args, bridge=None):
         choice = None
         if kind == "quit":
             return
+        if prepare is not None and prepare():
+            continue
         if kind == "new":
             name = saves.new_name()                    # (f526) New Game's first pages open while the model loads; its first call waits
         elif screen is not None:

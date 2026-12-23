@@ -128,10 +128,10 @@ def save_prefs(new: dict) -> dict:
     return load_prefs()
 
 
-def make_server(bridge, token: str | None = None, *, phone_host=None):
+def make_server(bridge, token: str | None = None, *, phone_host=None, travel=None):
     from ui.gui.phone import PhoneError, PhoneHost
     token = token or secrets.token_urlsafe(16)
-    windows = DesktopScreens(bridge)
+    windows = travel or DesktopScreens(bridge)
     phone = phone_host if phone_host is not None else PhoneHost(bridge)
 
     class Handler(BaseHTTPRequestHandler):
@@ -303,6 +303,10 @@ def make_server(bridge, token: str | None = None, *, phone_host=None):
                     return self._json(400, {"error": "invalid input"})
                 if not windows.permits_input(window, self.headers.get("X-View")):
                     return self._json(409, {"error": "not waiting"})
+                if travel:
+                    # (f961) A reconnect may replace the active page while a command is in flight.
+                    code, result = travel.submit(window,self.headers.get("X-Prompt"),value,control)
+                    return self._json(code,result)
                 if not control and windows.known(window) and (question := bridge.creation_question(value)) is not None:
                     # (c207) Only the asking window sees the answer; the creation prompt stays open.
                     from ui import help_reference
@@ -347,7 +351,7 @@ def make_server(bridge, token: str | None = None, *, phone_host=None):
             finally:
                 super().server_close()
 
-    srv = Server(("127.0.0.1", 0), Handler)
+    srv = Server(("127.0.0.1", 0), travel.handler(Handler,token) if travel else Handler)
     srv.token = token
     srv.phone = phone
     srv.url = f"http://127.0.0.1:{srv.server_address[1]}/?t={token}"

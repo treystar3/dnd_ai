@@ -1,0 +1,154 @@
+/* (f961) The same home, Threshold, type, colours and game controls on a narrower screen. */
+#travel-nav, #travel-back, #travel-close { display: none; }
+.travel-opening summary { color: var(--accent); cursor: pointer; padding: 10px 0; }
+.travel-opening p { padding: 7px 0; white-space: pre-line; }
+.travel-opening .cr-line { color: var(--speech); }
+.travel-opening + .cr-who { margin-top: 16px; }
+.cr-tabs { align-items: center; }
+#travel-leave { margin-left: auto; color: var(--accent); min-height: 38px; font-size: 12px; }
+#travel-cancel {
+  max-width: min(24rem, 94vw); color: var(--ink); background: var(--panel);
+  border: 1px solid var(--accent); border-radius: 10px; text-align: center;
+}
+#travel-cancel::backdrop { background: rgb(0 0 0 / .66); }
+#travel-cancel p { font: 16px/1.5 var(--serif); margin: 0 0 14px; }
+#travel-cancel button { min-height: 44px; margin: 3px; }
+#travel-stay { background: var(--accent); color: var(--bg); }
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  :root {
+    --gutter: clamp(12px, 4vw, 20px);
+    --left: max(var(--gutter), env(safe-area-inset-left));
+    --right: max(var(--gutter), env(safe-area-inset-right));
+    --top: env(safe-area-inset-top);
+    --bottom: env(safe-area-inset-bottom);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow: hidden;
+  }
+  body {
+    position: fixed;
+    inset: var(--screen-top, 0px) 0 auto;
+    height: var(--screen-height, 100dvh);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  #homepage, #creation { position: absolute; overscroll-behavior: contain; }
+  #homepage .home-inner { padding: calc(8vh + var(--top)) var(--right) calc(16px + var(--bottom)) var(--left); }
+  #hometitle { font-size: min(15.4vw, 84px); overflow-wrap: normal; }
+  .home-menu button, .home-back, .home-row button, .settings button { min-height: 44px; }
+  .home-row { flex-wrap: wrap; }
+  .home-row .text { min-width: 9em; }
+  .home-row .btns { margin-left: auto; }
+  .settings .kind input[type=color] { height: 36px; width: 36px; }
+
+  button, summary, input, textarea, label { touch-action: manipulation; }
+  button, input, textarea { min-width: 0; max-width: 100%; }
+  #creation .cr-inner { padding: calc(14px + var(--top)) var(--right) calc(24px + var(--bottom)) var(--left); }
+  .cr-tabs { gap: 4px; margin-bottom: 14px; }
+  .cr-tab { font-size: 11px; padding: 3px 8px; }
+  .cr-card { padding: 14px clamp(10px, 3vw, 16px); }
+  .cr-voice .cr-line, .cr-voice .cr-intro { line-height: 1.55; }
+  .cr-peoples { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .cr-people { padding: 10px; }
+  .cr-people .bl, .cr-ab .tx, .cr-hint { font-size: 13px; }
+  .cr-label { margin-top: 20px; }
+  .cr-card .cr-foot > button, .cr-say button, .cr-say input, .cr-text, .cr-extra { min-height: 44px; }
+  .cr-foot .primary { flex-grow: 1; }
+  .cr-say input, .cr-text, .cr-extra, #input, #sidebody input[type=text], #sidebody .jsearch { font-size: 16px; }
+  .cr-say input { flex-basis: 0; width: 0; }
+  .cr-look { grid-template-columns: minmax(0, 1fr); }
+  .cr-look .cr-axis { margin-top: 9px; }
+  button.cr-chip { min-height: 38px; font-size: 13px; }
+  .cr-chips, .cr-chosen { min-width: 0; }
+  .cr-skip { min-height: 44px; }
+  .cr-skip input { min-width: 20px; height: 20px; accent-color: var(--accent); }
+  .cr-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .cr-ab { width: 100%; min-width: 0; }
+  .cr-ab .hd { flex-wrap: wrap; gap: 3px 10px; }
+  .cr-ab .cost { white-space: normal; }
+  .travel-choice { min-width: 0; }
+  .travel-choice .cr-ab { padding-bottom: 38px; }
+  .travel-choice details { position: relative; margin-top: -40px; font-size: 13px; pointer-events: none; }
+  .travel-choice details > * { pointer-events: auto; }
+  .travel-choice summary { color: var(--accent); cursor: pointer; padding: 10px 14px; width: fit-content; }
+  .travel-choice details div {
+    white-space: pre-wrap; line-height: 1.6; color: var(--ink2);
+    padding: 10px 14px; margin-top: 4px; border-left: 2px solid var(--accent);
+  }
+  .cr-attrs { grid-template-columns: minmax(0, 1fr) 44px 32px 44px; gap: 8px 5px; }
+  .cr-attrs .step { width: 44px; height: 44px; font-size: 20px; }
+  .cr-attrs .nt { grid-column: 1 / -1; margin: -4px 0 2px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+  .cr-derived .dv { max-width: 100%; }
+
+  /* (f961) Keep the status and turn receipts in their original order above the story. */
+  .strip { padding: calc(7px + var(--top)) var(--right) 0 var(--left); max-height: 28%; overflow-y: auto; }
+  .strip .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; }
+  .strip .place, .strip .clock, .strip .spot { white-space: normal; overflow: visible; }
+  .strip .place { font-size: 14px; }
+  .strip .place .rg, .strip .spot, .strip .clock { font-size: 11.5px; }
+  .strip .clock { text-align: right; grid-area: 1 / 2 / 3 / 3; max-width: 42vw; }
+  .strip .clock .wx { display: block; margin: 2px 0 0; }
+  .strip .bars { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 3px 14px; padding: 6px 0; }
+  .strip .bar { min-width: 0; font-size: 11.5px; gap: 4px; }
+  .strip .track { flex: 1; width: auto; min-width: 0; }
+  .strip .num { min-width: 0; }
+  .strip .right { grid-column: 1 / -1; margin: 0; gap: 6px; font-size: 12px; flex-wrap: wrap; }
+  .strip .coins { margin-left: auto; color: var(--accent); }
+  #ticker { flex: none; padding-inline: var(--left) var(--right); }
+  #main { min-height: 0; }
+  #log { padding: 12px var(--right) 40px var(--left); overscroll-behavior: contain; }
+  #log .echo { gap: 6px; flex-wrap: wrap; }
+  #log .echo .stamp { white-space: normal; }
+  #form { padding: 9px var(--right) calc(9px + var(--bottom)) var(--left); gap: 7px; }
+  #input, #send, #more { min-height: 44px; }
+  #send { padding-inline: 14px; font-size: 14px; color: var(--bg); background: var(--accent); }
+  #more { width: 44px; }
+  #travel-nav {
+    display: flex; flex: none; background: var(--panel);
+    padding: 0 var(--right) 0 var(--left); border-top: 1px solid var(--line);
+  }
+  #travel-nav button { flex: 1; min-height: 44px; padding: 3px; border: 0; background: none; color: var(--accent); }
+  #travel-nav #travel-character { flex: 1.45; }
+  #travel-nav #travel-combat { flex: 1.3; }
+  #grip, #show, #hide, #side, .tip { display: none; }
+
+  /* (f961) A single full-height sheet lets every pane use the map's pan and zoom area. */
+  body #side[data-travel] {
+    display: flex; position: fixed; z-index: 48; inset: var(--screen-top, 0px) 0 auto;
+    width: auto !important; height: var(--screen-height, 100dvh); border: 0;
+    padding: var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left);
+  }
+  #sidetitlerow { order: -1; padding: 5px 10px; background: var(--panel2); border-bottom: 1px solid var(--line); }
+  #sidetitle { padding-left: 5px; }
+  #sidetools button, #travel-close, #travel-back { min-height: 44px; min-width: 40px; }
+  #travel-close, #travel-back { display: block; color: var(--accent); background: var(--panel); }
+  #side[data-travel=view] #sidehead, #side[data-travel=menu] :is(#sidebody,#sidetitle,#sidetools,#travel-back) { display: none; }
+  #side[aria-busy] :is(#sidebody,#sidetitle,#sidetools) { display: none; }
+  #side[aria-busy] #travel-close { margin-left: auto; }
+  #side[aria-busy]::after { content: "Loading…"; padding: 18px; color: var(--dim); }
+  #side[data-travel=menu] #sidetitlerow::before { content: "Menu"; flex: 1; font: 600 17px var(--serif); }
+  #sidehead { overflow-y: auto; padding: 12px; }
+  #buttons { display: grid; grid-template-columns: repeat(auto-fit,minmax(130px,1fr)); gap: 8px; }
+  #buttons button { color: var(--ink); background: var(--panel2); padding: 7px; font-size: 14px; margin: 0; border: 1px solid var(--line); border-radius: 6px; }
+  #buttons button.on { border-color: var(--accent); color: var(--accent); }
+  #buttons button, #sidebody button, #sidebody summary { min-height: 44px; }
+  #sidebody { white-space: normal; padding-block: 8px 18px; overscroll-behavior: contain; }
+  .shoprow .act, .row2 .act, .row2 .val { max-width: 44%; white-space: normal; }
+  .row2 .pill, .meter .wd { white-space: normal; }
+  #sidebody [data-tip], #sidebody [data-hit], #log [data-hit] { cursor: pointer; text-decoration: underline dotted var(--accent); text-underline-offset: .22em; }
+  #travel-detail {
+    max-width: min(30rem, 90vw); max-height: 80dvh;
+    color: var(--ink); background: var(--panel); border: 1px solid var(--accent);
+    border-radius: 9px; padding: 16px; white-space: pre-wrap; font: 14px/1.5 var(--mono);
+  }
+  #travel-detail::backdrop { background: rgb(0 0 0 / .62); }
+  #travel-done { display: block; margin: 0 0 8px auto; color: var(--accent); min-height: 44px; }
+  #travel-detail .h { font-weight: 700; color: var(--accent); }
+  #travel-detail .dim { color: var(--dim); }
+  .travel-short #ticker.empty { display: none; }
+  .travel-short .strip { max-height: 22%; }
+  @media (max-height: 480px) {
+    #homepage .home-inner { padding-top: calc(20px + var(--top)); }
+    #input:focus { min-height: 40px; }
+  }
+}

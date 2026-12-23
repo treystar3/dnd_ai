@@ -13,6 +13,7 @@ async function api(path, body) {
       const control = state.question.control;
       body = { ...body, control, request_id: control.request_id };
     }
+    if (window.MERAVIA_TRAVEL) return await window.travelSend(path, body, state.question?.revision);
     const r = await fetch(path, { method: body === undefined ? "GET" : "POST", headers: { "X-Token": TOKEN, "X-Screen": window.DESKTOP_SCREEN, "Content-Type": "application/json", ...(desktopViewProof ? { "X-View": desktopViewProof } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body) });
     return { ok: r.ok, data: await r.json().catch(() => ({})) };
@@ -239,7 +240,7 @@ function renderAbilities(d) {
       row.appendChild(info); side.appendChild(row);
     });
   }
-  side.appendChild(el("div", "dimrow", "Hover a name to read what it does."));
+  side.appendChild(el("div", "dimrow", window.meraviaTouch?.compact ? "Tap a name to read what it does." : "Hover a name to read what it does."));
 }
 
 // ---------- character pane: a + beside each attribute while there are points to spend ----------
@@ -505,7 +506,7 @@ function updateInput() {
   if (!$("creation").hidden) crInput();
   input.disabled = !state.prompt;
   $("send").disabled = !state.prompt;
-  if (state.prompt) input.focus();
+  if (state.prompt && !window.MERAVIA_TRAVEL) input.focus();
   renderButtons(); applyShopState();
 }
 $("form").onsubmit = async (e) => {
@@ -528,7 +529,7 @@ $("form").onsubmit = async (e) => {
   state.prompt = false; updateInput();
   const question = state.question;
   const r = await api("/input", { text });
-  if (!r.ok && state.question === question) { state.prompt = true; updateInput(); }
+  if (!r.ok && !globalThis.MERAVIA_TRAVEL && state.question === question) { state.prompt = true; updateInput(); }
 };
 input.addEventListener("keydown", (e) => {
   if (e.key === "ArrowUp" && history.length) { hpos = Math.max(0, hpos - 1); input.value = history[hpos] || ""; e.preventDefault(); }
@@ -658,7 +659,7 @@ function renderCombat() {
   side.appendChild(el("div", "h2", "YOU")); side.appendChild(fighterBlock(d.you, true));
   if ((d.recap || []).length) renderRecap(d);
   if (combat.ended) return;                                   // abilities and items are for a fight still going
-  side.appendChild(el("div", "h2", "ABILITIES")); side.lastChild.appendChild(el("span", "sub", "hover one for what it does"));
+  side.appendChild(el("div", "h2", "ABILITIES")); side.lastChild.appendChild(el("span", "sub", window.meraviaTouch?.compact ? "tap one for what it does" : "hover one for what it does"));
   if (!d.moves.length) side.appendChild(el("div", "dimrow", "None."));
   for (const m of d.moves) {
     const row = el("div", "mv hoverrow" + (m.ready ? "" : " cool"));
@@ -682,7 +683,7 @@ function renderCombat() {
   renderCombatLog();
 }
 function renderCombatLog() {
-  side.appendChild(el("div", "h2", "COMBAT LOG")); side.lastChild.appendChild(el("span", "sub", "hover a line for the working"));
+  side.appendChild(el("div", "h2", "COMBAT LOG")); side.lastChild.appendChild(el("span", "sub", window.meraviaTouch?.compact ? "tap a line for the working" : "hover a line for the working"));
   if (combat.omitted) side.appendChild(el("div", "dimrow", `Earlier combat entries unavailable: ${combat.omitted}`));
   const logEl = el("div", "clog"); let lastRound = null;
   for (const h of combat.rows) {
@@ -762,7 +763,7 @@ async function sendPageInput(text, page) {
   if (page === $("creation") && typeof reply.data?.help_answer === "string") {
     state.prompt = true; updateInput();
     showCreationHelp(reply.data.help_answer);
-  } else if (!reply.ok) { state.prompt = true; updateInput(); }
+  } else if (!reply.ok && !globalThis.MERAVIA_TRAVEL) { state.prompt = true; updateInput(); }
 }
 function homeSend(text) { return sendPageInput(text, $("homepage")); }
 function homeMeta(s) {
@@ -815,7 +816,7 @@ function drawHomeMenu(d) {
   if (d.saves.length) item("Load", () => homeGo("load"));                         // only when there is a game to load
   item("Settings", () => homeGo("settings"));
   if (d.credits) item("Credits", () => homeGo("credits"));
-  item("Quit", () => homeGo("quit"));
+  if (!window.MERAVIA_TRAVEL) item("Quit", () => homeGo("quit"));
 }
 function drawHomeGames(d) {
   const list = $("homelist"); list.textContent = "";
@@ -835,7 +836,8 @@ function drawHomeGames(d) {
       no.onclick = () => drawHome();
       btns.append(yes, no);
     };
-    btns.append(load, del);
+    btns.append(load);
+    if (!window.MERAVIA_TRAVEL) btns.append(del);
     row.append(text, btns);
     list.appendChild(row);
   }
@@ -859,7 +861,7 @@ function hideHome() {
   $("homepage").hidden = true;
   homeView = "menu";                                      // the next time it opens (#menu), it opens on the menu
   clearGameView();
-  input.focus();
+  if (!window.MERAVIA_TRAVEL) input.focus();
 }
 function clearGameView() {
   setPaneHidden(!!state.prefs.hidden);
@@ -935,7 +937,7 @@ function handle(ev) {
     case "combat": onCombat(ev.data, ev.omitted_hits); break;
     case "combat_end": combat.active = false; combat.ended = !!combat.data; paintSide(); renderButtons(); break;   // (f405) the pane stays
     case "status": Strip.update(ev); if (!!ev.debug !== !!state.debug || (ev.deals || 0) !== (state.deals || 0)) { state.debug = !!ev.debug; state.deals = ev.deals || 0; renderButtons(); } break;   // (f878) the Shop button's count
-    case "prompt": state.prompt = true; state.question = ev; state.atMain = !!ev.main; state.menuOk = !!ev.menu; updateInput(); checkPhoneTrial(ev.control); break;
+    case "prompt": state.prompt = true; state.question = ev; state.atMain = !!ev.main; state.menuOk = !!ev.menu; updateInput(); if (!window.MERAVIA_TRAVEL) checkPhoneTrial(ev.control); break;
     case "busy": setBusy(ev.on, ev.text); break;
     case "ended": state.prompt = false; updateInput(); addBlock("sys", "The game has ended. You can close this window."); if (!$("homepage").hidden) homeEnded(); break;
     case "fatal": addBlock("sys", ev.text); if (!$("homepage").hidden) homeFatal(ev.text); break;
@@ -953,6 +955,7 @@ async function start() {
   const r = await api("/prefs");
   if (r.ok) Object.assign(state.prefs, r.data);
   applyLayout(); renderButtons(); updateInput();
+  if (window.MERAVIA_TRAVEL) return window.travelListen();
   const es = new EventSource("/events?t=" + encodeURIComponent(TOKEN) + "&screen=" + encodeURIComponent(window.DESKTOP_SCREEN));
   es.onmessage = (m) => { try { handle(JSON.parse(m.data)); } catch (e) { console.error(e); } };
 }
@@ -975,10 +978,11 @@ function showCreationHelp(answer) {
     $("crform").after(note);
   }
   note.replaceChildren(el("h3", "", labelOf("#help")), ...answer.split("\n").filter(Boolean).map(line => el("p", "", line)));
-  $("crinput").focus({preventScroll: true});
+  if (!window.MERAVIA_TRAVEL) $("crinput").focus({preventScroll: true});
   note.scrollIntoView({block: "nearest"});
 }
 function showCreation(d) {
+  const keepPosition = d === cr.d && window.meraviaTouch ? $("creation").scrollTop : 0;
   if (d !== cr.d) $("crhelp")?.remove();
   if (cr.step !== d.step) { cr.picks = []; cr.filter = "all"; cr.vals = null; cr.skip = false; }
   cr.step = d.step; cr.d = d;
@@ -988,6 +992,15 @@ function showCreation(d) {
   const at = d.tabs.findIndex(([id]) => id === d.tab);
   d.tabs.forEach(([id, label], i) => tabs.appendChild(el("span", "cr-tab" + (i < at ? " done" : i === at ? " on" : ""), (i < at ? "✓ " : "") + label)));
   const voice = $("crvoice"); voice.textContent = "";
+  if (d.opening?.length) {
+    const intro = el("details", "travel-opening");
+    intro.open = true;
+    intro.append(el("summary", "", "The Threshold"));
+    for (const beat of d.opening) {
+      intro.append(el("p", beat.who === "scene" ? "cr-intro" : "cr-line", beat.text));
+    }
+    voice.append(intro);
+  }
   if (d.who) voice.appendChild(el("p", "cr-intro", d.who.intro));
   else if (d.goddess) { voice.appendChild(el("div", "cr-who", "The goddess")); voice.appendChild(el("p", "cr-line", d.goddess)); }
   if (d.wait) voice.appendChild(el("p", "cr-wait", d.wait));
@@ -1000,10 +1013,12 @@ function showCreation(d) {
   else if (d.reading || d.ask) crAsk(card, d);
   else card.hidden = true;
   $("crinput").placeholder = d.who ? "Or say it in your own words: \"a stocky dwarf woman with copper hair\"…" : "Or say it to her in your own words…";
+  if (window.MERAVIA_TRAVEL) $("crinput").placeholder = d.who ? "Describe yourself…" : "Speak to her…";
   crInput();
-  $("creation").scrollTop = 0;
+  window.meraviaTouch?.creation();
+  $("creation").scrollTop = keepPosition;
 }
-function hideCreation() { $("crhelp")?.remove(); $("creation").hidden = true; cr.d = null; cr.step = ""; input.focus(); }
+function hideCreation() { $("crhelp")?.remove(); $("creation").hidden = true; cr.d = null; cr.step = ""; if (!window.MERAVIA_TRAVEL) input.focus(); }
 $("crform").onsubmit = (e) => {
   e.preventDefault();
   const t = $("crinput").value.trim();
@@ -1087,6 +1102,7 @@ function crWho(card, page) {
   }
   rows.appendChild(el("div", "cr-axis", "Anything else"));
   const extra = el("input", "cr-extra"); extra.type = "text"; extra.maxLength = page.extra_most; extra.placeholder = page.extra_hint; extra.value = w.extra || "";
+  if (window.MERAVIA_TRAVEL) extra.placeholder = page.extra_hint.split(",")[0];
   rows.appendChild(extra);
   card.appendChild(rows);
   card.appendChild(el("div", "cr-sep"));
@@ -1136,7 +1152,7 @@ function crAsk(card, d) {
   go.onclick = send;
   box.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
   const foot = el("div", "cr-foot"); foot.appendChild(go); card.appendChild(foot);
-  if (!d.reading) setTimeout(() => box.focus(), 0);
+  if (!d.reading && !window.MERAVIA_TRAVEL) setTimeout(() => box.focus(), 0);
 }
 
 // -- three abilities, three traits
