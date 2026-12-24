@@ -1134,9 +1134,10 @@ The sibling check recognizes B1's word forms, including a reader's “staves” 
 `Said(text, how, negated=(), split_object=None, line="", held_back=False)`.
 `line` (f928, pick 3) is set only for `"none"`: the object words of the line's pieces that carry the step's verb (the
 whole line less its subjects' verbs and the action words, when no piece carries it), or empty when the line holds an
-if, unless or holding-back word. `held_back` (f930, pick 5) is true when the step's own words are a denial of its own verb or a "without <verb>ing" it
+if, unless or holding-back word. `held_back` (f930, pick 5) is true when the step's own words are a denial of its own verb (f955: also through a closed list of auxiliaries of intention, wanting, obligation, permission, ability and readiness between them, as in "not going to drop", "don't want to drop", "not allowed to drop"; "only", "merely", "simply" or "solely" after "not" does not deny the deed) or a "without <verb>ing" it
 forgoes, and also for any match of the older withholding pattern ("consider", "rather than", "instead of", "never",
-"do not", "will not", "don't", "won't", "nor", "neither"), whatever verb follows; a condition is no denial.
+"do not", "will not", "don't", "won't", "nor", "neither"), whatever verb follows; a condition is no denial. The
+"without <verb>ing" reading is unchanged by f955: "without wanting to drop" is reluctance, not a forgone drop.
 `"own"` means the words belong to the step, `"none"` means no clause can be tied to it, and `"withheld"` means
 the step withholds the deed or its words conflict with the reading. Its `text` preserves B3's existing
 `lot_clause` result, including recipient handling. For example, B3 still gets its former string for a repaired
