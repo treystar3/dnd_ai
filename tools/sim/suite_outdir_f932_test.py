@@ -275,7 +275,7 @@ def python_files():
         return [ROOT / n for n in got.stdout.split("\0") if n and (ROOT / n).is_file()]
     found = []                                                         # no git (a copy of the tree): walk it
     for folder, dirs, names in os.walk(ROOT):
-        dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git", ".venv", "saves", "logs")]
+        dirs[:] = [d for d in dirs if d not in run_suite.UNWALKED - {".claude"}]      # (f932) the runner's own list; the hooks are read
         found += [Path(folder) / n for n in names if n.endswith(".py")]
     return found
 
