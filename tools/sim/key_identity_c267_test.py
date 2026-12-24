@@ -164,7 +164,7 @@ class KeyIdentity(unittest.TestCase):
     def test_issuer_loss_takes_only_the_personal_parcel(self):
         original, issuer = self.collision_job(personal=True)
         def issuer_leaves(store, world, catalog, now):
-            pulse.remove_npc(store, world, store.load_npc(issuer.id), "left town", now, dead=False)
+            pulse.remove_npc(store, world, store.load_npc(issuer.id), "left town", now, dead=False, live=())
         with patch.object(pulse, "catch_up", side_effect=issuer_leaves):
             self.stub.plan = [{"kind": "look"}]
             self.ws.turn("I look around.")

@@ -704,6 +704,13 @@ class CampaignStore:
         what is read of them all at once, as the map an open puts back. The acting character's own is load_player's."""
         return [self._player_from_row(slot, raw) for slot in self._players.ids() if (raw := self._players.text(slot))]
 
+    def characters_naming(self, word: str, also: str = "") -> list[str]:
+        """(f925) The ids of the characters whose stored row holds `word` (and the one in slot `also`): a row without it is never parsed."""
+        key = json.dumps(word, ensure_ascii=False)[1:-1]     # (f925) as the row's text writes it
+        with self._lock:
+            return [json.loads(raw)["character"].get("id", FIRST) for slot in self._players.ids()
+                    if (raw := self._players.text(slot)) and (key in raw or slot == also)]
+
     def item_uid_held(self, uid: str, live: list[PlayerState]) -> bool:
         """(c313) Another character can save independently, so both saved and pending items count."""
         from engine import inventory

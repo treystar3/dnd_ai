@@ -179,7 +179,7 @@ def spawn_fighters(world, s: dict, rng: random.Random, player_lvl: int):
     return c, fighters
 
 
-def on_kills(store, dead, now: int, world=None) -> list[dict]:
+def on_kills(store, dead, now: int, world=None, live=()) -> list[dict]:
     """Count kills of event creatures. Returns spawns just defeated."""
     tagged = [e for e in dead if getattr(e, "spawn", "")]
     if not tagged:
@@ -199,7 +199,7 @@ def on_kills(store, dead, now: int, world=None) -> list[dict]:
         if s.get("npc") and world is not None and store.npc_exists(s["npc"]):
             n = store.load_npc(s["npc"])
             if not n.gone:
-                _pulse().remove_npc(store, world, n, "fell at the head of the war host", now, dead=True)
+                _pulse().remove_npc(store, world, n, "fell at the head of the war host", now, dead=True, live=live)
                 _vacancy(store, world, n, now, streams.get("events"))
     return won
 
@@ -233,7 +233,7 @@ def expire_camps(store, world, state, t: int) -> None:
                 continue
             n = store.load_npc(nid)
             if n.role == camp["role"] and n.tier == "background" and not n.gone:
-                pulse.remove_npc(store, world, n, "packed up the camp and moved on", t, dead=False)
+                pulse.remove_npc(store, world, n, "packed up the camp and moved on", t, dead=False, live=())
                 break
     state["camps"] = keep
 
@@ -659,7 +659,8 @@ def lose(ws, state, th) -> None:
     store, world, t = ws.store, ws.world, ws.minutes
     fall = th.get("fallout") or {"description": "", "effects": []}
     pulse.end_thread(store, state, th, "ended", f"{th['title']} - lost. {fall.get('description', '')}".strip(), t)
-    pulse.apply_effects(store, world, ws.catalog, state, fall.get("effects", []), th["tier"], t, th["title"], raw=True, thread_id=th["id"])
+    pulse.apply_effects(store, world, ws.catalog, state, fall.get("effects", []), th["tier"], t, th["title"], raw=True, thread_id=th["id"],
+                        live=ws.live_rows())
     line = matters_line(th, "lost", ws.player_of(ws.acting))    # (f662) read before the matter is marked touched
     th["result"], th["ending_kind"], th["touched"] = "lost", "lost", True
     from engine import matters, threads as _threads
@@ -689,7 +690,7 @@ def finish(ws, state, th, how: str, ending: str, kind: str = "achieved", contrib
     pulse.lift(state, th, t)                            # (f331) what it laid on the world goes with it; end_thread lifts again, harmlessly
     if th.get("triumph"):
         pulse.apply_effects(store, world, ws.catalog, state, th["triumph"].get("effects", []), th["tier"], t, th["title"],
-                            raw=True, thread_id=th["id"])
+                            raw=True, thread_id=th["id"], live=ws.live_rows())
         pulse.add_news(state, th["triumph"]["description"], th["place"], t, th["groups"], thread=th["id"], certainty="they say")
     won = th.get("won_path") or {}
     if won.get("side"):
@@ -882,7 +883,8 @@ def fallen_allies(ws, fallen_ids: set[str]) -> None:
         if f"ally_{m['id']}" in fallen_ids:
             n = ws.store.load_npc(m["npc"])
             if rng.random() < E["allies"]["death_when_down"]:
-                pulse.remove_npc(ws.store, ws.world, n, f"died fighting beside {ws.player.character.name}", ws.minutes, dead=True)
+                pulse.remove_npc(ws.store, ws.world, n, f"died fighting beside {ws.player_of(ws.acting).character.name}", ws.minutes,
+                                 dead=True, live=ws.live_rows())
                 console.note(f"{n.name} is dead, killed fighting at your side.")
                 _vacancy(ws.store, ws.world, n, ws.minutes, streams.get("events"))
                 state = ws.store.load_world_state() or pulse.empty_state(ws.minutes)
@@ -1211,7 +1213,8 @@ def _player_in(store, world, town: str) -> bool:
         return False
 
 
-def town_outcome(store, world, catalog, state, th, town: str, stage_i: int, t: int, rng: random.Random, held_by_player: bool = False) -> None:
+def town_outcome(store, world, catalog, state, th, town: str, stage_i: int, t: int, rng: random.Random, held_by_player: bool = False,
+                 live=()) -> None:
     """A town is hit. It falls or holds by a roll; people are caught by the result; homes may be ruined. held_by_player (f324): the
     assault was beaten at the gate - the town holds, no roll, and the toll is a holding town's."""
     pulse = _pulse()
@@ -1231,7 +1234,7 @@ def town_outcome(store, world, catalog, state, th, town: str, stage_i: int, t: i
     fell = False if held_by_player else rng.random() < p
     name = world.places[town].name
     refuge = _refuge(world, th, town)
-    caught = _catch_people(store, world, state, th, town, fell, refuge, t, rng)
+    caught = _catch_people(store, world, state, th, town, fell, refuge, t, rng, live)
     if fell:
         worldstate.add_effect(state, {"kind": "danger", "place": town, "value": 40, "until": t + 40 * 1440, "cause": th["title"]})
         ps = store.load_place(town)
@@ -1273,7 +1276,7 @@ def _refuge(world, th: dict, town: str) -> str:
     return min(unhit, key=lambda p: dist.get(p.id, 10 ** 9)).id
 
 
-def _catch_people(store, world, state, th, town: str, fell: bool, refuge: str, t: int, rng: random.Random) -> dict:
+def _catch_people(store, world, state, th, town: str, fell: bool, refuge: str, t: int, rng: random.Random, live=()) -> dict:
     pulse = _pulse()
     out = {"dead": [], "fled": []}
     base = C["toll"]["falls" if fell else "holds"]
@@ -1301,7 +1304,7 @@ def _catch_people(store, world, state, th, town: str, fell: bool, refuge: str, t
         else:
             how = (f"killed when {world.places[town].name} fell to {th['antagonist']}" if fell
                    else f"killed defending {world.places[town].name} against {th['antagonist']}")
-            pulse.remove_npc(store, world, n, how, t, dead=True)
+            pulse.remove_npc(store, world, n, how, t, dead=True, live=live)
             out["dead"].append(n.name + (f" ({n.role.replace('_', ' ')})" if n.role.startswith("guild") or n.role in ("priest", "smith") else ""))
             if n.role == "monarch":                                              # (f324) the crown is dead: the whole kingdom hears
                 from engine import matters
@@ -1402,7 +1405,8 @@ def assault_unfought(ws, a: dict) -> None:
     st = store.load_world_state()
     th = next((x for x in st.get("threads", []) if x["id"] == a["thread"]), None)
     if th:
-        town_outcome(store, ws.world, ws.catalog, st, th, a["town"], a["stage"], a["minute"], random.Random(f"{store.meta.seed}:fall:{a['town']}:{a['minute']}"))
+        town_outcome(store, ws.world, ws.catalog, st, th, a["town"], a["stage"], a["minute"], random.Random(f"{store.meta.seed}:fall:{a['town']}:{a['minute']}"),
+                     live=ws.live_rows())
         store.save_world_state(st)
 
 
@@ -1443,7 +1447,7 @@ def assault_over(ws, outcome: str, a: dict) -> None:
         return
     rng = random.Random(f"{store.meta.seed}:fall:{a['town']}:{a['minute']}")
     won = outcome == "victory"
-    town_outcome(store, ws.world, ws.catalog, state, th, a["town"], a["stage"], ws.minutes, rng, held_by_player=won)
+    town_outcome(store, ws.world, ws.catalog, state, th, a["town"], a["stage"], ws.minutes, rng, held_by_player=won, live=ws.live_rows())
     store.save_world_state(state)
     name = ws.world.places[a["town"]].name
     if won:

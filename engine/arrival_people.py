@@ -122,7 +122,7 @@ def current_visitors(ws, assign: bool):
             npc = ws.store.load_npc(ref)
             if not npc.gone:
                 from engine import pulse
-                pulse.remove_npc(ws.store, ws.world, npc, "continued their journey", ws.minutes, dead=False)
+                pulse.remove_npc(ws.store, ws.world, npc, "continued their journey", ws.minutes, dead=False, live=ws.live_rows())
         elif until > ws.minutes and (place == at or ref.startswith("arrival:")) and ws.store.npc_exists(ref):
             keep.append((ref, until, place))
         elif ref.startswith("arrival:") and not assign:

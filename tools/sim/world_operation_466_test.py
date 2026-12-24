@@ -132,7 +132,7 @@ store.save_player(ws.player)
 
 
 def removing_catch_up(store_, world, catalog, now_):
-    pulse.remove_npc(store_, world, store_.load_npc("q466"), "left for the coast", now_, dead=False)
+    pulse.remove_npc(store_, world, store_.load_npc("q466"), "left for the coast", now_, dead=False, live=())
     return real_catch_up(store_, world, catalog, now_)
 
 
