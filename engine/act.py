@@ -70,7 +70,7 @@ SYSTEM = SYSTEM.replace("<KIT>", _kit_names())
 
 # ---------- the request
 
-def request(ws, actor_id: str, T, words: str, text: str, *, scoped=False) -> str:
+def request(ws, actor_id: str, T, words: str, text: str) -> str:
     from engine import checks, features, inventory, ruling, targets
     mine = ws.player_of(actor_id)
     c, place = mine.character, ws.world.places[mine.location]
@@ -80,10 +80,8 @@ def request(ws, actor_id: str, T, words: str, text: str, *, scoped=False) -> str
     caps = "\n".join(f"  {k}: {v['about']}" for k, v in ruling.C.items())
     have = ", ".join(sorted(means(ws, actor_id))) or "none"
     changes = "\n".join(f"  {k}: on {', '.join(v['lands_on'])}" for k, v in targets.CH["changes"].items())
-    history = ""
-    if not scoped:
-        last = ws.recent_narration[-1] if ws.recent_narration else "(none)"
-        history = f"THE LAST PASSAGE: {last}\n" + earlier_block(ws, actor_id) + "\n"
+    last = ws.recent_narration[-1] if ws.recent_narration else "(none)"
+    history = f"THE LAST PASSAGE: {last}\n" + earlier_block(ws, actor_id) + "\n"
     return (f"PLACE: {place.name} ({place.type}{', ' + place.biome if place.biome else ''}{', dangerous' if place.danger else ''})\n"
             "TARGETS (what the act can name, by code):\n" + ("\n".join(f"  {x}" for x in T.lines()) or "  (none)") + "\n"
             f"THE CHARACTER: level {c.level} {c.custom_class or c.archetype.value}; carries {gear}; in the pack {pack}; abilities {abilities}\n"
@@ -285,7 +283,7 @@ def need_floor(ws, actor_id: str, hard: str) -> str:
     return own if ruling.HARD.get(hard or "", 0) > ruling.HARD[own] else hard
 
 
-def ask(ws, actor_id: str, T, words: str, text: str, *, scoped=False, road=None, offered=None):
+def ask(ws, actor_id: str, T, words: str, text: str, *, road=None, offered=None):
     """The model's ruling, or None when it cannot give one (the act is then never rolled unruled)."""
     from llm.contracts import ActRuling
     from llm.gateway import LLMError, generate
@@ -299,7 +297,7 @@ def ask(ws, actor_id: str, T, words: str, text: str, *, scoped=False, road=None,
                              " you actually ruled present, or actor for a signal the character makes with their own body. Distinguish"
                              " the affected subject from a tool, landmark, aspiration, or another person's deed. A condition that has"
                              " not been established, a negation and an incidental effect cannot take effect. Omit place_effect otherwise.")
-        message = request(ws, actor_id, T, words, text, scoped=scoped)
+        message = request(ws, actor_id, T, words, text)
         need = road or offered
         condition = need["condition"] if need else ""
         if need:
@@ -312,9 +310,8 @@ def ask(ws, actor_id: str, T, words: str, text: str, *, scoped=False, road=None,
                 message += (f"\nReachable condition: {condition} ({need['need']}). Propose remove_condition with that "
                             "id only if the character's stated method now acts to relieve that need. Give the relevant "
                             "check and difficulty. A full success can remove it; possible payoff prose cannot.")
-        options = {"retries": 0, "outside": True} if scoped else {}
         return generate("act_ruling", instructions, message, shape(ws, T, condition=condition), temperature=0.3, max_tokens=700,
-                        validation_context=context(ws, T), **options)
+                        validation_context=context(ws, T))
     except LLMError as e:
         console.debug(f"act ruling: none ({e})")
         return None

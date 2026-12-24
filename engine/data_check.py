@@ -268,7 +268,7 @@ def budget_problems(B: dict | None = None, found: dict | None = None) -> list[st
     if all(isinstance(B.get(k), (int, float)) for k in ("limit_seconds", "margin_seconds", "floor_seconds")):
         need(B["floor_seconds"] + B["margin_seconds"] < B["limit_seconds"], "budget.yaml: the floor and the margin must leave room under the limit")
     R = B.get("retention") or {}
-    for k in ("operations", "deferred_turns", "input_outcomes", "input_outcome_days", "contract_pages", "contract_offer_minutes"):
+    for k in ("operations", "deferred_turns", "input_outcomes", "input_outcome_days"):
         need(isinstance(R.get(k), int) and not isinstance(R.get(k), bool) and R[k] > 0, f"budget.yaml retention.{k}: needs a whole number above 0")
     T = B.get("tasks")
     if not isinstance(T, dict) or not T:
@@ -476,12 +476,12 @@ def priced_on_problems(C: dict | None = None, profile: dict | None = None) -> li
 def grammar_problems() -> list[str]:
     """(f527) Every contract's schema converts to the grammar llama-server is sent (llm/gbnf.py), the many-reply ones built at run time
     included: a schema outside the converter's subset (a string pattern, say) is named here, before a call could be refused for it."""
-    from llm import action_reading, contracts, gbnf
+    from llm import contracts, gbnf
     from pydantic import BaseModel
     bad: list[str] = []
     classes = [o for o in vars(contracts).values() if isinstance(o, type) and issubclass(o, BaseModel) and o is not BaseModel
                and o.__module__ == contracts.__name__]
-    items = [(c.__name__, c) for c in [*classes, action_reading.ContractReading]] + [("NPCReplyMany(2)", contracts.many_reply(["a", "b"])),
+    items = [(c.__name__, c) for c in classes] + [("NPCReplyMany(2)", contracts.many_reply(["a", "b"])),
                                                   ("NPCReplyMany(3, promised)", contracts.many_reply(["a", "b", "c"], promised=True)),
                                                   ("NPCReply(no note)", contracts.reply_contract(False, noted=False)),      # (f808)
                                                   ("NPCReply(promised, no note)", contracts.reply_contract(True, noted=False))]
@@ -1272,8 +1272,6 @@ def check() -> list[str]:
     bad += statehash.wording_problems()                                # (f718) the list of what is wording, held to the tree
     bad += gate_problems()                                             # (f719) the live gate's floors, and its last measure's shape
     bad += grammar_problems()                                          # (f527) every contract has its grammar
-    from engine import contract_limits
-    bad += contract_limits.problems()
     from llm import runtime as _runtime
     bad += _runtime.runtime_problems()                                 # (f522) the server's settings hold what the game sends
     from llm import launch as _launch

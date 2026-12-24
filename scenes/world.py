@@ -1202,17 +1202,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         its rows record, filled from their facts (failures.stood_lines). Then its entry goes (mark_shown): nothing waits past one load.
         No model call is made. True when something was recovered."""
         from engine import names, operation as _op
-        witnessed = False
-        if self.store.contract_pilot:
-            from scenes import contract_turn
-            witnessed = contract_turn.deliver_witness_pages(self)
         pending = self.store.unshown()
         if pending:
             # (c154) Legacy entries without a recipient belong to the original character.
             legacy = self.store.load_player(FIRST).character.id if any(not e.get("actor") for e in pending.values()) else None
             pending = {key: entry for key, entry in pending.items() if (entry.get("actor") or legacy) == self.acting}
         if not pending:
-            return witnessed
+            return False
         records = self.store.load_operations()["ops"]
         order = {o["id"]: i for i, o in enumerate(records)}
         delivered_waits = {r["wait_shown"] for o in records for r in o.get("rows", ()) if "wait_shown" in r}
@@ -1563,12 +1559,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         request_id = getattr(text, "request_id", None)
         owner = actor.actor_of(self)
         who = self.acting
-        if request_id is None and self.store.contract_pilot and not loop_control:
-            from uuid import uuid4
-            request_id = uuid4().hex
-            if self.store.input_outcomes.reserve(who, request_id, text) != "accepted":
-                yield False
-                return
         if request_id is not None and not self.store.input_outcomes.start(who, request_id, getattr(text, "payload", text)):
             yield False
             return
@@ -1599,9 +1589,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.show_private_help(text):
             return True
         from core.typed import is_pane_action
-        if self.store.contract_pilot:
-            from scenes import contract_turn
-            contract_turn.deliver_witness_pages(self)
         from engine import observation_answers
         from scenes import character_controls
         pane = isinstance(text, dict)
@@ -1807,7 +1794,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 pass
 
     @contextmanager
-    def operation(self, kind: str, text: str = "", where: str = "turn", world: bool = False, op_id: str = "", *, contract=None):
+    def operation(self, kind: str, text: str = "", where: str = "turn", world: bool = False, op_id: str = ""):
         """(f463) One operation of the line: all of it stands or none of it does, with its record in the save (engine/operation.py,
         storage/campaign.py commit_operation). Inside: the store counts an operation open (the write fence lets its writes through), one
         transaction, the session's snapshot of what the database does not hold (f455), and the hold over the story bindings: what the body
@@ -1842,7 +1829,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         real: dict = {}
         writes0 = self.store._writes
         try:
-            with self.store.in_operation(), material_writes.observe(self.store, watching or watch_aid or contract is not None) as writes, self.store.transaction():
+            with self.store.in_operation(), material_writes.observe(self.store, watching or watch_aid) as writes, self.store.transaction():
                 # (c329) Check the saved owner before the body can write. A renamed host keeps the first slot.
                 slot = self.store.active_player_slot
                 owns_row = slot == mover
@@ -1858,14 +1845,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 op.move_origin = (id(self), slot)
                 if watch_aid:
                     op.road_permissions = road_aid_writes.Permissions()
-                if watching or contract is not None:
+                if watching:
                     op.material_baseline = dict(events=list(self.session.bus.recent), later=list(self.store._later),
                                                 campaign=self.store.meta.model_dump(mode="json"), talk=self.talk_record(),
                                                 visitors=[list(v) for v in self.visitors])
                 if not world and self.active_deed and op.actor == mover:
                     submission, occurrence, role = self.active_deed
-                    if contract is not None and contract.ordinal is not None:
-                        occurrence = contract.ordinal + 1
                     op.deed = dict(actor=mover, submission=submission, occurrence=occurrence, role=role)
                     if not any(prior.deed_plan for prior in self.line_ops):
                         op.deed_plan = self.accepted_deeds
@@ -1928,9 +1913,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 request_id = actor.actor_of(self).input_request
                 if request_id is not None:
                     self.store.input_outcomes.progress(mover, request_id, op, world=world)
-                if contract is not None:
-                    from engine import action_contracts
-                    action_contracts.verify_player_writes(self, op, contract, writes, minutes0)
                 if watch_aid:
                     road_aid_writes.verify(self, op, writes)
                 if expected:
@@ -2417,22 +2399,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     def execute_deed(self, i, plan, text):
         key = plan[i]._deed_key
-        if decision := getattr(plan[i], "_contract_turn", None):
-            from scenes import contract_dialogue, contract_turn
-            try:
-                self.active_deed = (*key, "resolve") if key else None
-                if decision.mode == "program_run":
-                    from scenes import contract_program
-                    stood, plan[i]._contract_played = contract_program.execute(self, decision, text)
-                    return stood
-                if decision.reply and decision.reply.state(self) == "reads_stale":
-                    goal = decision.goal
-                    decision.reply = contract_dialogue.prepare(self, goal.actor, goal.target, goal.words, method=goal.method)
-                with self.operation(f"action:{plan[i].kind}", text, contract=decision) as op:
-                    plan[i]._contract_played = contract_turn.resolve(self, decision, op)
-                return op.state == "committed"
-            finally:
-                self.active_deed = None
         def resolve(op):
             if inv.RULES.get("verify_purchase_authority"):
                 from scenes import purchase_declaration
@@ -2935,20 +2901,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             plan = None
             self.own_steps = True                      # (f715) a passage asked for now is the line's own
             candidate = None
-            if self.store.contract_pilot and selected is None:
-                from scenes import contract_turn
-                from llm import audit
-                self.flush_prepared_records()
-                self.last_text = text
-                audit.note_turn(self.store.meta.turn, text)
-                decision = contract_turn.prepare(self, text)
-                if decision and decision.legacy:
-                    selected, = decision.legacy
-                elif decision:
-                    candidate = decision.step()
-            if candidate is None:
-                self.take_up_acts(text)
-            if not self.store.contract_pilot and config.deed_rules_enabled() and selected is None:
+            self.take_up_acts(text)
+            if config.deed_rules_enabled() and selected is None:
                 from scenes import deed_first
                 from llm import audit
                 audit.note_turn(self.store.meta.turn, text)
@@ -2958,7 +2912,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     candidate._replaces_question = previous
             def _line(op):                             # (f470) the line taken whole (an answer, a fight's round, an intercept), or void
                 self._wrote_turn = False               # (f351) the narrator's mark is a flag, not a turn number; set inside the operation, so a rollback takes it back
-                if not self.store.contract_pilot and config.deed_rules_enabled() and selected is None and candidate is None:
+                if config.deed_rules_enabled() and selected is None and candidate is None:
                     pending_question = self.store.load_question(self.acting)
                     if deed_first.displaced_question(pending_question, text):
                         self.store.clear_question(self.acting)
@@ -2978,19 +2932,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if got is None:
                     op.void = True
                 return got
-            taken = False
-            if candidate is None or not getattr(candidate, "_contract_turn", None):
-                op, taken = self.asked_operation("line", text, _line)
-                if op.state == "rolled_back":
-                    return self.line_outcome(False)
-                if not taken and self.store.contract_pilot and selected is None and candidate is None and not self.combat:
-                    decision = contract_turn.prepare(self, text)
-                    if decision and decision.legacy:
-                        selected, = decision.legacy
-                    else:
-                        candidate = (decision or contract_turn.Decision("hold", text, self.store.load_question(self.acting))).step()
-            else:
-                self._wrote_turn = False
+            op, taken = self.asked_operation("line", text, _line)
+            if op.state == "rolled_back":
+                return self.line_outcome(False)
             if not taken:                              # (f470) the understanding outside any transaction: the interpreter and the audit read
                 if selected is None and candidate is None:
                     plan = self.understood(text)
@@ -3001,11 +2945,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     self.line_text = text
                     plan = [candidate if candidate is not None else selected]
                     self.line_read_steps = len(plan)
-                    if candidate is not None and getattr(candidate, "_contract_turn", None):
-                        self.accepted_deeds = deed_history.accept(plan, self.acting, self.input_count[0])
-                        self.handled(text, "action_contract", disposition=candidate._contract_turn.mode,
-                                     final=[entry["intent"] for entry in self.accepted_deeds])
-                    elif candidate is not None:
+                    if candidate is not None:
                         decision = candidate._deed_first
                         self.handled(text, "deed_first", disposition=decision.status, final=[candidate.model_dump(exclude_defaults=True)])
                 if plan is False:
@@ -3016,10 +2956,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     self.line_plan = list(plan)        # (f715) every step it was read as, begun or not
                     before = len(self.line_ops)
                     stood = self.execute_deed(0, plan, text)
-                    if candidate is not None and getattr(candidate, "_contract_turn", None) and not getattr(candidate, "_contract_played", False):
-                        # (c208) Asking for authority or rejecting an expired control spends no game turn.
-                        ledger.end()
-                        return self.line_outcome(stood)
                     prepared = any(o.kind in ("action:go", "action:handin") for o in self.line_ops[before:])
                     if not stood and not prepared:
                         return self.line_outcome(False)     # the first action did not stand: the line is not taken (a board refresh aside)
@@ -3572,13 +3508,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return True
         if isinstance(data.get("text"), str) and isinstance(data.get("question"), str):
             return False
-        pilot = self.store.contract_pilot
+        deeds = config.deed_rules_enabled()
         readers = {                                         # (f936) the trial readers with their switches; only shrinks as Stage 0 cuts each trial
-            "action_contract": pilot,
-            "action_program": pilot,
-            "deed_first": not pilot and config.deed_rules_enabled(),
-            "prepared_offers": not pilot and config.deed_rules_enabled() and config.PREPARED_OFFER_TRIAL,
-            "quest_handover": config.deed_rules_enabled(),
+            "deed_first": deeds,
+            "prepared_offers": deeds and config.PREPARED_OFFER_TRIAL,
+            "quest_handover": deeds,
             "purchase_choice": bool(inv.RULES.get("verify_purchase_authority")),
         }
         return not any(on and key in data for key, on in readers.items())

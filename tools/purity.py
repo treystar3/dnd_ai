@@ -36,7 +36,6 @@ THING_EXEMPT = {
     ("engine/ruling.py", "make_room"): 1,
     ("engine/shared_support.py", "_reinforce"): 1,
     ("engine/shared_support.py", "bind_carrier"): 3,
-    ("scenes/contract_ruling.py", "apply"): 1,
     ("scenes/custody_return.py", "execute"): 1,
     ("scenes/field_actions.py", "FieldActionsBase.ensure_light"): 1,
     ("scenes/field_actions.py", "FieldFunctions.field_salvage"): 1,

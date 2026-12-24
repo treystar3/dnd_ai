@@ -1,4 +1,4 @@
-"""(f937) The gone test: what a Stage 0 cut removed is really gone, and the game still starts. The lists below start empty; every cut
+"""(f937) The gone test: what a Stage 0 cut removed is really gone, and the game still starts. Every cut
 appends what it removed, and the test then holds for good.
 
   1. GONE_FILES: no path exists; no tracked Python file imports the module (real import, relative import, a tools/ script imported by
@@ -14,7 +14,7 @@ appends what it removed, and the test then holds for good.
   4. a fresh process imports main, simlib, tools.rerun, tools.turn_state and engine.data_check, and data_check.check() returns an
      empty list (its answer to a problem is a list of messages).
   5. the lists hold no duplicates, and GONE_FILES entries are repo-relative with forward slashes.
-  6. self-check: each scanner finds a name known to be present, so none passes only because the lists are empty.
+  6. self-check: each scanner finds a name known to be present, so none passes only because it finds nothing.
 
 Run: python tools/sim/gone_937_test.py"""
 
@@ -29,16 +29,34 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 THIS = Path(__file__).resolve().relative_to(ROOT).as_posix()
 
-GONE_FILES: list[str] = []      # a cut appends the repo-relative path (forward slashes) of each file it deleted
-GONE_SWITCHES: list[str] = []   # a cut appends each config switch name (as config.py names it) or data/ rule key it removed
-GONE_KEYS: list[str] = []       # a cut appends each saved key (kv key, record field) the removed code wrote
-ALLOWED_STALE_WRITERS: list[str] = []   # tools/sim test paths that write an old key on purpose (a stale-save test)
+# a cut appends the repo-relative path (forward slashes) of each file it deleted
+GONE_FILES: list[str] = [      # (f962) the action-contract pilot (c208, c209)
+    "engine/action_planner.py", "engine/action_contracts.py", "engine/contract_limits.py", "llm/action_reading.py",
+    "llm/action_occurrences.py", "scenes/contract_dialogue.py", "scenes/contract_physical.py", "scenes/contract_program.py",
+    "scenes/contract_ruling.py", "scenes/contract_turn.py", "scenes/seat_speech.py", "storage/action_programs.py",
+    "storage/contract_pages.py", "data/rules/action_contracts.yaml", "tools/sim/action_contract_c208_test.py",
+    "tools/sim/action_planner_c209_test.py", "tools/sim/action_program_c209_test.py",
+    "tools/sim/contract_deed_history_c209_test.py", "tools/sim/contract_lineage_c209_test.py",
+    "tools/sim/contract_physical_c209_test.py", "tools/sim/contract_reading_c209_test.py",
+    "tools/sim/contract_ruling_c209_test.py", "tools/sim/contract_source_alignment_c209_test.py",
+    "tools/sim/exact_placement_c209_test.py", "tools/sim/seat_speech_c209_test.py", "tools/sim/take_contract_c209_test.py",
+]
+# a cut appends each config switch name (as config.py names it) or data/ rule key it removed
+GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY"]      # (f962)
+# a cut appends each saved key (kv key, record field) the removed code wrote
+GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the refusal reads it
+    "action_contract", "action_program", "action_steps", "contract_pages", "contract_status", "contract_pilot",
+    "contract_discovery", "contract_offer_minutes", "contract_witness_pages", "workshop_offcut_born", "_contract_turn",
+    "_contract_played",
+]
+# tools/sim test paths that write an old key on purpose (a stale-save test)
+ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py"]
 
 # (f937) The one place of exclusions, from every scan below (the test itself is excluded too); each is history, not live code.
 EXCLUDED_PREFIXES = {
     "docs/": "design docs and measure notes are history",
     "data/measured/": "written by tools only, never by hand",
-    "data/replay/": "recordings, stamped again once when the last cut is in",
+    "data/replay/": "recordings, stamped again by each cut that moves the hash",
 }
 EXCLUDED_FILES = {
     "GOALS.md": "the owner's decisions are history",

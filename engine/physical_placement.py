@@ -20,29 +20,16 @@ class MotionRule:
     after: str
     settings: tuple[str, ...]
     words: str
-    effect: str
-    result: str
-    description: str
-    version: int = 1
 
 
 MOTION_RULES = (
-    MotionRule(before="pinched", after="floor", settings=("open",), words="fell", effect="FallsOnOpening", result="FallsToFloor",
-               description="If the object stays in that position until the closure opens, it falls to the floor below."),
-    MotionRule(before="moving", after="moving", settings=("open", "closed"), words="traveled",
-               effect="TravelsOnOpening", result="MovesWithSupport",
-               description="If the object stays in that position until the closure opens, it travels with the moving face."),
+    MotionRule(before="pinched", after="floor", settings=("open",), words="fell"),
+    MotionRule(before="moving", after="moving", settings=("open", "closed"), words="traveled"),
 )
 
 
 def motion_rule(relation, setting):
     return next((rule for rule in MOTION_RULES if relation == rule.before and setting in rule.settings), None)
-
-
-def opening_cards():
-    return {rule.effect: dict(description=rule.description, event="OpenTransition", result=rule.result,
-                              roles={"subject": "item", "support": "support"})
-            for rule in MOTION_RULES if "open" in rule.settings}
 
 
 def problems():
@@ -65,16 +52,6 @@ def problems():
             raise ValueError("motion_words")
         if type(RULES["max_subjects"]) is not int or RULES["max_subjects"] < 3:
             raise ValueError("max_subjects")
-        for group in RULES["interior_closures"].values():
-            if not group or any(set(row) != {"name", "motion", "moving", "frame"} or
-                                row["motion"] not in RULES["motion_words"] or not all(row.values()) for row in group):
-                raise ValueError("interior_closures")
-        if set(RULES["native_faces"]) != {"moving", "frame"} or not all(RULES["native_faces"].values()):
-            raise ValueError("native_faces")
-        for station, rows in RULES["station_offcuts"].items():
-            if (not station or not rows or any(set(r) != {"name", "what"} or not all(r.values())
-                    or "heavy" in objects.tags_for(r["name"], r["what"]) for r in rows)):
-                raise ValueError("station_offcuts")
     except (ValueError, KeyError, TypeError) as error:
         return [f"physical_placement.yaml: {error}"]
     return []
@@ -158,8 +135,6 @@ def enroll_fixture(store, place, *, holder="", spot="", **spec):
                     if objects.take(store, obj, holder, store.meta.minutes):
                         raise ValueError("cannot carry fixture")
                 initialize_item(store, obj)
-            if kind == "object":
-                obj.data["physical_item"].pop("birth", None)
             store.save_entity(obj)
             index.data["names"][ref] = names
         store.save_entity(index)
@@ -193,8 +168,7 @@ def item_here(ws, who, item):
         return False
     if item.state == "carried":
         return item.owner == who
-    native_broken = item.state == "broken" and item.data["physical_item"].get("birth") == "native"
-    if item.state != "here" and not native_broken or item.owner or ferry_order.offshore(ws.store, who, me.location):
+    if item.state != "here" or item.owner or ferry_order.offshore(ws.store, who, me.location):
         return False
     pos = item.data["physical_item"]
     if not pos["support"]:
@@ -245,8 +219,6 @@ def label(name):
 
 def observed(store, item):
     position = whereabouts(store, item)["position"]
-    if item.state == "broken" and item.data["physical_item"].get("birth") == "native":
-        position = "broken " + position
     return RULES["words"]["observed"].format(name=label(item.name), position=position)
 
 

@@ -36,6 +36,7 @@ MARK = "game.json"
 MARKED = "marked"                                   # (f741) the older games are marked: from here the index is only a cache
 # (f742) discard() erases on no character, or no database, alone
 READY, NO_CHARACTER, UNREADABLE, NEWER = "ready", "no_character", "unreadable", "newer"
+TRIAL = "trial"                                     # (f962) begun in a trial of the game that has ended
 SCRATCH = "scratch.json"                            # (f743) a tool's own save says so: only such a folder is ever cleared by one
 GAME, TOOL = "game", "tool"                         # (f741) whose a folder is: the player's game, or a tool's own save
 GAME_PREFIX = "game_"                               # (f743) new_name()'s folders begin so, and GAME_NAME reads them by the same
@@ -159,7 +160,8 @@ def touch(name: str, saves_dir: Path | None = None) -> None:
 def summary(name: str, saves_dir: Path | None = None) -> dict | None:
     """What the home page shows of one game, read straight from its database without opening it as a game: the character, their
     class and level, where they are, the in-game day. None when the folder holds no database; `ready: False` with a reason when it
-    cannot be played here, and `state` says which: no character yet, a save that cannot be read, or one from a newer build."""
+    cannot be played here, and `state` says which: no character yet, a save that cannot be read, one from a newer build, or one
+    from a trial that has ended."""
     saves_dir = folder_of(saves_dir)
     from storage import migrations, playerstable
     path = Path(saves_dir) / name / DB_NAME
@@ -171,7 +173,7 @@ def summary(name: str, saves_dir: Path | None = None) -> dict | None:
         db = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True, timeout=2)
         try:
             version = int(db.execute("PRAGMA user_version").fetchone()[0])
-            rows = dict(db.execute("SELECT key, json FROM kv WHERE key IN ('player', 'campaign')").fetchall())
+            rows = dict(db.execute("SELECT key, json FROM kv WHERE key IN ('player', 'campaign', 'action_contract_version')").fetchall())
             if db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (playerstable.TABLE,)).fetchone():
                 found = db.execute(f'SELECT json FROM "{playerstable.TABLE}" WHERE character_id = ?', (playerstable.FIRST,)).fetchone()
                 if found:                                 # (f640) the players table; a save not opened since has the row above
@@ -183,6 +185,9 @@ def summary(name: str, saves_dir: Path | None = None) -> dict | None:
         return out
     if version > migrations.CURRENT:
         out["why"], out["state"] = "made by a newer version of the game: update to play it", NEWER
+        return out
+    if rows.get("action_contract_version") is not None:     # (f962)
+        out["why"], out["state"] = "made with a trial that has ended: only the version that made it can play it", TRIAL
         return out
     try:
         meta = json.loads(rows.get("campaign") or "{}")
@@ -246,8 +251,8 @@ def last(saves_dir: Path | None = None) -> dict | None:
 def discard(name: str, saves_dir: Path | None = None) -> bool:
     """Forget a game left before it had a character (any way out of creation): its folder goes and so does its place in the index,
     but only when its save says plainly that it has no character. A folder marked as the player's game is never touched, a game with
-    a character never discarded, and a save that cannot be read here (damaged, or from a newer build) is moved aside as delete()
-    moves it. Returns whether it was discarded."""
+    a character never discarded, and a save that cannot be read here (damaged, from a newer build, or from a trial that has
+    ended) is moved aside as delete() moves it. Returns whether it was discarded."""
     saves_dir = folder_of(saves_dir)
     folder = Path(saves_dir) / name
     if whose(folder) == GAME:

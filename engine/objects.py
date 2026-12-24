@@ -9,7 +9,6 @@ character. Every function takes the character's id, never the one player.
 """
 from __future__ import annotations
 
-import random
 import re
 from pathlib import Path
 
@@ -111,31 +110,8 @@ def make(store, place: str, name: str, what: str = "", made_by: str = "ruled", m
                            data={"what": (what or "").strip(), "tags": tags_for(name, what), "made_by": made_by, "part": part,
                                  "touched": minute, "how": made_by, "mark": mark,
                                  "instance": store.next_object_incarnation()})
-        if getattr(store, "contract_pilot", False):
-            from engine import physical_placement
-            physical_placement.initialize_item(store, e)
-            if "physical_item" in e.data:
-                e.data["physical_item"]["birth"] = "native"
-                # (c209) A room-wide mark would disclose a loose object's position outside the viewer's reach.
-                _unmark(store, e)
-                store.save_entity(e)
         trim(store, place, minute, keep=ref)
         return store.load_entity(ref) or e
-
-
-def station_offcut(store, place, minute, stock):
-    stations = sorted(place.stations.keys() & stock.keys())
-    if not stations:
-        return
-    with store.transaction():
-        state = store.load_place(place.id)
-        if state.workshop_offcut_born:
-            return
-        rng = random.Random(f"{store.meta.seed}:{place.id}:workshop")
-        row = rng.choice(stock[rng.choice(stations)])
-        state.workshop_offcut_born = True
-        store.save_place(state)
-        make(store, place.id, row["name"], row["what"], made_by="workshop", minute=minute)
 
 
 def _unmark(store, e) -> None:
@@ -164,9 +140,7 @@ def lying_unmarked(store, place: str, now: int | None = None, *, viewer=None) ->
         if "physical_item" in e.data:
             from engine import physical_placement
             if viewer is not None and physical_placement.item_here(viewer, viewer.acting, e):
-                position = physical_placement.observed(store, e)
-                appearance = e.data.get("what") if e.data["physical_item"].get("birth") == "native" else ""
-                out.append(" ".join(filter(None, (position, appearance))))
+                out.append(physical_placement.observed(store, e))
             continue
         condition = condition_of(e)
         if (e.data.get("mark") or "").lower() in marks and not (config.LODGING_AGREEMENTS and condition or e.data.get("configured")):
@@ -258,11 +232,6 @@ def take(store, e, cid: str, minute: int) -> str:
 def drop(store, e, place: str, minute: int) -> None:
     """A character sets a thing down where they stand: it lies there, nobody's (the cap and the fading apply to it again)."""
     displace(store, e)
-    if "physical_item" in e.data and getattr(store, "contract_pilot", False) and e.owner:
-        from engine import actor
-        live = actor.current().player
-        holder = live if live and live.character.id == e.owner else store.load_player(e.owner)
-        e.data["part"] = holder.spot if holder and holder.location == place else ""
     e.owner, e.place = "", place
     e.data["touched"] = minute
     entities.move(store, e, "here", minute, "set down")
