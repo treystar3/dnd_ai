@@ -130,3 +130,11 @@ deal_which:          # (f879) deal typed with several deal cards standing: which
   - "Which deal: {names}?"
   - "Settle with whom, {names}?"
   - "{all} are waiting. Which one?"
+offer_which:         # (f954) a plain yes with several requests standing: which one ({offers}: each asker with the request's title, joined by or)
+  - "Whose work are you taking on: {offers}?"
+  - "Which request: {offers}?"
+  - "Which one will you take on, {offers}?"
+offer_asker_away:    # (f954) the one whose request was named has walked off, theirs standing ({name}: the asker as the character knows them; the first two are the sale's words, the third is new)
+  - "{name} isn't here."
+  - "You'd have to find {name} first."
+  - "{name} isn't around."
