@@ -1411,6 +1411,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if let_go:
             console.narrate(failures.fight_let_go(self.rng))
         self.show_header()
+        self.let_go_unread(self.acting)                                     # (f936) a question no reader switched on can take is never asked again
         self.ask_again(self.store.load_question(self.acting))                # (f460) the world was waiting on an answer when the save closed: ask again, once
 
     def ask_again(self, asked: dict | None) -> None:
@@ -3561,6 +3562,38 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         elif self.pending_clarify is not None:
             self.store.clear_question(self.acting)
 
+    def unread_question(self, asked: dict | None) -> bool:
+        """(f936) A kept clarification nothing switched on can read: its data lacks the earlier line and the question an ordinary answer
+        is read with (`text`, `question`), and no trial reader that is on knows any of its keys. Reads only."""
+        if not asked or asked.get("kind") != "clarify":
+            return False
+        data = asked.get("data")
+        if not isinstance(data, dict):
+            return True
+        if isinstance(data.get("text"), str) and isinstance(data.get("question"), str):
+            return False
+        pilot = self.store.contract_pilot
+        readers = {                                         # (f936) the trial readers with their switches; only shrinks as Stage 0 cuts each trial
+            "action_contract": pilot,
+            "action_program": pilot,
+            "deed_first": not pilot and config.deed_rules_enabled(),
+            "prepared_offers": not pilot and config.deed_rules_enabled() and config.PREPARED_OFFER_TRIAL,
+            "quest_handover": config.deed_rules_enabled(),
+            "purchase_choice": bool(inv.RULES.get("verify_purchase_authority")),
+        }
+        return not any(on and key in data for key, on in readers.items())
+
+    def let_go_unread(self, who: str) -> bool:
+        """(f936) The character's kept question let go when no reader can take it (unread_question): cleared from the save, nothing
+        shown, so the next line is read as an ordinary line. True when one went."""
+        asked = self.store.load_question(who)
+        if not self.unread_question(asked):
+            return False
+        data = asked.get("data")
+        console.debug(f"question: {sorted(data) if isinstance(data, dict) else type(data).__name__} has no reader switched on, let go")
+        self.store.clear_question(who)
+        return True
+
     @actor.bound
     @actor.checked_raw_input
     def handle(self, text: str) -> None:
@@ -3612,6 +3645,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         audit.note_turn(self.store.meta.turn, text)         # the model calls that follow are filed under this turn (f314)
         self.let_go = ""                                    # (f833) begin_line resets it too; handle() reaches here without one
         asked = self.store.load_question(self.acting)
+        if self.let_go_unread(self.acting):                 # (f936) before any reader: gone with the line's operation, the line read as new
+            touched, asked = True, None
         from scenes import compound_turn
         if asked and asked.get("data", {}).get("quest_handover"):
             from scenes import quest_handover
