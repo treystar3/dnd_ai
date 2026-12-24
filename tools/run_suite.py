@@ -19,7 +19,8 @@ in them. It is a quick check: a new handler found by its name, or a number a tes
 A test with the line `# suite: serial` runs alone, after the others: for the ones that start processes of their own.
 Every run holds one lock (on saves/.suite_running, the operating system's: a run that dies lets go of it): two runs share saves/
 and would fail each other. A full run waits for it (--wait SECONDS, 1200); a --changed run waits 2 and then leaves with exit code 75.
-Output goes to <outdir>/<test>.out (default /tmp/meravia_suite); the summary lists failures and the slowest tests.
+Output goes to <outdir>/<test>.out (f932: by default this checkout's own folder under the system temp folder, default_outdir(), which
+names its checkout in a small file and is removed by a later run once that checkout is gone); the summary lists failures and the slowest tests.
 (f741) Each test runs with a saves folder of its own under <outdir>/saves_of, never the player's saves/: a passed test's goes with
 its run, and the last failed run's stays as saves_of/<test>_failed to be looked at. (f779) Its logs likewise, under <outdir>/logs_of
 (MERAVIA_LOGS), and a fence in every process it starts (tools/suite_ran) refuses a write under the project's own logs/ and
@@ -481,6 +482,59 @@ def passed(root: Path = ROOT) -> bool:
         return False
 
 
+def default_outdir(root: Path = ROOT) -> Path:
+    """(f932) Where a run with no --outdir writes: the checkout's own folder under the system temp folder, named by the checkout's
+    folder and a short hash of its resolved path, so two worktrees never share one and the folder is a real temp folder on Windows."""
+    import hashlib
+    where = os.path.normcase(str(Path(root).resolve()))
+    return Path(tempfile.gettempdir()) / "meravia_suite" / f"{Path(where).name}-{hashlib.sha1(where.encode('utf-8')).hexdigest()[:8]}"
+
+
+OUTDIR_NOTE = "checkout_of.txt"
+OUTDIR_HEAD = "meravia suite output folder (f932) of the checkout:"
+
+
+def name_outdir(outdir: Path, root: Path = ROOT) -> None:
+    """(f932) The one small file that says whose folder this is, so a later run can tell it from any other folder."""
+    (outdir / OUTDIR_NOTE).write_text(f"{OUTDIR_HEAD}\n{Path(root).resolve()}\n", encoding="utf-8")
+
+
+def prune_outdirs(parent: Path, temp: Path | None = None) -> list[Path]:
+    """(f932) Remove the folders directly under parent that carry this code's note and whose checkout is gone from the disk (a
+    worktree taken away), so the default folders are one per checkout that exists, not one per checkout there ever was. Only
+    under the system temp folder; a folder without the note, a link, or one that cannot be emptied (a file held open) is left. The suite's lock is
+    per checkout and does not serialise prunes between checkouts: two at once are safe, a folder already gone or not yet noted is skipped."""
+    removed: list[Path] = []
+    try:
+        top = Path(temp if temp is not None else tempfile.gettempdir()).resolve()
+        parent = Path(parent).resolve()
+        if top not in parent.parents or not parent.is_dir():
+            return removed
+        children = sorted(parent.iterdir())
+    except OSError:
+        return removed
+    for folder in children:
+        try:
+            if folder.is_symlink() or (hasattr(folder, "is_junction") and folder.is_junction()) or not folder.is_dir():
+                continue
+            lines = (folder / OUTDIR_NOTE).read_text(encoding="utf-8").splitlines()
+            if len(lines) != 2 or lines[0] != OUTDIR_HEAD or not Path(lines[1]).is_absolute() or Path(lines[1]).exists():
+                continue
+            if folder.name != default_outdir(Path(lines[1])).name:       # (f932) a copied or hand-written note never removes another's folder
+                continue
+            for item in folder.iterdir():                                 # the note goes last, so a folder left half-emptied is tried again
+                if item.name != OUTDIR_NOTE:
+                    shutil.rmtree(item, ignore_errors=True) if item.is_dir() and not item.is_symlink() else item.unlink(missing_ok=True)
+            if any(i.name != OUTDIR_NOTE for i in folder.iterdir()):
+                continue
+            (folder / OUTDIR_NOTE).unlink()
+            folder.rmdir()
+            removed.append(folder)
+        except OSError:
+            continue
+    return removed
+
+
 def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     root = Path(root)
     ap = argparse.ArgumentParser()
@@ -489,7 +543,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     ap.add_argument("-j", type=int, default=None, help="tests at a time (default: two short of the processors, 2 to 16)")
     ap.add_argument("--only", default="", help="comma-separated name fragments")
     ap.add_argument("--changed", default="", metavar="DIR", help="a copy of the last release to compare against")
-    ap.add_argument("--outdir", default="/tmp/meravia_suite")
+    ap.add_argument("--outdir", default=None, help="where the output goes (default: this checkout's own folder under the system temp folder)")
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--wait", type=float, default=None, metavar="SECONDS", help="how long to wait for a run that holds the suite "
                                                                                "(default: 1200, or 2 with --changed)")
@@ -500,6 +554,8 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     if args.passed:
         return 0 if passed(root) else 1
     args.j = args.j or width()
+    chosen = args.outdir is not None
+    args.outdir = args.outdir or str(default_outdir(root))               # (f932) the checkout's own, never one folder for all
     if guarded(Path(args.outdir)):                                       # (f779) the fence would refuse its own note there
         print(f"--outdir {args.outdir} lies under the project's own logs/ or recordings/, which no run writes: nothing run")
         return 2
@@ -517,6 +573,9 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
         return HELD
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
+    if not chosen:                                                        # (f932) only the default folder is named and pruned; a folder given is the caller's
+        name_outdir(outdir, root)
+        prune_outdirs(outdir.parent)
     start = time.time()
     full = not args.only and not args.changed
     files_then = fingerprint(root) if full else ""                      # (f792) what this run tests, if it is a full one
@@ -568,7 +627,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     print("the project's own logs/ and recordings/: " + ("untouched by this run" if owners(root) == held_files else
           "changed while this run ran (a game played meanwhile, or a write no fence saw)"))      # (f779) yes or no, nothing of what they hold
     if bad:
-        print("FAILED: " + ", ".join(bad) + f"   (see {outdir}/<test>.out)")
+        print("FAILED: " + ", ".join(bad) + f"   (see {outdir.as_posix()}/<test>.out)")
     return 1 if bad else 0
 
 

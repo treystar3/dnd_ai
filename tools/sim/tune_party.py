@@ -1,5 +1,5 @@
-import sys; sys.path.insert(0,'.')
-exec(open("/tmp/tune4.py").read().split("cfgs=")[0])
+import os, sys, tempfile; sys.path.insert(0,'.')
+exec(open(os.path.join(tempfile.gettempdir(), "tune4.py")).read().split("cfgs=")[0])
 from engine import party as pr
 def build2(char, rank, lratio, n, mratio, roles, share=0.5, hold=False, unaware="none", frm=1):
     c=build(char,rank,lratio,n,mratio,unaware=unaware,frm=frm)

@@ -1,7 +1,7 @@
-import sys; sys.path.insert(0,'.'); sys.argv=["x","ranger","2","1","1","1"]
+import sys,os,tempfile; sys.path.insert(0,'.'); sys.argv=["x","ranger","2","1","1","1"]
 import simbot
 from llm.contracts import ActionIntent
-out=open("/tmp/p.out","w")
+out=open(os.path.join(tempfile.gettempdir(),"p.out"),"w")
 def w(*a): out.write(" ".join(str(x) for x in a)+"\n"); out.flush()
 b=simbot.Bot(); ws=b.ws
 c=ws.player.character; c.coins=30_000_000
