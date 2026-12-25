@@ -444,9 +444,9 @@ def _request(npc, store, world, catalog, convo, player_text, extra, truth_text, 
 
 def carries(speech: str, text: str) -> bool:
     """The speech carries the fact: it shares enough of the fact's own words (a fact merely claimed is not learned). (f723) One rule,
-    for a fact revealed here and for the live gate's count of news said unasked."""
+    for a fact revealed here and for the live gate's count of news said unasked. (f997) One shared word tells nothing."""
     words = set(re.findall(r"[a-z]{5,}", str(text or "").lower()))
-    return bool(words) and len(words & set(re.findall(r"[a-z]{5,}", str(speech or "").lower()))) >= min(3, max(1, len(words) // 4))
+    return bool(words) and len(words & set(re.findall(r"[a-z]{5,}", str(speech or "").lower()))) >= min(3, max(2, len(words) // 4), len(words))
 
 
 def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, convo: list[tuple[str, str]], player_text: str,
@@ -749,10 +749,8 @@ def converse_many(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
     )
     from engine import partings
     partings.remember(npc, said, reply.speech)
-    import re as _re
-    by_id, spoken = {f.id: f for f in facts}, set(_re.findall(r"[a-z]{5,}", reply.speech.lower()))
-    revealed = [r for r in reply.reveals if r in by_id and len(set(_re.findall(r"[a-z]{5,}", by_id[r].text.lower())) & spoken)
-                >= min(3, max(1, len(set(_re.findall(r"[a-z]{5,}", by_id[r].text.lower()))) // 4))]     # carried by the speech, as converse asks
+    by_id = {f.id: f for f in facts}
+    revealed = [r for r in reply.reveals if r in by_id and carries(reply.speech, by_id[r].text)]   # (f997) the one rule
     for ans in sorted(reply.answers, key=lambda a: ids.index(a.to)):     # in the order they spoke
         apply_answer(npc, store, ans, ans.to, words[ans.to], reply.intent, reply.told_own_name, reply.speech)
     store.save_npc(npc)
