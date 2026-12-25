@@ -40,6 +40,8 @@ GONE_FILES: list[str] = [      # (f962) the action-contract pilot (c208, c209)
     "tools/sim/contract_physical_c209_test.py", "tools/sim/contract_reading_c209_test.py",
     "tools/sim/contract_ruling_c209_test.py", "tools/sim/contract_source_alignment_c209_test.py",
     "tools/sim/exact_placement_c209_test.py", "tools/sim/seat_speech_c209_test.py", "tools/sim/take_contract_c209_test.py",
+    # (f983) the trial marker's block (c162 to c164)
+    "scenes/object_inspection.py", "tools/sim/conditional_prop_c162_test.py", "tools/sim/material_condition_c162_test.py",
 ]
 # a cut appends each config switch name (as config.py names it) or data/ rule key it removed
 GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY"]      # (f962)
@@ -48,6 +50,9 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
     "action_contract", "action_program", "action_steps", "contract_pages", "contract_status", "contract_pilot",
     "contract_discovery", "contract_offer_minutes", "contract_witness_pages", "workshop_offcut_born", "_contract_turn",
     "_contract_played",
+    # (f983) the marks and the saved question of the same block
+    "_material_object", "_physical_request", "inspection_choice", "inspection_choice_actor", "inspection_objects",
+    "inspection_method", "inspection_detail",
 ]
 # tools/sim test paths that write an old key on purpose (a stale-save test)
 ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py"]

@@ -351,10 +351,6 @@ def _record_target(parts, current, intent, text, request):
 
 class PartActions:
 
-    def prepare_object_inspection(self, text, plan, asked_choice=None):
-        from scenes import object_inspection
-        return object_inspection.prepare(self, text, plan, asked_choice)
-
     def material_inspection(self, text, plan, request):
         """Bind a public observation lost from a single action to words in this very submission."""
         import config
@@ -960,9 +956,6 @@ class PartActions:
 
     def inspect_focused(self, reading, intent, text):
         from engine import failures
-        from scenes import object_inspection
-        if isinstance(reading, object_inspection.ObjectInspection):
-            return object_inspection.show(self, reading, text)
         player = self.player_of(self.acting)
         subject, reason = features.resolve(self, reading.subject_ref, player.location)
         if not subject:

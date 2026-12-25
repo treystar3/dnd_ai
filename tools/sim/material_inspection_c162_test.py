@@ -29,10 +29,6 @@ class Reader(simlib.Stub):
         return self.authority or {"examines_now": True, "subject_words": self.reading.get("object_words", ""),
                                   "supports_detail": True, "evidence_quote": facts["observation"]}
 
-    def a_ObjectHandling(self, prompt, request):
-        assert not game.store._db.in_transaction
-        return self.handling
-
     def a_Clarify(self, prompt, request):
         return {"speaker": "narrator", "line": "Which one did you mean?"}
 
@@ -57,15 +53,12 @@ class Reader(simlib.Stub):
     def a_Narration(self, prompt, request):
         if self.bad_answer and self.question in prompt:
             return {"text": self.good_answer if "previous_draft" in prompt else self.bad_answer}
-        if '"inspected_in_place": true' in prompt and "shutter" in prompt:
-            return {"text": "The oak shutter screens a lamp." if "screens a lamp" in prompt else "The linen shutter covers a basin."}
         return {"text": next((s for s in self.hidden if s in prompt), "A shaft of light crosses the floor.")}
 
 
 stub = Reader("warrior", 23)
 stub.authority = None
 stub.bad_answer = stub.good_answer = stub.question = ""
-stub.handling = {"inspect_in_place": False, "keeps_object": False, "source_words": "", "method_words": "", "detail_words": ""}
 stub.hidden = ("Five shallow pits follow the rim. The center is smooth.",
                "One willow strip has been replaced with copper wire.")
 simlib.install(stub)
@@ -233,128 +226,7 @@ def exercise(game):
                       "supports_detail": True, "evidence_quote": "The center is smooth."}
     page, elapsed = play("I shade the sounding plate with my palm to see whether its center is smooth.")
     supported = bool(stub.publication and stub.hidden[0] in page and elapsed == clock.LOOK_MINUTES)
-    oak = objects.make(game.store, place, "oak shutter", "The oak shutter screens a lamp.", minute=scene.minutes)
-    linen = objects.make(game.store, place, "linen shutter", "The linen shutter covers a basin.", minute=scene.minutes)
-    line = "I lift the shutter to look behind it."
-    stub.handling = {"inspect_in_place": True, "keeps_object": False, "source_words": "the shutter",
-                     "method_words": "lift the shutter", "detail_words": "look behind it"}
-    page, elapsed = play(line, kind="pick_up", item=oak.name)
-    ambiguous = bool(scene.pending_clarify and not elapsed and "oak shutter" in page and "linen shutter" in page
-                     and all(game.store.load_entity(e.ref).state == "here" for e in (oak, linen)))
-    assert supported and ambiguous, ("conflicting label lost an independently grounded inspection", supported,
-                                     "ambiguous in-place inspection moved an object", ambiguous)
-    scene = game.reopen()
-    stub.handling["source_words"] = "oak"
-    page, elapsed = play("The oak one. Leave the other in place.", kind="pick_up", item=linen.name)
-    assert "screens a lamp" in page and "covers a basin" not in page and elapsed == clock.LOOK_MINUTES
-    assert all(game.store.load_entity(e.ref).state == "here" for e in (oak, linen))
-
-    stub.handling["source_words"] = "the shutter"
-    play(line, kind="pick_up", item=oak.name)
-    assert scene.pending_clarify
-    stub.handling = {"inspect_in_place": False, "keeps_object": True, "source_words": "linen shutter",
-                     "method_words": "collect the linen shutter", "detail_words": ""}
-    play("I collect the linen shutter for my pack.", kind="pick_up", item=linen.name)
-    assert game.store.load_entity(linen.ref).owner == actor and game.store.load_entity(oak.ref).state == "here"
-
-    tile = objects.make(game.store, place, "ivory tile", "The ivory tile has two dimples.", made_by="authored")
-    comb = objects.make(game.store, place, "cedar comb", "A strand of twine binds its teeth.", made_by="authored")
-    def handling(subject, method, detail="", inspect=True):
-        stub.handling = dict(inspect_in_place=inspect, keeps_object=False, source_words=subject,
-                             method_words=method, detail_words=detail)
-
-    compound = "I turn the ivory tile to examine its dimples, then pick up the cedar comb."
-    handling("ivory tile", "turn", "dimples")
-    stub.plan = [dict(kind="look", target=tile.name, summary="Examine the ivory tile."),
-                 dict(kind="pick_up", item=comb.name, summary="Pick up the cedar comb.")]
-    def compound_page(prompt, request):
-        return {"text": tile.data["what"] if '"inspected_in_place": true' in prompt else "You take the cedar comb."}
-
-    shown.clear()
-    with patch.object(scene, "audit_plan", wraps=scene.audit_plan) as audit, patch.object(stub, "a_Narration", compound_page):
-        scene.play(compound)
-    compound_ok = (audit.called and game.store.load_entity(comb.ref).owner == actor
-                   and game.store.load_entity(tile.ref).state == "here" and tile.data["what"] in str(shown)
-                   and "You take the cedar comb." in str(shown))
-    handling("clay tile", "turn", "dimples")
-    page, elapsed = play("I turn the clay tile so I can examine its dimples.", kind="look", target="clay tile")
-    absent_ok = not elapsed and not stub.publication and "two dimples" not in page
-    handling("tile", "turn", "dimples")
-    page, elapsed = play("I turn the clay tile and examine the dimples.", kind="look", target=tile.name)
-    assert not elapsed and not stub.publication, "a shortened object quote stripped a conflicting qualifier"
-    handling("ivory tile", "beat", inspect=False)
-    play("I beat out a rhythm on the ivory tile.", kind="pick_up", item=tile.name)
-    drum_ok = game.store.load_entity(tile.ref).state == "here"
-    assert compound_ok and absent_ok and drum_ok, ("compound plan preserved and audited", compound_ok,
-                                                  "absent qualified referent withheld", absent_ok, "unrequested pickup blocked", drum_ok)
-
-    play("I look around.", kind="look")
-    brass = objects.make(game.store, place, "brass basin screen", "Tiny curls of soap cling to the brass.", made_by="authored")
-    alder = objects.make(game.store, place, "alder cradle screen", "A strip of blue cloth lines the alder.", made_by="authored")
-    method = "tip the screen and peer beneath it"
-    probe = "I " + method + "."
-    handling("", method)
-    stub.plan = [dict(kind="pick_up", item=alder.name, summary=probe), dict(kind="look", summary=probe)]
-    before = scene.minutes
-    scene.play(probe)
-    choices = scene.pending_clarify or {}
-    assert set(choices.get("inspection_objects", ())) == {alder.ref, brass.ref} and scene.minutes == before
-    scene = game.reopen()
-    assert scene.pending_clarify["inspection_method"] == method
-    stub.handling = {"inspect_in_place": False, "keeps_object": True, "source_words": "alder",
-                     "method_words": "pick up", "detail_words": ""}
-    def screen_page(prompt, request):
-        return {"text": brass.data["what"]}
-    with patch.object(stub, "a_Narration", screen_page):
-        page, elapsed = play("The brass one over the basin.", kind="pick_up", item=alder.name)
-    assert elapsed == clock.LOOK_MINUTES and brass.data["what"] in page and alder.data["what"] not in page
-    assert all(game.store.load_entity(e.ref).state == "here" for e in (alder, brass))
-    assert game.store.inspection_focus(actor, None) == brass.ref
-    handling("", method)
-    page, elapsed = play(probe, kind="pick_up", item=brass.name)
-    assert not elapsed and scene.pending_clarify["inspection_method"] == method
-    stub.handling = {"inspect_in_place": False, "keeps_object": True, "source_words": "alder cradle screen",
-                     "method_words": "collect", "detail_words": ""}
-    play("I collect the alder cradle screen for my pack.", kind="pick_up", item=alder.name)
-    assert game.store.load_entity(alder.ref).owner == actor and game.store.load_entity(brass.ref).state == "here"
-
-    reed = objects.make(game.store, place, "reed fan", "The reed fan hangs beside the kiln on a clay peg.", made_by="authored")
-    silk = objects.make(game.store, place, "silk fan", "The silk fan hangs beside the loom on a clay peg.", made_by="authored")
-    secret = "A lost seal is inside the silk lining."
-    silk.data["private_account"] = secret
-    game.store.save_entity(silk)
-    fan_method = "tilt the fan and examine its edge"
-    fan_probe = "I " + fan_method + "."
-    def ask_fan():
-        handling("", fan_method)
-        page, elapsed = play(fan_probe, kind="pick_up", item=silk.name)
-        assert not elapsed and set(scene.pending_clarify["inspection_objects"]) == {reed.ref, silk.ref}
-
-    def landmarks(prompt, request):
-        facts = json.loads(prompt)
-        assert secret not in prompt and not game.store._db.in_transaction
-        answer = facts["answer"]
-        return {"matches": [{"index": i, "quote": obj.data["what"]} for i, obj in enumerate((reed, silk))
-                            if "peg" in answer or "at the kiln" in answer and obj.ref == reed.ref]}
-
-    ask_fan()
-    scene = game.reopen()
-    listener = scene.present[0]
-    from engine import regard
-    before_trust = regard.of(game.store.load_npc(listener.id), actor).trust
-    with patch.object(stub, "a_ObjectChoiceEvidence", landmarks, create=True), patch.object(scene, "on_talk", wraps=scene.on_talk) as spoken:
-        for reply in ("The one under the kiln.", "The one at the clay peg."):
-            page, elapsed = play(reply, kind="talk", target=listener.id, speech=reply)
-            assert not elapsed and not spoken.called and scene.pending_clarify["text"] == fan_probe
-            assert set(scene.pending_clarify["inspection_objects"]) == {reed.ref, silk.ref} and secret not in page
-        with patch.object(stub, "a_Narration", lambda p, r: {"text": reed.data["what"]}):
-            reply = "The one at the kiln."
-            page, elapsed = play(reply, kind="talk", target=listener.id, speech=reply)
-        assert not spoken.called and elapsed == clock.LOOK_MINUTES and reed.data["what"] in page and secret not in page
-        assert regard.of(game.store.load_npc(listener.id), actor).trust == before_trust and game.store.inspection_focus(actor, None) == reed.ref
-        ask_fan()
-        play(f'I tell {listener.label(actor)}, "Good evening."', kind="talk", target=listener.id, speech="Good evening.")
-        assert spoken.called and not scene.pending_clarify
+    assert supported, "conflicting label lost an independently grounded inspection"
 
 
 with contextlib.redirect_stdout(io.StringIO()):

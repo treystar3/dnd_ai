@@ -272,15 +272,13 @@ class AuditActions:
         self.ask_back("inspection_subject", text, reason)
 
     def ask_back(self, kind: str, text: str, why: str, meaning: str = "", place: str = "", told: str = "", *, lodging=False,
-                 witness_words=None, inspection_choice=None, compound_restate=False) -> None:
+                 witness_words=None, compound_restate=False) -> None:
         """(f321) A line that could not be read is answered with one question in character - from the one being spoken to, or a beat from
         the narrator - and the player's next line is read together with this one. Every one is logged as a refusal."""
         from engine import operation, refusals
         operation.not_done("asked back")                                  # (f824) a step answered with a question did not happen
         previous = getattr(self, "pending_clarify", None)
-        same_choice = bool(inspection_choice and previous and previous.get("inspection_choice_actor") == self.acting
-                           and set(inspection_choice.refs) <= set(previous["inspection_objects"]))
-        if previous and not same_choice and not getattr(self, "_question_let_go", False):   # asked once already and still unread (f713: not a new line)
+        if previous and not getattr(self, "_question_let_go", False):   # asked once already and still unread (f713: not a new line)
             def give_up():
                 refusals.note("clarify_failed", text, why, self.player.location, self.store.meta.turn)
                 self.pending_clarify = None
@@ -298,22 +296,16 @@ class AuditActions:
                 if compound_restate:
                     labels = ", ".join(filter(None, [labels, *(name for _, name, _, _ in self.hire_people())]))
                 req = f"WHY A QUESTION IS NEEDED: {why}\nVISIBLE PEOPLE: {labels}\nThe narrator asks. No one has spoken yet."
-            if inspection_choice:
-                req = "Ask which of these visible objects the player means. Give their names. " + ", ".join(inspection_choice.names)
             r = generate("clarify", CLARIFY_SYSTEM, req, Clarify, temperature=0.4, retries=1, max_tokens=120,
-                         outside=kind in {"inspection_subject", "material_scope", "inspection_objects"})
+                         outside=kind in {"inspection_subject", "material_scope"})
             asked = " ".join(r.line.split())
             if witness_words is not None or kind == "material_scope":
                 from scenes import markup
                 asked = markup.hide_names(asked, self.present, self.acting)
-            elif asked and not inspection_choice:
+            elif asked:
                 who = next((n for n in self.present if n.id == r.speaker), None) or (self.partner if r.speaker == partner else None)
         except Exception as e:
             console.debug(f"clarify: no question ({e})")
-
-        if inspection_choice and any(name.casefold() not in asked.casefold() for name in inspection_choice.names):
-            # (c162) A resumed choice must show the actual alternatives even if its writer omitted their names.
-            asked = "\n".join(filter(None, (asked, ", ".join(inspection_choice.names))))
 
         def commit():                                                     # ...then the question kept, in one small operation (turn())
             if asked and who is not None:
@@ -323,13 +315,9 @@ class AuditActions:
             else:
                 console.note("I'm not sure what you meant. Could you say it another way?")
             refusals.note(kind, text, why, self.player.location, self.store.meta.turn, asked)
-            own = previous["text"] if same_choice else getattr(self, "last_text", "") or text
+            own = getattr(self, "last_text", "") or text
             self.pending_clarify = {"text": "" if kind == "material_scope" else own, "question": asked, **({"place": place} if place else {}),
                                     **({"inspection_actor": self.acting} if kind == "inspection_subject" else {}),
-                                    **({"inspection_objects": list(inspection_choice.refs), "inspection_choice_actor": self.acting}
-                                       if inspection_choice else {}),
-                                    **({"inspection_method": inspection_choice.method, "inspection_detail": inspection_choice.detail}
-                                       if inspection_choice and inspection_choice.method else {}),
                                     **({"material_actor": self.acting} if kind == "material_scope" else {}),
                                     **({"compound_restate": self.acting} if compound_restate else {}),
                                     **({"witness_actor": self.acting, "witness_words": witness_words} if witness_words is not None else {}),

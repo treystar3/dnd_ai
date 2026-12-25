@@ -909,9 +909,6 @@ class InventoryActions:
         return None
 
     def on_drop(self, intent, text: str, *, missing="You aren't carrying that.") -> None:
-        if ref := getattr(intent, "_material_object", None):
-            self.drop_object(intent.item, text, bound_ref=ref)
-            return
         if self.held_off(intent, text):
             return
         player = self.player_of(self.acting)
@@ -954,9 +951,6 @@ class InventoryActions:
         self.narrate(f"The player sets down {inv.label(item)} and leaves it here.", text)
 
     def on_pick_up(self, intent, text: str) -> None:
-        if ref := getattr(intent, "_material_object", None):
-            self.take_object(intent.item, text, bound_ref=ref)
-            return
         player = self.player_of(self.acting)
         state = self.store.load_place(player.location)
         ground = inv.ground_items(state, self.minutes)

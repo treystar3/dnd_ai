@@ -154,6 +154,15 @@ check("ordinary: a saved clarification with text and question is read as its ans
       err is None and stood is True and where == SQUARE and any("I head off somewhere" in u and "Where to?" in u for u in seen),
       (err, stood, where, [u[:200] for u in seen]))
 check("ordinary: ...and is spent by the answer", g.store.load_question(acting) is None, g.store.load_question(acting))
+home = "parth"
+keep(g.store, acting, "Which shutter?", {"text": "I lift the shutter", "question": "Which shutter?", "inspection_objects": ["object:parth:x"],
+                                         "inspection_choice_actor": acting, "inspection_method": "lift", "inspection_detail": ""})
+ws = g.reopen()
+seen.clear()
+err, stood, where = walk(ws, home)
+check("(f983) an inspection trial's saved choice is read as a plain clarification: no inspection, nothing raises, spent by the answer",
+      err is None and not ws.last_crash and stood is True and where == home and any("I lift the shutter" in u and "Which shutter?" in u for u in seen)
+      and g.store.load_question(acting) is None, (err, stood, where, [u[:200] for u in seen]))
 keep(g.store, acting, "", {"text": "", "question": "", "material_actor": acting})
 check("ordinary: an ordinary question with empty words (a failed ask, a material scope) is never taken for an unreadable one",
       callable(getattr(ws, "unread_question", None)) and not ws.unread_question(g.store.load_question(acting)))

@@ -1319,7 +1319,7 @@ confirmed this on 2026-12-21: only the player is saved after the hook.
 `on_drop`, with `clause = self.lot_clause(intent, text)` (the step's own words, B3) and `words = intent.item or clause`:
 
 ```
-1. if a trial path set intent._material_object: drop_object(intent.item, text, bound_ref=<it>);  return
+1. (gone with f983: a trial path's mark, intent._material_object, was acted on here)
 2. if self.held_off(intent, text): return            # (f930) the step's own words hold it back: "You hold off for now.",
                                                     # nothing looked for, no time, the rest of the line goes on
 3. if not clause: refuse "You aren't carrying that."
@@ -1747,6 +1747,7 @@ branches in front of `prepare_step` and about twenty in front of the handler `[r
   `objects.drop` call it in play today, and stage 4a's mover calls it (8.5). It stays.
 - The trial path's mark on an intent, `_material_object`, is read by `on_drop` (4.6) and `on_pick_up` (8.7) as
   rehearsed before cleanup. Remove the producer and its conditional consumers together. B5 and 4a take the resulting tree.
+  Done by f983 (2026-12-25).
 
 The former tree-joining task is complete. `storage/migrations.py` already assigns v21 to c138 input outcomes and v22 to f867's posting title. Preserve both. Early development permits fresh campaigns across builds.
 

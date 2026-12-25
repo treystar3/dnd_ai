@@ -2452,7 +2452,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 return True
         if getattr(plan[i], "_declaration_choice", None) or getattr(plan[i], "_placement_choice", None):
             return True
-        if getattr(plan[i], "_support_choice", None) or getattr(plan[i], "_physical_request", None) or material_declaration.blocked(self, plan[i]):
+        if getattr(plan[i], "_support_choice", None) or material_declaration.blocked(self, plan[i]):
             return True
         if getattr(plan[i], "_named", "") is None:
             plan[i]._named = plan[i].target or ""          # (f824) before a prepare fills one in (a hand-in's payer), as run_step does
@@ -3675,8 +3675,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 return selected
             asked = None
         inputs = None
-        object_choice = None
-        new_choice_action = False
         support_answer = None
         if asked and "support_actor" in asked:
             from scenes import support_inference
@@ -3687,14 +3685,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 self.handled(text, "answer:clarify", audit="support_cancelled")
                 return None
             asked = None
-        if asked and "inspection_choice_actor" in asked:
-            from scenes import object_inspection
-            new_choice_action = questions.own_deed(text) or questions.command(text) or object_inspection.fresh_speech(text)
-            if asked["inspection_choice_actor"] == self.acting and not new_choice_action:
-                object_choice = asked
-                asked = None
-            elif asked["inspection_choice_actor"] != self.acting:
-                asked = None
         if asked and "material_actor" in asked:
             from scenes import material_declaration
             if (asked["material_actor"] == self.acting and not questions.own_deed(text)
@@ -3718,7 +3708,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 self.ask_back("talk_whom", text, "The player must restate what they wish to say and to whom.", witness_words="")
                 return None
             text, asked = resolved or text, None
-        self._question_let_go = bool(asked and (questions.own_deed(text) or new_choice_action))
+        self._question_let_go = bool(asked and questions.own_deed(text))
         if self._question_let_go:                                     # (f713) a deed of the player's own, pointing at nothing asked: a new line
             console.debug("clarify: the line is a deed of its own; read alone, the question let go")
             self.let_go = "clarify"                                   # (f833) ...and the turn log's row says so
@@ -3810,7 +3800,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.handled(text, "interpret", raw=raw_plan, final=[], audit="inspection_condition", interpreter=list(self.interpret_calls))
             self.ask_inspection(text, conditional=True)
             return None
-        from scenes import inference_trial, material_declaration
+        from scenes import inference_trial
         protected = any(getattr(step, "_agreement", None) for step in plan)
         counter = None
         posted = None
@@ -3830,20 +3820,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             from scenes import support_actions
             support = support_actions.prepare(self, text, plan)
             material = support
-        if material is None and config.INVESTIGATION_EVIDENCE and (object_choice or not protected):
-            from scenes import object_inspection, physical_request
-            if object_choice:
-                material = self.prepare_object_inspection(text, plan, object_choice) or []
-            else:
-                material = physical_request.prepare(self, text, plan)
-                if material is None:
-                    material = material_declaration.prepare(self, text, plan)
-                if material is None:
-                    material = self.prepare_object_inspection(text, plan)
-            if isinstance(material, object_inspection.InspectionChoice):
-                self.handled(text, "interpret", raw=raw_plan, final=[], audit="inspection_choice", interpreter=list(self.interpret_calls))
-                self.ask_back("inspection_objects", text, "The choice of object changes what happens.", inspection_choice=material)
-                return None
         journey = None
         if (config.LOCAL_JOURNEY_AUTHORITY or config.SCOPED_JOURNEYS) and material is None and not protected and not asked:
             from scenes import local_journey
@@ -4018,10 +3994,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if reason := material_declaration.blocked(self, intent):
             material_declaration.withhold(self, intent, reason)
             return
-        if getattr(intent, "_physical_request", None):
-            from scenes import physical_request
-            if physical_request.execute(self, intent):
-                return
         if getattr(intent, "_unconfirmed_placement", False):
             from engine import markers
             self.refuse_for(self.acting, markers.words("unconfirmed"), needed_by_rest=False)

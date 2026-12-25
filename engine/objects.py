@@ -143,27 +143,13 @@ def lying_unmarked(store, place: str, now: int | None = None, *, viewer=None) ->
                 out.append(physical_placement.observed(store, e))
             continue
         condition = condition_of(e)
-        if (e.data.get("mark") or "").lower() in marks and not (config.LODGING_AGREEMENTS and condition or e.data.get("configured")):
+        if (e.data.get("mark") or "").lower() in marks and not (config.LODGING_AGREEMENTS and condition):
             continue
         if markers.enabled() and markers.visible(store, e, now or 0):
-            appearance = e.data.get("what") if e.data.get("configured") else ""
-            out.append(" ".join(filter(None, (markers.description(e, ""), appearance))))
+            out.append(markers.description(e, ""))
         else:
             out.append(e.name + (f" ({condition})" if condition else "") + (f": {e.data['what']}" if e.data.get("what") else ""))
     return out
-
-
-def configure(store, e, previous: str, old_value: str, new_value: str, minute: int) -> str:
-    """Replace one attested setting in the public appearance of this same object (c162)."""
-    if (not old_value or not new_value or e.data.get("what") != previous or previous.count(old_value) != 1
-            or old_value.casefold() == new_value.casefold()):
-        return ""
-    appearance = previous.replace(old_value, new_value, 1)
-    if previous in (e.data.get("mark") or ""):
-        _unmark(store, e)
-    e.data.update(what=appearance, configured=True, touched=minute)
-    store.save_entity(e)
-    return appearance
 
 
 def condition_of(e) -> str:

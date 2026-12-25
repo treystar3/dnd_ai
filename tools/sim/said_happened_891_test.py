@@ -234,8 +234,6 @@ LISTED = {
         ("passed", "the player's own steps not done this turn (kept)"),
     ("scenes/compound_turn.py", "withhold", "ledger.add", "not_done", "fact"):
         ("passed", "the caller's reason and the player's own clause, not done this turn (kept)"),
-    ("scenes/physical_request.py", "execute", "ledger.add", "changed", "appearance"):
-        ("passed", "the object's new look, the request's own words through objects.configure (kept: its description, told at once)"),
 }
 
 

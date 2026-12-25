@@ -815,8 +815,8 @@ pack are ranked together by the one rule.
 - Tests known to play a drop or a discard, to run first and read for what they assert: `objects_592_test`,
   `questions_460_test`, `outcome_prose_c102_test` `[read: S_MOVE 8]`. Three searches for the full list disagreed, so
   the builder makes it by a search for the actions and reads each hit.
-- The trial path that sets `_material_object` (step 2 of 6.1) is honoured as a choice handed on (6.2), so this build
-  does not wait on stage 0 to remove it.
+- The trial path that set `_material_object` is gone (f983, 2026-12-25). Step 2 of 6.1, the `marked` lines of 6.2 and
+  row 14 of 6.3 describe what no longer exists: B5 leaves them out.
 
 ### 6.5 Tests
 
