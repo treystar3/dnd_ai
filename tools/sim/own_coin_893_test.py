@@ -379,6 +379,67 @@ def nouns():
         check(f"{text!r}: a pay word that is no verb of the step pays no one: the coin used, never refused", one_of(COIN_USED, r.page)
               and not one_of(COIN_BOUGHT, r.page) and unmoved(r), r.page)
         C.g.close()
+    for tag, said in (("one_hand", "flip a coin with one hand"), ("shout", "flip a coin and give a shout"), ("before", "give a shout and flip a coin"),
+                      ("attention", "pay close attention and flip a coin"), ("hat", "tip my hat and flip a coin"),
+                      ("open_hand", "flip a coin in my open hand and grin"), ("coin_flip", "give the coin a flip"),
+                      ("comma", "give a loud shout, flip a coin"), ("air", "toss a coin in the air and give the crowd a bow"),
+                      ("knuckles", "roll a coin over my knuckles and tip my hat"), ("catch", "toss a coin in the air and catch it in my other hand"), ("passed", "flip a coin and pass it from hand to hand"),
+                      ("decide", "flip a coin to decide and give a shrug"), ("to_hand", "flip a coin from hand to hand"),
+                      ("behind", "flip a coin, one hand behind my back"), ("give_up", "spin a coin and give up"), ("who", "flip a coin to see who pays")):
+        C = game("other_verb_" + tag)
+        r = run(C, f"I {said}.", said, {"needs": [need("a coin", PURSE)]})
+        check(f"{said!r}: the pay word hands over no coin, so the coin is used, never refused", one_of(COIN_USED, r.page)
+              and not one_of(COIN_BOUGHT, r.page) and unmoved(r), r.page)
+        C.g.close()
+    C = game("each")
+    r = run(C, "We each pay the guard a silver.", "each pay the guard a silver",
+            {"needs": [need("a silver coin", PURSE)], "changes": [change(C, "guard893", "warmer", "coin")]})
+    check("'each pay the guard a silver', his coin change in the ruling: handed off, what it is for asked", r.question.get("kind") == "coin_for"
+          and unmoved(r), (r.question, r.page))
+    C.g.close()
+    C = game("other_verb_wave")
+    r = run(C, "I flip a coin and give the guard a wave.", "flip a coin and give the guard a wave",
+            {"needs": [need("a coin", PURSE)], "uses": [code(C, "guard893")]})
+    check("'flip a coin and give the guard a wave', the guard in the ruling: a wave is no payment, the coin used", one_of(COIN_USED, r.page)
+          and not one_of(COIN_BOUGHT, r.page) and unmoved(r), r.page)
+    C.g.close()
+    for tag, said in (("it", "take a coin and hand it to the guard"), ("whom", "count out five silver and pay the laborer"),
+                      ("wages", "take out five silver and give the laborer her wages"), ("ale", "take out a coin and pay for the ale"),
+                      ("some", "give the guard something for his trouble"),
+                      ("absent", "pay the ferryman with a coin"), ("debt", "take out five silver and pay the fine"),
+                      ("in_silver", "pay my tab in silver"), ("beggar", "take a coin from my purse and give it to the beggar"),
+                      ("bribe", "bribe the gate guard with a handful of silver"), ("over", "hand over five silver"), ("gate", "give the guard at the gate a silver"),
+                      ("owed", "give the beggar all the coins I have"), ("digit", "take out 10 silver and give him 5"),
+                      ("thousand", "give the merchant 1,000 gold"),
+                      ("title", "pay the head guard a silver"), ("clerk", "bribe the court clerk with five silver"),
+                      ("amount", "take out ten silver and give the merchant the full amount"),
+                      ("owe", "take out ten silver and give the laborer what I owe"), ("few", "take out my coins and give the beggar a few"),
+                      ("gift", "give five silver as a gift"), ("monk", "take a coin and give that to the monk"),
+                      ("meal", "give the beggar a coin so he can buy a meal"), ("song", "give the bard a coin if he sings a song"),
+                      ("silver_each", "take out my coins and give the guards a silver each"), ("village", "bribe the village head with ten gold"), ("two", "get out my coins and give him two"),
+                      ("bag", "give the captain a bag of gold"), ("pouch", "hand the merchant a pouch with fifty silver in it"),
+                      ("at_gate", "give a guard at the gate two gold"), ("pair", "give the messenger a letter and a silver"),
+                      ("smile", "give him a smile and a gold"), ("three", "give the healer a nod, a smile and a gold coin"),
+                      ("shiny", "give her a small, shiny silver coin"), ("hundred", "take out my gold and give him a hundred"),
+                      ("bonus", "take out ten silver and give the crew a bonus"), ("penny", "open my purse and give the girl a penny"),
+                      ("wink", "slip the guard a coin and give him a wink"), ("bard", "flip the bard a coin and tip my hat"),
+                      ("bowl", "toss a coin in the beggar's bowl and give him a nod"), ("bar", "toss a silver on the bar and give the barmaid a wink"),
+                      ("palm", "drop a silver into his waiting hand"), ("mended", "take out a silver and pay the cobbler who mended my hat"),
+                      ("visit", "pay the head guard a visit and a silver"), ("over_alone", "count out three silver and hand over"),
+                      ("symbol", "give the guard a coin & a nod"), ("plus", "give him a silver + a smile"), ("dash", "give the guard a coin - a nod"),
+                      ("cut_off", "take out a coin, which I hand, reluctantly, to the guard"), ("dues", "count out ten silver and hand in my dues"),
+                      ("change_hands", "a few coins change hands and the guard steps aside"), ("beggars", "put a coin in the beggars hand"),
+                      ("outstretched", "drop a coin into the outstretched hand"), ("tab", "toss a coin to settle my tab and give the barkeep a nod"),
+                      ("open_palm", "flip a coin into the open palm and tip my hat"), ("shake", "shake hands with the guard and slip him a coin"),
+                      ("over_hand", "toss a coin over with one hand"), ("over_nod", "flip a coin, give the guard a nod and pass it over with my left hand"),
+                      ("tossed_over", "toss a coin over and give him a nod"), ("toss_it", "flip a coin, give the bard a nod and toss it to him"), ("throw_it", "tip my hat, flip a coin and throw it in his hat"),
+                      ("lose", "flip a coin to see who wins i lose so i pay him 5 gold"), ("cover", "flip a coin to see who pays and I lose so I cover the tab"),
+                      ("look_slip", "give the coin a look and slip it to the guard"), ("wink_gp", "flip a coin and give the bard a wink and 5gp"),
+                      ("without", "flip a coin and give him the lot without a glance"), ("coin_toss_to", "give the coin a toss to the bard"), ("the_one", "I'm the one who pays the barkeep a silver")):
+        C = game("still_pays_" + tag)
+        r = run(C, f"I {said}.", said, {"needs": [need("a coin", PURSE)]})
+        check(f"{said!r}: still a payment to no one the ruling names, refused (Q45 a)", one_of(COIN_BOUGHT, r.page) and unmoved(r), r.page)
+        C.g.close()
     C = game("noun_his_hand")
     r = run(C, "I press a coin into the palm of his hand.", "press a coin into the palm of his hand", {"needs": [need("a coin", PURSE)]})
     check("'...the palm of his hand': 'hand' after a possessive is a noun, the press a hand word with no one the ruling names: the "
@@ -542,7 +603,8 @@ def data():
           and T.get("coin_bought") == COIN_BOUGHT, (T.get("coin_used"), T.get("coin_bought")))
     check("told.yaml and act.yaml check clean", told.problems() == [] and act.problems() == [], (told.problems(), act.problems()))
     for key, broken in (("own_possessives", []), ("own_reach", 0), ("own_purse", ["purse", 3]), ("own_about", None),
-                        ("payment_nouns", ["bribe", "bribe"]), ("pay_words", ["give" + chr(0x2014)]), ("hand_words", ["toss", 1])):
+                        ("payment_nouns", ["bribe", "bribe"]), ("money_words", ["pay", "sing"]), ("unpaid_things", []), ("clause_joins", ["and", True]),
+                        ("thing_ends", ["with", True]), ("gestures", None), ("others_act", None), ("unpaid_marks", None), ("caught", ["Catch"]), ("one_coin", []), ("kept_phrases", ["in the air"]), ("kept_reach", 0), ("hand_nouns", ["one", "one"]), ("questions", "who"), ("coin_uses", [""]), ("coin_places", []), ("place_words", ["in", True]), ("coin_settles", ["to decide"]), ("pay_words", ["give" + chr(0x2014)]), ("hand_words", ["toss", 1])):
         with patch.dict(act.A, {key: broken}):
             found = [x for x in act.problems() if key in x]
         check(f"act.yaml {key}: refused at startup when malformed ({broken!r})", bool(found), act.problems())

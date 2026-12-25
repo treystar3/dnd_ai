@@ -2453,4 +2453,13 @@ Main had moved since these were built. Its own work stands, and each fix was fit
   is named after a fight; it now says them in the past, with the place. The rename of a find keeps main's matching of a row to
   its pack lot (f923). Main's newer rows (a deal proposed, a deal lapsed, a pick-up's result) already read in the past.
 - **f892.** The capital first letter sits in `failures._filled`, which on main also says whether a line names its own facts.
-- **f893.** As it was built.
+- **f893.** As it was built, then one change (the owner, 2026-12-24, "Fix f893, then merge all seven"). A pay or hand word used to
+  count as paying (Q45 a) wherever it stood, so "flip a coin and give a shout" and "flip a coin with one hand" were refused with
+  "Pay first", as "pay close attention and flip a coin" was (named and left above; it now works). It still pays unless every
+  clause of the step's words has a shape that hands nothing over, made of act.yaml's lists from unpaid_things on, and one of them
+  keeps a coin: "flip a coin with one hand", "to see who pays", "give the coin a flip"; beside it "give the guard a wave", "pay close
+  attention", "tip my hat", "catch it", "one hand behind my back". A clause of any other shape pays. Where the ruling names who is paid, two things change: a pay or hand word
+  right after "who", "whoever" or "from" is no pay word, and one right after a mark is now read ("after that, give the guard a silver" was refused). Named and left: when in doubt the line is
+  refused, so "flip a coin and hand the guard my dagger", "take out a coin and give a shout" and "to decide who will pay" still are;
+  a coin flipped beside a greeting is read as idle ("give the bard a nod and flip a coin");
+  and coin paid earlier in the same line is not noticed by a later step.

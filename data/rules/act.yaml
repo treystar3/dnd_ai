@@ -94,11 +94,34 @@ own_reach: 2              # words between an own possessive and the purse it own
 own_first: [my, our, mine]                # the player's own coin in their own words ("my last copper"); "your gold" is another's
 others_possessives: [her, his, its, their]   # another's money in a ruling's where ("her purse"), as is any name's 's
 noun_markers: [a, an, the, my, your, his, her, its, our, their, this, that, these, those]   # a pay word right after one is a noun ("my hand")
+others_act: [from, who, whoever]      # and after one of these it is no act of the step's that the give path could pay ("who pays")
 own_purse: [purse, pouch, pocket]
 own_about: [belt, hip, person, money, coins, coin, silver, copper, gold]
 payment_nouns: [bribe, fare, toll, tip, fee, wages, price, alms]
 pay_words: [give, gives, gave, given, giving, hand, hands, handed, handing, pay, pays, paid, paying, tip, tips, tipped, tipping,
             bribe, bribes, bribed, bribing]
+money_words: [pay, pays, paid, paying, tip, tips, tipped, tipping, bribe, bribes, bribed, bribing]   # those of pay_words that mean money by themselves
+# (f893) A step pays no one only where every clause of its words has a shape made of the lists below: anything else pays.
+unpaid_things: [attention, heed, mind, notice, regard, respects, homage, visit, hat, cap, brim, chin]   # what money_words take that is none ("tip my hat")
+unpaid_marks: [my, "no", a, close, careful, full, little]      # the word before it ("no mind", "close attention")
+gestures: [nod, wave, wink, smile, grin, shout, yell, cheer, whistle, laugh, sigh, shrug, bow, salute, hug, kiss, look, glance, stare,
+           kick, push, shove, pat, slap, spin, flip, twirl, toss, roll, shake, try, up]      # what is given and is never coin ("give a shout")
+hand_nouns: [one, both, other, left, right, free, open]      # a clause that starts so tells of the player's hand ("one hand behind my back")
+coin_uses: [flip, flips, flipped, flipping, spin, spins, spun, spinning, toss, tosses, tossed, tossing, roll, rolls, rolled, rolling,
+            twirl, twirls, twirled, twirling, bounce, balance]      # what is done with a coin that is kept
+caught: [catch, catches, caught, catching, pass, passes, passed, passing]      # and with "it" after ("catch it in my other hand")
+one_coin: [a, the, my, one]      # the coin itself ("a coin")
+coin_places: [hand, hands, palm, palms, finger, fingers, knuckles, thumb]      # where it stays ("over my knuckles")
+place_words: [in, with, between, my, own, one, both, other, left, right, open, free]      # in these words alone, so never in another's hand
+kept_phrases: [[in, the, air], [into, the, air], [up, in, the, air], [high, in, the, air], [from, hand, to, hand],
+               [over, my, knuckles], [across, my, knuckles], [over, my, fingers], [across, my, fingers], ["on", my, thumb],
+               ["on", my, finger], ["on", my, palm], [across, my, palm], [around, my, fingers]]      # or in one of these, for "over" alone is to someone
+coin_settles: [decide, see, choose]      # and what it settles ("to decide")
+questions: [who, what, which, whether, if, how, where, when]      # by one of these, or nothing more ("to see who pays"; not "to see the show")
+kept_reach: 5             # the most words of a question, of a thing given and of what follows a set phrase
+clause_joins: [and, then, but, while]     # where one act of a step's words ends and the next starts
+thing_ends: [as, for, to, with, from, in, into, "on", onto, at, against, across, by, before, after, behind, through, under, near, of,
+             so, because, if, when, since, until, like, without, plus]   # where the thing a word hands over ends
 # (f893) Words that hand coin over only when the ruling names who gets it; alone they pay no one ("toss a coin into the fountain").
 hand_words: [offer, offers, offered, offering, slip, slips, slipped, slipping, press, presses, pressed, pressing, pass, passes, passed,
              passing, toss, tosses, tossed, tossing, drop, drops, dropped, dropping]

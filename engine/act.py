@@ -760,12 +760,23 @@ def problems() -> list[str]:
         bad.append("act.yaml own_reach: needs a whole number above 0")
     for k, form in (("own_possessives", r"[a-z']+(?: [a-z']+)*"), ("own_purse", "[a-z]+"), ("own_about", "[a-z]+"),
                     ("own_first", "[a-z]+"), ("others_possessives", "[a-z]+"), ("noun_markers", "[a-z]+"),
+                    ("money_words", "[a-z]+"), ("unpaid_things", "[a-z]+"), ("clause_joins", "[a-z]+"), ("thing_ends", "[a-z]+"), ("gestures", "[a-z]+"),
+                    ("others_act", "[a-z]+"), ("hand_nouns", "[a-z]+"), ("unpaid_marks", "[a-z]+"), ("caught", "[a-z]+"), ("one_coin", "[a-z]+"), ("questions", "[a-z]+"),
+                    ("coin_uses", "[a-z]+"), ("coin_places", "[a-z]+"), ("place_words", "[a-z]+"), ("coin_settles", "[a-z]+"),
                     ("payment_nouns", "[a-z]+"), ("pay_words", "[a-z]+"), ("hand_words", "[a-z]+")):
         v = A.get(k)
         if not (isinstance(v, list) and v and all(isinstance(w, str) and re.fullmatch(form, w) for w in v) and len(set(v)) == len(v)):
             bad.append(f"act.yaml {k}: needs a list of lower case words, none twice")
     if set(A.get("pay_words") or ()) & set(A.get("hand_words") or ()):
         bad.append("act.yaml pay_words and hand_words: a word in both")
+    phrases = A.get("kept_phrases")
+    if not (isinstance(phrases, list) and phrases and all(isinstance(p, list) and p and all(isinstance(w, str) and re.fullmatch("[a-z]+", w) for w in p)
+                                                          for p in phrases)):
+        bad.append("act.yaml kept_phrases: needs a list of lists of lower case words")
+    if not (type(A.get("kept_reach")) is int and A["kept_reach"] > 0):
+        bad.append("act.yaml kept_reach: needs a whole number above 0")
+    if set(A.get("money_words") or ()) - set(A.get("pay_words") or ()):
+        bad.append("act.yaml money_words: a word that is not in pay_words")
     return bad
 
 
