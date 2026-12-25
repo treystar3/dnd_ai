@@ -5417,8 +5417,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         return bool(words & said)
 
     def nearest_alike(self, dest: str, text: str) -> str:
-        """A bare "the guildhall" means the nearest one. The place the interpreter picked stands only if the player's words name it
-        (its own name or its town); otherwise the nearest place of the same kind, in this town first, is used instead."""
+        """A bare "the guildhall" means the nearest one. The place the interpreter picked stands if it is in this town (f988) or the
+        player's words name it (its own name or its town); otherwise the nearest place of the same kind, in this town first, is used."""
         from engine import mapview
         w = self.world
         target = w.places[dest]
@@ -5433,6 +5433,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if own & said or dest == self.player.location:
             return dest
         here_top = mapview.top_of(w, self.player.location)
+        if mapview.top_of(w, dest) == here_top:                 # (f988) curios, herbs and stores are all "shop": a pick here stands
+            return dest
         best, cost = dest, None
         for pid, pl in w.places.items():
             if pl.type != target.type or pid == self.player.location:
