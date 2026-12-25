@@ -2084,7 +2084,7 @@ class RulingChange(BaseModel):
     part: int
     who: int = 0
     becomes: Literal["believes", "doubts", "warmer", "colder", "afraid", "angry", "grateful", "open", "wary", "hostile", "refusing",
-                     "terrified", "committed", "flees", "surrenders", "joins", "warns", "safe", "lifted", "moved", "given_up", "lost",
+                     "terrified", "firmly_opposed", "flees", "surrenders", "joins", "warns", "safe", "lifted", "moved", "given_up", "lost",
                      "broken", "mended", "tested", "found", "destroyed"]
     because: Literal["words", "coin", "goods", "force", "evidence", "earlier"] = "words"
     about: int = 0

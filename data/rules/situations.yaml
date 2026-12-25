@@ -186,7 +186,7 @@ reasons:
   no_authority: "whoever it says did it has no say over that"
   no_means: "whoever it says did it does not hold that"
   unwilling: "they stand against the one who acted, and would not do it"
-  still_committed: "only evidence shown to them, or force, moves one who is committed"
+  still_committed: "only evidence shown to them, or force, moves one who is firmly opposed"
   still_refusing: "nothing has changed that would move one who refuses"
   rests_on: "it rests on a change that was not kept"
   not_there: "the one who acted was not where it is"
@@ -328,7 +328,7 @@ rulings:
     hostile:    {layer: willingness, kinds: [person], actor: act, better: false}
     refusing:   {layer: willingness, kinds: [person], actor: act, better: false}
     terrified:  {layer: willingness, kinds: [person], actor: act, better: false}
-    committed:  {layer: willingness, kinds: [person], actor: act, better: false}
+    firmly_opposed: {layer: willingness, kinds: [person], actor: act, better: false}   # (f993) set against the player, and the word says so
     flees:      {layer: action, kinds: [person], actor: self, better: true}
     surrenders: {layer: action, kinds: [person], actor: self, better: true}
     joins:      {layer: action, kinds: [person], actor: self, better: true}
@@ -347,7 +347,7 @@ rulings:
   engine_because: [work]   # (f600) set by the engine for an act's change, never by the model: a hand's work, never force
   words_only_acts: [persuade, heard, talk, lie, deceived, lie_caught, part_done]   # acts of words alone (never the world itself)
   goods_acts: [gift, bribe, deliver]       # acts that hand goods over
-  wont: [hostile, refusing, committed]     # a person standing so toward the one who acted takes no cooperative action, until moved
+  wont: [hostile, refusing, firmly_opposed]     # a person standing so toward the one who acted takes no cooperative action, until moved
   force_acts: [kill, dungeon_cleared, defend, assault]   # (f547's second review) violence: it moves one it was done to or who saw
                                          # it done, as force (assault: the act a beating is, from an offense against a person)
   hand_lifts:                              # (f547's third review) what the player's own hand, there where it is, lifts a condition

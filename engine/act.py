@@ -1451,7 +1451,7 @@ def _situation(ws, actor_id: str, T, scode: str, chs, degree: str = "success", s
     for part, word in [(r_["part"], r_["becomes"]) for r_ in rows] + [(i + 1, w) for i, w in after if w]:
         t = T.get(f"{scode}.{part}")
         if t is not None:
-            out.append(f"{t.line.split(' (p')[0]} ({word})")
+            out.append(f"{t.line.split(' (p')[0]} ({word.replace('_', ' ')})")   # (f993) told in words, never the key
     return out
 
 

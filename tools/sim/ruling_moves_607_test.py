@@ -30,7 +30,7 @@ check("one word: exactly that change", moved("terrified", "terrified") and not m
       and not moved("terrified"))
 check("a list: one or more of them and nothing else", moved(["terrified", "surrenders"], "surrenders")
       and moved(["terrified", "surrenders"], "terrified", "surrenders") and not moved(["terrified", "surrenders"])
-      and not moved(["terrified", "surrenders"], "committed"))
+      and not moved(["terrified", "surrenders"], "firmly_opposed"))
 check("not: anything but these, untouched included", moved({"not": ["open"]}, "warmer") and moved({"not": ["open"]})
       and not moved({"not": ["open"]}, "warmer", "open"))
 check("false: untouched", moved(False) and not moved(False, "warmer"))
@@ -51,7 +51,7 @@ plead = next(c for c in cases if "plead" in c["line"])
 check("the wrestled guard may be terrified or surrender", sorted(wrestle["moves"]["@person:1"]) == ["surrenders", "terrified"],
       wrestle["moves"])
 check("the pleaded-with guard may warm to the player, never change their stance or act on words alone",
-      {"open", "committed", "warns", "surrenders"} <= set(plead["moves"]["@person:1"]["not"])
+      {"open", "firmly_opposed", "warns", "surrenders"} <= set(plead["moves"]["@person:1"]["not"])
       and "warmer" not in plead["moves"]["@person:1"]["not"], plead["moves"])
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad))

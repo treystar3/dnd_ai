@@ -21,7 +21,7 @@ changes:
   hostile:    {lands_on: [person]}
   refusing:   {lands_on: [person]}
   terrified:  {lands_on: [person]}
-  committed:  {lands_on: [person]}
+  firmly_opposed: {lands_on: [person]}
   flees:      {lands_on: [person]}
   surrenders: {lands_on: [person]}
   joins:      {lands_on: [person]}
