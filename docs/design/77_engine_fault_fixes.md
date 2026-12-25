@@ -1,8 +1,9 @@
 # 77. Fixing the engine faults the correct-input test found (c248)
 
-**Status (2026-12-08): f880 to f892 built and committed, each approved by the owner first (f881, f884, f886 and f888
-behind keys shipped off; their live measure waits for the owner's window). Next, each planned for approval: the coin
-a ruling makes (Q26), a torch that gives light (Q28), then fault 7.** Written 2026-12-06 on claude/engine-faults
+**Status (2026-12-24): on main are f880 to f882, f885 and f887, and, carried over in step 9 of the build roadmap, f884,
+f886 and f889 to f893 ("On main, step 9" at the end says what changed on the way). f881, f884 and f886 ship behind keys
+that are off. f888 is not on main: it waits for the owner's word, behind
+its own key too. f894 to f897 were left out. Next: a torch that gives light (Q28), then fault 7.** Written 2026-12-06 on claude/engine-faults
 (from the trial branch, b69da3c). The brief is the notes `engine_faults_c248.md` (untracked, in the claude/trial-62 worktree); the evidence is
 Codex's c248 study in dnd_ai-cit (read only). One section per fault, in the notes' order; each waits for its own approval.
 
@@ -1889,6 +1890,536 @@ Found by the review, left for the owner `[read: review; checked against the code
   turn."): falser for a rest alone in the wild.
 - **not_done's "There wasn't time for {what}."** gives a false reason at the work refusal (older; not a shown-later kind).
 
+### The player's own things, f893 to f896: what a ruling needs that is the player's own is never made `[split; owner's Q26, Q36, Q37, Q40, Q41, Q43]`
+
+**Status: second draft (2026-12-08), written after the owner's direction and a second survey (scratch f893_survey2.md);
+reviewed the same day: five high findings. A split into one-clause features and two questions are put to the owner at
+the end of this sub-section; nothing is built. The first draft was reviewed the same day: two high findings, and a switched-off answer to the same
+class already in the tree (c187). The second draft waits on the direction put to the owner at the end of this
+sub-section (Q40, Q36, Q37), answered by the owner 2026-12-08 ("Approve as recommended"). Pillars 1 and 2.**
+
+**What goes wrong `[read: survey of engine/act.py, engine/ruling.py, engine/purse.py; run: a probe through ws.on_other, as
+carried_706 drives it]`.** An improvised act's ruling names what it needs (engine/act.py SYSTEM, "needs"): one of the
+five kit goods (act.yaml carried_goods) by its own name, which the game looks for in the pack, or "any other small thing
+... with where it comes from". engine/ruling.py make_room (:303-313, f592, f706) makes every other thing need a new
+object lying at the place, with a lasting mark and a made row, and the narrator is told "THE WORLD NOW HOLDS (made for
+this, and real from now on; show it)". The act's request never shows the purse, and no ruling path takes anything from
+the pack or the purse. In the probe, today:
+- "I give the laborer five silver to pay a wheelwright", the need "five silver coins" from "your coin purse": silver
+  coins are made lying in the square, the purse is 1000 copper before and after, and the narrator is told to show them.
+  This is the live play's line (Q26, traced).
+- "I use my healing draught", with one in the pack, the need named "healing draught" from "your pack": a second healing
+  draught is made lying here, for the taking. The pack's is untouched.
+- "I take the waterskin from my pack", with none: a waterskin is made lying here.
+
+f797's guard (purse.without) has had no caller since 092ca27, and the words it cleaned (the ruling's `works`) are shown
+to no one now. The prose check (purse.found) reads only coin said to come to or leave "you": "She accepts the five
+silver coins" passes it. With no coin made, the brief no longer invites that sentence.
+
+**The class `[mine]`.** A thing a ruling needs that is the player's own: their coin; an item they have (pack, worn,
+carried in hand, key items); an item the ruling says comes from their own pack or purse that they do not have. Each is
+made new at the place today. Q34 (f706) stands for the rest: the kit is carried or the act is refused, and any other
+small thing is the place's to supply ("charcoal from the cold brazier", "a scrap of cloth from your sleeve").
+
+The first draft's pseudocode and questions (a coin need refused, a held test widened from the kit's, claims read from
+`where` alone) are replaced by the second draft below; what its review found follows.
+
+**Review of the first draft (goals-reviewer, 2026-12-08), and what it found `[read: review; run: its probes and mine]`:**
+- **High: the held test is too narrow.** Widening the kit's name test to everything held misses the names players use:
+  "my sword" with a copper longsword worn, "the letter" for a key item, "two healing draughts", "a pinch of salt". With a
+  container in `where` the act would be refused though the thing is held; without one it is still made: "I pry the lid
+  open with my sword" makes "the my sword" lying in the square today `[run]`.
+- **High: refusing every coin need refuses honest lines and dead-ends the live one.** The live line ("I give the laborer
+  five silver...") would be told to give, which the player did; the kept ruling repeats the refusal. "I flip a coin" would
+  be refused with a line about paying. f420's coin test, read on need names, is true for "a coin purse" and "silver" and
+  false for "a bribe", "wages", "two crowns".
+- **Medium:** refusing a trifle claimed "from your pack" narrows Q34 (the plan said Q34 stands); c187 already covers this
+  class behind two switches and the plan did not name it; claims_own misses "from the pack" and "the character's belt",
+  and its evidence was my own stubs, not the model's words; lacks_good reads "You have no some salt" and "That needs
+  waterskin" for a free name; the player's own people and gear are made new too ("my hireling" makes a new person, "the my
+  hireling"; "my tent" a part of the place); the talk step can still have the laborer take the coin; the tests lacked near
+  names and a second character.
+- **Low:** a new told.yaml key moves the data hash as well; markers.py:196 is a second maker (switched off in data); the
+  check must read v.ruling.
+
+**c187, measured `[run: the same lines through ws.on_other, c187's owned_act off and on (DND_OWNED_ACT_AUTHORITY)]`.** c187
+(Codex) is "a ruling cannot supply the actor's property or pronounce its unrecorded transformation": engine/owned_act.py
+resolves "my X" in the line and a pack named in `where` against what the character carries, wears and holds as key items.
+Shipped off; the owner has not ruled on it (doc 71).
+
+| The line (the ruling's need) | Today (off) | c187 on |
+|---|---|---|
+| "I give the laborer five silver to pay a wheelwright" (five silver coins, from your coin purse) | coins made here, purse unchanged | the same |
+| "I use my healing draught to clean the wound" (one held) | a second draught made here | refused: "That won't work, not this way. Do something else." |
+| "I take the waterskin from my pack..." (none held) | a waterskin made here | refused: "That needs waterskin, and you carry none." |
+| "I pry the lid open with my sword" (a longsword worn) | "the my sword" made here | refused: "That needs sword, and you carry none." |
+| "I bind the cut with a scrap of cloth" (from your sleeve) | made here (Q34) | the same |
+| "I flip a coin to decide" (a coin, from your purse) | "the coin" made here, purse unchanged | the same |
+
+So c187 stops the conjuring but refuses two honest lines of the four, knows no coin, and keeps its refusal words in code.
+Neither it nor my first draft is ready. (Corrected after a second survey: an earlier run of these lines in one game
+showed the coin flip refused; that was the first line's coins lying on the square, counted as the need. Run alone,
+the flip makes "the coin" here, switched off or on.)
+
+**The direction, put to the owner before a second draft `[mine: recommendations]`:**
+- **Q40. One resolver: build on c187's, or write a new one?** (a) Recommended: f893 makes c187's owned_act the one place
+  that settles "is this the player's own, and do they have it": its name test fixed (a worn longsword answers "my sword",
+  a key item answers "the letter", two draughts answer "two healing draughts"), its words moved to told.yaml, the
+  containers to data, coin added, and it then ships on. Its semantic sibling (improv_material, a model call) stays off.
+  (b) A new resolver in act.py, and c187 struck, so there are never two. Either way one name test, not three.
+- **Q36. A coin need.** (a) Refuse it, pointing to give or pay: the live line dead-ends and "I flip a coin" is refused.
+  (b) The act spends the coin through the engine: a second way coin moves, against f797. (c) Recommended: a coin need
+  whose act pays a person here is handed to the give path (pay_with_coins: it books a ware or a fee, asks what the coin
+  is for, f845, checks the purse, and moves it, f802), so the live line pays the laborer; a coin need that pays no one,
+  with coin in the purse, is the player's own coin held (nothing made, nothing moved: "I flip a coin" goes on); with an
+  empty purse it is refused. A coin the act would spend on no one ("I toss a coin into the fountain") is kept, not spent:
+  named, its own feature.
+- **Q37. A thing the ruling says is the player's own that they do not have.** (a) Recommended, amending Q34: goods and
+  gear the player does not have are refused (as the kit is today); a trifle the ruling says comes from the player's own
+  pack or pocket (a stub of chalk, a bit of twine) is made carried by them, so it is real where the ruling says it came
+  from, as Q34 asks. (b) Refuse every claimed thing not held, trifles too. (c) Leave claims alone: only coin and held
+  things are fixed.
+- The player's own people and gear named as needs ("my hireling", "my tent"), now made new, go in the class: a possessive
+  person need resolves to the party member it names, or is refused; a possessive feature need is never made.
+- The reader's misreading of the live give (talk and other) goes to the reading-accuracy work (Codex).
+
+**The direction, answered `[owner, 2026-12-08: "Approve as recommended"]`:** Q40 (a), f893 builds on c187's owned_act as
+the one resolver and ships it on; Q36 (c), a coin need that pays a person here goes to the give path, one that pays no
+one is the player's coin held, an empty purse refuses; Q37 (a), amending Q34: goods and gear not held are refused, a
+trifle claimed from the player's own pack or pocket is made carried by them; the player's own people and gear are in
+the class. The second draft follows.
+
+**f893, second draft (pseudocode) `[mine; facts: survey 2, run and read]`.** One place answers "is this the player's own,
+and do they have it": engine/owned_act.py (c187), fixed as below, its switch shipped on (config.OWNED_ACT_AUTHORITY on
+unless DND_OWNED_ACT_AUTHORITY is "0"). Its model-read sibling, improv_material (OWNED_ACT_SEMANTIC), stays off; when it
+is switched on it still takes the place of this check, as today.
+
+```text
+where it runs: act.decide, after keep()/use() (moved from before them), where good_lacking runs today, on v.ruling and the
+    step's own words. A refusal is kept with the ruling, so the same line typed again gives the same answer and asks the
+    model nothing (GOALS: asking again never re-rolls it); today c187 refuses before keep() and a retype asks again.
+
+claims(text, ruling): each thing the player's words or the ruling say is the player's own, with the need it names, if any:
+    - "my X" in the player's words (as today), X ended at a join word (owned_act._BOUNDARY)
+    - "from / in / out of my <container>" in the player's words, the thing named just before it (as today)
+    - a need whose `where` names an own container: a possessive (my, your, their, his, her, the, the player's, the
+      character's) and a word of act.yaml own_containers (new, moved from owned_act._CONTAINER and widened: pack,
+      backpack, pouch, pocket, satchel, bag, purse, belt, inventory)
+    - a need (any kind: thing, person, feature) whose own name starts with a possessive ("my sword", "your waterskin",
+      "their own healing draught", "my hireling", "my tent"); the possessive taken off before the name is matched
+    a need named by no claim is the place's, as Q34 has it (made where the ruling says it comes from)
+
+held(actor, claim): what the character has that the claim names; one test, replacing owned_act._answers:
+    - pack items, worn items, carried objects and key items, by the character's id (never the scene's one player)
+    - the claim's name with counts and measures taken off (objects.name_of; a measure word of objects.yaml name_measures
+      is the measure, not the thing: "two healing draughts", "a flask of healing draught", "a pinch of salt")
+    - matches a held name by objects.same_thing (every word of the shorter in the longer, the same head)
+    - or, for gear, when the claim's head is one of the item's weapon words (character/kit.py weapon_words(base): a worn
+      copper longsword answers "my sword", "my blade" too)
+    - a key item by same_thing on its name ("the letter" answers "Sealed letter to Orenna")
+    no instrument test (Q41 below): a held thing the act uses is used, whatever the words around it
+
+coin(n): a need is coin when ws.coin_word(its name) (f420, the one coin test), or when its head is a purse or pouch and
+    the word coin is in it ("my coin purse"); a claim of the player's coin, whatever its where
+
+for each claim, in order:
+    coin:   the payee: the one person here the ruling names (a p-code in `uses` or a change's target; a c-code is a hire,
+            "hire:<id>"), else a person need ruled here, else the one person the player's own words address
+            (addressing.as_typed over ws.addressees_here(actor)); none, or two or more: no payee
+            payee and an amount or none: the step is handed to the give path as a give of coin, the act's ruling set
+                aside: ws.on_give(ActionIntent(kind="give", item=<the need's name>, target=<payee id>, summary=<the
+                step's summary>), text), inside the same operation (the precedent: forced_talk runs the talk after the
+                act). The give path asks the amount if none is named, asks what the coin is for (f845) unless the line
+                is a gift or pays for a ware or a fee, checks the purse ("You only have ..."), moves the coin through
+                purse.move (f802), tells the narrator. Nothing of the act is done; the act's own changes are dropped
+                with the ruling.
+            no payee, coin in the purse: the player's coin, used: the need is not made, nothing moves
+            no payee, an empty purse: refused, lacks_good with {thing} "coin"
+    held (one): used: the need is not made; the moment is "use <held name>" (as c187's success today)
+    held (two or more): refused, objects.yaml "ambiguous" (as today)
+    not held: a person need: refused, lacks_good with the bare name ("hireling"); a hire the words name by name or role
+                  is held (as ws.addressees_here does for "my companion" with one hire)
+              a feature or thing need whose name is a trifle (inventory.yaml trifles: scrap, length, stub, ...) and
+                  whose claim names an own container: made carried by the character (make_room makes it, as today,
+                  then objects.take; its made row says it came out of their pack, f891's past tense; the take writes the
+                  carried row); take refused (hands full, too heavy): refused with the pick-up's own words
+              anything else (a good, gear, a whole thing): refused, lacks_good with the bare name
+    the actor not where their saved row is: absent_item (as today)
+    a ruling's change aimed at a carried object a claim names: ambiguous (as today)
+
+lacks_good's {thing}: the claim's name with the possessive, count, measure and article taken off ("waterskin", "salt",
+    "coin", "hireling"); its three lines reworded to read with a bare noun of any kind (below, Q42)
+owned_act's own words: the line written in code ("That won't work, not this way. Do something else.") goes with the
+    instrument test; every line it shows comes from data
+```
+
+**What the player sees, line by line `[mine: from the pseudocode; to be measured by the build's test]`:**
+
+| The line | Today | After f893 |
+|---|---|---|
+| "I give the laborer five silver to pay a wheelwright" (five silver coins, from your coin purse; the laborer in `uses` or addressed) | silver coins made on the ground, purse unchanged | the give path: "Pay the laborer five silver for what?", then the coin moves |
+| "I flip a coin to decide" | "the coin" made on the ground | the player's coin used; nothing made, nothing moved |
+| "I use my healing draught to clean the wound" (one held) | a second draught made | used; nothing made (nothing used up: named below) |
+| "I pry the lid open with my sword" (a longsword worn) | "the my sword" made | used: "you use copper longsword" |
+| "I take the waterskin from my pack..." (none held) | a waterskin made | refused: lacks_good, "waterskin" |
+| "I mark the door with a stub of chalk from my pack" (none held) | chalk made on the ground | the stub of chalk made in the player's hands |
+| "I bind the cut with a scrap of cloth" (from your sleeve) | made on the ground (Q34) | the same: a sleeve is no container |
+| "I send my hireling to fetch water" (a hire in the party) | a stranger made, "the my hireling" | the hire; nothing made |
+| "I pitch my tent" (no tent held) | "the my tent" made a part of the place | refused: lacks_good, "tent" |
+
+**Put to the owner:**
+- **Q41. The instrument rule.** c187 refuses a held thing used any way but "with" or "using" it ("That won't work, not
+  this way."), so that no passage shows a change to a carried item the engine cannot record. It refuses "I use my healing
+  draught to clean the wound" and every thing named from the pack. (a) Recommended: drop it. A ruling's changes cannot land
+  on a pack or worn item (changes.yaml), and the narrator is told "Nothing lasting is different"; "I sharpen my sword"
+  and "I polish my boots" go on, and a passage may say the blade is sharper with nothing recorded. (b) Keep it, with the
+  wider instrument words improv_material uses (use, employ, wield, with, using), and refuse the rest in a data line.
+- **Q42. lacks_good's lines** read badly with a free name ("That needs waterskin, and you carry none.", "Without coin in
+  your pack, that cannot be done."). Reworded to read with a bare noun of any kind, through blind reads first, then to
+  you.
+- **Q39 (kept).** purse.without has no caller and nothing to clean; I would keep it (Codex's audit lists dead code).
+
+**Not in f893 `[mine]`:** a held thing the act uses is not used up or moved (a draught poured out stays in the pack, as
+the kit today: its own feature, "what an act uses up"); coin an act spends on no one ("I toss a coin into the fountain")
+is kept, not spent, and the narrator's passage that tosses it is sent back by the prose check (its own feature); the
+reader's reading of the live give as talk and other (Codex's reading work); purse.found's blindness to a third person
+taking coin (named); f420's coin test misses a plural metal ("a few coppers") and "a bribe", every coin check alike
+(named); a hire named as payee is out (the give path pays people here; a hire is paid by the party's own path); the
+player's animal companions named as needs ("my wolf") are not resolved (named); markers.place_marker, a second maker,
+stays off in data (objects.yaml marker_relations).
+
+**Data:** act.yaml own_containers (rules: the data hash moves; the goldens' meta and the fight fixtures' headers are
+re-stamped); told.yaml lacks_good reworded (wording). No prompt or schema change: no recorded request moves. Shipping the
+check on changes what any recorded line with "my X" or a pack where does: the build replays the three goldens and
+explains every change, or stops.
+
+**Tests, written first: tools/sim/own_things_893_test.py**, each case run alone in a fresh game (two lines on one square
+share what the first made), through ws.on_other as carried_706 drives it, for the host and a second character:
+- coin: the live line with the laborer in `uses`, and with the laborer only addressed: the give path asks what the coin
+  is for, nothing made, the purse unchanged until the answer; "I flip a coin": nothing made or moved; an empty purse:
+  refused; "my coin purse" in "I hide my coin purse in my boot": the player's coin, nothing made
+- held, by every kind and name: "my healing draught", "two healing draughts", "a flask of healing draught", "a pinch of
+  salt", "my sword" and "my blade" with a longsword worn, "the letter" for a key item, a carried object: used, nothing
+  made, the pack unchanged; "the bell rope hanging from the belfry" with rope in the pack: no claim, the place's (as
+  carried_706)
+- not held: a waterskin from "your pack", from "the pack", from "the character's belt": refused, lacks_good "waterskin";
+  a stub of chalk from "my pack": carried by the character, a made row and a carried row, nothing lying here; with four
+  things already in hand: refused with the pick-up's words
+- people and gear: "my hireling" with a hire: the hire, nobody made; with none: refused; "my tent": refused
+- the same line typed again: the same answer from the kept ruling, no model call
+- unchanged: carried_706 (its "in your hands" rope case: no container word, so still the kit's), objects_592, the
+  place's trifles ("charcoal from the cold brazier", "a scrap of cloth from your sleeve")
+- owned_act_c187_test and improv_material_c187_test re-run; each case whose answer changes is listed with its reason
+  (the instrument cases under Q41)
+
+**Review of the second draft (goals-reviewer, 2026-12-08), and what it found `[read: review; run: its probes, each case
+alone in a fresh game]`.** The direction holds (one resolver, the check after keep(), coin through the give path); four of
+the nine rows above do not hold against the code:
+- **"I flip a coin" ends "Your action could not be settled."** The coin branch sets no moment, so the act resolves to
+  nothing. The planned test would not have seen it: it did not read the page.
+- **Any person named becomes the payee, and every coin-named need the player's.** "I flip a coin and tell the farmer,
+  'Heads'" is asked "How much?"; "I fish the coins out of the fountain" makes the place's coins the player's; "a coin
+  from her purse" hands a theft to the give path. And the live line is no speech, so it is not "addressed": it reaches the
+  give path only if the model named the laborer in the ruling. After the question, an honest answer ("for the
+  wheelwright") moves nothing.
+- **Things the game does not stock are refused for every character, a question you were not asked.** No starting kit
+  holds more than a weapon, and no waterskin, tinderbox, flint, bedroll, tent, chalk, twine, cloak or belt exists in the
+  goods or items. "I fill my waterskin at the well", "I wrap my cloak around her" would be refused for ever. Whether chalk
+  is a trifle turns on the model's measure word ("a stub of chalk" yes, "a piece of chalk" no).
+- **The player's own companion, camp, room and friends are refused, not left alone.** The summoner's starting wolf ("I
+  send my wolf ahead"), a standing camp, a held room, "my mentor" with Maren here: each is "You have no ... with you."
+- **refused_thing_839 breaks with c187 on** (a second refusal shown; a crash reading a saved row a test character does
+  not have).
+- Medium: the name test sits in one of three places; weapon words match "my light" to a dagger and miss "my weapon";
+  "the", "his", "her" make other people's things the player's; a trifle made before its take leaves it lying when the take
+  fails; "you use healing draught" lacks "your", and a hire would read "you use Bram Voss"; Q41 left out the acts that
+  destroy a held thing ("I pour my healing draught over the wound": the draught stays in the pack while the passage pours
+  it); engine code calling a scene handler, and what decide returns after a hand-off, were not said.
+
+**The split, proposed `[mine]`.** f893 holds five clauses; the owner's rule is one clause per feature. Each feature below
+extends the one resolver (c187's owned_act, as approved), is planned in full, reviewed and approved on its own, and ships
+only what it has settled:
+1. **f893: coin a ruling needs from the player's purse is never made** (the live fault, Q26). A coin need is the
+   player's only when its `where` names their purse or pouch, or the line says "my coin" or "my purse"; any other coin
+   need stays the place's (Q34, as today). The player's coin, paid by the player's own words (give, pay, hand, tip,
+   offer, bribe: a list in data) to exactly one person here, goes to the give path; otherwise it is their coin used, with
+   a moment shown; an empty purse is refused.
+2. **f894: a thing the player holds, named as a need, is never made again** (the second healing draught, "the my
+   sword"). One name test in all three places; gear by its weapon words less the generic ones, with "weapon" for what is
+   in hand; key items by name; body words never a claim.
+3. **f895: a thing the player claims and does not hold**, as you rule on Q43.
+4. **f896: the player's own people and places** (a hire, a companion, a camp, a room) are found, never made new or
+   refused while they are there.
+Q41 (the instrument rule) is decided before f894 ships.
+
+**Answered `[owner, 2026-12-08: "Approve as recommended"]`:** the split (f893 coin, f894 held things, f895 claimed and not
+held, f896 the player's own people and places); Q43 (ii), a claimed thing that is no good, no gear and no key item is
+made in the player's hands, goods and gear they lack refused; Q41 (b), the instrument rule kept with the wider words and
+its refusal in data, until a held thing can be used up. f893 is planned next, alone.
+
+**Questions put to the owner (answered above):**
+- **Q43. Things the game does not stock** (a waterskin, a tinderbox, a cloak, a belt), which the player claims to have.
+  (i) Refuse: no character can ever have them. (ii) Recommended: a claimed thing that is no good, no gear and no key item
+  is made in the player's hands, as a trifle is under Q37, so their word stands for what the game does not track; goods and
+  gear they lack are still refused. (iii) Add the common ones to the goods, with prices (a content task of its own).
+- **Q41, restated.** (a) Drop the instrument rule: every use of a held thing goes on and the thing is unchanged. "I
+  sharpen my sword" works; "I pour my healing draught over the wound" also works, and the passage may pour a draught that
+  stays in the pack. (b) Recommended until a held thing can be used up: keep it, with the wider words (use, employ, wield,
+  with, using), its refusal moved to a data line: "I use my healing draught to clean the wound" and "I pry the lid open
+  with my sword" go on; "I pour my healing draught over the wound" and "I sharpen my sword" are refused.
+- **Q42's lines** (lacks_good, reworded to read with a bare noun) went through three rounds of blind reads on two models
+  with settled lines as controls `[run: scratch blind/sheet_f893*.txt and keys]`. Both read human in every round: "You've
+  got no {thing} with you." and "You look through your things. No {thing}." "No {thing} on you." reads human for a small
+  thing, odd for a large one ("No tent on you."). The kept first line, "You have no {thing} with you.", read as machine
+  every time and goes. "{Thing}? You've got none." broke on a counted noun ("Torch? You've got none."). The kit's refusal
+  shows them today (f706); they go to you with f893, whose empty purse is their first new use.
+
+### f893 alone: coin a ruling needs from the player's purse is never made (pseudocode) `[built; owner's Q26, Q36, Q44, Q45]`
+
+**Status: fifth draft (2026-12-08), after the owner's Q44 (a) (the ruling names who is paid; the engine never reads the
+player's words for it) and the fourth draft's review, whose corrections it takes (listed after the draft), with a
+re-check's small corrections in, and Q45 (a). Approved by the owner 2026-12-08 ("Approve as recommended": the draft, Q45
+(a) and the three sets of lines); built, as built below. Pillars 1 and 2.**
+Facts from survey 2 and both reviews (scratch f893_survey2.md, f893_review.md, f893_review2.md); marks below.
+
+**The clause.** Coin an act's ruling needs that is the player's is never made, and nothing the ruling buys with coin is
+granted unless the coin moves. Who is paid is what the ruling says, never a reading of the player's words again.
+
+```text
+engine/owned_act.py (c187's module, the one resolver; this clause runs always, the rest of c187 stays behind its switch
+until f894). Data in act.yaml, each list checked by act.problems(): own_possessives, own_reach (2), own_purse,
+own_about, payment_nouns, pay_words; told.yaml coin_used and coin_bought.
+
+own_purse(where): the need's `where` names the character's own money:
+    a word of own_purse (purse, pouch, pocket) with one of own_possessives (my, your, the player's, the character's,
+        their own) within own_reach words before or after it ("from your coin purse", "the purse at your belt",
+        "from your pocket"), and no other person's possessive anywhere in the where ("her purse", "the guard's purse
+        at your belt" are not)
+    or one of own_possessives followed by a word of own_about (belt, hip, person, money, coins, coin, silver, copper,
+        gold): "at your belt", "on your person", "from your coins"
+
+mine(n, words): a thing need is the player's coin:
+    (ws.coin_word(n.name), f420's one coin test, or n.name's head is a word of payment_nouns: bribe, fare, toll, tip,
+        fee, wages, price, alms; a name's head is the game's own, objects._head: "a purse of silver" is silver)
+    and its head is no word of own_purse (a need for the purse itself, "my coin purse", is the purse: f894's, made as
+        today until then)
+    and (own_purse(n.where) or the step's own summary has one of own_possessives with a coin word within own_reach
+        words after it: "my coin", "my last copper")
+
+coin_changes(v): every change of the ruling resting on coin (because "coin"), wherever it lands, among the changes the
+    chain kept (v.ruling.changes) and those it dropped (v.dropped): the guard made "open" by a bribe is dropped by the
+    chain (a person outside a situation only believes and feels) and is still a payment
+
+payee(v, T): the one person paid, when every coin change lands on that one person outside a situation:
+    a p-code: that person's npc id; a companion's c-code that is a permanent hire: "hire:<id>" (on_give pays a hire
+        through give_to_hire, which takes permanent hires only); any other companion: no payee
+    a part, an object, a situation's part or person, two people, or none: no payee
+
+coin(ws, actor, T, v, words, continuing) -> (ruling, reason, handoff):
+    claimed = [n for n in v.ruling.needs if n.kind == "thing" and mine(n, words)]
+    paid    = coin_changes(v)
+    neither: (v.ruling, "", None)                                      nothing of this clause
+    the purse empty (ws.player_of(actor).character.coins == 0) and claimed or paid:
+        reason = told.say("lacks_good", turn, thing="coin")            nothing made, granted or moved
+    paid, a payee, the summary holds a word of pay_words (every form: give, gives, gave, given, giving; hand, hands,
+    handed, handing; pay, pays, paid, paying; tip, offer, bribe, slip, press, pass, toss, drop and their forms), no
+    change of the ruling on anyone or anything but that payee (a belief or feeling of the payee's beside the payment
+    is set aside with the ruling, not refused), no need of any kind but at most one claimed coin need (a need for a
+    way, a part, a person or another thing is other content), actor is ws.acting, and not
+    `continuing` (an act taken up from waiting, act.py:1052, asks nothing new before the line typed is read):
+        handoff = (the payee's target, the claimed need's name when ws.coin_word(it) else "coin")
+        the ruling's stakes are not rolled: the give path rolls its own (a bribe, offer_bribe)
+    paid otherwise (no payee, no pay word, other content, two claimed needs, another actor, continuing):
+        reason = told.say("coin_bought", turn)                         refused, never granted free
+    claimed, nothing paid, and the summary holds a word of pay_words (Q45 a): reason = told.say("coin_bought", turn)
+        (the step pays someone the ruling does not name: refused, kept; nothing claimed moved)
+    claimed, nothing paid, no pay word: the player's coin used: the claimed needs taken out (never made); `coin_used` set, so
+        that resolve, when nothing else carries the act (no change, nothing made, no private action, no addressed
+        step, no body) and the act is not rolled, shows told.say("coin_used") to the player; the narrator is told the
+        attempt in the step's own words (world_improv.what_of(words)), "Nothing lasting is different"; the purse is
+        unchanged. A rolled act shows its roll as today, its subject the step's own words, not a coin.
+
+engine/act.py decide: after the no and the deadly warning (act.py:894-902), on v.ok and not put, after keep()/use(),
+before good_lacking (act.py:903):
+    ruling, reason, handoff = owned_act.coin(ws, actor_id, T, v, words, continuing)
+    reason:  ws.refuse_for(actor_id, reason); return ""        kept: a retype gives the same answer, GOALS.md:233
+    handoff: ws.on_give(ActionIntent(kind="give", target=<target>, item=<item>, summary=words), text)
+             the step marked unsettled when the give path refused or only asked (world.py:3871), so the act's minutes
+             are not charged for it; return ""   (as a refusal returns; the talk-with-hands caller then adds no talk,
+             world.py:5486). The first engine module to call a scene's handler: the call is on the scene as every
+             refusal is (ws.refuse_for), and the hand-off is one call, made here so all five ways into decide share it.
+    else:    v.ruling = ruling; the coin_used mark passed to resolve
+```
+
+The give path then does what it does for any coin given (scenes/inventory_actions.py on_give, pay_with_coins,
+give_to_hire): a ware or a fee it books, a bribe it offers and rolls, a gift it moves (purse.move, f802), coin for
+nothing it asks about ("What's the 5 silver for?", f845), "How much? Say an amount, or what you're paying for." when no
+amount is named, "You only have ..." when short. Nothing of the act's own ruling is made, changed or told: the ruling
+held only the payment.
+
+**What the player sees `[mine: from the pseudocode and the fourth review's runs; to be measured by the build's test]`:**
+
+| The line (the ruling) | Today | After f893 |
+|---|---|---|
+| "I give the laborer five silver to pay a wheelwright" (five silver coins, from the purse at your belt; a change on the laborer, because coin) | coins made on the ground, purse unchanged | "What's the 5 silver for?" (f845); "a gift" or "keep it" moves it |
+| the same, with no change on the laborer | the same | refused with a coin_bought line (Q45 a); nothing made or moved |
+| "I slip the guard a bribe to let me pass" (a bribe, from your purse; the guard open, because coin, dropped by the chain) | the bribe made, purse unchanged | "How much? Say an amount, or what you're paying for." |
+| "I bribe the guard and climb the wall" (the coin change, and a way) | the bribe made, the guard warmer, the climb | refused with a coin_bought line; nothing granted |
+| "I pay the toll for the wayside shrine" (the shrine lit, because coin) | the shrine lit, purse unchanged | refused with a coin_bought line |
+| "I give Bram two silver" (Bram grateful, because coin; Bram a companion) | coins made, Bram's change dropped | the give path pays Bram (give_to_hire) |
+| "I flip a coin to decide" (a coin, from your purse), not rolled | "the coin" made on the ground | "You fish a coin out of your purse." |
+| "I hide my purse in my boot" (my coin purse) | "the my coin purse" made | the same (the purse itself is f894's) |
+| "I take my silver ring from my pouch"; the fountain's coins; "a coin from her purse" | made | the same |
+| a claimed coin need or a coin change, with an empty purse | made, or granted | "You've got no coin with you." |
+
+**The fourth draft's review, taken `[read: review; run: its probes, scratch coin/r4]`:** the payee from the ruling fixed
+the third review's word-reading faults (the laborer by her epithet reached "What's the 5 silver for?", and "I give the
+farmer five silver as a gift and flip a coin" paid once). Its corrections, made above: every coin change counts,
+wherever it lands (the shrine lit "because coin" was granted free); the changes the chain drops count (the guard made
+open by a bribe, a companion paid); the pay words in every form ("Giving the laborer", "slip"); own_purse reads "the
+purse at your belt" (it was made as today); a need for the purse itself is no coin ("I hide my purse in my boot" showed a
+coin taken out); the coin line only for an unrolled act, the narrator told the step's own words; the hand-off's
+conditions said exactly, and refused for an act taken up from waiting; the lists and the reach in data.
+
+**Not in f893 `[mine]`, named:** the answer "for the wheelwright" to f845's question moves nothing; a passage may show
+the payee take coin in the line's other step (a talk), which this clause does not reach (the prose check reads only
+coin said to "you"); coin spent on no one ("I toss a coin into the fountain") is kept; coin used is not checked
+against the amount named ("I count out fifty gold" with three silver goes on); the road option passes the whole line as
+its summary, so there another step's pay word or "my coin" is read; f420's coin test misses "a few coppers"; the act's
+worked frame (act_done) and two of the give path's lines ("How much? Say an amount, or what you're paying for.", a digit
+in "What's the 5 silver for?") read as machine to the blind readers (older lines, named for you); the reader's misreading
+of the live give (Codex's reading work); f894 to f896.
+
+**Data:** act.yaml own_possessives, own_reach, own_purse, own_about, payment_nouns, pay_words (rules: the data hash moves;
+goldens' meta and fight fixtures' headers re-stamped); told.yaml lacks_good reworded, coin_used and coin_bought new. No
+prompt or schema change: no recorded request moves. The goldens are replayed and any change explained (none expected: no
+recorded ruling has a need or a change resting on coin).
+
+**Lines, for the owner to read before the build `[run: blind reads on two models, settled lines as controls, scratch
+blind/sheet_f893*.txt]`:**
+- lacks_good: "You've got no {thing} with you." / "You look through your things. No {thing}." / "No {thing} on you."
+  (the third odd for a large thing; the kit and coin are small)
+- coin_used: "You fish a coin out of your purse." / "You fish out a coin." / "You take a coin from your purse." (the third
+  split the readers: human three times, flat once)
+- coin_bought: "Pay first, then try that." / "That costs coin. Hand it over first." / "Not without paying. Give the coin
+  first." (the first human to both; the second human to one, unsure to the other; the third split, as did "You'd have to
+  pay for that first.")
+
+**Tests, written first: tools/sim/own_coin_893_test.py**, each case alone in a fresh game, through ws.on_other as
+carried_706 drives it, the live line also through ws.play so the operation replays; every case reads the page:
+- the live line, its coin change on an epithet-called person, from "the purse at your belt": f845's question on the
+  page, nothing made, the purse unchanged, the step unsettled; then "keep it": one given row, the purse down by five
+  silver; the same line again from the kept ruling
+- the live line without the change: a coin_bought line (Q45 a), nothing made or moved, the same again from the kept ruling
+- the bribe made "open" (dropped): "How much?"; the bribe with a climb: coin_bought, the guard unchanged; "Giving the
+  guard some coin" and "slip": handed off
+- the toll lighting the shrine, with and without a coin need; an object found because coin: coin_bought, nothing changed
+- "I give Bram two silver" with Bram a companion: paid through the give path, one row
+- "I give the farmer five silver as a gift and flip a coin": the give step pays once
+- the flip, unrolled: the coin_used line; rolled: no coin line, the narrator told the step's words; "my coin" in the
+  summary with no where; the hide, the ring, the fountain and her purse: made, as today
+- an empty purse: a lacks_good line, nothing made, granted or moved
+- a second character, stood beside and not acting: a coin change ruled for them is refused, not paid from the host
+- an act taken up from waiting with a coin change: coin_bought, nothing asked
+- unchanged: carried_706, refused_thing_839, owned_act_c187, improv_material_c187, own_words_845, one_purse_802 (no
+  new site moves coin)
+
+**f893 as built `[run; read: two reviews of the diff]`.** Built as the fifth draft says (tools/sim/own_coin_893_test.py, 74
+checks; on the old code 46 of the first 54 failed for the right reasons: coin made on the ground, changes granted unpaid,
+no question asked, the lines and lists absent). The three goldens replay with every input, outcome and shown word the
+same; only the data hash moved, and they were re-blessed for it. Changed in the build, each to keep an honest line from
+being wrongly refused or a coin from being paid twice, within the owner's rulings:
+- **The pay words are split.** With the plan's one list, "I toss a coin into the fountain for luck", "I drop a coin into
+  the well", "I pass the stalls and flip a coin" and "I offer a coin at the shrine" were refused ("That costs coin. Hand
+  it over first."), though the plan keeps coin spent on no one. pay_words (give, hand, pay, tip, bribe) pay someone;
+  hand_words (offer, slip, press, pass, toss, drop) hand coin over only to someone the ruling names.
+- **A step pays by a pay or hand word used as a verb**: any of them in the step's own words, except one right after a
+  determiner or possessive (act.yaml noun_markers, or a name's 's), which is a noun: "flip a coin and catch it on the back
+  of my hand" pays no one; "quietly give the laborer five silver", "The player gives ..." and "walk up to her and hand
+  her five silver" pay. (A first-word rule, tried between two reviews, missed the last three.) A hand word counts as
+  paying (Q45 a) when the ruling uses a person: "I slip the guard a coin" with the guard in the ruling and no coin change
+  is refused.
+- **The give path reads only its own step's words.** Handed the whole line, a coin with no amount took the amount and
+  "as a gift" from another step: "I give the farmer five silver as a gift and toss the farmer a coin" paid twice, the
+  purse 1000 to 0.
+- **The player's own coin in their own words is first-person only** (act.yaml own_first: my, our, mine): "I snatch your
+  gold from the table" is someone else's gold, made as today. The ruling's `where` keeps the second person ("from your
+  purse").
+- Another's possessive is read from data (act.yaml others_possessives) and any name's 's.
+- **Whose purse the give path pays from is passed in, never read.** The plan's "actor is ws.acting" read the scene's
+  acting id inside a function that takes a character's id, which acting_character_630 forbids (doc 45, rule 8). The
+  scene's four callers of the act pass `giver=self.acting` (scenes/world.py), and the hand-off is made only when the actor
+  is that giver; a second character's coin change, ruled for them, is refused. Five tests that stand in for act.act
+  (act_595, act_switch_603, sought_ruled_882, step_rulings_885, road_rescue_live_drafts_c210) now pass the new keyword on.
+- "A purse of silver" is the purse itself by the game's own head word (objects._head), not silver as the plan said: made
+  as today, f894's.
+Named and left: "pay close attention and flip a coin" (a pay verb that pays no coin) is refused; "toss a coin and let
+Bram call it", Bram in the ruling's uses, is refused as a payment; "slip the guard a coin" with no person in the ruling's
+uses and no coin change is the coin used, the narrator told it worked (the refusal rests on the ruling naming the
+person, never on reading the words for one, Q44 a); the road option passes the whole line as the step's words;
+line_patterns_648 counts the one read of the step's words, declared there.
+
+**A re-check of the fifth draft (2026-12-08) `[read: review; run: its probes, scratch coin/r5]`:** most of the fourth
+review's findings are fixed (every coin change counts, the dropped changes, the companion, the pay words, "the purse at
+your belt", the purse itself, the reach in data); a dropped coin change still carries its target, and a guard paid
+through one gets an honest hand-off (the amount asked, or the bribe rolled). Its smaller findings are corrected above: a
+belief beside the payment no longer refuses it, "other content" is said, a companion who is no permanent hire is no
+payee, "from your pocket" and "the guard's purse at your belt" are read right, the head word is the game's own. Named
+and left: an act taken up from waiting would carry its "continuing" words twice in a refusal; coin_bought's "Pay first"
+reads wrong where no one here can be paid (the shrine's toll); with bind_typed_trades on (off today) the hand-off would
+skip the market's own check.
+
+**Q45, answered `[owner, 2026-12-08: "Approve as recommended": (a), with the draft and its lines]`.** The live line without a coin change: the step's words pay ("give
+the laborer five silver") but the ruling names no one paid. The fifth draft tells the narrator the attempt in the
+step's own words, so it would be told "the attempt to give the laborer five silver WORKS" with no coin moved: worse than
+the risk Q44 (a) accepted ("the passage may still show her take it").
+- (a) Recommended: **a step whose words pay, with the player's coin and no payee in the ruling, is refused**
+  ("Pay first, then try that."), and kept, so the same line typed again gives the same answer. The coin is never claimed
+  moved; the player gives it by giving it, and the misreading goes to the reading-accuracy work.
+- (b) The coin used, the narrator told only that a coin came out of the purse ("take a coin from the purse"), as Q44 (a)
+  had it; the passage may still show her take it.
+The same rule then decides a rolled act: its subject is the step's own words only when they pay no one.
+
+**Review of the third draft (goals-reviewer, 2026-12-08) `[read: review; run: its probes, each case alone in a fresh
+game]`.** One clause, the check after keep(), the purse read by id, the flip now shows a line, the fountain and "her
+purse" left the place's: those hold. The payee rule does not:
+- **It reads the whole line**, so another step's payment is paid twice: "I give the farmer five silver as a gift and
+  flip a coin" took the purse from 1000 to 0.
+- **It misses the live line**: no role "laborer" exists in the data, so the laborer was known by an epithet, which the
+  list of people here does not hold; "I give her five silver" misses the same way.
+- **Every miss becomes "coin used", and what the ruling bought with coin is still granted**: "I slip the guard a bribe"
+  (a change: the guard warmer, resting on coin) made the guard warmer, trust 50 to 60, the purse untouched, and the
+  narrator was told it worked. This is also true today, with the coin made: the act applies a change that rests on coin
+  outside a situation as if words bought it (act.py:612, 690-693).
+- **"pouch" made everything in it coin** ("I take my silver ring from my pouch": "you take a coin from your purse").
+- Medium: the bribe handed off as the item "a bribe", which the give path does not read as coin ("You aren't carrying
+  that."); the fixed coin moment replaced the act's own subject ("I hide my purse in my boot": "you take a coin from your
+  purse"; a rolled bribe told as a roll on taking out a coin); bystanders became payees ("...while the guard watches"); a
+  hire fell to "coin used"; the act's other content dropped without a word.
+
+**The lines, read `[run: blind reads on two models, settled lines as controls, scratch blind/sheet_f893d..f]`.** The
+act's worked frame shown today (told.yaml act_done, f703: "It works: {what}.", "Done, and this is what it comes to:
+{what}.", "It works, and this is all it comes to: {what}.") read as machine to both readers, every line, and "It works:
+you use copper longsword." was the worst read of the sheet: an older fault, named for you. A plain line in the game's
+present voice reads human: "You fish a coin out of your purse." and "You fish out a coin." read human to both;
+"You take a coin from your purse." split them (human three times, flat once).
+
+**Q44, the payee, put back to the owner, answered `[owner, 2026-12-08: "Yes, option (a)"]`: the draft above.** Q36 (c) as approved hands the coin to the give path,
+which needs the engine to find who the player pays. Three drafts did that by reading the player's words again, and each
+review found it wrong in a new way: that reading is the reader's work, not the engine's. Three ways on:
+- (a) Recommended: **the ruling names the payee, the engine never reads the words for it.** A change in the ruling that
+  rests on coin ("because coin"), on one person here, names who is paid; the step's own summary must hold a pay word.
+  Then the give path gets the coin, by its own name or "coin" ("How much?", "What's the 5 silver for?"). A change that
+  rests on coin with no such payee is refused, never granted free; the act with nothing bought is the player's coin used,
+  with a plain line ("You fish a coin out of your purse."). The live line reaches the give path only if the model put
+  the coin under its change on the laborer; otherwise the coin is used, and the passage may still show her taking it.
+- (b) Refuse every act that pays a person with the player's coin, with a line saying coin is given by giving it; the
+  coin used with no one paid goes on. Simple and safe; the live line is refused, and typed the same again, refused again.
+- (c) Keep reading the words, with the third review's fixes (the step's own words, people by their every form,
+  pronouns to the partner, the pay word's object only). The surest to reach the live line; the most to go wrong.
+Either way the reader's misreading of the live give goes to the reading-accuracy work, which is where it was read
+wrong.
+
 ## New evidence from a live play (2026-12-06), for the owner to rank `[read: open_road_misreads_2026-12-06.md, untracked in the claude/trial-62 worktree, passed on by the parent session with the owner's yes]`
 
 A Codex tester played the trial branch at b69da3c with the live model, before any fix here. Four faults are the
@@ -1907,3 +2438,19 @@ touches the question rule (f833's let-go) and the Sell-fix session's deal card: 
 
 `narrated_talk` helped once in this log (it removed a talk to a companion the reader invented on "I use Pathfinder's
 Sight to find a way round the salt slump"). f887 does not remove it: the owner kept it for its own measure.
+
+## On main, step 9 (2026-12-24)
+
+Main had moved since these were built. Its own work stands, and each fix was fitted to it:
+
+- **f884.** Main's rule for a pick-up (c307) takes only what the line's words name. "Take both things lying there and leave
+  for the southeast" names neither, so with the key on the first pick-up is refused and the character stays. The test plays the
+  line with both things named, and holds the refusal beside it. The corpus case and its reading are as the owner ruled them.
+- **f889.** Main's use line names the thing as the pack does, with its description, and those stay (the owner, 2026-12-24); the
+  words after the colon are the measured change alone. A meal's gift keeps main's words ("... gift of ... until sleep").
+- **f890.** What a meal gives is read from main's one place for it (`world_perks.meal_gift`, c273).
+- **f891.** Main has one function for the words of a thing left lying (`left_lying_fact`, c272), used when it falls and when it
+  is named after a fight; it now says them in the past, with the place. The rename of a find keeps main's matching of a row to
+  its pack lot (f923). Main's newer rows (a deal proposed, a deal lapsed, a pick-up's result) already read in the past.
+- **f892.** The capital first letter sits in `failures._filled`, which on main also says whether a line names its own facts.
+- **f893.** As it was built.

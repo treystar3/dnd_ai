@@ -33,7 +33,7 @@ check("the old path and its switch are retired: no ruling.run, no world_improv.r
 
 spied = []
 real = act.act
-act.act = lambda ws_, who, words, text: spied.append((who, text))
+act.act = lambda ws_, who, words, text, **kw: spied.append((who, text))
 with ws.operation("action:other", "I wave at the gulls"):
     ws.on_other(types.SimpleNamespace(kind="other", summary="wave at the gulls"), "I wave at the gulls.")
 act.act = real
