@@ -17,6 +17,8 @@ any change to code, a test that starts a Python process the record cannot follow
 (tools/suite_ran) and keeps it in tools/sim/.ran.json, which git ignores. With no record yet the tests are picked by the words
 in them. It is a quick check: a new handler found by its name, or a number a test reads without naming its key, picks no test.
 A test with the line `# suite: serial` runs alone, after the others: for the ones that start processes of their own.
+(f908) The record also keeps each test's wall seconds (a pass updates its time; a failure keeps the one it had, unless it had none).
+The tests that run together start slowest first, any with no time yet before them, so no lane idles at the end of a run.
 Every run holds one lock (on saves/.suite_running, the operating system's: a run that dies lets go of it): two runs share saves/
 and would fail each other. A full run waits for it (--wait SECONDS, 1200); a --changed run waits 2 and then leaves with exit code 75.
 Output goes to <outdir>/<test>.out (f932: by default this checkout's own folder under the system temp folder, default_outdir(), which
@@ -193,12 +195,27 @@ def load_ran(root: Path = ROOT) -> dict[str, dict]:
         return {}
 
 
-def keep_ran(root: Path, record: dict[str, dict]) -> None:
+def load_seconds(root: Path = ROOT) -> dict[str, float]:
+    """(f908) Each test's wall seconds as last kept; empty when none, an older record has none, or it cannot be read."""
+    try:
+        got = json.loads(ran_path(root).read_text(encoding="utf-8")).get("seconds", {})
+        return {t: float(s) for t, s in got.items() if isinstance(s, (int, float)) and not isinstance(s, bool)}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return {}
+
+
+def slowest_first(tests: list[Path], seconds: dict[str, float]) -> list[Path]:
+    """(f908) Unknown times first (alphabetical, as given), then the known, longest first; a stable sort keeps ties alphabetical."""
+    return sorted(tests, key=lambda t: (t.name in seconds, -seconds.get(t.name, 0)))
+
+
+def keep_ran(root: Path, record: dict[str, dict], seconds: dict[str, float] | None = None) -> None:
     keys = sorted({k for row in record.values() for k in row["ran"]})
     at = {k: i for i, k in enumerate(keys)}
     kept = {"keys": [list(k) for k in keys],
             "tests": {t: {"ran": sorted(at[k] for k in row["ran"]), "data": sorted(row["data"]), "blind": bool(row.get("blind"))}
-                      for t, row in sorted(record.items())}}
+                      for t, row in sorted(record.items())},
+            "seconds": {t: s for t, s in sorted((seconds or {}).items())}}
     tmp = ran_path(root).with_suffix(".tmp")
     tmp.write_text(json.dumps(kept, separators=(",", ":")), encoding="utf-8", newline="\n")
     os.replace(tmp, ran_path(root))
@@ -547,7 +564,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--wait", type=float, default=None, metavar="SECONDS", help="how long to wait for a run that holds the suite "
                                                                                "(default: 1200, or 2 with --changed)")
-    ap.add_argument("--no-record", action="store_true", help="do not record what each test ran")
+    ap.add_argument("--no-record", action="store_true", help="do not record what each test ran, nor its time")
     args = ap.parse_args(argv)
     if args.busy:
         return 0 if busy(root) else 1
@@ -583,6 +600,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     results = []
     try:
         record = load_ran(root)
+        seconds = load_seconds(root)
         if args.changed:
             files = changed_files(Path(args.changed), root)
             print(f"{len(files)} changed files")
@@ -593,6 +611,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
                 print("no record of what the tests ran (a full run keeps one): picked by the words in them")
                 tests = affected(tests, files)
         together, alone = lanes(tests)
+        together = slowest_first(together, seconds)                       # (f908) the long ones start first, so no lane idles at the end
 
         def one(t: Path) -> tuple[str, int, float, int]:
             warnings = []
@@ -600,6 +619,8 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
             got = None if args.no_record else ran_of(t, outdir)
             if got is not None and (rc == 0 or name not in record):       # a failed run may have stopped short: what it ran before stands
                 record[name] = got
+            if not args.no_record and (rc == 0 or name not in seconds):   # (f908) a failed run's time is not representative, unless it is the first
+                seconds[name] = round(took, 1)
             count = len(warnings)
             status = f"{'ok  ' if rc == 0 else 'FAIL'} {name}  {count} warning{'s' if count != 1 else ''} ({took:.0f}s)"
             print("\n".join([status, *warnings]), flush=True)
@@ -612,10 +633,11 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
         if not args.no_record and results:
             if not args.only and not args.changed:                        # a full run: a test that is gone is forgotten
                 record = {t: row for t, row in record.items() if any(t == r[0] for r in results)}
-            keep_ran(root, record)
+                seconds = {t: s for t, s in seconds.items() if any(t == r[0] for r in results)}
+            keep_ran(root, record, seconds)
     finally:
         held.release()
-    bad = [n for n, rc, _, _ in results if rc]
+    bad = sorted(n for n, rc, _, _ in results if rc)                    # (f908) alphabetical, whatever order they ran in
     if full and results and not bad and fingerprint(root) == files_then:   # (f792) a clean full pass on files that held still
         passed_of(root).write_text(json.dumps({"files": files_then, "tests": len(results), "at": time.strftime("%Y-%m-%d %H:%M")}),
                                    encoding="utf-8")
