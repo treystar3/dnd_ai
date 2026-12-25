@@ -42,6 +42,11 @@ def _cap(s: str) -> str:
     return s[:1].upper() + s[1:]
 
 
+def indoors(place) -> bool:
+    """(f994) Whether this place is a room: of a kind that is one (stay.yaml indoors), and not marked open_air."""
+    return place.type in S.get("indoors", []) and not place.open_air
+
+
 def tick(ws, narrated: bool = False, rng: random.Random | None = None) -> str:
     """The one change worth a line since the last turn here, or ''. `narrated`: the narrator wrote this turn (its passage is the update)."""
     prev = ws.__dict__.get("_stay")
@@ -51,7 +56,7 @@ def tick(ws, narrated: bool = False, rng: random.Random | None = None) -> str:
         return ""
     rng = rng or streams.get("scene")
     L = S["lines"]
-    inside = ws.place.type in S.get("indoors", [])
+    inside = indoors(ws.place)
     turn = ws.store.meta.turn
     last_people = ws.__dict__.get("_stay_people_turn", -99)
     gap_ok = turn - last_people >= int(S.get("gap_turns", 3))

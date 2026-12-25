@@ -433,7 +433,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return "arrival"                                     # a new town or the wild reached; a step into the inn is not one
         if clock.is_dark(self.minutes):
             return "night"
-        if self.place.type in stay.S.get("indoors", []):
+        if stay.indoors(self.place):
             return "interior"
         return "general"
 

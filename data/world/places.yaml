@@ -1,6 +1,7 @@
 # Places in Meravia.
 #
 # visible:   what anyone can see there. The narrator only describes these (plus what's happening).
+# open_air:  true for a place whose type is an indoor one (stay.yaml indoors) but which has no roof, like a ring of standing stones.
 # residents: roles the engine fills with generated NPCs the first time the place is entered.
 #            Names, looks and personalities are generated then; the role list is yours.
 # peoples:   population mix (relative weights). Child places inherit from their parent.
@@ -376,6 +377,7 @@
   visible:
     - A shrine of living wood where branches have been coaxed into an archway, hung with wind-chimes, for Nhaelis the Green Huntress.
     - Hunters leave the first cut of a kill at the roots, and a tithe box of carved oak stands by the arch.
+  open_air: true
   residents: {priest: 1}
 
 - id: ironvein_guild
@@ -585,6 +587,7 @@
   visible:
     - An open ring of standing stones under the sky, iron-roded, where disputes are laid before Throndar the Storm Judge.
     - A verdict is spoken in the open so the storm may confirm it, and a tithe box of hammered iron stands at the gate.
+  open_air: true
   residents: {priest: 1}
 
 - id: dunmarrow
@@ -1263,6 +1266,7 @@
   visible:
     - A roofless workshop where glass is melted and bound under the open sun.
     - Light bends strangely here.
+  open_air: true
   residents: {enchanter: 1}
   trade_level: [20, 50]
 
@@ -1439,6 +1443,7 @@
   visible:
     - A shrine of heaped ash and blackened stone to Ashkar the Pyre Herald, the fire that built the city.
     - Pilgrims leave burnt offerings.
+  open_air: true
   residents: {priest: 1}
 
 - id: hrimgard_inn
@@ -1619,6 +1624,7 @@
   visible:
     - A weathered shrine on the seawall, rung by the tide.
     - Sailors leave coins for the drowned and lit lanterns for Maerith the Tide Caller.
+  open_air: true
   residents: {priest: 1}
 
 - id: amaranth_inn
@@ -1700,6 +1706,7 @@
   visible:
     - A quiet shrine among ancient trees, ringed with votive ribbons.
     - The air is still, even in wind. It is kept for Ixmara the Cycle Keeper.
+  open_air: true
   residents: {priest: 1}
 
 - id: greyhollow_inn
@@ -1758,6 +1765,7 @@
   visible:
     - An open-air smithy red with the local dust.
     - Wagon tires and horseshoes are stacked by the door.
+  open_air: true
   residents: {smith: 1}
   trade_level: [8, 22]
   stations: {forge: {fee: 50, owner: smith}}
@@ -2002,6 +2010,7 @@
   visible:
     - A terraced market of stalls under hanging ice, selling furs, rope, salt and iron.
     - Prices are agreed by lifting a stone, which nobody explains.
+  open_air: true
   residents: {merchant: 1}
   trade_level: [95, 158]
 
