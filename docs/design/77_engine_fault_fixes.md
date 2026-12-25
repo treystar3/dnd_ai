@@ -1,7 +1,8 @@
 # 77. Fixing the engine faults the correct-input test found (c248)
 
-**Status (2026-12-06): f880 committed. f881 built switched off and committed; its live measure waits for the owner's
-window. f882 (fault 2, the safe half) approved, fourth draft, with Q9 and Q10 answered; being built.** Written 2026-12-06 on claude/engine-faults
+**Status (2026-12-08): f880 to f892 built and committed, each approved by the owner first (f881, f884, f886 and f888
+behind keys shipped off; their live measure waits for the owner's window). Next, each planned for approval: the coin
+a ruling makes (Q26), a torch that gives light (Q28), then fault 7.** Written 2026-12-06 on claude/engine-faults
 (from the trial branch, b69da3c). The brief is the notes `engine_faults_c248.md` (untracked, in the claude/trial-62 worktree); the evidence is
 Codex's c248 study in dnd_ai-cit (read only). One section per fault, in the notes' order; each waits for its own approval.
 
@@ -1739,11 +1740,11 @@ these says and in the `of` field the plan adds to each row touched: stub_short a
 19, 39, 40), stub_party at input 8 (requests 65, 68, 71), stub_fight at input 15 (requests 51, 53); no state, kind, step
 or word shown to the player moved.
 
-### f892: a stand-in line tells an act, never a holding or a presence that may have ended (pseudocode) `[planned; owner's Q33]`
+### f892: a stand-in line tells an act, never a holding or a presence that may have ended (pseudocode) `[built; owner's Q33]`
 
 **Status: third draft (2026-12-07), after a goals review of the first and a re-check of the second (their findings and
-what changed are at the end of this sub-section), and two rounds of blind reads; for a last fresh blind read, then the
-owner (Q35). Built after f891. Pillar 1.**
+what changed are at the end of this sub-section), and four rounds of blind reads. Approved by the owner 2026-12-07 (Q35,
+"Keep them"); built after f891 (041b79d), as built below. Pillar 1.**
 
 **What goes wrong `[read: survey, review]`.** A stand-in line is shown to the player in place of a passage, filled from a
 row's facts (engine/failures.py stood_lines). Most tell what the player did, in the game's present voice ("You pick up
@@ -1815,7 +1816,7 @@ through the real paths: "pick up the lantern and set it down" with the line's pa
     starts with a capital; stub_short's moved line unchanged
 ```
 
-**Data and tests.** failures.yaml moves the data hash (wording): the goldens' meta and the fight fixtures' headers (which
+**Data and tests** (corrected in the build: see "f892 as built"). failures.yaml moves the data hash (wording): the goldens' meta and the fight fixtures' headers (which
 hold the whole hash, tools/sim/fight_fixtures.py:368) are re-stamped. No test pins a line being reworded `[read: review]`;
 untold_moment_711 needs three arrived lines with only {who}, and has them, and checks no line starts in lower case; its
 check that the label appears in the line compares without case (above).
@@ -1851,9 +1852,42 @@ frame ("You see ... coming"), a transitive "turn up" for a creature, and a name'
 readers suggested where the truth allowed. The weakest family stays happened: a stand-in for a moment the line cannot
 name reads as ambient filler to every reader, whatever its words; its lines are the readers' own terse versions.
 
-**Question `[open]`:**
-- **Q35.** The new stand-in lines above and the capital letter in _fill, after the last blind read (shown with every
-  reader's marks): keep, or reword any?
+**Question, answered `[owner, 2026-12-07]`:**
+- **Q35.** "Keep them": the stand-in lines above and the capital letter in _fill.
+
+### f892 as built `[run; read: review]`
+
+Built as planned (tools/sim/stood_acts_892_test.py, 36 checks, after the review's fixes; on the old lines and the old
+`_fill`, 15 fail for the right reasons: the words, the capital, the lantern's carried lines 1, 3, 5 and 6, show_conflict's
+gained lines 1, 3 and 4, the six recoveries). The goals review of the diff (2026-12-07) found every changed line the table's, verbatim and in its old
+place, and every caller of `_fill` showing its line whole or opening a sentence. Its test findings were taken: the
+fence's words also catch "in your hands" and "keep ... close" (two of the removed carried lines passed it); the kinds
+written with facts are checked apart from the two drawn directly, so a ledger row for moved or not_done would fail; the
+court messenger's arrival is drawn through stood_lines; the capital check reaches every stand-in list; show_conflict is
+asserted to fire.
+
+The data hash does not move `[read: data/rules/wording.yaml:17; run]`: failures.yaml is listed as wording (f718), so
+"Data and tests" above was wrong. The goldens' meta keeps a words stamp, which layers_517 and rebless_keeps_732 hold: the
+three goldens were re-blessed for it alone (each replayed first, every input, request, outcome and shown word the same;
+meta moves in words, made and commit). The fight fixtures' headers hold the data hash only and replay as recorded:
+nothing re-stamped there.
+
+Found by the review, left for the owner `[read: review; checked against the code]`:
+- **Two kept left lines tell an act a set-down does not do.** "You leave {what} behind." (a departure) and "You let
+  {what} be." (a non-act, the class of "You don't take {what}." that the table rewords). The table missed them. "You put
+  {what} down and leave it." and the new "You leave {what} there." read false when the same line takes the thing back
+  ("set it down, then take it back"), which the fence does not try. New lines are the owner's to read: drafted, through
+  blind reads, as a follow-up.
+- **A kept gained line claims an end state.** "You come away with {what}." is false at show_conflict after "pick up the
+  silverleaf, then drop it". The same follow-up.
+- **A sentence that opens on a fact, older than f892.** fight_begun's "Weapons out. {foe}, {count}." prints "Weapons out.
+  wolf, two of them." whenever an ordinary fight's opening is lost (scenes/combat_scene.py:389 lowers the name; three
+  of the six lines). `_fill` capitalises a line's first letter only, as planned. The class is a filled value at a
+  sentence start, in failures.py and told.py alike: a plan of its own.
+- **The zero-minute wait is wider than said.** Besides the attentive watch, a rest or sleep wait row (scenes/world.py:6889,
+  when observation answers are on) with no minutes falls to happened's lines, whose new words name people ("Heads
+  turn."): falser for a rest alone in the wild.
+- **not_done's "There wasn't time for {what}."** gives a false reason at the work refusal (older; not a shown-later kind).
 
 ## New evidence from a live play (2026-12-06), for the owner to rank `[read: open_road_misreads_2026-12-06.md, untracked in the claude/trial-62 worktree, passed on by the parent session with the owner's yes]`
 
