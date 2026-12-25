@@ -6665,6 +6665,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         self.advance(clock.OTHER_MINUTES)
         effect = ability.effect.value
+        described = True
         if effect == "summon" and ability.summon_form == "bound":
             from engine import summons
             result = summons.form_outside(c, ability)        # makes the Bound summon anew, or switches the bond to this one
@@ -6684,8 +6685,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             top = pools.maximum(c, "health")
             from engine import healing as _heal
             gain = top * _heal.pct_of(ability, outside=True) / 100        # (f399) a ranked heal's share by rank
-            c.health = min(top, pools.current(c, "health") + gain)
-            result = "Their wounds close a little."
+            before = pools.current(c, "health")
+            c.health = min(top, before + gain)
+            result = pools.told_restored(c, {"health": {"before": before, "after": c.health}}) + "."
+            described = False                                  # (f889) measured: the narrator is told the change, not the description
         elif ability.field_use:
             result = self.field_apply(ability, intent, text)
             if result is None:      # nothing came of it: no cost
@@ -6698,7 +6701,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if effect in ("healing", "crafting"):
             self.field_cooldown_start(ability)
         self.store.save_player(self.player)
-        self.narrate(f"Outside of any fight, the player uses {ability.name}: {ability.description} {result}", text)
+        self.narrate(f"Outside of any fight, the player uses {ability.name}: " + (f"{ability.description} " if described else "") + result, text)
 
     def npc_context(self, npc) -> list[str]:
         """What a person should know right now beyond their own life - the guild, offers they've made."""
