@@ -15,5 +15,5 @@ description: Use when building or changing anything in Meravia (a numbered fNNN 
 6. **Build.** Numbers and content in `data/` (YAML) and checked in `engine/data_check.py`. New code takes a character id, never
    `self.player` (checklist 8). Every store gets a cap. Comments: one short `(fNNN)` line of why, not a history.
 7. **Checklist.** Go through GOALS.md "Checking a change" items 1-8 and write one line each in the commit body.
-8. **Suite.** `python tools/run_suite.py -j 4`. If a golden recording moved, use the `rebless` skill; never re-record to make a test pass.
+8. **Suite.** `python tools/run_suite.py` (its default runs two short of the processors, up to 16). If a golden recording moved, use the `rebless` skill; never re-record to make a test pass.
 9. **Commit.** Subject `fNNN: <what> (pillar N)`. Body: the checklist lines and what was measured.

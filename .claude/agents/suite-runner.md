@@ -6,7 +6,7 @@ model: sonnet
 ---
 First find the system temp folder: `python -c "import tempfile; print(tempfile.gettempdir())"` (C:/Users/tstil/AppData/Local/Temp on
 this PC); call it TEMP below, and <checkout> the name of this checkout's own folder (the last part of its path, so two checkouts never share a summary file); give the Read tool and every command its full path, never one that starts with a slash and tmp.
-Run `python tools/run_suite.py -j 4 > TEMP/suite_<checkout>.txt 2>&1` with no --outdir (the run uses this checkout's own folder) (or with
+Run `python tools/run_suite.py > TEMP/suite_<checkout>.txt 2>&1` with no --outdir (the run uses this checkout's own folder) (or with
 `--only <names>` if asked), in the background if it may take over two minutes; never start a second run while one is going. For
 each failed test read <folder>/<test>.out, where <folder> is what the run's own "(see <folder>/<test>.out)" line prints (in
 TEMP/suite_<checkout>.txt), and report: test name, the FAIL lines, and the last traceback frame if any. Group failures that share
