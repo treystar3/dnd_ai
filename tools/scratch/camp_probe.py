@@ -1,8 +1,8 @@
-import sys,os,random; sys.path.insert(0,'.'); sys.argv=["x","warrior","2","1","1","1"]
+import sys,os,random,tempfile; sys.path.insert(0,'.'); sys.argv=["x","warrior","2","1","1","1"]
 import simbot
 from llm.contracts import ActionIntent
 from engine import arcs, quests, clock, checks
-out=open("/tmp/camp.out","w")
+out=open(os.path.join(tempfile.gettempdir(),"camp.out"),"w")
 def w(*a): out.write(" ".join(str(x) for x in a)+"\n"); out.flush()
 b=simbot.Bot(); ws=b.ws; c=ws.player.character
 c.level=20; c.coins=1000; ws.player.guild_rank="D"

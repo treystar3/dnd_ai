@@ -94,7 +94,6 @@ class Operation:
                 **({"deed": deed_history.receipt(self)} if self.deed else {}),
                 **({"purchase": self.purchase} if self.purchase else {}),
                 **({"purchase_authority": self.purchase_authority} if self.purchase_authority else {}),
-                **({"action_contract": self.result_facts["action_contract"]} if "action_contract" in self.result_facts else {}),
                 **({"shared_support": self.result_facts["shared_support"]} if self.result_facts.get("shared_support") else {}),
                 **({"support_note": self.support_note} if self.support_note else {}),
                 **({"declaration_note": self.declaration_note} if self.declaration_note else {}),

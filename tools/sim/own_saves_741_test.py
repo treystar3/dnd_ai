@@ -262,7 +262,7 @@ check("(nothing here reached the repository's saves/)", not STOPPED, STOPPED[:4]
 LITERAL = re.compile(r"""Path\(\s*f?["']saves\b|/\s*["']saves["']|f?["']saves[/\\]""")
 OWN_FILES = {"tools/run_suite.py": "the runner's lock, and the folders it never walks", "tools/model_fence.py": "the folders it never reads"}
 TESTS_LITERAL = re.compile(r"""["']saves[/\\"']""")
-TESTS_LITERAL_MOST = 558                     # (f741) a test's path named under saves/ by hand lies apart from its save: this may only fall
+TESTS_LITERAL_MOST = 557                     # (f741) a test's path named under saves/ by hand lies apart from its save: this may only fall
 files = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.py"], cwd=ROOT, capture_output=True,
                        text=True).stdout.split()
 other, copied, tests_old, tests_literal = {}, {}, [], 0

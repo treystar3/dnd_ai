@@ -899,7 +899,8 @@ class ArcActions(QuestSiteActions):
             entities.move(self.store, e, state, self.minutes, how)
         pr = self.player.prisoners.pop(npc.id, None)
         self.store.save_player(self.player)
-        pulse.remove_npc(self.store, self.world, npc, how, self.minutes, dead=state == "executed", mourned=False)   # (f430)
+        pulse.remove_npc(self.store, self.world, npc, how, self.minutes, dead=state == "executed", mourned=False,
+                         live=())   # (f430) (f925) saved just above and reloaded below: no live copy to hand on
         self.player = self.store.load_player()
         self.residents = [n for n in self.residents if n.id != npc.id]
         self.refresh_present()

@@ -116,22 +116,6 @@ def _roster_at(ws, actor_id, visits):
     return people
 
 
-def people_at_station(ws, actor_id):
-    """(c208) Verify an action's listener or opponent from the saved positions of both parties."""
-    from engine import quarry
-    if actor.actor_of(ws).character_id != actor_id or ws.combat:
-        return []
-    state = ws.player_of(actor_id)
-    station = (state.location, quarry.position_detail(state))
-    stored = ws.store.load_player(actor_id)
-    if (stored.location, quarry.position_detail(stored)) != station:
-        return []
-    visits = ws.store.load_visitors()
-    unavailable = {m["npc"] for m in state.party if m.get("npc") and not hire_here(state, m)}
-    return [n for n in _roster_at(ws, actor_id, visits) if n.id not in unavailable
-            and quarry.npc_position(ws, actor_id, n.id, visitors=visits) == station]
-
-
 def people_for(ws, actor_id):
     """(c177) An act sees the named character's neighbours, including when this scene's foreground is somewhere else."""
     state = ws.player_of(actor_id)

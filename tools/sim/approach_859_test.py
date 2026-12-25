@@ -613,7 +613,7 @@ g.close()
 g, ws = game("approach_859_dead")
 line(ws)
 with ws.operation("test", "she is killed"):
-    pulse.remove_npc(ws.store, ws.world, rec(ws), "killed in the square", ws.minutes, dead=True)
+    pulse.remove_npc(ws.store, ws.world, rec(ws), "killed in the square", ws.minutes, dead=True, live=())
     ws.reread_here()
 line(ws)
 check("12. her record dead with a character at met: released, stage done, her posting gone", stage(ws) == "done"
@@ -626,7 +626,7 @@ with ws.operation("test", "she is killed before they meet"):
     n = rec(ws)
     n.location = HALL
     ws.store.save_npc(n)
-    pulse.remove_npc(ws.store, ws.world, n, "killed on the road", ws.minutes, dead=True)
+    pulse.remove_npc(ws.store, ws.world, n, "killed on the road", ws.minutes, dead=True, live=())
 a = len(ASKED)
 line(ws)
 check("...at stage '' with her record dead: never approached", stage(ws) == "" and not passages(a) and not remarks(a), stage(ws))
@@ -636,7 +636,7 @@ with ws.operation("test", "she dies, and the words for it are data's own for her
     n = rec(ws)
     n.location = HALL
     ws.store.save_npc(n)
-    pulse.remove_npc(ws.store, ws.world, n, M["npc"]["gone"], ws.minutes, dead=True)
+    pulse.remove_npc(ws.store, ws.world, n, M["npc"]["gone"], ws.minutes, dead=True, live=())
 check("...a death is never her leaving, whatever its words: no mark of moving on, no old flow's her",
       rec(ws).gone == M["npc"]["gone"] and mentor.moved_on_at(ws.store) is None and not ws.mentor_unplaced(), mentor.moved_on_at(ws.store))
 g.close()

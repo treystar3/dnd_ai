@@ -241,7 +241,7 @@ try:
           (wn and wn.location, ws.player.location, ward and ward in store.load_place(dest).residents, store.load_place(stop["id"]).residents))
     check("...and the campaign's check finds nothing wrong with them", ward and not problems(ws, [ward]), problems(ws, [ward]))
     if ward:
-        pulse.remove_npc(store, ws.world, store.load_npc(ward), "went their own way", ws.minutes, dead=False)
+        pulse.remove_npc(store, ws.world, store.load_npc(ward), "went their own way", ws.minutes, dead=False, live=())
     found = [str(p) for p in invariants.validate_campaign(store, ws.world) if p.where == "entities.ward"]
     check("nobody walking with a character is gone: the campaign's check finds one of a kind added later",
           any(f"ward:{ward}" in p and "is gone" in p for p in found), found)

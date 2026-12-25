@@ -4,11 +4,6 @@
 def accept(plan, actor_id, submission):
     entries = []
     for index, step in enumerate(plan, 1):
-        if decision := getattr(step, "_contract_turn", None):
-            accepted = decision.deeds(actor_id, submission)
-            step._deed_key = (accepted[0]["submission"], accepted[0]["occurrence"])
-            entries.extend(accepted)
-            continue
         part = getattr(step, "_compound", None)
         occurrence = part.occurrence if part else index
         key = (getattr(step, "_resumed_submission", submission), occurrence)
@@ -25,19 +20,6 @@ def receipt(op):
     refused = next((r for r in op.rows if r.get("kind") == "refused"), None)
     if op.state == "rolled_back":
         fate, reason = "rolled_back", op.failure
-    elif contract := op.result_facts.get("action_contract"):
-        from engine.action_contracts import deed_kind
-        status = contract["status"]
-        fate = {"offer": "awaiting_choice", "repeat": "awaiting_choice", "committed": "committed",
-                "refused": "refused"}.get(status, "unperformed")
-        row = {**op.deed, "operation_kind": op.kind, "contract_status": status, "fate": fate}
-        if status == "committed" and contract["evidence"].get("selected_alternative"):
-            row["fate"] = "resolved_differently"
-        if status == "committed":
-            row.update(effect=contract["effect"], resolved_kind=deed_kind(contract["effect"]))
-        if fate in {"unperformed", "refused"}:
-            row["reason"] = status
-        return row
     elif refused:
         fate, reason = "refused", refused.get("why") or refused.get("say", "")
     elif op.undone:
@@ -60,14 +42,10 @@ def outcomes(plan, records, *, finished):
             fate, reason = last["fate"], last.get("reason", "")
             if last["role"] == "resolve":
                 kind = last["operation_kind"].removeprefix("action:")
-                contract = last.get("contract_status")
-                if not contract or contract == "committed":
-                    actual["resolved_kind"] = last.get("resolved_kind", kind)
+                actual["resolved_kind"] = kind
                 if effect := last.get("effect"):
                     actual["effect"] = effect
-                if contract:
-                    actual["contract_status"] = contract
-                elif effect == "clarification" and fate in {"unperformed", "committed"}:
+                if effect == "clarification" and fate in {"unperformed", "committed"}:
                     fate = "awaiting_choice"
                 elif fate == "committed":
                     if effect == "unsettled":
@@ -110,7 +88,4 @@ def recent(ops, actor_id, submission):
             if previous:
                 fresh["operations"] = [*previous["operations"], *fresh["operations"]]
             result.append(fresh)
-    if any(row.get("selection") for row in result):
-        # (c209) Once a branch was chosen, its native occurrences supersede the original choice prompt.
-        result = [row for row in result if row["occurrence"] != 0]
     return result

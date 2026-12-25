@@ -253,7 +253,7 @@ class Trial:
         if p["kind"] == "kill" and p.get("spawn"):
             s = next(x for x in st["spawns"] if x["id"] == p["spawn"])
             self.go(s["place"])
-            events.on_kills(self.store, [types.SimpleNamespace(spawn=s["id"])] * s["need"], self.t, self.world)
+            events.on_kills(self.store, [types.SimpleNamespace(spawn=s["id"])] * s["need"], self.t, self.world, live=self.ws.live_rows())
             deed = deeds.log(self.store, "kill", self.t, place=s["place"], creature=s["creature"], count=s["need"], rank="boss" if s["boss"] else "normal")
             self.acted.append(f"day {self.day}: {who} faces {s['name']} in {self.world.places[s['place']].name} and kills it")
         elif p["kind"] == "horde":
@@ -261,7 +261,7 @@ class Trial:
             for sid in ids:
                 s = next((x for x in st["spawns"] if x["id"] == sid), None)
                 if s and not s["defeated"]:
-                    events.on_kills(self.store, [types.SimpleNamespace(spawn=sid)] * s["need"], self.t, self.world)
+                    events.on_kills(self.store, [types.SimpleNamespace(spawn=sid)] * s["need"], self.t, self.world, live=self.ws.live_rows())
             deed = deeds.log(self.store, "kill", self.t, place=th["place"], creature="horde", count=len(ids))
             self.acted.append(f"day {self.day}: {who} breaks the horde ({len(ids)} bands)")
         elif p["kind"] in ("persuade", "treaty"):

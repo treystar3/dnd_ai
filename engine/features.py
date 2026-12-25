@@ -11,8 +11,6 @@ and adoption, when a passage of the narrator names one, or the player goes to on
 The player stands at a part (PlayerState.spot); everything here is the engine's, the model only tells it."""
 from __future__ import annotations
 
-from contextlib import nullcontext
-
 import random
 import re
 from pathlib import Path
@@ -305,52 +303,31 @@ def register(ws, place_id: str, name: str, kind: str, what: str, state: str, ori
     """A part, kept: in the registry, in its first state, published. What it holds is rolled now unless the spec says."""
     from engine import entities, ledger
     place = ws.world.places[place_id]
-    with ws.store.transaction() if getattr(ws.store, "contract_pilot", False) else nullcontext():
-        ref = ref_of(place_id, slug(name))
-        old = ws.store.load_entity(ref)
-        if old is not None:
-            return old
-        rng = rng or random.Random(f"{ws.store.meta.seed}:{ref}")
-        data = {"kind": kind, "what": what, "depth": depth_, "links": list(links or []), "origin": origin, "made": ws.minutes}
-        data.update(extra or {})
-        for k, v in roll_holds(ws.world, ws.store, place, kind, rng, want=data.get("holds", "")).items():
-            data.setdefault(k, v)                                     # what the place's own list says is kept; the roll fills the rest
-        e = entities.begin(ws.store, "feature", ref, name, ws.minutes, place=place_id, data=data)
-        if getattr(ws.store, "contract_pilot", False) and operable(e):
-            from engine import physical_placement
-            mechanic = e.data["operable"]
-            faces = physical_placement.RULES["native_faces"]
-            physical_placement.initialize_support(ws.store, e, mechanic.get("site", e.ref),
-                                                  moving=mechanic.get("moving", faces["moving"]),
-                                                  frame=mechanic.get("frame", faces["frame"]))
-            ws.store.save_entity(e)
-        if state != "unseen":
-            e = entities.move(ws.store, e, state, ws.minutes, origin)
-        for other in data["links"]:                                    # a link goes both ways
-            o = ws.store.load_entity(other)
-            if o is not None and ref not in o.data.get("links", []):
-                o.data["links"] = o.data.get("links", []) + [ref]
-                ws.store.save_entity(o)
-        if origin not in ("authored", "first_visit"):
-            ledger.add("made", ref=ref, name=name, how=origin, say=f"{name} is real now: {what}")
-        return e
+    ref = ref_of(place_id, slug(name))
+    old = ws.store.load_entity(ref)
+    if old is not None:
+        return old
+    rng = rng or random.Random(f"{ws.store.meta.seed}:{ref}")
+    data = {"kind": kind, "what": what, "depth": depth_, "links": list(links or []), "origin": origin, "made": ws.minutes}
+    data.update(extra or {})
+    for k, v in roll_holds(ws.world, ws.store, place, kind, rng, want=data.get("holds", "")).items():
+        data.setdefault(k, v)                                     # what the place's own list says is kept; the roll fills the rest
+    e = entities.begin(ws.store, "feature", ref, name, ws.minutes, place=place_id, data=data)
+    if state != "unseen":
+        e = entities.move(ws.store, e, state, ws.minutes, origin)
+    for other in data["links"]:                                    # a link goes both ways
+        o = ws.store.load_entity(other)
+        if o is not None and ref not in o.data.get("links", []):
+            o.data["links"] = o.data.get("links", []) + [ref]
+            ws.store.save_entity(o)
+    if origin not in ("authored", "first_visit"):
+        ledger.add("made", ref=ref, name=name, how=origin, say=f"{name} is real now: {what}")
+    return e
 
 
 def ensure(ws, place_id: str) -> None:
     """A place's parts, made once: its own list, or the templates' first few for a wild place without one."""
     place = ws.world.places.get(place_id)
-    if place and getattr(ws.store, "contract_pilot", False):
-        from engine import objects, physical_placement
-        objects.station_offcut(ws.store, place, ws.minutes, physical_placement.RULES["station_offcuts"])
-        templates = physical_placement.RULES["interior_closures"].get(place.type)
-        if templates and not place.features:
-            # (c209) The building owns its seeded closure independently of any objects that players bring.
-            rng = random.Random(f"{ws.store.meta.seed}:{place_id}:storage")
-            row = rng.choice(templates)
-            mechanic = dict(position="closed", motion=row["motion"], moving=row["moving"], frame=row["frame"], site="")
-            register(ws, place_id, row["name"], "chamber", "", "known", "authored", depth_=1,
-                     extra=dict(operable=mechanic, holds="none"))
-            return
     if not grows_here(place) or here(ws.store, place_id):
         return
     if place.features:
@@ -520,10 +497,6 @@ def lines(ws) -> list[str]:
         ok, why = open_now(e, ws.minutes)
         shows = [F["becomes"][k]["shows"] for k in now_of(e, ws.minutes) if F["becomes"][k].get("shows") and not F["becomes"][k].get("shuts")]
         what = e.data.get("what", "")
-        if getattr(ws.store, "contract_pilot", False) and "physical_support" in e.data:
-            from engine import physical_placement
-            initial = e.data.get("operable", {}).get("initial_description", what)
-            what = " ".join(filter(None, (initial, physical_placement.surface_description(e))))
         out.append(f"{e.name}{' (where the player stands)' if at is not None and e.ref == at.ref else ''}: {what}"
                    + (f" Now {', '.join(shows)}." if shows else "") + ("" if ok else f" Closed now: {why}"))
     return out

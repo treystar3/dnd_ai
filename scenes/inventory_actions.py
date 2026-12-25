@@ -29,9 +29,17 @@ UNABLE = r"(?:can['’]t|cannot|can not)(?!\s+wait\b)|would rather not"
 RATHER_NOT = r"(?:i|we)['’]d rather not"
 WITHHELD = re.compile(r"(?:nor|neither|rather than|instead of|(?:(?:i|we)\s+)?"
                       r"(?:never|do not|will not|don['’]t|won['’]t|consider(?:ing)?))\b", re.I)
-BIND_DENIAL = re.compile(r"(?:(?:please|i|we|[a-z]+ly)\s+)*(?:nor|neither|rather than|instead of|never|do not|will not|"
-                         r"don['’]t|won['’]t|(?:choose|decide) not to|(?:refuse|decline) to|" + UNABLE + "|" + RATHER_NOT + "|"
-                         r"(?:am|are|i['’]m|we['’]re) not)\b(?:\s+(?:please|[a-z]+ly)\b)*", re.I)
+# (f955) "I'm not only/merely/simply/solely dropping it" says the deed and more, so those four are no adverb of "not" there.
+BIND_DENIAL = re.compile(r"(?:(?:please|i|we|[a-z]+ly)\s+)*(?:(?:nor|neither|rather than|instead of|never|do not|will not|"
+                         r"don['’]t|won['’]t|(?:choose|decide) not to|(?:refuse|decline) to|" + UNABLE + "|" + RATHER_NOT + r")\b"
+                         r"(?:\s+(?:please|even|[a-z]+ly)\b)*|(?:am|are|i['’]m|we['’]re)(?:\s+[a-z]+ly)*\s+not\b"
+                         r"(?:\s+(?:please|even|(?!(?:only|merely|simply|solely)\b)[a-z]+ly)\b)*)", re.I)
+# (f955) A closed list: each word is followed by "to" (or "on", or "be" by an -ing) and the step's verb, and denying it denies the deed.
+AUXILIARIES = re.compile(r"(?:(?:(?:going|about|willing|ready|prepared|able|allowed|supposed|care|plan(?:ning)?|mean(?:ing)?|"
+                         r"want(?:ing)?|wish(?:ing)?|intend(?:ing)?|ha(?:ve|ving)|need(?:ing)?|try|trying|look(?:ing)?|hope|"
+                         r"hoping|aim(?:ing)?)\s+to|plan(?:ning)?\s+on|gonna|wanna|be(?=\s+(?:[a-z]+ing|able|allowed|willing|ready|"
+                         r"prepared|supposed)\b))\s+)*", re.I)
+GERUND = re.compile(r"([a-z]+)ing\b", re.I)
 FORGONE = re.compile(r"\bwithout\s+(?=[a-z]+ing\b)", re.I)
 # (f928) The same condition and holding-back words, found anywhere in a line whose step's own words cannot be told.
 HELD_BACK = re.compile(r"(?<!\w)(?:" + "|".join(p.pattern for p in (CONDITION, WITHHELD, BIND_DENIAL)) + ")", re.I)
@@ -40,12 +48,13 @@ UNSPECIFIED_FOOD = re.compile(r"(?:please\s+)?(?:I(?:['’](?:d|ll)| would| will
                               r"(?:\s+from\s+(?:my|the)\s+(?:pack|bag))?(?:,?\s+please)?[.!]?", re.I)
 
 
-def _denied_verb(verb, deed):
+def _denied_verb(verb, deed, through=True):
     """(c307) Check the action table's verb after a denial, including 'giving', 'dropping' and 'picking up'."""
-    if direct := verb.match(deed):
+    # (f955) "Without wanting to drop" is reluctance, not a forgone drop: only a denial reaches through the auxiliaries.
+    skip = AUXILIARIES.match(deed).end() if through else 0
+    if direct := verb.match(deed, skip):
         return direct.end(), direct.lastgroup == "down_verb"
-    ongoing = re.match(r"([a-z]+)ing\b", deed, re.I)
-    if ongoing:
+    if ongoing := GERUND.match(deed, skip):
         root = ongoing[1].casefold()
         bases = [root, root + "e"]
         if len(root) > 1 and root[-1] == root[-2]:
@@ -218,7 +227,7 @@ class InventoryActions:
                 forgone.add(a)
                 negated.append((a, b, clean[a:b].strip()))
             for gerund in FORGONE.finditer(mask, a, b):
-                if (operative := _denied_verb(verb, mask[gerund.end():b])) is not None:
+                if (operative := _denied_verb(verb, mask[gerund.end():b], through=False)) is not None:
                     operative_end, split_down = operative
                     start = gerund.end() + operative_end
                     obj = clean[start:b]

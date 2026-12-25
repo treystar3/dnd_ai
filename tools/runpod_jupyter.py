@@ -19,6 +19,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.parse
 import uuid
@@ -158,7 +159,7 @@ class Pod:
 
 def archive_repo() -> Path:
     """The game as it is committed, as one tarball (what the night plays)."""
-    out = Path(os.environ.get("TMPDIR") or "/tmp") / "dnd_ai_head.tar.gz"
+    out = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()) / "dnd_ai_head.tar.gz"
     subprocess.run(["git", "archive", "--format=tar.gz", "-o", str(out), "HEAD"], cwd=ROOT, check=True)
     return out
 

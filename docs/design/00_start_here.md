@@ -147,7 +147,7 @@ no branch.
 | 30 | Engaging talk | report | "A thinking paper"; it builds nothing. Kept out of git by an ignore rule | M |
 | 31 | No with yes | proposal | "Nothing is built until the owner approves." Kept out of git by an ignore rule | M |
 | 32 | Code audit: 584 findings | report | | W |
-| 33 | Audit fix plan: 341 features in 22 phases | part built | Phases 1, 2, 3 and 6 built, and SHIPPING-15's launcher flag (f906). The rest is not approved and rests on plans since replaced | W |
+| 33 | Audit fix plan: 341 features in 22 phases | part built | Phases 1, 2, 3 and 6 built, and SHIPPING-15's launcher flag (f906). The rest is not approved and rests on plans since replaced. SUITE-1's output-folder part is built as f932 (approved by the owner 2026-12-21), the rest of SUITE-1 not approved. SUITE-6 is built in part as f908 (the longest tests first, and no `-j 4` in the instructions; the width is f791's), approved by the owner 2026-12-10; its `--no-record` for the GitHub run is not built | W |
 | 34 | One fall step for deaths in a fight | built | f768 to f774 | W |
 | 35 | Play first: putting fun into how the game is built | superseded | By doc 42, which says it replaces it. A draft of 2026-11-21, never approved | M |
 | 36 | Narration as plain text | part built | One of three features; its switch ships off | W |
@@ -178,7 +178,7 @@ no branch.
 | 58 | One game master plan | part built | Its first increment only, c165 to c169 | T |
 | 59 | Deeds and earned rewards | part built | c175 to c193 in part | T |
 | 60 | Shared consequences in play | part built | c198 and c199 have tests; off; doc 64 calls the build status unconfirmed. A review of it is `60_shared_consequences_review.md` | T |
-| 61 | Action contract build plan | part built | c208, c209, off. Failed live, 0 of 109 (doc 64); the document was not updated | T |
+| 61 | Action contract build plan | superseded | Built as c208 and c209, off. Failed live, 0 of 109 (doc 64); removed by f962 (Stage 0 cut 1, 2026-12-24) | T |
 | 62, 62a | Conditions and triggers: a bounded trial, and its brief for Codex | proposal | Revised 2026-12-01. Trial 62 (c210) was built from it | T |
 | 63 | Lines of several actions | **in force** | A requirement; nothing is built from it | T |
 | 64 | Handoff: where the rewrite stands | report | 2026-12-02 | T |
@@ -190,7 +190,7 @@ no branch.
 | 69 | Step 2: the result first | proposal | Fitted to the trial branch; doc 70 absorbs most of it | T |
 | 70 | The engine we have against the engine we want | proposal | The map of what exists; its plan is carried into doc 72 | T |
 | 71 | What the trial branch adds, feature by feature | report | Evidence for the choice of tree. The owner chose the trial branch on 2026-12-03, on condition of a run of its whole suite on a scratch copy. That run passed 941 of 948 test files, with each of the seven failures explained (`72_engine_plan/SUITE.md`), and the owner then said the tree is final. Five of those failures stood on the branch itself; f871 mended them on 2026-12-04, and the whole suite then passed on the branch, 948 of 948. Which of its 45 features are struck is still open. Its questions are gathered in doc 72 | T |
-| 72 | The engine plan: seven commitments, each tied to the code it grows from | part built | **The one document a builder is handed.** Third draft, 2026-12-03, with the owner's rulings of 2026-12-04 (its 8.15) and the corrections of a blind evaluation, a review and a review handoff of that day. It holds builds B1 to B5 with every amendment applied (its section 4), the fences and the tool (5), stage 0 (6), the order of work (7), stage 4a as run in a scratch copy (8), the interface to stage 4b (9), and one list of what waits on the owner, each with what a player would see either way (11.3). Its section 0 says where to start and what is ready. Nineteen decisions of the owner's are recorded in its 11.1. B1 (c267), B2 (c268) and B3 (c269 with c270/c273) are on `main` at `0d45291`. B4 (c307), built on `codex/doc72-b4-binding`, binds a named lot or returns B3’s choice refusal using that step’s own words. B5 supplies the first ordinary caller after B4 lands, Stage 0 and the c272 receipt work (§4.6); c272 integrated (2026-12-21) in `receipt_facts_c272_test`: gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner ruled on 2026-12-21 that this rule stands. B6, the read-only tool `tools/holds_report.py`, is built as f922 (test `holds_report_f922_test`). The owner's binder picks 2, 3, 4, 5 and 9 of 2026-12-13 are built as f927 to f930. | T |
+| 72 | The engine plan: seven commitments, each tied to the code it grows from | part built | **The one document a builder is handed.** Third draft, 2026-12-03, with the owner's rulings of 2026-12-04 (its 8.15) and the corrections of a blind evaluation, a review and a review handoff of that day. It holds builds B1 to B5 with every amendment applied (its section 4), the fences and the tool (5), stage 0 (6), the order of work (7), stage 4a as run in a scratch copy (8), the interface to stage 4b (9), and one list of what waits on the owner, each with what a player would see either way (11.3). Its section 0 says where to start and what is ready. Nineteen decisions of the owner's are recorded in its 11.1. B1 (c267), B2 (c268) and B3 (c269 with c270/c273) are on `main` at `0d45291`. B4 (c307), built on `codex/doc72-b4-binding`, binds a named lot or returns B3’s choice refusal using that step’s own words. B5 supplies the first ordinary caller after B4 lands, Stage 0 and the c272 receipt work (§4.6); c272 integrated (2026-12-21) in `receipt_facts_c272_test`: gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner ruled on 2026-12-21 that this rule stands. B6, the read-only tool `tools/holds_report.py`, is built as f922 (test `holds_report_f922_test`). The owner's binder picks 2, 3, 4, 5 and 9 of 2026-12-13 are built as f927 to f930. Stage 0 cut 1 is built as f962 (2026-12-24): the action-contract pilot (c208, c209) is out, and a campaign begun in it is refused (test `trial_save_refused_962_test`). | T |
 | 72a | Build B1: one way to reduce a word, one list, one resolver | proposal | The first build of doc 72, cut out and frozen. Checked to the owner's bar on 2026-12-03: four fact checks, then a fresh reader with no must-fix. Eighteen numbered amendments stand in its `CHECKS.md`; the owner confirmed one of them on 2026-12-03 (A21: a reference carries its owner and its place). Its pseudocode was run in a scratch copy the same day, and each block ran as written on the cases played (doc 72b's `RUN.md`). The owner approved B1 on 2026-12-08, and c267 implements it. This document records the rehearsal. **Evidence now:** doc 72, section 4.2, holds B1 with the amendments applied, and governs | T |
 | 72b | Builds B2 to B5, amended: what passes between them | proposal | The amendment a builder review of 2026-12-03 asked for. It replaces doc 72's sections 3.3 to 3.6. Checked to the owner's bar on 2026-12-03: for each of the four builds a fact check with no false statement, then a blind reader with no must-fix. Every verdict was "buildable with small fixes"; fifty-two numbered amendments stand in its `CHECKS.md`, twelve of them from a second builder review that found eight faults the checks had passed. Its pseudocode was then run in a scratch copy against the game's real functions (`RUN.md` in its folder): each block the scripts played ran as written, two differences in `drop` were found that it had not named, and twenty-four of the project's own tests that it makes claims about were run on the scratch build, where the claims held but for one sentence. Frozen. Not approved: it waits on the owner. **Evidence now:** doc 72, sections 4.3 to 4.6, hold B2 to B5 with the amendments applied, and govern | T |
 | 72c | The build sheet for B1 to B5 | proposal | One current hand-off for a builder, asked for by the second builder review: the records and functions as they stand with every amendment in, what each pair of stores promises, what each build must do, the owner's decisions made and open, and three turns written out. It adds no decision. **Replaced** by doc 72, section 4 | T |
@@ -198,6 +198,7 @@ no branch.
 | 75 | Shop clicks: a Sell click sells its own row, and a stale Sell or Buy click is refused | built | Approved 2026-12-06, from Codex's investigation c247: f872, f873, f874 | T |
 | 76 | The deal card: a typed trade settles on a card in the shop pane | part built | The direction and its section 9 decided by the owner on 2026-12-06; built step by step, each step planned first. Step 1 (doc 76a) built | T |
 | 76a | The deal card, step 1: f875 to f879, f900 and f901 | built | Approved 2026-12-06 after three plan reviews and four fact checks; amendment A1 approved 2026-12-07; f875 to f879, f900, f901 built on claude/sale-fixes and merged into main on 2026-12-08 | T |
+| 77 | Fixing the engine faults the correct-input test found (c248) | part built | Its own status line (2026-12-06) and commits: f880, f881 (off), f882, f885 and f887 committed; the later faults not recorded as built. Row added in f933 on 2026-12-21, after its test found none; not sourced as the other rows are, for the owner to check | T |
 | README | Index of the first eleven documents | report | Stale: it lists 11 of the 75 on this branch | W |
 | ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
 | meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |
@@ -215,21 +216,21 @@ themselves, about 130 claims: 4 were wrong and 22 close, and all are corrected h
 - **Docs 68 and 69.** They lean on code the working line does not have (doc 70, section 1.2).
 - **The unbuilt phases of doc 33.** They rest on plans that were replaced (doc 41).
 - **A "built" in a Codex document** without its switch. Most of that work ships off; check the switch.
-- **This page, where the test of section 7 does not exist.** Until it does, only the rule in `CLAUDE.md` keeps it
-  true, and a rule can be forgotten.
+- **This page, where the test of section 7 does not look.** That test (f933) finds a missing row or a state outside the
+  nine words, not a wrong state; only the rule in `CLAUDE.md` keeps a state true, and a rule can be forgotten.
 
 ## 7. How this page is kept true
 
 A front page that nobody must keep true goes stale. The two before this one did. Three things hold it. Two are in
-force on this branch, at the owner's word of 2026-12-03 ("Yes, add them"). One is still owed.
+force on this branch, at the owner's word of 2026-12-03 ("Yes, add them"). The third is too, since f933.
 
 1. **The same commit** `[in force on this branch]`. A commit that changes the state of a plan (approved, built, part
    built, superseded, dropped) changes its row in section 5, and section 3 if it is in force. `CLAUDE.md` says so
    under "How to work".
-2. **A test that fails** `[owed]`. One small test in `tools/sim` that fails when a file `docs/design/NN_*.md` has no
+2. **A test that fails** `[in force on this branch: tools/sim/start_here_rows_f933_test.py, f933, 2026-12-21]`. One small test in `tools/sim` that fails when a file `docs/design/NN_*.md` has no
    row in section 5 (its number, the part before the first underscore, must appear in the first column), or when a
-   row's state is not one of the nine words. It reads file names and this page only. It is not written: the session
-   that wrote this page changed no code. Both checks were run by hand on 2026-12-03 and passed.
+   row's state is not one of the nine words. It reads file names and this page only. It was not written
+   when this page was: the session that wrote it changed no code. Both checks were run by hand on 2026-12-03 and passed.
 3. **The entry files name it** `[in force on this branch]`. These three lines were added as written here:
    - In `CLAUDE.md`, before "Read GOALS.md before building": "**Read `docs/design/00_start_here.md` first**: where the
      work is, which plan is in force, what waits on the owner, and what to read for the task."

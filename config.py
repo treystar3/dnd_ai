@@ -1,6 +1,4 @@
 MODEL = "gemma4-12b-bb722270"                 # (f527) the chat model's GGUF id: its file's stem, name and sha prefix, pinned in data/runtime/server.yaml
-ACTION_CONTRACT_PILOT = __import__("os").environ.get("DND_ACTION_CONTRACT_PILOT") == "1"  # (c208) Enroll new campaigns only.
-ACTION_CONTRACT_DISCOVERY = __import__("os").environ.get("DND_ACTION_CONTRACT_DISCOVERY") != "0"  # (c209) Compare direct offers on the same reader.
 THINK = False
 PHYSICAL_PLACEMENT = __import__("os").environ.get("DND_PHYSICAL_PLACEMENT", "") == "1"  # (c201) Enroll the physical placement trial.
 DECLARATION_READING = __import__("os").environ.get("DND_DECLARATION_READING", "")  # (c200) Enroll the actor-scoped declaration trial.

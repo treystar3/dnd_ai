@@ -61,7 +61,6 @@ class CampaignMeta(BaseModel):
 
 
 class PlaceState(BaseModel):
-    workshop_offcut_born: bool = Field(default=False, exclude_if=lambda value: not value)
     id: str
     chalk_doors: dict[str, dict] = Field(default_factory=dict, exclude_if=lambda value: not value)
     populated: bool = False
@@ -193,6 +192,8 @@ class SaveNotMigrated(SaveRefused):
 # (f640) what the player reads then
 NOT_MIGRATED = ("This save could not be brought up to this version of the game, so it was not opened. A copy of it from before the "
                 "attempt is in its backups folder. You can start a new game.")
+TRIAL_SAVE = ("This save was made with a trial of the game that has ended, so it was not opened. Nothing in it was changed. "
+              "Start a new campaign, or play it in the version that made it.")
 
 
 class OldLayout(Exception):
@@ -325,8 +326,6 @@ class CampaignStore:
         self._depth = 0
         self._player_versions = {}     # (c198) A speculative save must give its actor's version back with a rolled-back row.
         self._shared_actor_rows = None
-        self.contract_pilot = False
-        self.contract_discovery = False
         self._armed = False            # (f462) the write fence
         self._in_operation = 0         # (f462) operations open (the executor's, f463)
         self._exempt = 0               # (f462) writes the fence lets through (mark_shown)
@@ -387,6 +386,9 @@ class CampaignStore:
             db.close()
             raise SaveTooNew(f"This save was made by a newer version of the game (save v{have}, this build reads up to v{migrations.CURRENT}). "
                              "Update the game to play it.")
+        elif store._kv("action_contract_version") is not None:     # (f962) the pilot's objects cannot be played without its code
+            db.close()
+            raise SaveRefused(TRIAL_SAVE)
         row = store._kv("campaign")
         if row is None:
             store.meta = CampaignMeta(name=name, seed=random.SystemRandom().randrange(2**31), created=datetime.now(timezone.utc).isoformat())
@@ -399,18 +401,6 @@ class CampaignStore:
                           "AND json_extract(json, '$.data.interview_contact') IS NOT NULL LIMIT 1").fetchone():
                 store._index_interview_sources()
             import config
-            if fresh and config.ACTION_CONTRACT_PILOT:
-                from storage import contract_pages
-                with store.transaction():
-                    contract_pages.install(store)
-                    store._put("action_contract_version", "1")
-                    store._put("action_contract_discovery", json.dumps(config.ACTION_CONTRACT_DISCOVERY))
-            store.contract_pilot = store._kv("action_contract_version") == 1
-            if store.contract_pilot:
-                store.contract_discovery = store._kv("action_contract_discovery") is not False
-                from storage import action_programs
-                with store.transaction():
-                    action_programs.install(store)
             if config.LODGING_AGREEMENTS:
                 db.execute("CREATE INDEX IF NOT EXISTS agreement_object ON entities "
                            "(json_extract(json, '$.data.terms.objective.target_ref'), "
@@ -704,6 +694,13 @@ class CampaignStore:
         what is read of them all at once, as the map an open puts back. The acting character's own is load_player's."""
         return [self._player_from_row(slot, raw) for slot in self._players.ids() if (raw := self._players.text(slot))]
 
+    def characters_naming(self, word: str, also: str = "") -> list[str]:
+        """(f925) The ids of the characters whose stored row holds `word` (and the one in slot `also`): a row without it is never parsed."""
+        key = json.dumps(word, ensure_ascii=False)[1:-1]     # (f925) as the row's text writes it
+        with self._lock:
+            return [json.loads(raw)["character"].get("id", FIRST) for slot in self._players.ids()
+                    if (raw := self._players.text(slot)) and (key in raw or slot == also)]
+
     def item_uid_held(self, uid: str, live: list[PlayerState]) -> bool:
         """(c313) Another character can save independently, so both saved and pending items count."""
         from engine import inventory
@@ -728,8 +725,6 @@ class CampaignStore:
 
     @property
     def versioned_actor_rows(self) -> bool:
-        if self.contract_pilot:
-            return True
         if self._shared_actor_rows is None:
             with self._lock:
                 # (c198) Migration reads the character before it creates the entity registry.
@@ -768,6 +763,8 @@ class CampaignStore:
             return False
         slot, raw = player._host_row
         now = self.player_text(slot)
+        if now == raw:
+            return False                             # (f935) checked at every operation's entry: the same text is the same id, unparsed
         return not now or json.loads(now)["character"].get("id", FIRST) != json.loads(raw)["character"].get("id", FIRST)
 
     def require_current_pack(self, player: PlayerState) -> None:

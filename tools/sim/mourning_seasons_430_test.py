@@ -27,13 +27,13 @@ def person(pid, name, role="farmer", place="parth"):
     return n
 places = towns.town_places(world, "parth")
 now = 2000
-pulse.remove_npc(store, world, person("brannoc", "Brannoc"), "slipped their bonds and got away", 1900, dead=False, mourned=False)
+pulse.remove_npc(store, world, person("brannoc", "Brannoc"), "slipped their bonds and got away", 1900, dead=False, mourned=False, live=())
 check("a captive who got away is no one's grief", towns._lost_lately(store, world, places, now, 7) == "")
-pulse.remove_npc(store, world, person("dorn", "Dorn"), "put to the sword by the stranger", 1950, dead=True, mourned=False)
+pulse.remove_npc(store, world, person("dorn", "Dorn"), "put to the sword by the stranger", 1950, dead=True, mourned=False, live=())
 check("...nor an outlaw captive put to the sword", towns._lost_lately(store, world, places, now, 7) == "")
-pulse.remove_npc(store, world, person("varn", "Varn Tolley"), "moved on along the road", 1960, dead=False)
+pulse.remove_npc(store, world, person("varn", "Varn Tolley"), "moved on along the road", 1960, dead=False, live=())
 check("someone who moved on is not mourned", towns._lost_lately(store, world, places, now, 7) == "")
-pulse.remove_npc(store, world, person("ella", "Ella Marsh"), "killed defending Parth against the raiders", 1970, dead=True)
+pulse.remove_npc(store, world, person("ella", "Ella Marsh"), "killed defending Parth against the raiders", 1970, dead=True, live=())
 check("one of the town killed is mourned, by name", towns._lost_lately(store, world, places, now, 7) == "Ella Marsh",
       towns._lost_lately(store, world, places, now, 7))
 row = store.journal_tail(1, kind="npc_gone")[-1]

@@ -309,7 +309,7 @@ try:
     failed = walk(ws, NEXT, stops=False)
     check("...and walks on with the character within the range", not failed and row(ws, hal).state == "along" and here(ws, hal)
           and store.load_npc(hal).location == NEXT, (failed, state(ws, hal)))
-    pulse.remove_npc(store, ws.world, store.load_npc(ivo), "killed on the road", ws.minutes, dead=True)
+    pulse.remove_npc(store, ws.world, store.load_npc(ivo), "killed on the road", ws.minutes, dead=True, live=())
     check("a guide who is along, removed from the story, leaves a parted row and the campaign's check clean",
           row(ws, ivo).state == "parted" and not problems(ws, [ivo]), (state(ws, ivo), problems(ws, [ivo])))
     failed = walk(ws, HOME, stops=True)

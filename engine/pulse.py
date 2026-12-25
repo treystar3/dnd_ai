@@ -765,9 +765,10 @@ def relations_text(store, npc) -> str:
 # ---------- effects ----------
 
 def apply_effects(store, world, catalog, state, effects, tier: str, t: int, cause: str, raw: bool = False,
-                  thread_id: str = "", row: dict | None = None, ways: bool | None = None) -> None:
+                  thread_id: str = "", row: dict | None = None, ways: bool | None = None, live=()) -> None:
     """`ways` (f540): whether the situation offers a way through it, for a closure of the only road between two places; None reads the
-    thread's own paths (a situation's first stage is applied before its paths are built, so start_thread says from its proposal)."""
+    thread's own paths (a situation's first stage is applied before its paths are built, so start_thread says from its proposal).
+    (f925) `live`: the records a caller's scene holds, handed to remove_npc for a leave."""
     for e in effects:
         e = e if raw else e.model_dump()
         result = "applied"
@@ -775,7 +776,7 @@ def apply_effects(store, world, catalog, state, effects, tier: str, t: int, caus
             if e["kind"] in ("spawn", "camp", "seal"):
                 events.apply_big(store, world, catalog, state, e, tier, t, cause, thread_id)
             else:
-                result = apply_one(store, world, catalog, state, e, tier, t, cause, thread_id, ways=ways) or "applied"
+                result = apply_one(store, world, catalog, state, e, tier, t, cause, thread_id, ways=ways, live=live) or "applied"
         except Exception as err:  # an effect the world can't honor is simply dropped
             console.debug(f"pulse: dropped effect {e.get('kind')} ({err})")
             result = f"dropped: {err}"
@@ -815,7 +816,8 @@ def unshut_without_way(world, state: dict, thread: dict, t: int, row: dict | Non
                                 "offers no way through it")
 
 
-def apply_one(store, world, catalog, state, e: dict, tier: str, t: int, cause: str, thread_id: str = "", ways: bool | None = None) -> str:
+def apply_one(store, world, catalog, state, e: dict, tier: str, t: int, cause: str, thread_id: str = "", ways: bool | None = None,
+              live=()) -> str:
     """Apply one effect. Returns what happened, in words, for the debug log. A lasting effect (prices, danger, closed) is recorded with
     the thread that made it (f331), so ending the thread lifts exactly its own. (f540) A named road may be closed or marked as a place
     may: a situation's closure lasts the situation (lift() ends it with the thread, max_days the safety), never a clock of its own; and
@@ -851,7 +853,7 @@ def apply_one(store, world, catalog, state, e: dict, tier: str, t: int, cause: s
             return "skipped: they are protected"
         from engine import towns
         how = e.get("text") or "gone away"
-        remove_npc(store, world, npc, how, t, dead=towns.reads_as_death(how))       # (f664) read once, where it is written
+        remove_npc(store, world, npc, how, t, dead=towns.reads_as_death(how), live=live)    # (f664) read once, where it is written
     elif kind == "arrive" and known(world, e.get("place")) and e.get("role") in world.invented_roles():     # (f856)
         if world.places[e["place"]].danger or not world.peoples_at(e["place"]):
             return "skipped: a dangerous or empty place"
@@ -945,8 +947,8 @@ def journal_gone(store, npc, how: str, t: int, dead: bool, mourned: bool | None 
     store.journal(t, "npc_gone", "", npc.id, f"{npc.name} is gone: {how}", {"how": how, "place": npc.location, "dead": bool(dead), "mourned": mourned})
 
 
-def remove_npc(store, world, npc, how: str, t: int, *, dead: bool, mourned: bool | None = None) -> None:
-    """Take someone out of the story - and tie off everything the player had with them. (f430) `dead` says whether it was a death, so
+def remove_npc(store, world, npc, how: str, t: int, *, dead: bool, mourned: bool | None = None, live) -> None:
+    """Take someone out of the story - and tie off everything any character had with them. (f430) `dead` says whether it was a death, so
     a town grieves only for its dead: the f425 night hung black cloth for three captives who had slipped their bonds, the meaning of
     'got away' read as a death. `mourned` False: the town does not grieve them whatever became of them (an outlaw held captive). (f664)
     Every caller says whether it was a death; a model's own words for it are read once, where they are written (towns.reads_as_death)."""
@@ -962,24 +964,33 @@ def remove_npc(store, world, npc, how: str, t: int, *, dead: bool, mourned: bool
     ps = store.load_place(npc.location)
     ps.residents = [r for r in ps.residents if r != npc.id]
     store.save_place(ps)
-    if not store.player_exists():
-        return
-    player = store.load_player()
-    c = player.character
-    for q in list(player.quests):
-        if q.get("issuer") == npc.id or (q.get("kind") == "deliver" and ((q.get("to_id") == npc.id) if q.get("to_id")
-                                                                       else quests.names_fully(npc, q.get("to_name") or ""))):   # by
-                # who they are, or their whole name: never a job for someone who shares a name with them (f545's review)
-            player.quests.remove(q)
-            obligations.close(store, obligations.find(store, str(q["id"])), "released", "issuer_gone", t)   # (f481)
-            c.key_items = quests.keys_after_release(c.key_items, q)
-            c.item_history.append(f"{q['title']} - it came to nothing. {npc.name}: {how} (day {clock.day(t)}).")
-    for order in list(player.commissions):
-        if order["npc"] == npc.id:
-            player.commissions.remove(order)
-            c.item_history.append(f"Your commission from {npc.name} was never finished. {npc.name}: {how} "
-                                  f"(day {clock.day(t)}).")
-    store.save_player(player)
+    held = {p.character.id: p for p in live}             # (f925) a row a scene holds is edited in place, never behind it
+    home = store.active_player_slot
+    named = store.characters_naming(npc.id, also="" if held else home)    # (f925) a row that never names them is never parsed
+    for cid in named + [cid for cid in held if cid not in named]:
+        with store.character_rows(cid) as present:
+            if not present and cid not in held:
+                continue
+            player = held[cid] if cid in held else store.load_player()
+            by_name = cid in held if held else store.active_player_slot == home    # (f925) the loose name match stays the scene's own
+            c, changed = player.character, False
+            for q in list(player.quests):
+                if q.get("issuer") == npc.id or (q.get("kind") == "deliver" and ((q.get("to_id") == npc.id) if q.get("to_id")
+                                                                               else by_name and quests.names_fully(npc, q.get("to_name") or ""))):
+                    # by who they are; a delivery with no one settled on, by their whole name, only for the scene's own character
+                    player.quests.remove(q)
+                    obligations.close(store, obligations.find(store, str(q["id"])), "released", "issuer_gone", t)   # (f481)
+                    c.key_items = quests.keys_after_release(c.key_items, q)
+                    c.item_history.append(f"{q['title']} - it came to nothing. {npc.name}: {how} (day {clock.day(t)}).")
+                    changed = True
+            for order in list(player.commissions):
+                if order["npc"] == npc.id:
+                    player.commissions.remove(order)
+                    c.item_history.append(f"Your commission from {npc.name} was never finished. {npc.name}: {how} "
+                                          f"(day {clock.day(t)}).")
+                    changed = True
+            if changed and present:                      # (f925) a live record with no row is its scene's to save at its commit
+                store.save_player(player)
 
 
 NEWS_KEEP = int(P["news"].get("keep", 300))     # (f482) in data (pulse.yaml news.keep)

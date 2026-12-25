@@ -106,6 +106,11 @@ def sentences(text: str) -> list[tuple[str, str]]:
     return out
 
 
+def marked(text: str) -> bool:
+    """(f954) Whether a line carries a question mark (a bare yes with one is asked about, not given)."""
+    return bool((text or "").partition("?")[1])
+
+
 def _any_asks(text: str) -> bool:
     from engine import addressing
     return any(asks(p) for p in addressing.clauses(text or ""))
@@ -344,6 +349,29 @@ def card_problems(d: dict) -> list[str]:
     return bad
 
 
+def offer_problems(d: dict) -> list[str]:
+    """(f954) For the startup check: questions.yaml offer_which holds the answer to "which request?"'s words, each list lowercase words,
+    place and number each a mapping of a word to a place in the list (1 or more; place may say -1, the last)."""
+    ow = d.get("offer_which")
+    if not isinstance(ow, dict):
+        return ["questions.yaml offer_which: needs lead, agree, after, filler, place, place_lead, number, number_lead and number_needs_lead"]
+    bad = []
+    for key in ("lead", "agree", "after", "filler", "place_lead", "number_lead", "number_needs_lead"):
+        ws_ = ow.get(key)
+        if not isinstance(ws_, list) or not ws_ or not all(isinstance(w, str) and w.strip() and w == w.lower() for w in ws_):
+            bad.append(f"questions.yaml offer_which.{key}: needs a list of lowercase words")
+    for key, low in (("place", -1), ("number", 1)):
+        m = ow.get(key)
+        if not isinstance(m, dict) or not m or not all(isinstance(k, str) and k == k.lower() and " " not in k and isinstance(v, int)
+                                                       and not isinstance(v, bool) and (v >= 1 or v == low) for k, v in m.items()):
+            bad.append(f"questions.yaml offer_which.{key}: needs single lowercase words, each with its place in the list (1 or more"
+                       + (", or -1 for the last)" if low == -1 else ")"))
+    need = ow.get("number_needs_lead")
+    if isinstance(need, list) and isinstance(ow.get("number"), dict) and not all(w in ow["number"] for w in need):
+        bad.append("questions.yaml offer_which.number_needs_lead: each word must be one of number's")      # (f954)
+    return bad
+
+
 def open_problems(d: dict) -> list[str]:
     """(f845) For the startup check: open_questions is a list of the question kinds deed rows name, each once."""
     kinds, rows = d.get("open_questions"), d.get("deed") or {}
@@ -504,6 +532,7 @@ def problems(data: dict | None = None, scene=None) -> list[str]:
     bad += deed_problems(d, scene)
     bad += open_problems(d)                                            # (f845)
     bad += card_problems(d)                                            # (f879)
+    bad += offer_problems(d)                                           # (f954)
     t = d.get("tries")
     if not isinstance(t, int) or isinstance(t, bool) or t < 1:
         bad.append("questions.yaml tries: needs a whole number of 1 or more")

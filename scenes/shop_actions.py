@@ -50,7 +50,7 @@ class SaleTerms(NamedTuple):                # (f873) what a seller agreed to: a 
 AHEAD_GATES = ("road_option", "_deed_first", "_placement_choice", "_declaration_choice", "_support_choice", "_pack_viewer",
                "_local_route_blocked", "_compound", "_custody_return", "_spoken_job", "_route_guard", "_material_guard",
                "_material_object", "_physical_request", "_unconfirmed_placement", "_agreement", "_focused_inspection",
-               "_purchase_declaration", "_private_delivery", "_work_bargain", "_contract_turn")
+               "_purchase_declaration", "_private_delivery", "_work_bargain")
 
 
 class Bound(NamedTuple):                    # (f876) what a sale's checks found, so a deal can be shown before anything moves
@@ -1155,7 +1155,7 @@ class ShopActions:
         word of deal.yields ("never mind", "forget it") with no buyer named is the card's only when nobody but a card's buyer spoke to
         the player last (spoke_last), and then it closes that buyer's card, or the newest when nobody spoke. Words after the word that
         name no standing deal's buyer, any other line, or no deal standing: False, and the line reads as before. A stop-gap word test
-        ahead of the reader, until the label spec's accept and cancel labels; with the deed rules on and no contract pilot, turn() may
+        ahead of the reader, until the label spec's accept and cancel labels; with the deed rules on, turn() may
         skip the intercepts (scenes/world.py _line), and there only the card's buttons settle."""
         from engine import questions
         kind, rest, word = questions.card_words(text)

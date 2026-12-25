@@ -23,16 +23,7 @@ def public_receipts(receipts: list, character_id: str) -> list:
         for op in row["operations"]:
             if op["world"]:
                 continue
-            if contract := op.get("result_facts", {}).get("action_contract"):
-                # (c208) The witness roster and rejected drafts belong to the host. Each seat receives its own page.
-                result = {key: contract[key] for key in ("source", "effect", "status")}
-                if "ordinal" in contract:
-                    result.update(ordinal=contract["ordinal"], clause=contract["occurrence"]["source"])
-                evidence = contract.get("evidence", {})
-                result["evidence"] = {key: evidence[key] for key in ("reply", "words", "elapsed", "stake",
-                                      "change", "payout", "minutes", "page", "source_status", "selected_alternative") if key in evidence}
-                op = {**op, "result_facts": {"action_contract": result}, "rows": [], "did": []}
-            elif rows := op.get("result_facts", {}).get("declaration"):
+            if rows := op.get("result_facts", {}).get("declaration"):
                 # (c200) Screens receive the actor's result and costs; bound objects, lot IDs and rule witnesses stay on the host.
                 facts = {"declaration": [dict(status=item["status"], minutes=item["minutes"],
                                               spent=[{"name": lot["name"], "quantity": lot["quantity"]}
