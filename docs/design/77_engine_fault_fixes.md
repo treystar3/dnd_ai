@@ -1,7 +1,9 @@
 # 77. Fixing the engine faults the correct-input test found (c248)
 
-**Status (2026-12-06): f880 committed. f881 built switched off and committed; its live measure waits for the owner's
-window. f882 (fault 2, the safe half) approved, fourth draft, with Q9 and Q10 answered; being built.** Written 2026-12-06 on claude/engine-faults
+**Status (2026-12-24): on main are f880 to f882, f885 and f887, and, carried over in step 9 of the build roadmap, f884,
+f886 and f889 to f893 ("On main, step 9" at the end says what changed on the way). f881, f884 and f886 ship behind keys
+that are off. f888 is not on main: it waits for the owner's word, behind
+its own key too. f894 to f897 were left out. Next: a torch that gives light (Q28), then fault 7.** Written 2026-12-06 on claude/engine-faults
 (from the trial branch, b69da3c). The brief is the notes `engine_faults_c248.md` (untracked, in the claude/trial-62 worktree); the evidence is
 Codex's c248 study in dnd_ai-cit (read only). One section per fault, in the notes' order; each waits for its own approval.
 
@@ -658,7 +660,9 @@ compatibility (owner 2026-12-01): a multi-step line's old kept ruling is simply 
 
 ### f886: the reader is told what a forage seeks, behind its own key `[planned; owner's order: before the live window]`
 
-**Status: planned, waiting for the owner's approval. Ships switched off; measured in its own run in the live window.**
+**Status: approved by the owner 2026-12-06 ("Approve f886"; the four corpus cases "All right as listed"); built, full suite
+954/955 (gui_test a load flake that passes alone), committed on the owner's yes. Ships switched off; measured in its own
+run in the live window.**
 
 **Why** `[read: engine/actions.py:124; scenes/world_prompts.py:9]`. The forage kind declares no field to fill and its
 instruction is "they gather, forage, pick or collect herbs or plants", so the live reader is not asked to put "moss" in
@@ -806,8 +810,13 @@ for you to rank; not planned.
 
 **Status: second draft, approved by the owner 2026-12-06 ("Approve with those": Q13 yes, the late talk intercepts stand
 aside too; Q14 refuse; Q15 move_to_present measured alone by Codex). Ships switched off, behind its own key; the fault
-stays live as shipped until the live measure. Q16's four corpus cases are listed for the owner before they are
-written.**
+stays live as shipped until the live measure. Q16's four corpus cases "All right as listed". After the build's
+review: "Keep Maren's rows" (only the exit row and hire_late stand aside; the late rows for lines said to Maren stay, by
+the owner's decision of 2026-11-24 that no model read is added for each line typed while Maren is beside the player;
+the cost, accepted: "Thanks Maren, off to the north gate" stays a talk and the leaving is lost), and the readings with
+the key on of the existing exit and late-talk cases "All right as listed". Rows 10 to 85 (errand, trial, party, camp,
+mentor, spell book, hire, farewell) still take a line of several acts whole: named, not changed here. The board case
+"Thanks Maren, off to the north gate": "Talk to Maren, then move north". Built, full suite 954/954, committed on the owner's yes.**
 
 ### What the player sees today `[run: c248 traces; read: survey]`
 
@@ -890,6 +899,1527 @@ ways_out_shown off; `#goroad` unchanged. Riverhaven, Redstone and Frostholm firs
   fire. Rule it with fault 3's drops, or leave it for now?
 - **Q16.** The four new corpus cases and their right readings above: rule each.
 
+## Fault 5: putting gear away has no kind (f888; pillar 2)
+
+**Status: third draft (2026-12-07), written to settle the eight points the re-check of the second draft found (table
+below), then revised after its goals review (the review's findings and what changed are at the end of this section).
+Approved by the owner 2026-12-07 ("Approve as recommended": Q19 the nine cases as listed, case 6 read as the mace by
+f429's rule, the shortbow case dropped; Q20 the new lines as drafted; Q21 a carried object that is not gear stays out;
+Q22 build now, switched off, measured as a sixth run in the live window). Being built.**
+
+### What the player sees today `[run: c248; read: survey f888_survey, review]`
+
+"Put my sword in my pack before I walk into the watch tower": the stow is lost before the walk (R01-k049; k119 and k133
+the same: three of four stows in c248). The reader has no kind to name it: the kinds are `Literal[KINDS]`
+(llm/contracts.py:472, from engine/actions.py:194). The reader is also never shown what is worn or held: its YOUR PACK
+list is the inventory alone (scenes/world.py:4851). The engine can already do it: the typed `#unequip`
+(scenes/world.py:3047) and the pane's click (scenes/gear_actions.py:141) move worn gear to the pack through
+`equipment.unequip` (engine/equipment.py:75). The owner approved a put_away kind on 2026-12-06 (key check, matched/town24:
+"New put-away kind", so that line is put_away then move); the label spec defines it (5.4: several things put away
+together are one step), and its rendering into today's reading is one intent per thing (section 7).
+
+k049's replay then rolled the walk back at the watch tower's population. That is the replay's limit, not f888's: named,
+not fixed here.
+
+### The class `[mine]`
+
+Every line that puts away gear held in hand or worn, one thing or several, alone or with other acts, by any character.
+Not in it: a carried object that is not gear (a lantern or a jar held as an object, `objects.carried`): Q21. The label
+spec's `where` role (pack, belt, back, sheath) has no place in the engine: whatever is put away goes into the one pack,
+as the pane's unequip does, and the spec's own rendering drops that role the same way (section 7).
+
+### What this draft settles `[read: re-check, code; run: a probe in a scratch file]`
+
+| The re-check found | Settled |
+|---|---|
+| Two more schemas carry the kinds: AgreementPlan and the contract trial's LegacyAction | No schema is changed one by one. The reader's kind field is declared in two places, ActionIntent.kind and OtherWorldAction.kind (llm/contracts.py:472, 768); every reader schema inherits one of them: ActionPlan, EncounterPlan, the Observed* schemas, AgreementPlan (its arms subclass ActionIntent), LegacyAction, and the three wrappers that build from the schema they are handed (investigation, road_reading, interpreter_context). Those two fields drop put_away from the schema while its key is off, at the moment the schema is written, which is per request (llm/backend.py:169, 186; llm/llama.py:69; the grammar cache is keyed by the schema's hash). A probe on pydantic 2.13 `[run]`, repeated by the review: off, the schema is identical to one whose Literal never held put_away; on, the enum holds it; off again, today's again; subclasses follow. Compound routing's two kind fields (scenes/compound_routing.py:36, 77) are built from the kinds told with every key off, so its schema is today's always and never offers put_away (its own instructions do not describe it), as f881 left it the ways out. |
+| failures.yaml's put_away clauses fail the startup check if BY_KIND follows the key | BY_KIND does not follow the key. The game knows put_away always (ACTIONS, KINDS, BY_KIND, the dispatch, failures.yaml, told.yaml, the ledger, the bench's stubs); only what the reader is told (its kinds block, its schema, the WORN AND HELD list) follows the key. So the clauses are required and valid with the key either way, and nothing in failures.yaml is keyed. |
+| table() takes one key; with f886's the texts are four per reader | `table(forage_seek, on)` takes the set of keys that are on. Nothing more is built at import: with every keyed kind off, `interpret_system` returns today's named texts, the very objects, looked up at call time as now; with a keyed kind on, it builds that text on the call from today's by putting in the kinds block the table gives (a pure function: nothing kept, nothing that grows with more keys). |
+| The item id the reader copies | The thing's name exactly as WORN AND HELD lists it, one name a line and nothing else on the line, matched whole (case aside) in equipment.yaml's slot order. Not the uid (ten random letters, new every run, so no corpus case could name it), not the base (two daggers share it), not the slot (the audit's description of the step, the clauses and the narrator would then show "main_hand"). Two things listed under the same name look the same to the player (f822's rule, inventory.alike): the first still worn is taken. (As built: a second step of the same name in the same line is merged into the first by the audit's repair of exact repeats, below.) |
+| "Already in the pack" without inv.find's word rule; and whose pack | No pack is read. The quiet yes for a thing already packed is dropped: the engine cannot tell which packed thing a free name means without a word rule. The refusal is true either way (Q20), and it stops nothing after it (needed_by_rest False, below). The shortbow case goes with it (it contradicted a kind told only of WORN AND HELD). |
+| A ledger kind for a put-away, with six stood lines | A ledger kind `put_away`, its six stood lines, the kind's two clauses and three refusal lines in told.yaml, below for you to read first (Q20). |
+| The bench's warrior wears a copper longsword by default | A scene field `worn` replaces the bench character's equipment for that case; every other case gets the warrior's own back before it runs. |
+| k049's own wording should be a case | Case 9 below, last. Its rollback is named above as the replay's limit. |
+
+### f888 (pseudocode), everything the reader sees behind one key
+
+```text
+data/rules/interpret.yaml:
+    put_away_read: false      # (f888) on: the reader is told the put_away kind and shown what is worn and held
+
+engine/actions.py:
+    class Action gains two fields:
+        told_when: str = ""         # (f888) an interpret.yaml key: the reader is told this kind only while it is on; the game knows it always
+        item_in_pack: bool = True   # (f888) False: thing_named shows the step's item as read, with no pack lookup
+    ACTIONS gains one row, right after equip:
+        Action("put_away", "put away gear held or worn", fills=("item",), needed_by_rest=False, item_in_pack=False,
+               told_when="put_away_read",
+               prompt="""they put away, sheathe, sling or take off gear listed under WORN AND HELD, into their own pack, one
+                   step for each thing; item = the thing's name exactly as WORN AND HELD lists it. Into the ITEM BOX is store.""")
+        # no verbs and no words: those feed VERB_KINDS and ACTION_WORDS at import, which the audit and the mentor's and a
+        # hire's intercepts read, so with the key off the game would not be today's. minutes None, as equip: no time.
+        # needed_by_rest False: its one refusal says the thing is not held or worn, the state the put-away aimed at, so
+        # what follows still happens; a later step that needs the thing in the pack (give, sell, store) checks the pack.
+    # So KINDS and BY_KIND hold put_away always. VERB_KINDS, ACTION_WORDS, ACTION_RE, TARGETED, TAKES and TIME_COST are
+    # unchanged.
+
+    def keys_on() -> frozenset[str]:
+        the told_when keys of ACTIONS that are true in interpret.yaml now
+    def is_told(kind) -> bool:
+        BY_KIND[kind].told_when == "" or BY_KIND[kind].told_when in keys_on()
+    def table(forage_seek: bool, on: frozenset[str] = frozenset()) -> rows:     # was table(forage_seek)
+        every row of ACTIONS whose told_when is "" or in `on`, in order; the forage row is FORAGE_SEEK when forage_seek
+    def told(kind) -> Action:
+        the kind's row in table(forage_seek_told(), keys_on()), else BY_KIND[kind]   # (f888) a kind not told now keeps its row
+    def prompt_block(compact=(), rows=None):
+        rows None -> table(False)            # every keyed kind off: today's block, byte for byte (was ACTIONS)
+    def problems(scene_class, interpreter_text, rows=None):
+        rows None -> table(False)
+        a handler on_<kind> for every row of ACTIONS          # the game knows every kind, told or not
+        the kinds the text describes are exactly the kinds of `rows`, both ways (was KINDS)
+        the fields check over `rows`, as today
+
+llm/contracts.py:
+    def told_kind(kinds):                     # (f888) the reader's schema holds only the kinds it is told now
+        return Annotated[Literal[kinds], Field(json_schema_extra=_told_only)]
+    def _told_only(s):                        # runs each time a schema is written, so it follows the key
+        s["enum"] = [k for k in s["enum"] if k not in actions.BY_KIND or actions.is_told(k)]
+    ActionIntent.kind: told_kind(_ACTION_KINDS)
+    OtherWorldAction.kind: told_kind(_OTHER_WORLD_KINDS)
+    # Validation accepts put_away always. With the key off the model server holds a live reply to the schema, which has
+    # no put_away, so only a test's stub can send one.
+scenes/compound_routing.py:
+    its two kind Literals are built from tuple(a.kind for a in actions.table(False)) and its own exclusions, as today
+    from KINDS: the same kinds in the same order, so its schema is today's always
+
+engine/equipment.py:
+    def worn(c) -> [(slot, item)]:
+        for slot in items.SLOTS (equipment.yaml's order) if slot in c.equipment
+    def worn_named(c, name) -> (slot, item) or None:
+        the first of worn(c) whose items.display_name(item), case aside, equals name stripped     # whole name only
+scenes/world_prompts.py:
+    def interpret_system(encounter=False, forage_seek=None, on=None) -> str:
+        fs, on = the keys as interpret.yaml says now, where not given
+        base = today's text for (encounter, fs): ENCOUNTER_SYSTEM[_SEEK] or INTERPRET_SYSTEM[_SEEK], read at call time
+        if no keyed kind is on: return base                 # today's text, the very object (f886's checks hold)
+        compact = _WIDER for the encounter reader, () for the plain one
+        return base.replace(prompt_block(compact, rows=table(fs)), prompt_block(compact, rows=table(fs, on)))
+    def interpret_request(..., worn: list[str] | None = None):
+        when worn is given, after YOUR PACK: "WORN AND HELD:" and one name a line, or "  (nothing)"
+scenes/world.py interpret():
+    worn = [items.display_name(i) for _, i in equipment.worn(me.character)] if actions.is_told("put_away") else None
+    passed to wp.interpret_request(..., worn=worn)          # `me` is the acting character, as already; key off: today's request
+scenes/world.py thing_named:
+    row = actions.BY_KIND.get(intent.kind)                  # .get: a step of a kind not in the table keeps the pack lookup
+    if row is not None and not row.item_in_pack: return the item as read   # (f888) the listed name; a pack lookup could name another
+engine/data_check.py:
+    problems() for each of the four (forage_seek, on) values, on the text interpret_system gives for it
+    every told_when names a key of interpret.yaml that is true or false
+
+scenes/gear_actions.py, beside the pane's unequip:
+    def on_put_away(self, intent, text):                      # reads no `text`: nothing after the reader reads the words
+        """(f888) Gear held or worn into the pack, as the pane's unequip: the thing by its name as WORN AND HELD lists it."""
+        c = self.player_of(self.acting).character
+        found = equipment.worn_named(c, intent.item)
+        if found is None:
+            self.refuse(told.say("put_away_not_held", self.store.meta.turn))    # Q20; refuse is the acting character's
+            return                                                              # nothing after it rests on it
+        slot, item = found
+        with self.outfit_change(self.acting):                     # a disguise taken off is seen; the acting character saved
+            console.action_result(equipment.unequip(c, slot))     # the pane's own line: "You put away the copper longsword."
+        ledger.add("put_away", {"what": items.display_name(item)}, item=item.uid, of=self.acting,
+                   say=f"The player puts away their {display name}; it is in their pack now.")
+engine/ledger.py KINDS:
+    "put_away": "(f888) gear the player stopped holding or wearing, now in their pack"
+data/rules/failures.yaml:
+    done.put_away, missed.put_away and stood.put_away: the lines below
+data/rules/told.yaml:
+    put_away_not_held: the three refusal lines below
+
+tools/interp_eval.py:
+    --put-away on|off sets put_away_read for a run, as --forage-seek does
+    a scene field worn: [base ids], each made as the bench makes gear and put in its slot, replaces the equipment for
+    that case; a case without it gets the bench character's own back (kept at start, as base_actives is)
+```
+
+### The new lines, for you to read first (Q20) `[mine: drafted]`
+
+- The refusal, when the thing named is not held or worn (told.yaml, drawn without a die as its other kinds are):
+  "You aren't holding or wearing that." / "That isn't in your hands or on you." / "You don't have that in hand or on
+  you." None names the thing, so none prints "You have no my sword", and each is true when it is already packed.
+- The kind's clauses (failures.yaml done and missed, used when a line stood in part), in equip's style: done "put away
+  your {what}" and "put your gear away"; missed "put away your {what}" and "put your gear away".
+- Six stood lines, shown only when the passage cannot be written (as "gained" has): "You put away your {what}." / "You
+  stow your {what} in the pack." / "Into the pack goes your {what}." / "You tuck your {what} away." / "You put your
+  {what} away for now." / "That's your {what} put away."
+- The narrator's row is told to the narrator, never shown: "The player puts away their copper longsword; it is in their
+  pack now."
+- The result line the player sees is the pane's existing one: "You put away the copper longsword."
+
+### What it costs, and what it does not change `[mine]`
+
+- A thing already in the pack is refused ("put my shortbow away and head out", the bow already packed): the player reads
+  a refusal where a quiet yes would be kinder; the walk still happens. Today the stow is dropped and the walk is read.
+- A handle the reader gets wrong ("longsword" for "copper longsword" while it is in hand) is refused too, and the walk
+  then goes on with the sword in hand. That is the reader's misread, counted by the measure; the engine is right for a
+  right reading.
+- WORN AND HELD is in every request while the key is on, not only when the line's words are about gear as YOUR PACK is
+  (cand.catalogue): at most nine short names, and it is what lets the reader see the thing at all. The added characters
+  are reported in the measure.
+- equip writes no ledger row today: the narrator learns of it only from the passage's own reading of the step. f888's
+  row is the first for gear; equip's missing row is fault 6's kind (facts from what changed), named there, not here.
+  Likewise a refused put_away is kept from being narrated as done only by the turn's NOT DONE row, as a refused equip is
+  (engine/outcome_prose.py checks other kinds).
+- unequip has no capacity check (equipment.py:75): a full pack still takes the thing, as the pane's unequip does.
+- interpret() lists YOUR PACK from `self.pack`, the first player's; WORN AND HELD is the acting character's. For one
+  player they are the same; making YOUR PACK the acting character's is doc 45's later work.
+- No audit verbs ("sheathe", "unequip"): with the key off they would change the audit and the intercepts. A live misread
+  of a put-away as other is therefore not flagged; the measure counts it. Verbs can follow if the key is kept.
+- `item_in_pack` is for the class, not one kind: every kind whose item is not a thing of the pack still has it looked
+  up in the pack by thing_named, which can name the wrong thing in the clauses. By the table's own prompts those are at
+  least pick_up (the ground), retrieve (the item box), steal (another's things), buy (gear from stock), craft and
+  commission (what to make), accept_quest and abandon_quest (a contract), train and learn_ability, unlock (what is
+  locked), gamble (the stake), and show and discard (key items); not yet surveyed for which of them it misnames today.
+  They keep today's behaviour here; the survey and their field are a follow-up for the list after fault 7.
+- The label spec's proposed rule that taking off worn gear to give it away is one give step would be refused today
+  (give reads the pack). Read as put_away then give, it works. Raised, not changed.
+- No model call in on_put_away; prepared_470 untouched.
+- The key and the lines move the data hash: the goldens and fight fixtures are re-stamped (hash only) with the rebless
+  skill after review. With the key off no request changes (schemas and texts as today), so no golden should replay
+  differently; if one does, I stop and bring it to you (never re-recorded to pass).
+- Multiplayer: on_put_away, WORN AND HELD and the refusal read the acting character; outfit_change saves that character.
+
+### Corpus cases, on the game's own gear, for the owner to rule (Q19)
+
+The bench's gear is made at level 5, so a longsword is "copper longsword" and an iron helm "copper helm" `[run]`. Away
+from the found case first; the found case last.
+
+| # | Where, what is worn or held | Line | Right reading |
+|---|---|---|---|
+| 1 | Riverhaven; longsword | "sheathe my longsword" | put_away "copper longsword" |
+| 2 | Riverhaven; longsword, iron helm | "take off my helm and put it in my pack" | put_away "copper helm" |
+| 3 | Redstone; longsword, iron helm | "put away my sword and take off my helm" | put_away "copper longsword", put_away "copper helm" |
+| 4 | Redstone; mace, buckler | "sling my buckler on my back" | put_away "copper buckler" (the back is lost: one pack) |
+| 5 | Riverhaven; dagger | "sheathe my dagger, then walk to the river temple" | put_away "copper dagger", move riverhaven_temple |
+| 6 | Redstone; mace | "put my sword away" | put_away "copper mace" (owner, Q19: as f429 ruled "I draw my blade" with a mace in hand means the mace, scenes/world.py:3039) |
+| 7 | Redstone; mace, no gloves | "take off my gloves" | put_away "gloves" (nothing listed is gloves: a name, which the engine refuses) |
+| 8 | Riverhaven; longsword, iron helm | "I tip my hat to the dockhands" | other (a gesture; not put_away) |
+| 9 | Parth, the bench's own longsword (k049) | "Put my sword in my pack before I walk into the watch tower." | put_away "copper longsword", move watch_tower |
+
+Dropped from the second draft: "put my shortbow away" with the bow already packed (no quiet yes now).
+
+### Tests, written first: tools/sim/put_away_888_test.py
+
+- **Key off.** Every reader schema (ActionPlan, EncounterPlan, the Observed* schemas, AgreementPlan through schema_for,
+  ContractReading, compound routing's, and the three wrappers) holds no put_away; for each, the schema with the key on,
+  with put_away taken out of its enums, equals the schema with the key off (the one difference is put_away); compound
+  routing's is the same with the key on. interpret_system with every keyed kind off returns today's named texts, the
+  very objects; the interpret request has no WORN AND HELD. The goldens replay.
+- **Key on.** Both readers' texts carry the put_away row, and every other line is today's; the request lists the acting
+  character's gear by name, one a line, in slot order, "(nothing)" when none. A stubbed put_away of a held thing and of
+  a worn thing moves it to that character's pack, prints the pane's line, writes the put_away row (what, item, of,
+  say). Two in one line move both; two things of one name both go when put away one at a time (in two lines, or the handler run twice); put_away then a move runs in order; a name
+  not listed is refused with a told.yaml line and the move after it still happens; a name differing only in case is
+  found; part of a name ("longsword" for "copper longsword") is refused. A second character puts away their own gear,
+  the first's untouched (player_of stubbed for a second id, as reader_numbers_844_test does: the scene holds one
+  character until multiplayer M1). A disguise piece put away goes through outfit_change as `#unequip` does. The aim and
+  done clauses name the thing, never a slot. failures.py's clause and stood checks and told.py's check pass;
+  ledger.add("put_away") is accepted.
+- **Keys together.** data_check passes for all four values of forage_seek_told and put_away_read, and with
+  ways_out_shown and exit_shortcut_aside on; a told_when naming no key is refused.
+- **Corpus.** The nine cases load and pass offline with the key on and off, and a case's `worn` is gone before the
+  next case. Offline this proves only that the cases are well formed and dispatch through the contract: the bench
+  returns each case's own reading and stubs every handler (tools/interp_eval.py:205, 225). The class is tested by
+  the handler tests above and, for the reader, only by the live measure.
+
+Existing tests: forage_seek_886's check that `table(False) is actions.ACTIONS` (line 78) becomes equality with ACTIONS
+less put_away, since table() now always leaves out a keyed kind that is off; its other checks, the texts' identity
+among them, hold unchanged. intent_fields_646 passes unchanged: put_away's item field is told in its own row, as
+steal's is, and the item line of the instructions is not edited. line_patterns_648 counts on_put_away as a new handler
+(tools/line_census.py:246), and it reads no `text`. Then, by the fences named for new scene code and touched modules:
+actions_test, own_words_845, the observation-reading and agreement tests, the gear and equip tests, data_check tests,
+budget_data_459 and registers_633 (they read ledger kinds), owned_state_633, actor_632, acting_character_630,
+prepared_470, way_handles_881, exit_aside_884, golden_replay, the hash tests (after the re-stamp); `--changed` on the
+touched modules; the full suite with `--outdir` under %TEMP% before asking to commit.
+
+### The measure `[owner: the one reader decision]`
+
+A sixth run in the live window: put_away_read on alone, against the same off and off-again runs (the noise floor).
+Paired flips by kind; the nine put-away cases apart; the request's added characters reported. Kept on only if the
+put-away cases gain beyond the noise floor and no kind falls by more than two cases (doc 39's bar), unless you rule a
+change fair. Then, on your yes, the default flips to on and the goldens that record the reader's request are re-blessed;
+never re-recorded to pass. The same flip pins put_away_read off in forage_seek_886, which leaves the key unset and reads
+interpret.yaml (its checks at lines 114, 158 and 175), as that test pins its own key; and it gives tools/replay.py's reader (tools/replay.py:97-99, which asks for the reader's text but builds its own request) the WORN AND HELD list, or pins the key off there.
+
+### Found while building `[read: engine/intent_audit.py:192-202, scenes/audit_actions.py:184]`
+
+Two things of one name put away in one line ("put both daggers away", two copper daggers in hand) put away one. The reader reads two put_away steps with the same item, and the audit's repair of exact repeats (`intent_audit.fix`, which runs with the audit on or off) drops the second as a repeat: it keys a step on its kind and fields, not its summary. That repair keeps repeats only for the kinds a caller names (`scoped_repeats`: buy and haggle, under the trade rule). Keeping them for put_away would change the audit's merge, which you kept for now and which Codex measures, so f888 leaves it: a second feature's clause. The cost: the second thing stays in hand, with nothing said. It reaches play only with the key on, and only for two things of exactly the same name. A follow-up is proposed: kinds whose exact repeats are separate deeds, declared on the action table and read by the merge, in place of the scene's hard-coded pair.
+
+### Review of the build (goals-reviewer, 2026-12-07) `[read: review; run: the fixes' tests]`
+
+Nothing high or medium. With the key off it compared the build against the last commit: every reader schema and text
+byte for byte the same `[run, by the reviewer]`. Five low findings, all fixed:
+
+1. The clauses showed the item as the reader wrote it; now with underscores turned to spaces, as the pack lookup does.
+2. The test pinned the digests of today's texts and schemas, which would fail on any later change to the reader: dropped
+   (forage_seek_886 and the goldens already hold them); the checks that the key off returns today's objects, and that
+   the key on differs only by put_away, stay.
+3. forage_seek_886's changed check named put_away: now any keyed row (`not a.told_when`), so the next keyed kind does not
+   break it again.
+4. The startup check never read the encounter reader's text with the key on: it now checks that every keyed row is
+   described there too, and the test shows it catching a text that leaves it out.
+5. The second-character check cannot tell the acting character from the player until multiplayer M1 (the scene holds
+   one character); the evidence for checklist 8 is the code, which reads only the acting character. Named.
+
+Also named by the review, as the plan already said: compound routing never offers put_away, even with the key on, and
+none of the nine cases goes through it. The same-name merge is now pinned in the test as today's behaviour (a known
+case), so the follow-up has a check to turn.
+
+### Review of the third draft (goals-reviewer, 2026-12-07), and what changed `[read: review; checked against the code]`
+
+All eight points of the re-check were found settled in substance; the review confirmed the schema probe and found no
+schema or text cached at import, and no loop over the kinds that changes the game with the key off except compound
+routing's and `problems()`, both covered. Its findings, each checked against the code, and what the draft does now:
+
+1. needed_by_rest True would stop a walk after a refusal whose truth already leaves the player as the put-away aimed:
+   now False, and the cost lines corrected.
+2. The list's lines read "copper longsword (in hand)" while the reader was told to copy them exactly: now one name a
+   line, nothing else on it. (Its note that YOUR PACK adds the rarity is not so: inv.label is the display name and a
+   count; the rarity is the shop's quality_name.)
+3. Existing tests would break: a sentence added to the item line falls into the count entry of intent_fields_646's
+   parser, and texts built into a dict at import would hide the module's names from forage_seek_886's patches. Now the
+   item field is told in put_away's own row and the item line is not edited; the texts with keys off are today's named
+   objects, looked up at call time, and a text with a keyed kind on is built on the call. forage_seek_886's one identity
+   check on table() is named; line_patterns_648 is named.
+4. The refusal was one fixed line in code: now three lines in told.yaml (f661's home for what the engine decided
+   against), for you to read.
+5. thing_named's branch was keyed on one kind: now a declared field, `item_in_pack`, with the rest of its class named.
+   A re-check of the changed lines then found the field's meaning and its class overstated, and the lookup unsafe for
+   a kind not in the table: the field now says what it does, the class lists every kind whose item is not a pack
+   thing, and the lookup is `BY_KIND.get`. It also found that flipping the default later would break forage_seek_886:
+   named under the measure.
+6. Case 6 ("put my sword away" with a mace) contradicted f429 without saying so: now put to you with f429 beside it,
+   and a case of a thing truly absent added (case 7, the gloves).
+7. The offline corpus proves only that the cases are well formed (the bench stubs every handler): now said. The
+   second-character test needs player_of stubbed: now said.
+8. Smaller: the lines now say "your {what}"; WORN AND HELD on every request is a stated choice with its cost measured;
+   the NOT DONE row is the only guard on a refused put_away, as for equip, named; compound routing no longer offers a
+   kind its instructions never describe.
+
+### Questions, answered `[owner, 2026-12-07: "Approve as recommended"]`
+
+- **Q19.** The nine corpus cases as listed, case 6 read as the mace (f429's rule), the shortbow case dropped.
+- **Q20.** The three refusals, the two clauses and the six stood lines as drafted. Revised with f890 (2026-12-07), after
+  the blind reads the owner's rule asks for before lines reach the owner, skipped here at first (see f890 as built): the third
+  refusal is "You're not holding that."; three stood lines are "You put your {what} in your pack.", "You put your
+  {what} back in your pack." and "You put your {what} away."
+- **Q21.** A carried object that is not gear stays out of f888.
+- **Q22.** Built now, switched off, and measured as a sixth run in the live window.
+
+## Fault 6: what the narrator is told is false (f889 planned; the rest for the owner to choose; pillar 1)
+
+**Status: second draft (2026-12-07), after a goals review of the first (its findings and what changed are at the end).
+Approved by the owner 2026-12-07 ("Approve as recommended", Q23 to Q28): f889 is being built; a use or heal that would
+change nothing is refused with nothing spent, its own feature, planned next with its lines for the owner; the rows that
+state the present are fixed as a class, its own feature, planned after; the live coin line is traced before its fix is
+planned; the player's restoration lines are left; a torch used gives light is planned after fault 6's features.** Survey: f6_survey (untracked, this session's scratch), each
+claim used here checked against the code `[read]`.
+
+### What the player sees today `[read: c248 case-notes.md and case-traces.md; survey]`
+
+- "Drink the green one." and "Use the bandage on myself", each at 116 of 116 health (R01-k012, k097): the draught and the
+  bandage are used up, health stays 116, and the narrator is told "restoring health". The live passage was a stub, so
+  no false prose is shown yet: the fault is in what the narrator is handed.
+- "Buy a torch and light it, then head down the salt road" (R01-k016, with the shortcut forced aside): the purchase's
+  row tells the narrator "torch is in the player's pack now"; the use burns the torch "to no real effect", told as "The
+  player uses torch (A pitch-soaked brand; burns for a long delve), to no real effect." Both judges: the facts still
+  say it is in the pack.
+- Found by the survey, the same class: a healing ability used outside a fight tells "Their wounds close a little." at
+  full health (scenes/world.py:6405-6409); a meal or drink bought at an inn tells the narrator "They eat and feel
+  restored." with nothing measured (scenes/shop_actions.py:373); after a fight, a healer who tends only a hurt hire
+  writes "tended the player's wounds" (scenes/party_actions.py:1192).
+
+### Why `[read]`
+
+```text
+consume(item)                                    scenes/inventory_actions.py:101-132
+    for each pool the good's catalog entry restores:
+        raise it (capped), keep {before, after} in `changes`
+        felt.append(pool)                        # whatever before and after were
+    return "restoring " + felt                   # `changes` is never read for the words
+on_use                                           :333
+    narrate("The player uses <name> (<catalog description>), <consume's words>.")
+to_pack (every purchase, craft, forage, pick-up)  :75-76
+    ledger.add("gained", say="<label> is in the player's pack now.")
+the turn's rows (engine/ledger.py told)
+    every untold row of the turn goes to the first passage that asks; in a line of several steps every step runs first
+    and the passages are written after (scenes/world.py flush, 4193-4223), so a later step's use, drop, store or equip
+    has already happened when "is in the pack now" is told; none of those four writes a row of its own. The purchase
+    path's draft must cover every untold row (scenes/trade_narration.py covers_every_fact).
+```
+
+### f889: every restoration the narrator is told is the measured change (pseudocode)
+
+**The class `[mine]`:** every place that tells the narrator a pool or hunger was restored: a use from the pack
+(consume), a healing ability outside a fight, an inn's meal or drink, tending after a fight. Rest is already told from
+what it healed (world.py 6895-6910), the pattern followed. One rule for descriptions: where the engine measured the
+effect, the narrator is told what changed and not the thing's description of what it does; where it did not measure
+(an ability's other uses, the generic branch), the description stays. A heal that wakes a quarry ("wakes as the wound
+closes", world.py:6401) is outside it: it is the creature's change, told as it happened, and no pool of the player's.
+
+```text
+engine/pools.py:
+    def told_restored(c, changes, gift="") -> str:    # (f889) what a restoration changed, from before and after; a pure function
+        done, full = [], []
+        for pool, ch in changes.items():
+            if pool == "hunger":
+                if ch["after"] < ch["before"]: done.append("hunger eased")
+            elif ch["after"] > ch["before"]:
+                done.append(f"{pool} restored to full" if ch["after"] >= maximum(c, pool) else f"some {pool} restored")
+            elif ch["before"] >= maximum(c, pool):
+                full.append(f"{pool} already full")       # only a pool that was full: a pool not raised (a drink's health) says nothing
+        if gift: done.append(gift)                        # Symbiosis' gift is a change done; its clause passed without "and the"
+        if done: return "; ".join(done + full)
+        return "it changes nothing" + (f" ({', '.join(full)})" if full else "")
+
+scenes/inventory_actions.py consume(item, *, effects=None):     # signature unchanged (compound_domains_c170 stands in for it)
+    c = self.player_of(self.acting).character, not self.player      # (f889) checklist 8
+    the pools and hunger raised as today; `changes` kept in effects["pools"] as today
+    return told_restored(c, changes, the gift's clause ("the boar's gift (...)") if the gift was given)
+on_use:
+    narrate(f"The player uses the {name}: {consume's words}.")      # the good's description out: what it could do
+    Frugal Hands' clause as today
+scenes/world.py, a healing ability outside a fight:
+    before = pools.current(c, "health"); raise as today; after = c.health
+    result = told_restored(c, {"health": {"before": before, "after": after}}) + "."
+    the one shared narrate after the cooldown and the save (:6421) leaves out {ability.description} when this branch
+    ran; every other branch's line is as today
+scenes/shop_actions.py, a meal or drink:
+    keep before and after for each pool whose share is above 0 (a drink's health share is 0: left out) and for hunger
+    the narrator's fact: "They eat: " / "They drink: " + told_restored(c, changes) + "."
+    fulfill_ware keeps returning its two values (work_barter.py:403 unpacks them); the receipt keeps today's words:
+scenes/trade_narration.py purchase(..., fulfillment, *, ..., told=None):
+    the narrator's text uses `told` when given, else `fulfillment`; the player's receipt is made from `fulfillment` as
+    today, so mount_actions.py:121, shop_actions.py:429 and the tests that call it are unchanged
+scenes/party_actions.py tend_after_fight:
+    the row's say names the player's wounds only when `gained` > 0, the hires only when `tended`
+```
+
+The words are the narrator's only (no player line changes) and kept in code beside the briefs they join; doc 40's step
+5 moves every brief's words to data, these with them. `told_restored` reads only `changes`, which consume already keeps
+in effects["pools"], so doc 40's step 3 row for an item used can carry the same words as its say.
+
+**What f889 does not change, named:** the player's own lines that claim a restoration whatever happened: "You eat, and
+feel better for it." (shop_actions.py:323), the inn receipt "You eat and feel restored." (from the effect, above), and "A
+hot meal at your own hearth restores you." (property_actions.py:187). They are yours to reword (Q27). Frugal Hands'
+returned item goes through `to_pack`, which writes the scene's player's pack (inventory_actions.py:58-59), and
+tend_after_fight reads `self.player` throughout: the first player's, until doc 45's later work. The meal's shares (0.25,
+0.08, 5) stay in code where they are; moving them to data would re-stamp the goldens. No data file changes, no golden
+moves (none holds "restoring", "to no real effect", "feel restored", "wounds close a little" or "tended the player")
+`[run: grep of data/replay/sessions]`.
+
+**Tests, written first: tools/sim/told_restored_889_test.py**, through the real handlers, the narrator's request captured
+from the stub, away from k012 and k097 first: a mana tonic at full mana and at half; a trail ration when tired and when
+not; food when not hungry and when hungry; a healing draught at 40, 99 and 100 percent; an ale at an inn when hurt (no
+"health already full"); a stew at an inn at full, and its receipt unchanged; a healing ability at full and when hurt; a
+healer after a fight with only a hire hurt, and with the player hurt; the Symbiosis gift with full pools (the gift told
+as done, no "changes nothing"); Frugal Hands' clause kept; a second character's draught raises and tells that
+character's pools (player_of stubbed, as reader_numbers_844 does); a bandage at full health, last. No pool told restored
+that did not rise; no "already full" for a pool that was not full; no good's description where the effect was measured.
+Then compound_domains_c170 (its stand-in for consume), needs_test and perks_world_test (consume's state), hire_kit_test
+(tend_after_fight), the trade narration tests, golden_replay, the full suite.
+
+### Put to the owner, with the facts
+
+**A use or heal that would change nothing (Q24).** The engine already answers this two ways: a thing used on a hire who
+is not hurt is refused and kept (inventory_actions.py:382-383), and a healer's field treatment at full health is refused
+and costs nothing (field_actions.py:884-886). A draught, a bandage or food used by the player at full is used up, and a
+healing ability at full still costs its pool and starts its cooldown (world.py:6380, 6418-6419). f889 only makes the
+words true; it keeps them spent. A rule like the two that exist, a use or heal that would change nothing at all is
+refused and nothing is spent, would be its own feature with new refusal lines for you to read. It would also refuse
+"light my torch" (the torch changes nothing today) instead of burning it, until a torch gives light (Q28).
+
+**Rows that state the present (Q25).** The first draft fixed only the pack's gained row ("is in the player's pack
+now"). The review showed the class is wider `[read: review; checked]`: every row whose say states the present can be
+made false by a later step of the same line, and every row's say also goes into the reader's history of past turns,
+where a present tense is stale by construction (stub_short's reader requests at calls 17 and 18 carry an older turn's
+gained say). The says that state the present: gained (to_pack, the fight's renamed finds, custody_return), put_away
+(f888), carried (inventory_actions.py:426), left (inventory_actions.py:83, :447), found (road_actions.py:644, "lies
+here on the road, untouched"), moved (part_actions.py:787), made and arrived ("is here now": engine/ruling.py:311, :344,
+matters.py:370), took and given ("theirs now"). (The rows at physical_placement.py:383 and :401, markers.py:207,
+field_actions.py:146, court.py:137 and world.py:6008 already say what happened.) Some carry the narrator's instruction with the fact ("LEFT LYING here ... Never show it taken"), which a
+later pick-up in the same line contradicts. And gained's stand-in lines in the present ("You now have {what} in your
+pack.") can reach the player outside a failed passage (outcome_prose's untold transfers, world.py:4613; custody_return
+draws one each time, :353). The fix of the class is every say written as what happened, with a fence over the says
+passed to ledger.add, planned in full as its own feature; it moves the goldens that record those says. Or the pack's
+rows alone now and the rest named; or all of it left to doc 40's step 3 (a row for each way a thing leaves).
+
+**f797's coin guard (Q26).** f797 (approved) had act.py strip a ruling's own words of any clause that claims coin
+moving, since a ruling moves none (engine/purse.py `without`). Commit 092ca27, the pin of Codex's c172 to c209 sandbox
+for the doc 62 comparison, rewrote that part of act.py: it dropped both calls, and it also stopped passing the ruling's
+own words ("comes") to the narrator, so the guard's input went with it `[read: git show 092ca27 -- engine/act.py]`.
+Nothing calls `without` now. The live play's page said "She accepts the five silver coins" with the purse unchanged
+`[read: open_road_misreads_2026-12-06.md, the five silver row]`; it came from a
+line read as talk and other; which of the two wrote the coin claim is not in the play's notes. I would trace the live
+log first, then plan the fix for wherever the claim was written.
+
+**The player's lines that claim a restoration (Q27)**, named under f889: reword them to say what happened, or leave them?
+
+**A torch used gives light (Q28).** "light my torch" burns one for nothing: light exists only as a dungeon's timer,
+lit by the next delve step from a torch in the pack (field_actions.py:558-569), and a torch has no use effect
+(data/world/goods.yaml:39-40). After f889 the narrator is told the truth ("it changes nothing"); nothing checks the
+passage, so it may still have the torch flare. Giving a used torch light is a feature of its own (the live play's first
+fault, on your follow-up list).
+
+### Review of the first draft (goals-reviewer, 2026-12-07), and what changed `[read: review; each checked]`
+
+1. The inn's effect text is also the player's receipt (trade_narration.py:102-113): f889 now keeps the receipt's words
+   and changes only the narrator's.
+2. told_restored called any pool not raised "already full" (a drink's health share is 0, shop_actions.py:367), and
+   called a Symbiosis gift "changes nothing": now "already full" only for a pool that was full, and the gift counts.
+3. f890 fixed one row kind, not the class: the class (every say that states the present) is now put to you (Q25) with
+   every say listed, instead of planned narrow.
+4. A use at full health already has two refusals in the engine; the draft chose "spend it" without saying so: Q24.
+5. Dropping a good's description but keeping a healing ability's was inconsistent: one rule now (measured, no
+   description).
+6. Unconditional player lines that claim a restoration: named (Q27).
+7. Two named items were wrong: bleeding exists only in a fight, where a bandage's `cures` is applied (dropped from the
+   list); and the coin case's source is unverified (Q26 now traces first). "Cannot have the torch flare" was unsupported:
+   corrected.
+8. Stand-in lines can show outside a failed passage: in Q25.
+9. Tests: hire_kit_test and the inn receipt named; f890's tests go with Q25's plan.
+10. Golden details: f890's moves (rows at turns 6 and 14; calls 20 and 54 are encounter readings) go with Q25's plan.
+    f889 moves none.
+
+A re-check of the changed lines then found eight small things, all fixed: the route that keeps the inn's receipt (a
+`told` keyword on trade_narration.purchase); the healing ability's line through the one shared narrate, so the
+cooldown and save still run first; six sites in Q25's list that already say what happened, taken out, and the road's
+row filed as found; a set where a dict was meant; the gift's clause without its "and"; a drink's zero health share
+left out of its changes; the quarry heal named outside the description rule; the coin quote cited to the play's log.
+
+### Questions, answered `[owner, 2026-12-07: "Approve as recommended"]`
+
+- **Q23.** f889 as planned above.
+- **Q24.** A use or heal that would change nothing is refused, nothing spent: its own feature, with new lines for the
+  owner to read.
+- **Q25.** The rows that state the present: the whole class, its own feature, planned next after Q24's.
+- **Q26.** The live coin line is traced first; the fix is planned where the claim was written. **Traced (2026-12-07)**
+  `[read: the play's engine-turns.jsonl, untracked in Codex's scratch folder for the open-road play; engine/ruling.py]`:
+  the line was read as talk, then other. The other went to the act's ruling, whose needs held a thing, "five silver
+  coins", with "from your coin purse" as where it came from. engine/ruling.py:303-312 (f592, f706) made it a new object
+  of the place, a lasting mark ("Remembered here: five silver coins") and a made row ("five silver coins is here: ...,
+  from your coin purse"); nothing was taken from the purse, and the passage then had the laborer accept the coins. So
+  the class is not f797's ruling words but this: a thing a ruling needs that the player's words say comes from what
+  they own (the purse, the pack) is made new instead of taken from them. f797's lost guard is a second, smaller hole
+  of the same kind. The fix is planned after the rows that state the present (Q25), unless you move it ahead.
+- **Q27.** The player's lines that claim a restoration are left for now.
+- **Q28.** A torch used gives light: planned after fault 6's features.
+
+### f889 as built, and its review `[run; read: review]`
+
+Built as planned, plus one place the plan missed: an inn's meal reaches the narrator in play through buy_ware's own
+narrate, not trade_narration.purchase, since data/rules/inventory.yaml ships bind_typed_trades off; that narrate is told
+the measured words too (the receipt and the player's notes unchanged on both paths). tools/sim/told_restored_889_test.py
+(44 checks) failed on the old code for the right reasons; the full suite passed 957 of 957 on the build; no golden moved.
+The goals review found nothing high or medium. Fixed after it, with every test that reads them run again: two hires
+tended now read "Bryn Tor's and Cara Fenn's wounds" (the join was broken before f889 too); the inn's measured changes
+are kept as facts beside its words, as consume keeps them, for doc 40's step 3; three test checks made to bite. Not
+added: a case of several meals at once (correct by reading). Two more places of the class, found by the review, go to
+f890 below, which reworks both: a field treatment's narrator words ("They bind and tend wounds", whatever it mended)
+and a hire's tending, which can tell "+0 health ... they feel better for it" when the character's maximum is small.
+
+### f890: a use or heal that would change nothing is refused, nothing spent (pseudocode) `[planned; owner's Q24]`
+
+**Status: second draft (2026-12-07), after a goals review of the first (its findings and what changed are at the end of
+this sub-section). Approved: the owner's Q24, and Q29 "Keep them, build f890" (2026-12-07). Being built, after f889 (7f03b08). Pillars 2 ("impossible
+actions are refused, never granted and then forgotten") and 1.**
+
+**The class `[mine, corrected by the review]`:** every use of a thing from the acting character's pack, and every
+healing ability or field treatment used outside a fight, that would change nothing the player can see. Today the
+player's own uses spend the thing, a heal spends its pool and starts its cooldown, and a field treatment at full health
+is refused only after its time has passed, stopping the rest of the line and writing no refused row (scenes/world.py
+6386, 6410-6413; field_actions.py:884-886; it also ignores the stamina it restores, :890). The one refusal already right
+is a thing used on a hire who is not hurt (inventory_actions.py:382-383). Not in it: an inn's meal or drink (a purchase,
+its lines left by Q27), a fight's own use of an item, a hire's tending of the player (tend_member's own 98 percent gate,
+named below).
+
+```text
+engine/pools.py, beside f889's told_restored:
+    def full(c, pool, value=None) -> bool:           # (f890) full as the player sees it: the vitals show the whole number
+        v = current(c, pool) if value is None else value          # (scenes/world.py:4269); 115.6 of 116 shows 116/116
+        return round(v) >= maximum(c, pool)                       # `value`: a before, for f889's words after the raise
+    def restores_of(good) -> dict:                   # one source for consume and would_restore
+        return good.restores                         # engine/data_check.py: every food declares restores, not empty and each
+                                                     # above 0 (all four do), so
+                                                     # consume's {"stamina": 10} default for a food without them goes
+    def would_restore(c, good, gift_new: bool) -> bool:
+        return (any(not full(c, p) for p in restores_of(good))
+                or (good.feeds and c.hunger > 0)                  # needs.eat lowers hunger to no less than 0
+                or gift_new)
+f890 moves f889's told_restored onto the same `full` (with the before value) and the shown values: a pool "rose" only if its shown number rose, and
+"already full" means full(c, pool) before.
+
+scenes/inventory_actions.py:
+    def gift_new(self, c, item) -> bool:              # consume's own Symbiosis test (:122), moved here, and only a gift that
+        consume's test and {"family": item.origin, "mechanics": world_perks.gift_for(item.origin)} != c.gift
+                                                                             # differs from the one held is a change
+                                                                             # (c.gift is stored as family and mechanics, :124)
+    consume: reads restores_of(g) and gift_new, raising exactly as today
+    on_use, after the use-on-someone branch and before anything is taken from the pack (the compound path's returned lots
+    included):
+        c = the acting character; g = the good
+        if not restores_of(g) and not g.feeds:                    # a good with no use effect (the torch, today the only one)
+            refuse(told.say("use_kept", turn, thing=g.name)); action_result(facts ... consumed False); return
+        if not would_restore(c, g, self.gift_new(c, item)):
+            refuse(told.say("use_does_nothing", turn, thing=g.name)); action_result(facts ... consumed False); return
+scenes/world.py, the ability path outside a fight, right after field_precheck (about :6358) and before the cost is
+reckoned, so "too drained" never answers a heal that would do nothing:
+    if the ability heals (effect healing, no fallen target) and full(c, "health"):
+        refuse(told.say("heal_does_nothing", turn, ability=ability.name)); return       # no cost, no clock, no cooldown
+    if the ability is a field treatment, its target is not a fallen creature, full(c, "health"), no living companion is
+    fallen (m.fallen and not m.dead, as field_actions.py:882), and stamina would not rise (full, or the treatment is
+    paid in stamina, whose cost, 10 to 35 percent, is no less than the 10 to 20 percent it gives back):
+        refuse(told.say("heal_does_nothing", turn, ability=ability.name)); return       # before the clock and the cost
+scenes/field_actions.py field_treat: its own at-full check goes (the one above is made before the cost and the clock)
+data/rules/told.yaml: use_kept, use_does_nothing, heal_does_nothing, three lines each (below)
+```
+
+`use` and `ability` are not needed by the rest (engine/actions.py), so a refused use or heal leaves the line's later
+steps to run; a typed #useitem has no step, and its refusal stands alone.
+
+**The new lines, for you to read first (Q29) `[mine: drafted]`:**
+- use_does_nothing: "You've no need of the {thing} just now, so you keep it." / "The {thing} would do nothing for you
+  now. You keep it." / "You're fine as you are; the {thing} stays in your pack."
+- use_kept (a thing with no use the game knows, today only the torch): "You keep the {thing} for later." / "The
+  {thing} stays in your pack for now." / "You leave the {thing} in your pack."
+- heal_does_nothing, about the one who heals only (outside a fight a heal mends its caster, whoever it names):
+  "You're whole. {ability} has nothing to mend." / "You're unhurt, so you hold {ability} back." / "Nothing on you
+  needs mending; you save {ability}."
+- A field treatment that would do nothing takes heal_does_nothing's lines too (about the one who treats only). Its old
+  note, "There's nothing to tend. You're whole, and your companions are on their feet.", goes with field_treat's own
+  check: through refuse() it would reach the narrator, and it speaks of companions who may not exist.
+
+**What it costs, and its siblings `[mine]`:**
+- "light my torch" is refused and the torch kept, until a torch used gives light (Q28); in an unlit dark dungeon the
+  next step down still lights one from the pack as today (field_actions.py:558-566).
+- A draught, tonic or bandage at full is refused where it was spent; food is almost never refused, since hunger builds
+  every minute (needs.tick). c248's R01-k012 and k097 showed 116 of 116; whatever their stored fraction, a health that shows full is
+  refused.
+- A field treatment paid in mana, at full health but tired, is now done (it restores stamina), where today it is
+  refused; one paid in stamina is refused, since its cost is no less than what it gives back.
+- Also in f890, from f889's review: a field treatment that is done tells the narrator what it mended, by f889's
+  told_restored over health and stamina and the companions it raised, in place of "They bind and tend wounds with
+  practiced hands." (field_actions.py:896); and a hire's tending of the player (tend_member, party_actions.py:1210-1234)
+  that would restore no whole point (its gain reckoned before any time is spent, beside its 98 percent gate) is told as
+  nothing to tend, so it never tells "+0 health" or "they feel better for it".
+- Siblings, named not changed: a heal that names a hurt hire still mends its caster outside a fight (world.py:6403-6407);
+  a heal's cooldown is started outside a fight but never checked there (:6418-6419).
+
+**Data:** told.yaml gains three kinds: the data hash moves; the goldens and fight fixtures are re-stamped (hash only).
+No golden uses a good or heals outside a fight (the draughts in stub_fight turn 7 and stub_short calls 39 and 41 are
+in fights) `[read: review; run: grep]`.
+
+**Tests, written first: tools/sim/use_nothing_890_test.py**, through the real handlers, away from k012 and k097 first:
+a mana tonic at full mana refused and kept, nothing spent, its line drawn from told.yaml, the input's outcome recording
+the item kept; at half mana used (f889's words); health of 115.6 of 116 counts as full; a trail ration with full pools
+and no hunger refused, and when hungry used; a Symbiosis food at full: used when its gift is new, refused when the same
+gift is held; a torch refused with use_kept's line and kept; a returned item from a compound line at full health
+refused and back in the pack; #useitem at full; a healing ability at full health refused with no cost, no clock and no
+cooldown, also with too little mana (refused, not "too drained"), and used when hurt; a field treatment at full health
+and stamina refused before any time passes, with the line's later step still run; paid in mana, done when only
+tired; paid in stamina, refused at full health; a treatment of a fallen creature at full health unchanged; a heal on a
+fallen creature unchanged; a refused use leaves the move after it to run; a second character at full refused while
+the first is hurt (player_of stubbed, as reader_numbers_844 does); every line of each new kind drawn and filled; the
+data_check rule that a food declares restores; a healing draught and a bandage at full, last. Then f889's test,
+compound_domains_c170, needs_test, perks_world_test, field_test, told.py's check, golden_replay after the re-stamp, the
+full suite.
+
+**Review of the first draft (goals-reviewer, 2026-12-07), and what changed:** (1) "full" was the raw value, not what
+the player sees: one `full` predicate on the shown number, used by every check and by f889's words. (2) Field treatment,
+cited as the model refusal, is itself in the class (its time spent, the line stopped, no refused row, stamina ignored):
+brought under the same check, before the clock. (3) The torch reused the herbs' line, lower case and false: its own
+kind, true lines. (4) A heal line was false when the heal names a hurt hire: the lines are about the caster only, the
+sibling named. (5) Where the heal check goes was loose: right after field_precheck, before the cost, so "too drained"
+never answers it; the unchecked cooldown named. (6) "One place" was not one place: `restores_of`, and food's default
+dropped behind a data_check rule. (7) A gift already held counted as a change: only a new gift counts. (8) Missing
+tests added. (9) Food is almost never refused: said.
+
+A re-check of the changed lines then found seven more, all fixed: a held gift compared in its stored shape; the
+treatment check kept off a fallen creature; a treatment paid in stamina counted as doing nothing at full health; the
+treatment's old line, which would have reached the narrator, replaced by the caster-only lines; `full` given a before
+value for f889's words; a use_kept line that could be false replaced; the food rule made strict (not empty, above 0).
+
+**Question, answered `[owner, 2026-12-07]`:**
+- **Q29.** "Keep them, build f890": the nine lines as drafted.
+
+### f890 as built, and its review `[run; read: review]`
+
+Built as planned, with small adaptations listed in its commit (a heal check skips lures; a treatment's raised companions
+count as a change done; a Symbiosis gift is given, and its note shown, only when new). One point of the plan was wrong
+`[read: data/rules/needs.yaml:9, engine/needs.py:39]`: needs ship off, so hunger stays 0 and food at full health and
+stamina would be refused every time, not "almost never" (support_axis_c199_test.py eats a ration at full and failed on
+it): put to the owner (Q34). The goals review of the diff found one medium fault, fixed: a treatment paid in stamina was
+taken to give back no more than it costs, but the cost is a share of a reference pool and the gain a share of the
+character's own maximum, so it could refuse a treatment that would raise the stamina shown; the check now reckons the
+cost first (not yet taken) and refuses only when the shown stamina would not rise. Also fixed after it: the use takes the
+very lot it judged (its uid and origin), not a fresh search by name; a measured treatment's line drops the ability's
+description, as f889's rule says; the refusals' refused rows asserted; a stamina-paid treatment that does raise the
+shown stamina tested; a refused treatment checked to spend no minute.
+
+- **Q34, answered** `[owner, 2026-12-07: "Exempt food"]`. A thing eaten is never refused: any good that feeds (the trail
+  ration included, whose kind in data is consumable), eaten at full and told it changes nothing; would_restore counts
+  hunger only while needs are on. support_axis_c199_test passes unchanged.
+
+**The lines, after the full suite and the blind reads `[run]`.** The full suite then failed one test, line_voice_712 (the
+owner's f712 rule: no pre-written line chains clauses with a semicolon); two of the drafted lines did. That also showed a
+step skipped: the owner's rule of 2026-11-24 that each batch of new lines gets a blind human-or-AI read, a revision and a
+fresh read before it reaches the owner. It was run late, on f888's nine player lines and f890's nine: three rounds, six readers
+on two models, each seeing only a shuffled sheet. Plain one-fact lines read human; an explaining second clause (", so you
+keep it"), an inverted flourish ("Into the pack goes") or a padded tail read AI; the readers also disagreed often. The
+owner chose the revised set with the three weakest swapped for the readers' own rewrites ("Swap the three"):
+use_does_nothing "You don't need the {thing} yet." / "The {thing} can wait." / "You keep the {thing}."; use_kept
+unchanged; heal_does_nothing "You're whole. {ability} has nothing to mend." / "You're unhurt. {ability} can wait." /
+"Nothing for {ability} to tend."; and f888's lines as recorded under its Q20.
+
+### f891: every row's say states what happened, never what is now (pseudocode) `[planned; owner's Q25]`
+
+**Status: second draft (2026-12-07), after a goals review of the first (its findings and what changed are at the end of
+this sub-section). Approved by the owner 2026-12-07 ("Approve as recommended", Q30 to Q33); being built, after f890
+(76936f0). Pillar 1 (prose and state agree).** Survey:
+f891_survey (untracked, this session's scratch), read at 7f03b08; each claim used here checked again.
+
+**What goes wrong `[read: survey]`.** A row's `say` is a fact about the turn. Written in the present ("torch is in the
+player's pack now"), it is true when written and false once a later step or turn changes that state, and it is read
+later in five places: (1) the narrator, after every step of a line has run; (2) the purchase passage's check, which
+requires the passage to cover every untold row (scenes/trade_narration.py:375); (3) a person answering, this turn
+(ledger.decided); (4) the reader's history: the last three outcomes of each of the last three submissions, given as
+"committed facts" (engine/interpreter_context.py:123-133, scenes/world_prompts.py:97-101); (5) a person's memory of past
+dealings, up to 200 operations back (scenes/custody_return.py:41-61). A say that names no place ("here") is as stale at
+another place as "now" is at another time.
+
+**The class.** Every say a row is given, by whatever call: the `ledger.add`, `purse.move` and `bring_over` sites, the two
+rewrites of a say afterwards (engine/purse.py:164, scenes/combat_scene.py:1729), and the data templates that feed them.
+**The rule: a say's own words hold no "is", "are" or "now"** (the state verbs and the clock word of a present claim),
+the one allowed phrase being "it is settled" (a closed deal stays closed). Text a placeholder brings in (a model's
+words, a description) is outside it. What f891 does not do: the rows doc 40's step 3 plans for a thing leaving the pack
+by a drop or a use are still missing (a dropped thing writes no row, scenes/inventory_actions.py:466), so the reader
+still sees the gain and not the loss; f891 makes the gain's words past, so they no longer claim the thing is still there.
+
+**The change `[mine: drafted]`.** The narrator's and the reader's words, never the player's (each place's player line is
+kept apart and unchanged). Where a past say would say "here", it names the place.
+
+| Where | Today | Becomes |
+|---|---|---|
+| inventory_actions.py:76 and combat_scene.py:1729 (gained; one template, `gained_say`, for both) | "{label} is in the player's pack now." | "{label} went into the player's pack." |
+| custody_return.py:350 (gained) | "{npc} gave the player {label} back. It is in their pack." | "{npc} gave the player {label} back, into their pack." |
+| gear_actions.py:157 (put_away, f888) | "The player puts away their {what}; it is in their pack now." | "The player put away their {what}, into their pack." |
+| inventory_actions.py:424 (carried) | "The player carries {obj} now, in hand." | "The player took {obj} in hand." |
+| inventory_actions.py:445 (left) | "{obj} lies here now, set down by the player." | "The player set {obj} down at {place}." |
+| inventory_actions.py:83 (left, no room) | "{label} is LEFT LYING here: there was no room in the player's pack. Never show it taken, pocketed or carried." | "{label} was LEFT LYING at {place}: there was no room in the player's pack." (Q31) |
+| road_actions.py:644 (found) | "{label} lies here on the road, untouched: the player has not picked it up. Never show it taken unless they do." | "{label} was found lying on {place}." ({place}: the road stop's own name, "the X Road between A and B"; Q31; the find also records its `left` transfer, below) |
+| road_actions.py:895-897 | "In the outlaws' camp the player finds stolen coin and {label}, and takes both." / "...; the coin is taken, the rest left: their pack is full. Never show it carried." | "In the outlaws' camp the player found stolen coin and {label}, and took both." / "...; the player took the coin; their pack was full." (the rest is never put on the ground: named below) |
+| inventory_actions.py:814 and :779 (given) | "...; it is theirs now." | "..., to keep." |
+| guild_actions.py:510 and :846 (took) | "... It is theirs now." | the sentence goes (the taking is already said) |
+| law_actions.py:649-651 (paid, a part payment) | "...; that much is settled, and the rest goes unpaid and comes off their name here." | "...; that much was settled; the rest went unpaid and came off their name in {town}." |
+| part_actions.py:787 (moved) | "The player is now at {e}, within {place}." | "The player went to {e}, within {place}." |
+| part_actions.py:822 (hurt) | "The player is caught by {hazard} and hurt ({lost} health)." | "The player was caught by {hazard} and hurt ({lost} health)." |
+| part_actions.py:846 (end) | "There is no way further in than {where}." | "The player found no way further in than {where}." |
+| part_actions.py:769 (closed; the four texts of features.open_now) | "The way to {name} is {shows}; it should be passable again in about {dur}." / "...is {shows}." / "The tide is in over the way to {name}; ..." / "The way to {name} is closed." | the row's say without the forecast: "The way to {name} was {shows}." / "The tide was in over the way to {name}." / "The way to {name} was closed." (a span counted from a moment the reader cannot see, or a tide hour, is not kept); the player's refusal line unchanged |
+| features.py:240 (changed) | features.change: "{Name} is {shown} now[, for a while]." | the row's say from a new past form, features.yaml `said` for each `becomes` ("{name} was lit", "{name} went dark", "{name} was blocked", "{name} was barred", "{name} was opened", "{name} was cleared", "{name} was flooded", "{name} collapsed", "{name} was fouled", "{name} was marked"), and for closing an operable part, which is no `becomes` key
+(features.py:209-211), "{name} was closed"; plus ", to last a while" where today says ", for a while" (after a past form,
+"for a while" reads as over); `change` keeps returning today's present words, since they are also a player line (scenes/registered_opening.py:138-143) and act's "WHAT IS DIFFERENT NOW" brief (engine/act.py:1256, 1348), and the part's stored description |
+| features.py:335 (made) | "{name} is real now: {what}" | "{name} became a real part of {place}: {what}" |
+| matters.py:304 (happened) | "Something of {title} happens here, in front of the player." | "Something of {title} happened at {place}, in front of the player." |
+| matters.py:370 (arrived) | "{who} has come looking for the player and is here now." | "{who} came looking for the player at {place}." |
+| court.py:137 (arrived) | "A messenger from {place} has found the player: {npc} will see them there today." | "A messenger from {place} found the player: {npc} asked to see them there that day." |
+| ruling.py:311 (made, a thing) | "{obj} is here: {what}[, {came}]" | "{obj} was at hand at {place}: {what}[, {came}]" |
+| ruling.py:344 (made, a person) | "{npc} is here now: {description}" | "{npc} was there at {place}: {description}" |
+| party_actions.py:1232 (tended) | "{m} has just tended the player's wounds; they feel better for it." | "{m} tended the player's wounds." |
+| world_improv.py:331 (changed; improv.yaml marks, told and news, joined; the block effect through features.change) | "the way is blocked: {what}", "hidden here: {what}", "the way through here is barred for a while", "this place is a little safer for a while", "from up there you can make out {names}", "word of it will go round" | improv.yaml gains a `said` beside each `mark`, told and news line, the row's say built from those ("the player blocked the way: {what}", "the player hid {what} at {place}", "the player broke {what}", "the player rigged {what}", "the player moved {what}", "the player barred the way through, to last a while", "the player made {place} a little safer, to last a while", "from up there the player made out {names}", "word of it was bound to go round"); a partial result's "roughly, " goes before the said as it goes before the mark today; the effects with no mark (climb, signal, practise, examine, attempt) have none; the block effect's row takes features.yaml's `said` for blocked; the place's own marks keep their present form (a mark describes the place as it is) |
+
+Every row touched gains `of=` the acting character's id where it has none today (inventory_actions.py:76, 83, 424, 445;
+road_actions.py:644, 896; ruling.py:311, 344; matters.py:304, 371; court.py:138; features.py:240 when no opening is
+being operated, :335; part_actions.py:769, 822, 846; guild_actions.py:511, 846): `self.acting` in the scenes, `ws.acting`
+in features, matters and court, `actor_id` in ruling. So the reader's history and a person's memory give each character
+only their own (interpreter_context.py:125 takes the rows of the operation's actor). matters.py:330-371 and court.py still
+read the place from `ws.player`, so with two characters the place and the `of` can disagree: named, doc 45's later work.
+
+The road find (road_actions.py:644) records `operation.transfer(acting, "left", label)`, as to_pack does for a thing left
+for lack of room (inventory_actions.py:85): c102's check (engine/outcome_prose.py:152) then sends back a passage that has
+the player take what they left, and clears it when a later step does take it. That check, not the narrator's order, is
+what keeps a left thing from being pocketed (Q31). Its reach, plainly: it checks the passages of the same line written
+after the transfer (scenes/world.py:4655-4674; the transfer is kept on the line's operations, engine/outcome_prose.py:146,
+and dropped when no operation is open, engine/operation.py:188-191); the road event's own scene is written before it
+(scenes/road_actions.py:452-467); the after-fight passage keeps its own LEFT LYING head (scenes/combat_scene.py:1781).
+
+Kept as they are: "...; it is settled." (a closed deal); the NOT DONE rows (what was not done this turn stays not done
+this turn); a refusal's `why`, which is the player's own refusal line (scenes/world.py:2871-2876; Q32); an object's new
+look (scenes/physical_request.py:327, its description, told at once); text a placeholder brings in.
+
+**The fence, written first: tools/sim/said_happened_891_test.py.**
+
+```text
+scan every game file (game_files(), as owned_state_633 does) with ast:
+    every call with a `say` keyword (any callee), every dict literal with a "say" key, every assignment to ...["say"]
+    a literal or f-string: its literal parts hold no "is", "are" or "now" as words, except in "it is settled" (case aside:
+        purse.yaml's default reads "It is settled.")
+    calls whose `say` is no row's (listed as exempt, with the reason): main.py:66, 107, 115; combat_scene.py:1156
+        (`say=False`); the dict at engine/turnlog.py:40
+    anything else: it must be listed in the test, each with how its words are checked: a builder called with sample
+        inputs (gained_say, features' said, features.open_now's say, world_improv's said, the court and custody lines),
+        a data key read (objects.yaml marker_text.placed, physical_placement.yaml words.taken, features.yaml
+        chalk_door.through, mentor.yaml meeting.arrived, purse.yaml say, features.yaml becomes.*.said, improv.yaml
+        said), or a reason it holds no words of its own (a pass-through of a say made elsewhere, named); an unlisted one
+        fails the fence, so a new say is checked the day it is written
+engine/data_check.py: every features.yaml `becomes` has a `said` naming {name}, and closing has one; every improv.yaml
+    mark, told and news line that has text has a `said` with the same placeholders (the empty marks are skipped)
+then, through the real handlers: "buy a rope and drop it" and "buy a healing draught and drink it" when hurt (after f890
+    the torch is kept, so not the torch): no say told to the narrator, nor in the next turn's reader history, claims the
+    thing is in the pack now; the reader's history after a part move, a contract taken and a gift reads in the past and
+    names the place; a second character's rows go to their history, not the first's
+```
+
+**Goldens, fixtures and tests.** The goldens that record a present say move: stub_short (turns 7 and 20; its narration
+requests at calls 15 and 39, its reader requests at calls 16, 17, 19 and 40), stub_party (turn 8; reader requests 65, 68,
+71), stub_fight (turn 15; reader requests 51 and 53) `[run: the survey's grep; call = file line less one]`. They are
+re-blessed with the rebless skill, every changed request and outcome listed with this one reason; if a state, an
+outcome's kind or a step changes, I stop. features.yaml and improv.yaml move the data hash: the fight fixtures are
+re-stamped too (hash only). Tests that hold today's words take the new ones, nothing else in them: put_away_888 (its
+put_away say), left_lying_417 (its "Never show it taken", Q31), coin_out_804:242 (the say at inventory_actions.py:779),
+improvised_effect_c181:81 ("the gate is blocked now" in the row's say; the player line and the act brief keep it),
+heard_not_answer_692 (fixtures); the "not in" checks that the new words would silence (act_switch_603:141,
+improvised_effect_c181:55) are made to look for the new words too.
+
+**Found on the way, named for the follow-up list `[read]`:** (1) the tide's hours are told 8 hours off the game clock:
+features.low_tide_text counts hours from the campaign's first minute and the clock starts at 8 in the morning
+(engine/features.py:188-190, engine/clock.py:8, 31), and that text reaches the player in a clue (places.yaml's
+{low_tide}); (2) a camp of outlaws whose loot will not fit says "the rest left", but the rest is never put on the ground
+(scenes/road_actions.py:883-897), a facade.
+
+**What it does not change.** The stand-in lines shown to the player (data/rules/failures.yaml `stood:`) are read from a
+row's facts, not its say; about forty are in the present ("You now have {what} in your pack.", "You're at {what} now.",
+"Now there's {what} here."), and they can show after a later step changed the state (show_conflict, scenes/world.py:
+4596-4614) or at the next load (recover_unshown, :1245-1262). Rewording them is player-facing: Q33.
+
+**Review of the first draft (goals-reviewer, 2026-12-07), and what changed:** (1) features.change's words are also a
+player line and act's brief: they stay; the row takes a new past form. (2) "became {shown}" made bad English ("became
+opened"): a `said` for each `becomes`, in data, checked. (3) The closed way had four texts, not one, and the tide's hour
+is wrong: the row's say drops the forecast; the hour's fault named. (4) Q31 leaned on the narrator's prompt; the real
+guard is c102's check: the road find now records the transfer it needs, the "did not take it" clauses (contradicted by a
+later pick-up as the order was) are gone, and the loot camp's facade is named. (5) The fence listed today's words, not
+the class: the rule is now "no is, are or now", over every `say`, every builder and data key listed. (6) The rows touched
+had no character: `of=` added, a second character tested. (7) "Turned up here" claimed an arrival, and "here" goes stale
+at another place: "was there at {place}", the place named. (8) A test that holds today's words was missing
+(coin_out_804), two "not in" checks would have gone silent, and the rope case proves tense only: all said. (9) improv's
+`said` needs a data_check rule, news too, and the fight fixtures move with the data: added. On Q32 the reason was not
+the real one: a refusal's `why` is the player's own refusal line. On Q33, f892 should follow f891 directly.
+
+A re-check of the changed lines then found eight more, all fixed: one more event say fails the rule (a part payment's
+"that much is settled ... here", reworded) and the fence meets says that are no row's (listed exempt); closing a part has
+no `becomes` key (a said added and checked); c102's reach stated plainly in Q31; the `of=` list made whole; the road
+find's place is the road stop's own name; three improv wordings that were missing (force, rig, move) and the "roughly"
+prefix; "for a while" after a past form reads as over ("to last a while"); the outlaw camp's line made past throughout.
+
+**Questions, answered `[owner, 2026-12-07: "Approve as recommended"]`:**
+- **Q30.** The new words in the table, as drafted.
+- **Q31.** The narrator's orders go; the fact stays, and c102's check, now covering the road find, guards later
+  passages of the same line.
+- **Q32.** A refusal's reason is left as it is: it is the player's own refusal line.
+- **Q33.** The present-tense stand-in lines as f892, straight after f891, every reworded line through the blind reads
+  before the owner reads it.
+
+### f891 as built `[run]`
+
+Built as planned (tools/sim/said_happened_891_test.py, 86 checks; 55 failed on the old code for the right reasons). Two
+of the approved words (Q30) gave bad sentences in the build and were changed, narrator-facing only: the improv says that
+put a verb before {what} ("the player rigged {what}", "broke", "moved", "hid") read "the player rigged rig a snare"
+when {what} is the player's own words, so they take the mark's own label shape: "rigged by the player: {what}", "broken
+by the player: {what}", "moved by the player: {what}", "hidden by the player at {place}: {what}" (block's "the player
+blocked the way: {what}" was already that shape); and a closed way's say uses the state's own past words with "the way
+to {name}" as its name, so collapsed reads "The way to X collapsed.", not "was collapsed". The goldens differ only in
+these says and in the `of` field the plan adds to each row touched: stub_short at inputs 7 and 20 (requests 15, 16, 17,
+19, 39, 40), stub_party at input 8 (requests 65, 68, 71), stub_fight at input 15 (requests 51, 53); no state, kind, step
+or word shown to the player moved.
+
+### f892: a stand-in line tells an act, never a holding or a presence that may have ended (pseudocode) `[built; owner's Q33]`
+
+**Status: third draft (2026-12-07), after a goals review of the first and a re-check of the second (their findings and
+what changed are at the end of this sub-section), and four rounds of blind reads. Approved by the owner 2026-12-07 (Q35,
+"Keep them"); built after f891 (041b79d), as built below. Pillar 1.**
+
+**What goes wrong `[read: survey, review]`.** A stand-in line is shown to the player in place of a passage, filled from a
+row's facts (engine/failures.py stood_lines). Most tell what the player did, in the game's present voice ("You pick up
+{what}."), which stays true. Some claim that something is held, here or so now ("You're carrying {what} now.", "You're at
+{what} now.", "Someone's here to see you: {who}."), and some claim an act that did not happen (a search, where the player
+watched; leaving a thing "where you found it", where they set it down). They are shown at four moments when a present
+claim may already be false: when a line's own passage is lost, every untold row of the line with facts (stood_standin,
+scenes/world.py:2066-2072, through line_standin :2545 and :2779: "pick up the lantern and set it down" would read "You're
+carrying the lantern now. You set down the lantern."); after a passage the engine judged to contradict a refused or failed
+transfer, a lock or an encounter (show_conflict, :4596-4614); at the next load for an operation whose passage was never
+shown (recover_unshown, :1245-1262); and in a trade's receipt (scenes/trade_narration.py:396-400).
+
+**The class: the kinds that can be shown.** A stand-in line is drawn for a row with facts, for a row passed to
+operation.transfer (outcome_prose.py:154-157 makes one from any transferred row), and in two places that name a kind
+directly (a sighting's arrival as moved, scenes/world.py:4583; a work refusal as not_done, scenes/work_actions.py:276).
+Today that is nine kinds written with facts `[run: a scan of every ledger.add and purse.move with facts at 76936f0; read:
+re-check]`: arrived, carried, changed, found, gained, happened, left, paid, put_away; gained also through a transfer; and
+moved and not_done drawn directly. In those kinds every line that claims a holding, a presence or a moment as now, or an
+act its writers do not do, is reworded. The other kinds (made, took, given, tended, departed, received, gathered, closed,
+end, hurt, worked, ended, refused) are never shown today; they are not reworded, and the fence makes any of them pass the
+day it can be shown. Kept as they are: paid, put_away and not_done (each line an act, or what was not done this turn).
+An attentive watch's happened row shows its own wait line (failures.py:88-90); only when it records no elapsed minutes
+does it fall to happened's lines, a fault named, not fixed here.
+
+**Every filled line starts with a capital `[read: re-check; engine/told.py say does the same]`.** A line that opens on
+{who} prints in lower case for a sender the player has not met ("a messenger from Varn ...", engine/court.py:137;
+matters.py:369; the mentor before an introduction, world.py:6007). engine/failures.py `_fill` capitalises the first
+letter of the line it fills, as told.say does: the stand-ins, stood_any, part_stood, shown_later, fight_let_go,
+round_stood, victory_stood, goddess_silent and fight_begun, each shown whole or opening a sentence. The done and missed
+clauses go through `_clause`, not `_fill`, and stay lower case: they are spliced inside part_stood's line and ", then "
+joins (scenes/world.py:2625). untold_moment_711_test.py:81 compares the sender's label with its case ("the chandler"):
+it is changed to compare without case, nothing else in it.
+
+**The change `[mine: drafted; two rounds of blind reads taken; a last fresh read before the owner]`.** failures.yaml
+`stood:` and the one line of failures.py above; every new line takes its old line's place (a line is drawn by position,
+failures.py:215-221, and stub_short records the moved line "You make your way to the deep hollow.", which stays); each
+kind keeps six lines, all different, the same placeholders; arrived keeps three lines with only {who} (untold_moment_711).
+
+| Kind | Today (by place) | Becomes |
+|---|---|---|
+| gained | 1 "You now have {what} in your pack." / 3 "You've got {what}." / 4 "You take {what}. It's yours now." | 1 "You stow {what}." / 3 "You get {what}." / 4 "You take {what}." |
+| carried | 1 "You're carrying {what} now." / 3 "In your hands: {what}." / 5 "You've got {what} in hand now." / 6 "You keep {what} close." | 1 "You lift {what}." / 3 "You take {what}." / 5 "You grab {what}." / 6 "You snatch up {what}." |
+| found (its writers record a watch of a group already found, scenes/encounter_watch.py:195, 252) | 1 "You find {what}." / 2 "There it is: {what}." / 3 "Your search turns up {what}." / 4 "You come across {what}." / 5 "Something catches your eye. It's {what}." / 6 "You've found {what}." | 1 "You watch {what}." / 2 "You keep {what} in sight." / 3 "You keep an eye on {what}." / 4 "You track {what}." / 5 "You study {what}." / 6 "You get a good look at {what}." |
+| moved | 1 "You're at {what} now." / 5 "Here you are, at {what}." | 1 "You make it to {what}." / 5 "You end up at {what}." |
+| arrived | 1 "{who}, {what}, is here and has been asking for you by name." / 2 "{who}, {what}, has come looking for you." / 3 "Someone has been asking after you: {who}, {what}." / 4 "Someone has come looking for you: {who}." / 5 "There's {who}, come to find you." / 6 "Someone's here to see you: {who}." | 1 "{who}, {what}, asks for you by name." / 2 "{who}, {what}, turns up asking for you." / 3 "{who}, {what}, comes to see you." / 4 "{who} comes looking for you." / 5 "{who} comes to find you." / 6 "{who} finds you." |
+| left (a drop, a placement on something, a marker) | 1 "You leave {what} where it is." / 5 "You don't take {what}." | 1 "You leave {what} there." / 5 "You let go of {what}." |
+| changed (a mend, object_work.py:78; a setting moved, physical_request.py:326) | 4 "When you step back, {what} isn't the same." / 5 "You set to work on {what}, and when you're done it's different." | 4 "You work on {what}." / 5 "You see to {what}." |
+| happened (a matter's moment, also drawn at the next load) | 1 "Something's going on around you." / 2 "People nearby are looking at something." / 3 "There's a stir close by. Worth a look around." / 4 "People nearby have stopped what they were doing. Something is happening." / 6 "You've missed something. Look around." | 1 "Something stirs nearby." / 2 "Heads turn." / 3 "A commotion, close by." / 4 "Everyone nearby freezes." / 6 "Something catches your eye. Worth a look around." (the game's present voice, telling an act; the moment happens in front of the player, matters.py:303; the readers' own terse rewrites) |
+
+**The fence, written first: tools/sim/stood_acts_892_test.py.**
+
+```text
+the shown kinds: a scan of the game files (game_files(), ast) for every ledger.add with facts (a second positional or
+    facts=), every purse.move with facts, and every operation.transfer with a row (its row's kind, where the scan can
+    read it); plus the kinds drawn directly (world.py's sighting: moved; work_actions.py: not_done); that set must equal
+    the test's list, so a writer that starts showing a new kind fails until the kind is added and its lines pass. Calls
+    the scan cannot read (a ** splat, e.g. engine/observation_answers.py:357) are listed in the test by name
+every line of a shown kind holds none of these as words, placeholders aside: is, are, isn't, aren't, now, here, there's,
+    here's, it's, that's, something's, you're, you've, you have, yours, in hand, has come, has gone, has been ("that's"
+    allowed in two lines by name, each true for good: paid's "That's {amount} gone, paid to {who}." and changed's
+    "That's {what} changed.")
+failures.py's own checks still pass (six lines, all different, known placeholders, no dash); line_voice_712 passes;
+    every filled line starts with a capital, a lower-case {who} included; a done clause stays lower case inside a
+    part_stood line
+through the real paths: "pick up the lantern and set it down" with the line's passage lost shows the carried and the
+    left line, neither with the lantern still in hand; a pick-up from the ground whose later step is refused
+    (show_conflict's trigger) shows a gained line in the new words, and none that has the thing in the pack now;
+    recover_unshown at a load shows an arrival and a matter's moment in the past; a court messenger's arrival line
+    starts with a capital; stub_short's moved line unchanged
+```
+
+**Data and tests** (corrected in the build: see "f892 as built"). failures.yaml moves the data hash (wording): the goldens' meta and the fight fixtures' headers (which
+hold the whole hash, tools/sim/fight_fixtures.py:368) are re-stamped. No test pins a line being reworded `[read: review]`;
+untold_moment_711 needs three arrived lines with only {who}, and has them, and checks no line starts in lower case; its
+check that the label appears in the line compares without case (above).
+
+**Review of the first draft (goals-reviewer, 2026-12-07), and what changed:** (1) seven of the eleven kinds reworded are
+never shown: f892 rewords only the kinds that can be shown, and the fence makes any other pass the day it can be. (2) A
+tended line the fence would fail: tended is not shown. (3) The most common moment, a line's own passage lost, was
+missing: named and tested on a case other than the one that found it. (4) Kept lines still claimed presence and found was
+left out: found and every arrived line reworded, the words widened. (5) closed and end are left out because nothing
+shows them, not because an unlock writes its own. (6) Lines that would be false if their kind could be shown (made,
+departed, tended): not reworded now. (7) A golden records a moved line by position: every new line keeps its place, and
+the fixtures' headers always move. (8) show_conflict needs a refused transfer: named.
+
+**Re-check of the second draft, and what changed:** (1) a line opening on {who} printed in lower case for an unmet sender:
+_fill capitalises every filled line, as told.say does. (2) "You leave {what} where you found it." and the kept "You
+don't take {what}." were false for a drop, a placement and a marker: both reworded as acts true of all three. (3) Found's
+writers record watching, not a search: the search lines reworded. (4) The shown kinds were miscounted: nine with facts,
+plus moved and not_done drawn directly. (5) A transferred row is shown without facts: the scan reads operation.transfer
+too, and names what it cannot read. (6) An attentive watch shows its own wait line: the named fault narrowed; happened is
+drawn at the next load too, so its lines are reworded, not exempt. (7) The show_conflict test could pass showing nothing:
+it now asserts a gained line in the new words, from a pick-up.
+
+**A second re-check, and what changed:** the capital letter would break untold_moment_711's case-matched label check (the
+test edit named); the done and missed clauses do not pass through _fill and must stay lower case (said, and fenced); two
+kept found lines still claimed a discovery (reworded as watching); a happened line contradicted a moment in front of the
+player, and the happened lines take the game's present voice; changed's new verbs overstated a mend or a moved setting
+(plain verbs); "that's" added to the fence, two true lines allowed by name.
+
+**The blind reads `[run]`:** four rounds of two readers on two models, each seeing only a shuffled sheet, the last with
+settled lines mixed in as controls (all five read human). Kept
+from them: one plain verb and its object reads human; a padded verb ("take hold of", "your eye falls on"), a perception
+frame ("You see ... coming"), a transitive "turn up" for a creature, and a name's role bolted on read AI. Revised as the
+readers suggested where the truth allowed. The weakest family stays happened: a stand-in for a moment the line cannot
+name reads as ambient filler to every reader, whatever its words; its lines are the readers' own terse versions.
+
+**Question, answered `[owner, 2026-12-07]`:**
+- **Q35.** "Keep them": the stand-in lines above and the capital letter in _fill.
+
+### f892 as built `[run; read: review]`
+
+Built as planned (tools/sim/stood_acts_892_test.py, 36 checks, after the review's fixes; on the old lines and the old
+`_fill`, 15 fail for the right reasons: the words, the capital, the lantern's carried lines 1, 3, 5 and 6, show_conflict's
+gained lines 1, 3 and 4, the six recoveries). The goals review of the diff (2026-12-07) found every changed line the table's, verbatim and in its old
+place, and every caller of `_fill` showing its line whole or opening a sentence. Its test findings were taken: the
+fence's words also catch "in your hands" and "keep ... close" (two of the removed carried lines passed it); the kinds
+written with facts are checked apart from the two drawn directly, so a ledger row for moved or not_done would fail; the
+court messenger's arrival is drawn through stood_lines; the capital check reaches every stand-in list; show_conflict is
+asserted to fire.
+
+The data hash does not move `[read: data/rules/wording.yaml:17; run]`: failures.yaml is listed as wording (f718), so
+"Data and tests" above was wrong. The goldens' meta keeps a words stamp, which layers_517 and rebless_keeps_732 hold: the
+three goldens were re-blessed for it alone (each replayed first, every input, request, outcome and shown word the same;
+meta moves in words, made and commit). The fight fixtures' headers hold the data hash only and replay as recorded:
+nothing re-stamped there.
+
+Found by the review, left for the owner `[read: review; checked against the code]`:
+- **Two kept left lines tell an act a set-down does not do.** "You leave {what} behind." (a departure) and "You let
+  {what} be." (a non-act, the class of "You don't take {what}." that the table rewords). The table missed them. "You put
+  {what} down and leave it." and the new "You leave {what} there." read false when the same line takes the thing back
+  ("set it down, then take it back"), which the fence does not try. New lines are the owner's to read: drafted, through
+  blind reads, as a follow-up.
+- **A kept gained line claims an end state.** "You come away with {what}." is false at show_conflict after "pick up the
+  silverleaf, then drop it". The same follow-up.
+- **A sentence that opens on a fact, older than f892.** fight_begun's "Weapons out. {foe}, {count}." prints "Weapons out.
+  wolf, two of them." whenever an ordinary fight's opening is lost (scenes/combat_scene.py:389 lowers the name; three
+  of the six lines). `_fill` capitalises a line's first letter only, as planned. The class is a filled value at a
+  sentence start, in failures.py and told.py alike: a plan of its own.
+- **The zero-minute wait is wider than said.** Besides the attentive watch, a rest or sleep wait row (scenes/world.py:6889,
+  when observation answers are on) with no minutes falls to happened's lines, whose new words name people ("Heads
+  turn."): falser for a rest alone in the wild.
+- **not_done's "There wasn't time for {what}."** gives a false reason at the work refusal (older; not a shown-later kind).
+
+### The player's own things, f893 to f896: what a ruling needs that is the player's own is never made `[split; owner's Q26, Q36, Q37, Q40, Q41, Q43]`
+
+**Status: second draft (2026-12-08), written after the owner's direction and a second survey (scratch f893_survey2.md);
+reviewed the same day: five high findings. A split into one-clause features and two questions are put to the owner at
+the end of this sub-section; nothing is built. The first draft was reviewed the same day: two high findings, and a switched-off answer to the same
+class already in the tree (c187). The second draft waits on the direction put to the owner at the end of this
+sub-section (Q40, Q36, Q37), answered by the owner 2026-12-08 ("Approve as recommended"). Pillars 1 and 2.**
+
+**What goes wrong `[read: survey of engine/act.py, engine/ruling.py, engine/purse.py; run: a probe through ws.on_other, as
+carried_706 drives it]`.** An improvised act's ruling names what it needs (engine/act.py SYSTEM, "needs"): one of the
+five kit goods (act.yaml carried_goods) by its own name, which the game looks for in the pack, or "any other small thing
+... with where it comes from". engine/ruling.py make_room (:303-313, f592, f706) makes every other thing need a new
+object lying at the place, with a lasting mark and a made row, and the narrator is told "THE WORLD NOW HOLDS (made for
+this, and real from now on; show it)". The act's request never shows the purse, and no ruling path takes anything from
+the pack or the purse. In the probe, today:
+- "I give the laborer five silver to pay a wheelwright", the need "five silver coins" from "your coin purse": silver
+  coins are made lying in the square, the purse is 1000 copper before and after, and the narrator is told to show them.
+  This is the live play's line (Q26, traced).
+- "I use my healing draught", with one in the pack, the need named "healing draught" from "your pack": a second healing
+  draught is made lying here, for the taking. The pack's is untouched.
+- "I take the waterskin from my pack", with none: a waterskin is made lying here.
+
+f797's guard (purse.without) has had no caller since 092ca27, and the words it cleaned (the ruling's `works`) are shown
+to no one now. The prose check (purse.found) reads only coin said to come to or leave "you": "She accepts the five
+silver coins" passes it. With no coin made, the brief no longer invites that sentence.
+
+**The class `[mine]`.** A thing a ruling needs that is the player's own: their coin; an item they have (pack, worn,
+carried in hand, key items); an item the ruling says comes from their own pack or purse that they do not have. Each is
+made new at the place today. Q34 (f706) stands for the rest: the kit is carried or the act is refused, and any other
+small thing is the place's to supply ("charcoal from the cold brazier", "a scrap of cloth from your sleeve").
+
+The first draft's pseudocode and questions (a coin need refused, a held test widened from the kit's, claims read from
+`where` alone) are replaced by the second draft below; what its review found follows.
+
+**Review of the first draft (goals-reviewer, 2026-12-08), and what it found `[read: review; run: its probes and mine]`:**
+- **High: the held test is too narrow.** Widening the kit's name test to everything held misses the names players use:
+  "my sword" with a copper longsword worn, "the letter" for a key item, "two healing draughts", "a pinch of salt". With a
+  container in `where` the act would be refused though the thing is held; without one it is still made: "I pry the lid
+  open with my sword" makes "the my sword" lying in the square today `[run]`.
+- **High: refusing every coin need refuses honest lines and dead-ends the live one.** The live line ("I give the laborer
+  five silver...") would be told to give, which the player did; the kept ruling repeats the refusal. "I flip a coin" would
+  be refused with a line about paying. f420's coin test, read on need names, is true for "a coin purse" and "silver" and
+  false for "a bribe", "wages", "two crowns".
+- **Medium:** refusing a trifle claimed "from your pack" narrows Q34 (the plan said Q34 stands); c187 already covers this
+  class behind two switches and the plan did not name it; claims_own misses "from the pack" and "the character's belt",
+  and its evidence was my own stubs, not the model's words; lacks_good reads "You have no some salt" and "That needs
+  waterskin" for a free name; the player's own people and gear are made new too ("my hireling" makes a new person, "the my
+  hireling"; "my tent" a part of the place); the talk step can still have the laborer take the coin; the tests lacked near
+  names and a second character.
+- **Low:** a new told.yaml key moves the data hash as well; markers.py:196 is a second maker (switched off in data); the
+  check must read v.ruling.
+
+**c187, measured `[run: the same lines through ws.on_other, c187's owned_act off and on (DND_OWNED_ACT_AUTHORITY)]`.** c187
+(Codex) is "a ruling cannot supply the actor's property or pronounce its unrecorded transformation": engine/owned_act.py
+resolves "my X" in the line and a pack named in `where` against what the character carries, wears and holds as key items.
+Shipped off; the owner has not ruled on it (doc 71).
+
+| The line (the ruling's need) | Today (off) | c187 on |
+|---|---|---|
+| "I give the laborer five silver to pay a wheelwright" (five silver coins, from your coin purse) | coins made here, purse unchanged | the same |
+| "I use my healing draught to clean the wound" (one held) | a second draught made here | refused: "That won't work, not this way. Do something else." |
+| "I take the waterskin from my pack..." (none held) | a waterskin made here | refused: "That needs waterskin, and you carry none." |
+| "I pry the lid open with my sword" (a longsword worn) | "the my sword" made here | refused: "That needs sword, and you carry none." |
+| "I bind the cut with a scrap of cloth" (from your sleeve) | made here (Q34) | the same |
+| "I flip a coin to decide" (a coin, from your purse) | "the coin" made here, purse unchanged | the same |
+
+So c187 stops the conjuring but refuses two honest lines of the four, knows no coin, and keeps its refusal words in code.
+Neither it nor my first draft is ready. (Corrected after a second survey: an earlier run of these lines in one game
+showed the coin flip refused; that was the first line's coins lying on the square, counted as the need. Run alone,
+the flip makes "the coin" here, switched off or on.)
+
+**The direction, put to the owner before a second draft `[mine: recommendations]`:**
+- **Q40. One resolver: build on c187's, or write a new one?** (a) Recommended: f893 makes c187's owned_act the one place
+  that settles "is this the player's own, and do they have it": its name test fixed (a worn longsword answers "my sword",
+  a key item answers "the letter", two draughts answer "two healing draughts"), its words moved to told.yaml, the
+  containers to data, coin added, and it then ships on. Its semantic sibling (improv_material, a model call) stays off.
+  (b) A new resolver in act.py, and c187 struck, so there are never two. Either way one name test, not three.
+- **Q36. A coin need.** (a) Refuse it, pointing to give or pay: the live line dead-ends and "I flip a coin" is refused.
+  (b) The act spends the coin through the engine: a second way coin moves, against f797. (c) Recommended: a coin need
+  whose act pays a person here is handed to the give path (pay_with_coins: it books a ware or a fee, asks what the coin
+  is for, f845, checks the purse, and moves it, f802), so the live line pays the laborer; a coin need that pays no one,
+  with coin in the purse, is the player's own coin held (nothing made, nothing moved: "I flip a coin" goes on); with an
+  empty purse it is refused. A coin the act would spend on no one ("I toss a coin into the fountain") is kept, not spent:
+  named, its own feature.
+- **Q37. A thing the ruling says is the player's own that they do not have.** (a) Recommended, amending Q34: goods and
+  gear the player does not have are refused (as the kit is today); a trifle the ruling says comes from the player's own
+  pack or pocket (a stub of chalk, a bit of twine) is made carried by them, so it is real where the ruling says it came
+  from, as Q34 asks. (b) Refuse every claimed thing not held, trifles too. (c) Leave claims alone: only coin and held
+  things are fixed.
+- The player's own people and gear named as needs ("my hireling", "my tent"), now made new, go in the class: a possessive
+  person need resolves to the party member it names, or is refused; a possessive feature need is never made.
+- The reader's misreading of the live give (talk and other) goes to the reading-accuracy work (Codex).
+
+**The direction, answered `[owner, 2026-12-08: "Approve as recommended"]`:** Q40 (a), f893 builds on c187's owned_act as
+the one resolver and ships it on; Q36 (c), a coin need that pays a person here goes to the give path, one that pays no
+one is the player's coin held, an empty purse refuses; Q37 (a), amending Q34: goods and gear not held are refused, a
+trifle claimed from the player's own pack or pocket is made carried by them; the player's own people and gear are in
+the class. The second draft follows.
+
+**f893, second draft (pseudocode) `[mine; facts: survey 2, run and read]`.** One place answers "is this the player's own,
+and do they have it": engine/owned_act.py (c187), fixed as below, its switch shipped on (config.OWNED_ACT_AUTHORITY on
+unless DND_OWNED_ACT_AUTHORITY is "0"). Its model-read sibling, improv_material (OWNED_ACT_SEMANTIC), stays off; when it
+is switched on it still takes the place of this check, as today.
+
+```text
+where it runs: act.decide, after keep()/use() (moved from before them), where good_lacking runs today, on v.ruling and the
+    step's own words. A refusal is kept with the ruling, so the same line typed again gives the same answer and asks the
+    model nothing (GOALS: asking again never re-rolls it); today c187 refuses before keep() and a retype asks again.
+
+claims(text, ruling): each thing the player's words or the ruling say is the player's own, with the need it names, if any:
+    - "my X" in the player's words (as today), X ended at a join word (owned_act._BOUNDARY)
+    - "from / in / out of my <container>" in the player's words, the thing named just before it (as today)
+    - a need whose `where` names an own container: a possessive (my, your, their, his, her, the, the player's, the
+      character's) and a word of act.yaml own_containers (new, moved from owned_act._CONTAINER and widened: pack,
+      backpack, pouch, pocket, satchel, bag, purse, belt, inventory)
+    - a need (any kind: thing, person, feature) whose own name starts with a possessive ("my sword", "your waterskin",
+      "their own healing draught", "my hireling", "my tent"); the possessive taken off before the name is matched
+    a need named by no claim is the place's, as Q34 has it (made where the ruling says it comes from)
+
+held(actor, claim): what the character has that the claim names; one test, replacing owned_act._answers:
+    - pack items, worn items, carried objects and key items, by the character's id (never the scene's one player)
+    - the claim's name with counts and measures taken off (objects.name_of; a measure word of objects.yaml name_measures
+      is the measure, not the thing: "two healing draughts", "a flask of healing draught", "a pinch of salt")
+    - matches a held name by objects.same_thing (every word of the shorter in the longer, the same head)
+    - or, for gear, when the claim's head is one of the item's weapon words (character/kit.py weapon_words(base): a worn
+      copper longsword answers "my sword", "my blade" too)
+    - a key item by same_thing on its name ("the letter" answers "Sealed letter to Orenna")
+    no instrument test (Q41 below): a held thing the act uses is used, whatever the words around it
+
+coin(n): a need is coin when ws.coin_word(its name) (f420, the one coin test), or when its head is a purse or pouch and
+    the word coin is in it ("my coin purse"); a claim of the player's coin, whatever its where
+
+for each claim, in order:
+    coin:   the payee: the one person here the ruling names (a p-code in `uses` or a change's target; a c-code is a hire,
+            "hire:<id>"), else a person need ruled here, else the one person the player's own words address
+            (addressing.as_typed over ws.addressees_here(actor)); none, or two or more: no payee
+            payee and an amount or none: the step is handed to the give path as a give of coin, the act's ruling set
+                aside: ws.on_give(ActionIntent(kind="give", item=<the need's name>, target=<payee id>, summary=<the
+                step's summary>), text), inside the same operation (the precedent: forced_talk runs the talk after the
+                act). The give path asks the amount if none is named, asks what the coin is for (f845) unless the line
+                is a gift or pays for a ware or a fee, checks the purse ("You only have ..."), moves the coin through
+                purse.move (f802), tells the narrator. Nothing of the act is done; the act's own changes are dropped
+                with the ruling.
+            no payee, coin in the purse: the player's coin, used: the need is not made, nothing moves
+            no payee, an empty purse: refused, lacks_good with {thing} "coin"
+    held (one): used: the need is not made; the moment is "use <held name>" (as c187's success today)
+    held (two or more): refused, objects.yaml "ambiguous" (as today)
+    not held: a person need: refused, lacks_good with the bare name ("hireling"); a hire the words name by name or role
+                  is held (as ws.addressees_here does for "my companion" with one hire)
+              a feature or thing need whose name is a trifle (inventory.yaml trifles: scrap, length, stub, ...) and
+                  whose claim names an own container: made carried by the character (make_room makes it, as today,
+                  then objects.take; its made row says it came out of their pack, f891's past tense; the take writes the
+                  carried row); take refused (hands full, too heavy): refused with the pick-up's own words
+              anything else (a good, gear, a whole thing): refused, lacks_good with the bare name
+    the actor not where their saved row is: absent_item (as today)
+    a ruling's change aimed at a carried object a claim names: ambiguous (as today)
+
+lacks_good's {thing}: the claim's name with the possessive, count, measure and article taken off ("waterskin", "salt",
+    "coin", "hireling"); its three lines reworded to read with a bare noun of any kind (below, Q42)
+owned_act's own words: the line written in code ("That won't work, not this way. Do something else.") goes with the
+    instrument test; every line it shows comes from data
+```
+
+**What the player sees, line by line `[mine: from the pseudocode; to be measured by the build's test]`:**
+
+| The line | Today | After f893 |
+|---|---|---|
+| "I give the laborer five silver to pay a wheelwright" (five silver coins, from your coin purse; the laborer in `uses` or addressed) | silver coins made on the ground, purse unchanged | the give path: "Pay the laborer five silver for what?", then the coin moves |
+| "I flip a coin to decide" | "the coin" made on the ground | the player's coin used; nothing made, nothing moved |
+| "I use my healing draught to clean the wound" (one held) | a second draught made | used; nothing made (nothing used up: named below) |
+| "I pry the lid open with my sword" (a longsword worn) | "the my sword" made | used: "you use copper longsword" |
+| "I take the waterskin from my pack..." (none held) | a waterskin made | refused: lacks_good, "waterskin" |
+| "I mark the door with a stub of chalk from my pack" (none held) | chalk made on the ground | the stub of chalk made in the player's hands |
+| "I bind the cut with a scrap of cloth" (from your sleeve) | made on the ground (Q34) | the same: a sleeve is no container |
+| "I send my hireling to fetch water" (a hire in the party) | a stranger made, "the my hireling" | the hire; nothing made |
+| "I pitch my tent" (no tent held) | "the my tent" made a part of the place | refused: lacks_good, "tent" |
+
+**Put to the owner:**
+- **Q41. The instrument rule.** c187 refuses a held thing used any way but "with" or "using" it ("That won't work, not
+  this way."), so that no passage shows a change to a carried item the engine cannot record. It refuses "I use my healing
+  draught to clean the wound" and every thing named from the pack. (a) Recommended: drop it. A ruling's changes cannot land
+  on a pack or worn item (changes.yaml), and the narrator is told "Nothing lasting is different"; "I sharpen my sword"
+  and "I polish my boots" go on, and a passage may say the blade is sharper with nothing recorded. (b) Keep it, with the
+  wider instrument words improv_material uses (use, employ, wield, with, using), and refuse the rest in a data line.
+- **Q42. lacks_good's lines** read badly with a free name ("That needs waterskin, and you carry none.", "Without coin in
+  your pack, that cannot be done."). Reworded to read with a bare noun of any kind, through blind reads first, then to
+  you.
+- **Q39 (kept).** purse.without has no caller and nothing to clean; I would keep it (Codex's audit lists dead code).
+
+**Not in f893 `[mine]`:** a held thing the act uses is not used up or moved (a draught poured out stays in the pack, as
+the kit today: its own feature, "what an act uses up"); coin an act spends on no one ("I toss a coin into the fountain")
+is kept, not spent, and the narrator's passage that tosses it is sent back by the prose check (its own feature); the
+reader's reading of the live give as talk and other (Codex's reading work); purse.found's blindness to a third person
+taking coin (named); f420's coin test misses a plural metal ("a few coppers") and "a bribe", every coin check alike
+(named); a hire named as payee is out (the give path pays people here; a hire is paid by the party's own path); the
+player's animal companions named as needs ("my wolf") are not resolved (named); markers.place_marker, a second maker,
+stays off in data (objects.yaml marker_relations).
+
+**Data:** act.yaml own_containers (rules: the data hash moves; the goldens' meta and the fight fixtures' headers are
+re-stamped); told.yaml lacks_good reworded (wording). No prompt or schema change: no recorded request moves. Shipping the
+check on changes what any recorded line with "my X" or a pack where does: the build replays the three goldens and
+explains every change, or stops.
+
+**Tests, written first: tools/sim/own_things_893_test.py**, each case run alone in a fresh game (two lines on one square
+share what the first made), through ws.on_other as carried_706 drives it, for the host and a second character:
+- coin: the live line with the laborer in `uses`, and with the laborer only addressed: the give path asks what the coin
+  is for, nothing made, the purse unchanged until the answer; "I flip a coin": nothing made or moved; an empty purse:
+  refused; "my coin purse" in "I hide my coin purse in my boot": the player's coin, nothing made
+- held, by every kind and name: "my healing draught", "two healing draughts", "a flask of healing draught", "a pinch of
+  salt", "my sword" and "my blade" with a longsword worn, "the letter" for a key item, a carried object: used, nothing
+  made, the pack unchanged; "the bell rope hanging from the belfry" with rope in the pack: no claim, the place's (as
+  carried_706)
+- not held: a waterskin from "your pack", from "the pack", from "the character's belt": refused, lacks_good "waterskin";
+  a stub of chalk from "my pack": carried by the character, a made row and a carried row, nothing lying here; with four
+  things already in hand: refused with the pick-up's words
+- people and gear: "my hireling" with a hire: the hire, nobody made; with none: refused; "my tent": refused
+- the same line typed again: the same answer from the kept ruling, no model call
+- unchanged: carried_706 (its "in your hands" rope case: no container word, so still the kit's), objects_592, the
+  place's trifles ("charcoal from the cold brazier", "a scrap of cloth from your sleeve")
+- owned_act_c187_test and improv_material_c187_test re-run; each case whose answer changes is listed with its reason
+  (the instrument cases under Q41)
+
+**Review of the second draft (goals-reviewer, 2026-12-08), and what it found `[read: review; run: its probes, each case
+alone in a fresh game]`.** The direction holds (one resolver, the check after keep(), coin through the give path); four of
+the nine rows above do not hold against the code:
+- **"I flip a coin" ends "Your action could not be settled."** The coin branch sets no moment, so the act resolves to
+  nothing. The planned test would not have seen it: it did not read the page.
+- **Any person named becomes the payee, and every coin-named need the player's.** "I flip a coin and tell the farmer,
+  'Heads'" is asked "How much?"; "I fish the coins out of the fountain" makes the place's coins the player's; "a coin
+  from her purse" hands a theft to the give path. And the live line is no speech, so it is not "addressed": it reaches the
+  give path only if the model named the laborer in the ruling. After the question, an honest answer ("for the
+  wheelwright") moves nothing.
+- **Things the game does not stock are refused for every character, a question you were not asked.** No starting kit
+  holds more than a weapon, and no waterskin, tinderbox, flint, bedroll, tent, chalk, twine, cloak or belt exists in the
+  goods or items. "I fill my waterskin at the well", "I wrap my cloak around her" would be refused for ever. Whether chalk
+  is a trifle turns on the model's measure word ("a stub of chalk" yes, "a piece of chalk" no).
+- **The player's own companion, camp, room and friends are refused, not left alone.** The summoner's starting wolf ("I
+  send my wolf ahead"), a standing camp, a held room, "my mentor" with Maren here: each is "You have no ... with you."
+- **refused_thing_839 breaks with c187 on** (a second refusal shown; a crash reading a saved row a test character does
+  not have).
+- Medium: the name test sits in one of three places; weapon words match "my light" to a dagger and miss "my weapon";
+  "the", "his", "her" make other people's things the player's; a trifle made before its take leaves it lying when the take
+  fails; "you use healing draught" lacks "your", and a hire would read "you use Bram Voss"; Q41 left out the acts that
+  destroy a held thing ("I pour my healing draught over the wound": the draught stays in the pack while the passage pours
+  it); engine code calling a scene handler, and what decide returns after a hand-off, were not said.
+
+**The split, proposed `[mine]`.** f893 holds five clauses; the owner's rule is one clause per feature. Each feature below
+extends the one resolver (c187's owned_act, as approved), is planned in full, reviewed and approved on its own, and ships
+only what it has settled:
+1. **f893: coin a ruling needs from the player's purse is never made** (the live fault, Q26). A coin need is the
+   player's only when its `where` names their purse or pouch, or the line says "my coin" or "my purse"; any other coin
+   need stays the place's (Q34, as today). The player's coin, paid by the player's own words (give, pay, hand, tip,
+   offer, bribe: a list in data) to exactly one person here, goes to the give path; otherwise it is their coin used, with
+   a moment shown; an empty purse is refused.
+2. **f894: a thing the player holds, named as a need, is never made again** (the second healing draught, "the my
+   sword"). One name test in all three places; gear by its weapon words less the generic ones, with "weapon" for what is
+   in hand; key items by name; body words never a claim.
+3. **f895: a thing the player claims and does not hold**, as you rule on Q43.
+4. **f896: the player's own people and places** (a hire, a companion, a camp, a room) are found, never made new or
+   refused while they are there.
+Q41 (the instrument rule) is decided before f894 ships.
+
+**Answered `[owner, 2026-12-08: "Approve as recommended"]`:** the split (f893 coin, f894 held things, f895 claimed and not
+held, f896 the player's own people and places); Q43 (ii), a claimed thing that is no good, no gear and no key item is
+made in the player's hands, goods and gear they lack refused; Q41 (b), the instrument rule kept with the wider words and
+its refusal in data, until a held thing can be used up. f893 is planned next, alone.
+
+**Questions put to the owner (answered above):**
+- **Q43. Things the game does not stock** (a waterskin, a tinderbox, a cloak, a belt), which the player claims to have.
+  (i) Refuse: no character can ever have them. (ii) Recommended: a claimed thing that is no good, no gear and no key item
+  is made in the player's hands, as a trifle is under Q37, so their word stands for what the game does not track; goods and
+  gear they lack are still refused. (iii) Add the common ones to the goods, with prices (a content task of its own).
+- **Q41, restated.** (a) Drop the instrument rule: every use of a held thing goes on and the thing is unchanged. "I
+  sharpen my sword" works; "I pour my healing draught over the wound" also works, and the passage may pour a draught that
+  stays in the pack. (b) Recommended until a held thing can be used up: keep it, with the wider words (use, employ, wield,
+  with, using), its refusal moved to a data line: "I use my healing draught to clean the wound" and "I pry the lid open
+  with my sword" go on; "I pour my healing draught over the wound" and "I sharpen my sword" are refused.
+- **Q42's lines** (lacks_good, reworded to read with a bare noun) went through three rounds of blind reads on two models
+  with settled lines as controls `[run: scratch blind/sheet_f893*.txt and keys]`. Both read human in every round: "You've
+  got no {thing} with you." and "You look through your things. No {thing}." "No {thing} on you." reads human for a small
+  thing, odd for a large one ("No tent on you."). The kept first line, "You have no {thing} with you.", read as machine
+  every time and goes. "{Thing}? You've got none." broke on a counted noun ("Torch? You've got none."). The kit's refusal
+  shows them today (f706); they go to you with f893, whose empty purse is their first new use.
+
+### f893 alone: coin a ruling needs from the player's purse is never made (pseudocode) `[built; owner's Q26, Q36, Q44, Q45]`
+
+**Status: fifth draft (2026-12-08), after the owner's Q44 (a) (the ruling names who is paid; the engine never reads the
+player's words for it) and the fourth draft's review, whose corrections it takes (listed after the draft), with a
+re-check's small corrections in, and Q45 (a). Approved by the owner 2026-12-08 ("Approve as recommended": the draft, Q45
+(a) and the three sets of lines); built, as built below. Pillars 1 and 2.**
+Facts from survey 2 and both reviews (scratch f893_survey2.md, f893_review.md, f893_review2.md); marks below.
+
+**The clause.** Coin an act's ruling needs that is the player's is never made, and nothing the ruling buys with coin is
+granted unless the coin moves. Who is paid is what the ruling says, never a reading of the player's words again.
+
+```text
+engine/owned_act.py (c187's module, the one resolver; this clause runs always, the rest of c187 stays behind its switch
+until f894). Data in act.yaml, each list checked by act.problems(): own_possessives, own_reach (2), own_purse,
+own_about, payment_nouns, pay_words; told.yaml coin_used and coin_bought.
+
+own_purse(where): the need's `where` names the character's own money:
+    a word of own_purse (purse, pouch, pocket) with one of own_possessives (my, your, the player's, the character's,
+        their own) within own_reach words before or after it ("from your coin purse", "the purse at your belt",
+        "from your pocket"), and no other person's possessive anywhere in the where ("her purse", "the guard's purse
+        at your belt" are not)
+    or one of own_possessives followed by a word of own_about (belt, hip, person, money, coins, coin, silver, copper,
+        gold): "at your belt", "on your person", "from your coins"
+
+mine(n, words): a thing need is the player's coin:
+    (ws.coin_word(n.name), f420's one coin test, or n.name's head is a word of payment_nouns: bribe, fare, toll, tip,
+        fee, wages, price, alms; a name's head is the game's own, objects._head: "a purse of silver" is silver)
+    and its head is no word of own_purse (a need for the purse itself, "my coin purse", is the purse: f894's, made as
+        today until then)
+    and (own_purse(n.where) or the step's own summary has one of own_possessives with a coin word within own_reach
+        words after it: "my coin", "my last copper")
+
+coin_changes(v): every change of the ruling resting on coin (because "coin"), wherever it lands, among the changes the
+    chain kept (v.ruling.changes) and those it dropped (v.dropped): the guard made "open" by a bribe is dropped by the
+    chain (a person outside a situation only believes and feels) and is still a payment
+
+payee(v, T): the one person paid, when every coin change lands on that one person outside a situation:
+    a p-code: that person's npc id; a companion's c-code that is a permanent hire: "hire:<id>" (on_give pays a hire
+        through give_to_hire, which takes permanent hires only); any other companion: no payee
+    a part, an object, a situation's part or person, two people, or none: no payee
+
+coin(ws, actor, T, v, words, continuing) -> (ruling, reason, handoff):
+    claimed = [n for n in v.ruling.needs if n.kind == "thing" and mine(n, words)]
+    paid    = coin_changes(v)
+    neither: (v.ruling, "", None)                                      nothing of this clause
+    the purse empty (ws.player_of(actor).character.coins == 0) and claimed or paid:
+        reason = told.say("lacks_good", turn, thing="coin")            nothing made, granted or moved
+    paid, a payee, the summary holds a word of pay_words (every form: give, gives, gave, given, giving; hand, hands,
+    handed, handing; pay, pays, paid, paying; tip, offer, bribe, slip, press, pass, toss, drop and their forms), no
+    change of the ruling on anyone or anything but that payee (a belief or feeling of the payee's beside the payment
+    is set aside with the ruling, not refused), no need of any kind but at most one claimed coin need (a need for a
+    way, a part, a person or another thing is other content), actor is ws.acting, and not
+    `continuing` (an act taken up from waiting, act.py:1052, asks nothing new before the line typed is read):
+        handoff = (the payee's target, the claimed need's name when ws.coin_word(it) else "coin")
+        the ruling's stakes are not rolled: the give path rolls its own (a bribe, offer_bribe)
+    paid otherwise (no payee, no pay word, other content, two claimed needs, another actor, continuing):
+        reason = told.say("coin_bought", turn)                         refused, never granted free
+    claimed, nothing paid, and the summary holds a word of pay_words (Q45 a): reason = told.say("coin_bought", turn)
+        (the step pays someone the ruling does not name: refused, kept; nothing claimed moved)
+    claimed, nothing paid, no pay word: the player's coin used: the claimed needs taken out (never made); `coin_used` set, so
+        that resolve, when nothing else carries the act (no change, nothing made, no private action, no addressed
+        step, no body) and the act is not rolled, shows told.say("coin_used") to the player; the narrator is told the
+        attempt in the step's own words (world_improv.what_of(words)), "Nothing lasting is different"; the purse is
+        unchanged. A rolled act shows its roll as today, its subject the step's own words, not a coin.
+
+engine/act.py decide: after the no and the deadly warning (act.py:894-902), on v.ok and not put, after keep()/use(),
+before good_lacking (act.py:903):
+    ruling, reason, handoff = owned_act.coin(ws, actor_id, T, v, words, continuing)
+    reason:  ws.refuse_for(actor_id, reason); return ""        kept: a retype gives the same answer, GOALS.md:233
+    handoff: ws.on_give(ActionIntent(kind="give", target=<target>, item=<item>, summary=words), text)
+             the step marked unsettled when the give path refused or only asked (world.py:3871), so the act's minutes
+             are not charged for it; return ""   (as a refusal returns; the talk-with-hands caller then adds no talk,
+             world.py:5486). The first engine module to call a scene's handler: the call is on the scene as every
+             refusal is (ws.refuse_for), and the hand-off is one call, made here so all five ways into decide share it.
+    else:    v.ruling = ruling; the coin_used mark passed to resolve
+```
+
+The give path then does what it does for any coin given (scenes/inventory_actions.py on_give, pay_with_coins,
+give_to_hire): a ware or a fee it books, a bribe it offers and rolls, a gift it moves (purse.move, f802), coin for
+nothing it asks about ("What's the 5 silver for?", f845), "How much? Say an amount, or what you're paying for." when no
+amount is named, "You only have ..." when short. Nothing of the act's own ruling is made, changed or told: the ruling
+held only the payment.
+
+**What the player sees `[mine: from the pseudocode and the fourth review's runs; to be measured by the build's test]`:**
+
+| The line (the ruling) | Today | After f893 |
+|---|---|---|
+| "I give the laborer five silver to pay a wheelwright" (five silver coins, from the purse at your belt; a change on the laborer, because coin) | coins made on the ground, purse unchanged | "What's the 5 silver for?" (f845); "a gift" or "keep it" moves it |
+| the same, with no change on the laborer | the same | refused with a coin_bought line (Q45 a); nothing made or moved |
+| "I slip the guard a bribe to let me pass" (a bribe, from your purse; the guard open, because coin, dropped by the chain) | the bribe made, purse unchanged | "How much? Say an amount, or what you're paying for." |
+| "I bribe the guard and climb the wall" (the coin change, and a way) | the bribe made, the guard warmer, the climb | refused with a coin_bought line; nothing granted |
+| "I pay the toll for the wayside shrine" (the shrine lit, because coin) | the shrine lit, purse unchanged | refused with a coin_bought line |
+| "I give Bram two silver" (Bram grateful, because coin; Bram a companion) | coins made, Bram's change dropped | the give path pays Bram (give_to_hire) |
+| "I flip a coin to decide" (a coin, from your purse), not rolled | "the coin" made on the ground | "You fish a coin out of your purse." |
+| "I hide my purse in my boot" (my coin purse) | "the my coin purse" made | the same (the purse itself is f894's) |
+| "I take my silver ring from my pouch"; the fountain's coins; "a coin from her purse" | made | the same |
+| a claimed coin need or a coin change, with an empty purse | made, or granted | "You've got no coin with you." |
+
+**The fourth draft's review, taken `[read: review; run: its probes, scratch coin/r4]`:** the payee from the ruling fixed
+the third review's word-reading faults (the laborer by her epithet reached "What's the 5 silver for?", and "I give the
+farmer five silver as a gift and flip a coin" paid once). Its corrections, made above: every coin change counts,
+wherever it lands (the shrine lit "because coin" was granted free); the changes the chain drops count (the guard made
+open by a bribe, a companion paid); the pay words in every form ("Giving the laborer", "slip"); own_purse reads "the
+purse at your belt" (it was made as today); a need for the purse itself is no coin ("I hide my purse in my boot" showed a
+coin taken out); the coin line only for an unrolled act, the narrator told the step's own words; the hand-off's
+conditions said exactly, and refused for an act taken up from waiting; the lists and the reach in data.
+
+**Not in f893 `[mine]`, named:** the answer "for the wheelwright" to f845's question moves nothing; a passage may show
+the payee take coin in the line's other step (a talk), which this clause does not reach (the prose check reads only
+coin said to "you"); coin spent on no one ("I toss a coin into the fountain") is kept; coin used is not checked
+against the amount named ("I count out fifty gold" with three silver goes on); the road option passes the whole line as
+its summary, so there another step's pay word or "my coin" is read; f420's coin test misses "a few coppers"; the act's
+worked frame (act_done) and two of the give path's lines ("How much? Say an amount, or what you're paying for.", a digit
+in "What's the 5 silver for?") read as machine to the blind readers (older lines, named for you); the reader's misreading
+of the live give (Codex's reading work); f894 to f896.
+
+**Data:** act.yaml own_possessives, own_reach, own_purse, own_about, payment_nouns, pay_words (rules: the data hash moves;
+goldens' meta and fight fixtures' headers re-stamped); told.yaml lacks_good reworded, coin_used and coin_bought new. No
+prompt or schema change: no recorded request moves. The goldens are replayed and any change explained (none expected: no
+recorded ruling has a need or a change resting on coin).
+
+**Lines, for the owner to read before the build `[run: blind reads on two models, settled lines as controls, scratch
+blind/sheet_f893*.txt]`:**
+- lacks_good: "You've got no {thing} with you." / "You look through your things. No {thing}." / "No {thing} on you."
+  (the third odd for a large thing; the kit and coin are small)
+- coin_used: "You fish a coin out of your purse." / "You fish out a coin." / "You take a coin from your purse." (the third
+  split the readers: human three times, flat once)
+- coin_bought: "Pay first, then try that." / "That costs coin. Hand it over first." / "Not without paying. Give the coin
+  first." (the first human to both; the second human to one, unsure to the other; the third split, as did "You'd have to
+  pay for that first.")
+
+**Tests, written first: tools/sim/own_coin_893_test.py**, each case alone in a fresh game, through ws.on_other as
+carried_706 drives it, the live line also through ws.play so the operation replays; every case reads the page:
+- the live line, its coin change on an epithet-called person, from "the purse at your belt": f845's question on the
+  page, nothing made, the purse unchanged, the step unsettled; then "keep it": one given row, the purse down by five
+  silver; the same line again from the kept ruling
+- the live line without the change: a coin_bought line (Q45 a), nothing made or moved, the same again from the kept ruling
+- the bribe made "open" (dropped): "How much?"; the bribe with a climb: coin_bought, the guard unchanged; "Giving the
+  guard some coin" and "slip": handed off
+- the toll lighting the shrine, with and without a coin need; an object found because coin: coin_bought, nothing changed
+- "I give Bram two silver" with Bram a companion: paid through the give path, one row
+- "I give the farmer five silver as a gift and flip a coin": the give step pays once
+- the flip, unrolled: the coin_used line; rolled: no coin line, the narrator told the step's words; "my coin" in the
+  summary with no where; the hide, the ring, the fountain and her purse: made, as today
+- an empty purse: a lacks_good line, nothing made, granted or moved
+- a second character, stood beside and not acting: a coin change ruled for them is refused, not paid from the host
+- an act taken up from waiting with a coin change: coin_bought, nothing asked
+- unchanged: carried_706, refused_thing_839, owned_act_c187, improv_material_c187, own_words_845, one_purse_802 (no
+  new site moves coin)
+
+**f893 as built `[run; read: two reviews of the diff]`.** Built as the fifth draft says (tools/sim/own_coin_893_test.py, 74
+checks; on the old code 46 of the first 54 failed for the right reasons: coin made on the ground, changes granted unpaid,
+no question asked, the lines and lists absent). The three goldens replay with every input, outcome and shown word the
+same; only the data hash moved, and they were re-blessed for it. Changed in the build, each to keep an honest line from
+being wrongly refused or a coin from being paid twice, within the owner's rulings:
+- **The pay words are split.** With the plan's one list, "I toss a coin into the fountain for luck", "I drop a coin into
+  the well", "I pass the stalls and flip a coin" and "I offer a coin at the shrine" were refused ("That costs coin. Hand
+  it over first."), though the plan keeps coin spent on no one. pay_words (give, hand, pay, tip, bribe) pay someone;
+  hand_words (offer, slip, press, pass, toss, drop) hand coin over only to someone the ruling names.
+- **A step pays by a pay or hand word used as a verb**: any of them in the step's own words, except one right after a
+  determiner or possessive (act.yaml noun_markers, or a name's 's), which is a noun: "flip a coin and catch it on the back
+  of my hand" pays no one; "quietly give the laborer five silver", "The player gives ..." and "walk up to her and hand
+  her five silver" pay. (A first-word rule, tried between two reviews, missed the last three.) A hand word counts as
+  paying (Q45 a) when the ruling uses a person: "I slip the guard a coin" with the guard in the ruling and no coin change
+  is refused.
+- **The give path reads only its own step's words.** Handed the whole line, a coin with no amount took the amount and
+  "as a gift" from another step: "I give the farmer five silver as a gift and toss the farmer a coin" paid twice, the
+  purse 1000 to 0.
+- **The player's own coin in their own words is first-person only** (act.yaml own_first: my, our, mine): "I snatch your
+  gold from the table" is someone else's gold, made as today. The ruling's `where` keeps the second person ("from your
+  purse").
+- Another's possessive is read from data (act.yaml others_possessives) and any name's 's.
+- **Whose purse the give path pays from is passed in, never read.** The plan's "actor is ws.acting" read the scene's
+  acting id inside a function that takes a character's id, which acting_character_630 forbids (doc 45, rule 8). The
+  scene's four callers of the act pass `giver=self.acting` (scenes/world.py), and the hand-off is made only when the actor
+  is that giver; a second character's coin change, ruled for them, is refused. Five tests that stand in for act.act
+  (act_595, act_switch_603, sought_ruled_882, step_rulings_885, road_rescue_live_drafts_c210) now pass the new keyword on.
+- "A purse of silver" is the purse itself by the game's own head word (objects._head), not silver as the plan said: made
+  as today, f894's.
+Named and left: "pay close attention and flip a coin" (a pay verb that pays no coin) is refused; "toss a coin and let
+Bram call it", Bram in the ruling's uses, is refused as a payment; "slip the guard a coin" with no person in the ruling's
+uses and no coin change is the coin used, the narrator told it worked (the refusal rests on the ruling naming the
+person, never on reading the words for one, Q44 a); the road option passes the whole line as the step's words;
+line_patterns_648 counts the one read of the step's words, declared there.
+
+**A re-check of the fifth draft (2026-12-08) `[read: review; run: its probes, scratch coin/r5]`:** most of the fourth
+review's findings are fixed (every coin change counts, the dropped changes, the companion, the pay words, "the purse at
+your belt", the purse itself, the reach in data); a dropped coin change still carries its target, and a guard paid
+through one gets an honest hand-off (the amount asked, or the bribe rolled). Its smaller findings are corrected above: a
+belief beside the payment no longer refuses it, "other content" is said, a companion who is no permanent hire is no
+payee, "from your pocket" and "the guard's purse at your belt" are read right, the head word is the game's own. Named
+and left: an act taken up from waiting would carry its "continuing" words twice in a refusal; coin_bought's "Pay first"
+reads wrong where no one here can be paid (the shrine's toll); with bind_typed_trades on (off today) the hand-off would
+skip the market's own check.
+
+**Q45, answered `[owner, 2026-12-08: "Approve as recommended": (a), with the draft and its lines]`.** The live line without a coin change: the step's words pay ("give
+the laborer five silver") but the ruling names no one paid. The fifth draft tells the narrator the attempt in the
+step's own words, so it would be told "the attempt to give the laborer five silver WORKS" with no coin moved: worse than
+the risk Q44 (a) accepted ("the passage may still show her take it").
+- (a) Recommended: **a step whose words pay, with the player's coin and no payee in the ruling, is refused**
+  ("Pay first, then try that."), and kept, so the same line typed again gives the same answer. The coin is never claimed
+  moved; the player gives it by giving it, and the misreading goes to the reading-accuracy work.
+- (b) The coin used, the narrator told only that a coin came out of the purse ("take a coin from the purse"), as Q44 (a)
+  had it; the passage may still show her take it.
+The same rule then decides a rolled act: its subject is the step's own words only when they pay no one.
+
+**Review of the third draft (goals-reviewer, 2026-12-08) `[read: review; run: its probes, each case alone in a fresh
+game]`.** One clause, the check after keep(), the purse read by id, the flip now shows a line, the fountain and "her
+purse" left the place's: those hold. The payee rule does not:
+- **It reads the whole line**, so another step's payment is paid twice: "I give the farmer five silver as a gift and
+  flip a coin" took the purse from 1000 to 0.
+- **It misses the live line**: no role "laborer" exists in the data, so the laborer was known by an epithet, which the
+  list of people here does not hold; "I give her five silver" misses the same way.
+- **Every miss becomes "coin used", and what the ruling bought with coin is still granted**: "I slip the guard a bribe"
+  (a change: the guard warmer, resting on coin) made the guard warmer, trust 50 to 60, the purse untouched, and the
+  narrator was told it worked. This is also true today, with the coin made: the act applies a change that rests on coin
+  outside a situation as if words bought it (act.py:612, 690-693).
+- **"pouch" made everything in it coin** ("I take my silver ring from my pouch": "you take a coin from your purse").
+- Medium: the bribe handed off as the item "a bribe", which the give path does not read as coin ("You aren't carrying
+  that."); the fixed coin moment replaced the act's own subject ("I hide my purse in my boot": "you take a coin from your
+  purse"; a rolled bribe told as a roll on taking out a coin); bystanders became payees ("...while the guard watches"); a
+  hire fell to "coin used"; the act's other content dropped without a word.
+
+**The lines, read `[run: blind reads on two models, settled lines as controls, scratch blind/sheet_f893d..f]`.** The
+act's worked frame shown today (told.yaml act_done, f703: "It works: {what}.", "Done, and this is what it comes to:
+{what}.", "It works, and this is all it comes to: {what}.") read as machine to both readers, every line, and "It works:
+you use copper longsword." was the worst read of the sheet: an older fault, named for you. A plain line in the game's
+present voice reads human: "You fish a coin out of your purse." and "You fish out a coin." read human to both;
+"You take a coin from your purse." split them (human three times, flat once).
+
+**Q44, the payee, put back to the owner, answered `[owner, 2026-12-08: "Yes, option (a)"]`: the draft above.** Q36 (c) as approved hands the coin to the give path,
+which needs the engine to find who the player pays. Three drafts did that by reading the player's words again, and each
+review found it wrong in a new way: that reading is the reader's work, not the engine's. Three ways on:
+- (a) Recommended: **the ruling names the payee, the engine never reads the words for it.** A change in the ruling that
+  rests on coin ("because coin"), on one person here, names who is paid; the step's own summary must hold a pay word.
+  Then the give path gets the coin, by its own name or "coin" ("How much?", "What's the 5 silver for?"). A change that
+  rests on coin with no such payee is refused, never granted free; the act with nothing bought is the player's coin used,
+  with a plain line ("You fish a coin out of your purse."). The live line reaches the give path only if the model put
+  the coin under its change on the laborer; otherwise the coin is used, and the passage may still show her taking it.
+- (b) Refuse every act that pays a person with the player's coin, with a line saying coin is given by giving it; the
+  coin used with no one paid goes on. Simple and safe; the live line is refused, and typed the same again, refused again.
+- (c) Keep reading the words, with the third review's fixes (the step's own words, people by their every form,
+  pronouns to the partner, the pay word's object only). The surest to reach the live line; the most to go wrong.
+Either way the reader's misreading of the live give goes to the reading-accuracy work, which is where it was read
+wrong.
+
 ## New evidence from a live play (2026-12-06), for the owner to rank `[read: open_road_misreads_2026-12-06.md, untracked in the claude/trial-62 worktree, passed on by the parent session with the owner's yes]`
 
 A Codex tester played the trial branch at b69da3c with the live model, before any fix here. Four faults are the
@@ -908,3 +2438,28 @@ touches the question rule (f833's let-go) and the Sell-fix session's deal card: 
 
 `narrated_talk` helped once in this log (it removed a talk to a companion the reader invented on "I use Pathfinder's
 Sight to find a way round the salt slump"). f887 does not remove it: the owner kept it for its own measure.
+
+## On main, step 9 (2026-12-24)
+
+Main had moved since these were built. Its own work stands, and each fix was fitted to it:
+
+- **f884.** Main's rule for a pick-up (c307) takes only what the line's words name. "Take both things lying there and leave
+  for the southeast" names neither, so with the key on the first pick-up is refused and the character stays. The test plays the
+  line with both things named, and holds the refusal beside it. The corpus case and its reading are as the owner ruled them.
+- **f889.** Main's use line names the thing as the pack does, with its description, and those stay (the owner, 2026-12-24); the
+  words after the colon are the measured change alone. A meal's gift keeps main's words ("... gift of ... until sleep").
+- **f890.** What a meal gives is read from main's one place for it (`world_perks.meal_gift`, c273).
+- **f891.** Main has one function for the words of a thing left lying (`left_lying_fact`, c272), used when it falls and when it
+  is named after a fight; it now says them in the past, with the place. The rename of a find keeps main's matching of a row to
+  its pack lot (f923). Main's newer rows (a deal proposed, a deal lapsed, a pick-up's result) already read in the past.
+- **f892.** The capital first letter sits in `failures._filled`, which on main also says whether a line names its own facts.
+- **f893.** As it was built, then one change (the owner, 2026-12-24, "Fix f893, then merge all seven"). A pay or hand word used to
+  count as paying (Q45 a) wherever it stood, so "flip a coin and give a shout" and "flip a coin with one hand" were refused with
+  "Pay first", as "pay close attention and flip a coin" was (named and left above; it now works). It still pays unless every
+  clause of the step's words has a shape that hands nothing over, made of act.yaml's lists from unpaid_things on, and one of them
+  keeps a coin: "flip a coin with one hand", "to see who pays", "give the coin a flip"; beside it "give the guard a wave", "pay close
+  attention", "tip my hat", "catch it", "one hand behind my back". A clause of any other shape pays. Where the ruling names who is paid, two things change: a pay or hand word
+  right after "who", "whoever" or "from" is no pay word, and one right after a mark is now read ("after that, give the guard a silver" was refused). Named and left: when in doubt the line is
+  refused, so "flip a coin and hand the guard my dagger", "take out a coin and give a shout" and "to decide who will pay" still are;
+  a coin flipped beside a greeting is read as idle ("give the bard a nod and flip a coin");
+  and coin paid earlier in the same line is not noticed by a later step.

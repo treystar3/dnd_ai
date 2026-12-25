@@ -792,8 +792,9 @@ def check() -> list[str]:
     except Exception as e:                            # the scene cannot import: that is its own failure, reported as one problem
         need(False, f"the scene cannot be imported to check the action registry against it: {e}")
     else:
-        for p_ in _ac.problems(_WS, _wp.INTERPRET_SYSTEM):
-            need(False, p_)
+        for on in (False, True):                          # (f886) the reader's table and its text, forage_seek_told off and on
+            for p_ in _ac.problems(_WS, _wp.interpret_system(forage_seek=on), _ac.table(on)):
+                need(False, p_)
         from scenes import intercepts as _ic
         for p_ in _ic.problems(_WS):
             need(False, p_)
@@ -1048,6 +1049,10 @@ def check() -> list[str]:
          "interpret.yaml: function_words are lower case words of four letters or more (f709: shorter ones never count)")
     need(isinstance(_cd.I.get("audit_sees_whole_plan"), bool), "interpret.yaml audit_sees_whole_plan: true or false")   # (f843) the key
     need(isinstance(_cd.I.get("ways_out_shown"), bool), "interpret.yaml ways_out_shown: true or false")   # (f881) the key
+    need(isinstance(_cd.I.get("exit_shortcut_aside"), bool), "interpret.yaml exit_shortcut_aside: true or false")   # (f884) the key
+    need(_cd.I.get("exit_shortcut_aside") is not True or _cd.I.get("ways_out_shown") is True,     # (f884) the reader must be shown the ways
+         "interpret.yaml exit_shortcut_aside on needs ways_out_shown on: the reader reads every leaving line and must be shown the ways out")
+    need(isinstance(_cd.I.get("forage_seek_told"), bool), "interpret.yaml forage_seek_told: true or false")   # (f886) the key
     recent = _cd.I.get("recent_inputs")
     need(isinstance(recent, dict) and all(type(recent.get(k)) is int and recent[k] > 0 for k in
          ("turns", "input_chars", "excerpt_chars", "excerpts_per_kind", "outcomes")),
@@ -1284,11 +1289,15 @@ OWN_STATE = ("codex",)                                                 # (f740) 
 
 
 def goods_problems(G: list | None = None) -> list[str]:
-    """(f740) A good whose Item carries its own state is one to a slot: read_codex spends the Item whole, and a stack shares one state."""
+    """(f740) A good whose Item carries its own state is one to a slot: read_codex spends the Item whole, and a stack shares one state.
+    (f890) A food says what it restores: consume has no default for one that does not."""
     from engine.inventory import Good
     rows, unset = (_load("data/world/goods.yaml") if G is None else G), Good.model_fields["stack"].default
-    return [f"goods.yaml {g.get('id')}: a {g.get('kind')} carries its own state, so its stack must be 1 (it is {g.get('stack', unset)})"
-            for g in rows or [] if g.get("kind") in OWN_STATE and g.get("stack", unset) != 1]
+    bad = [f"goods.yaml {g.get('id')}: a {g.get('kind')} carries its own state, so its stack must be 1 (it is {g.get('stack', unset)})"
+           for g in rows or [] if g.get("kind") in OWN_STATE and g.get("stack", unset) != 1]
+    return bad + [f"goods.yaml {g.get('id')}: a food must say what it restores, each share above 0"
+                  for g in rows or [] if g.get("kind") == "food" and not (isinstance(g.get("restores"), dict) and g["restores"]
+                  and all(isinstance(v, (int, float)) and v > 0 for v in g["restores"].values()))]
 
 
 def trial_problems(T: dict | None = None) -> list[str]:

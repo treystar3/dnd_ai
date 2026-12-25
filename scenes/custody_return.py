@@ -349,7 +349,7 @@ def execute(ws, request):
         ws.store.save_player(player)
         row = ledger.add("gained", facts={"what": label}, item=moved[0].uid, lots=[i.uid for i in moved],
                          of=actor, source=npc.id, count=request.count,
-                         say=f"{npc.label(actor)} gave the player {label} back. It is in their pack.")
+                         say=f"{npc.label(actor)} gave the player {label} back, into their pack.")
         line, = failures.stood_lines([row], ws.rng)
         row["told"] = True
     else:

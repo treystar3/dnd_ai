@@ -572,8 +572,8 @@ class GuildActions:
                           key=str(q["id"]))
         self.store.save_player(self.player)
         from engine import ledger                                           # (f416) and the turn's record: a contract taken by a line the
-        ledger.add("took", quest=str(q["id"]), passage_only=True,           # clerk never answered was told 'Nothing comes of that here'
-                   say=f"The player has taken the contract '{q['title']}' at the board; the clerk records it. It is theirs now.")
+        ledger.add("took", quest=str(q["id"]), passage_only=True, of=self.acting,   # clerk never answered was told 'Nothing comes of that here'
+                   say=f"The player has taken the contract '{q['title']}' at the board; the clerk records it.")
         from engine import stakes                                           # (f326) no ledger line: the board pane and the clerk's own words carry it
         stakes.taken(self, q)                                               # (f322) the issuer hears who took it
         from engine.domain_events import ContractTaken
@@ -967,7 +967,7 @@ class GuildActions:
         self.player.quests.append(q)
         self.store.save_player(self.player)
         from engine import ledger
-        ledger.add("took", quest=str(q["id"]), say=f"The player has taken on {npc.label(self.acting)}'s request, '{q['title']}'. It is theirs now.")  # (f416)
+        ledger.add("took", quest=str(q["id"]), of=self.acting, say=f"The player has taken on {npc.label(self.acting)}'s request, '{q['title']}'.")  # (f416)
         console.ledger(f"Request taken: [{q['letter']}] {q['title']} (for {npc.name}).")
 
     def ask_which_offer(self, requests, text: str) -> None:

@@ -25,6 +25,9 @@ class Intercept:
     kw: tuple = ()             # (f841) keyword arguments the method is called with, as (name, value) pairs: ("forms", True)
 
 
+ASIDE = ("exit", "hire_late")   # (f884) take no line while interpret.yaml exit_shortcut_aside is on; Maren's rows stay (owner, 2026-11-24)
+
+
 def gather(scene_class) -> tuple[Intercept, ...]:
     """Every intercept the scene's classes declare, in order of `order`."""
     found: list[Intercept] = []
@@ -48,6 +51,9 @@ def problems(scene_class) -> list[str]:
             out.append(f"intercept '{i.name}' names a method the scene lacks: {i.method}")
         if i.after and not callable(getattr(scene_class, i.after, None)):
             out.append(f"intercept '{i.name}' names an after-step the scene lacks: {i.after}")
+    for n in ASIDE:                                     # (f884) a row renamed would no longer stand aside
+        if n not in names:
+            out.append(f"intercept '{n}' stands aside under exit_shortcut_aside, and the table has no such row")
     return out
 
 

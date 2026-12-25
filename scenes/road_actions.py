@@ -642,8 +642,10 @@ class RoadActions:
             inv.leave_on_ground(state, prize, self.minutes)
             self.store.save_place(state)
             console.ledger(f"Lying here: {inv.label(prize)}.")
-            ledger.add("found", item=prize.uid, say=f"{inv.label(prize)} lies here on the road, untouched: the player has not picked it up. "
-                                                    "Never show it taken unless they do.")
+            stop = self.world.places[self.player_of(self.acting).location].name
+            ledger.add("found", item=prize.uid, of=self.acting, say=f"{inv.label(prize)} was found lying on {stop}.")
+            from engine import operation                                     # (f891) left, so a later passage that has it taken is sent back (c102)
+            operation.transfer(self.acting, "left", inv.label(prize))
         elif kind == "hazard":
             behind = roads.stop_ends(self.world, road)[0]
             road["hazard"] = {"tier": tier,                         # (f447) what it is and how hard; how to get past is the player's
@@ -893,9 +895,9 @@ class RoadActions:
         console.note(f"You search the camp. Stolen coin: {money.fmt(coins)}. " +
                      (f"You also take {inv.label(item)}." if left is None else f"There's {inv.label(item)} too, but your pack is full."))
         from engine import ledger                                           # (f417)
-        ledger.add("gained" if left is None else "left", item=item.uid,
-                   say=f"In the outlaws' camp the player finds stolen coin and {inv.label(item)}" + (", and takes both." if left is None
-                       else "; the coin is taken, the rest left: their pack is full. Never show it carried."))
+        ledger.add("gained" if left is None else "left", item=item.uid, of=self.acting,
+                   say=f"In the outlaws' camp the player found stolen coin and {inv.label(item)}" + (", and took both." if left is None
+                       else "; the player took the coin; their pack was full."))
         self.store.save_player(self.player)
 
     def walk_due(self) -> bool:

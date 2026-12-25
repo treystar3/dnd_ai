@@ -3631,7 +3631,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             touched = True                                             # (f470) the question cleared, or let go: the operation commits that
         if self.combat:
             return self.take_fight_line(text)
+        from engine import candidates as cand
+        aside = _intercepts.ASIDE if cand.I.get("exit_shortcut_aside") else ()     # (f884) only the reader can tell a line's acts apart
         for ic in self.INTERCEPT_TABLE:                     # the intercepts, in their declared order (scenes/intercepts.py)
+            if ic.name in aside:
+                continue
             if scoped_line and (ic.name in {"party", "hire", "hire_late"} or compound_turn.pending(asked)):
                 continue
             if getattr(self, ic.method)(text, **dict(ic.kw)):
@@ -4108,7 +4112,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if getattr(intent, "road_option", ""):
                     # (c210) The ruling judges the player's whole line; the reader's copy only shows the option was read from it.
                     # (f885) act numbers and marks this step like any ruled step of the line: harmless, its words are the line's.
-                    degree = act.act(self, self.acting, text, text)
+                    degree = act.act(self, self.acting, text, text, giver=self.acting)   # (f893) the give path pays from the acting purse
                     if not degree:
                         return  # (c210) A held or refused selection spends nothing through the generic action tail.
                 else:
@@ -5180,7 +5184,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             extra += "\nFor talk about returning a possession, including a reported or conditional return, copy the item as named."
         reading_scene = None
         schema = EncounterPlan if species else ActionPlan
-        interpreter_system = wp.ENCOUNTER_SYSTEM if species else wp.INTERPRET_SYSTEM
+        interpreter_system = wp.interpret_system(encounter=bool(species))     # (f886) chosen by forage_seek_told at request time
         if config.LODGING_AGREEMENTS and not species:
             from scenes import agreement_reader
             reading_scene = agreement_reader.scene(self, self.acting)
@@ -5753,7 +5757,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import act, operation
         said = markup.spoken(intent, text)
         here = any(n.id == intent.target for n in self.present)
-        degree = act.act(self, self.acting, intent.summary or text, text)
+        degree = act.act(self, self.acting, intent.summary or text, text, giver=self.acting)
         fought = self.after_force(intent, text)
         if not said or degree not in ("strong success", "success", "partial") or fought or self.halted or not operation.stood():
             return
@@ -6638,6 +6642,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if getattr(ability, "rank", 0):
             from engine import spells
             cost = spells.mana(ability)                 # (f397) a ranked spell's flat cost
+        if not lure and self.mends_nothing(c, ability, cost) and not intent.target.startswith("fallen:"):
+            from engine import told                     # (f890) reckoned, not yet taken: a heal that would mend nothing spends nothing
+            self.refuse(told.say("heal_does_nothing", self.store.meta.turn, ability=ability.name))
+            return
         if pools.current(c, pool) < cost:
             self.narrate(f"The player tries to use {ability.name}, but they are too drained - not enough {pool}. "
                          "Describe the attempt faltering.", text)
@@ -6661,6 +6669,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         self.advance(clock.OTHER_MINUTES)
         effect = ability.effect.value
+        described = True
         if effect == "summon" and ability.summon_form == "bound":
             from engine import summons
             result = summons.form_outside(c, ability)        # makes the Bound summon anew, or switches the bond to this one
@@ -6680,21 +6689,24 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             top = pools.maximum(c, "health")
             from engine import healing as _heal
             gain = top * _heal.pct_of(ability, outside=True) / 100        # (f399) a ranked heal's share by rank
-            c.health = min(top, pools.current(c, "health") + gain)
-            result = "Their wounds close a little."
+            before = pools.current(c, "health")
+            c.health = min(top, before + gain)
+            result = pools.told_restored(c, {"health": {"before": before, "after": c.health}}) + "."
+            described = False                                  # (f889) measured: the narrator is told the change, not the description
         elif ability.field_use:
             result = self.field_apply(ability, intent, text)
             if result is None:      # nothing came of it: no cost
                 setattr(c, pool, pools.current(c, pool) + cost)
                 self.halted = True
                 return
+            described = ability.field_use != "treat"           # (f890) a treatment's words are measured (f889's rule)
         else:
             result = ("The ability works as described, but nothing in the world changes because of it yet - describe "
                       "what they experience without inventing discoveries, information or outcomes.")
         if effect in ("healing", "crafting"):
             self.field_cooldown_start(ability)
         self.store.save_player(self.player)
-        self.narrate(f"Outside of any fight, the player uses {ability.name}: {ability.description} {result}", text)
+        self.narrate(f"Outside of any fight, the player uses {ability.name}: " + (f"{ability.description} " if described else "") + result, text)
 
     def npc_context(self, npc) -> list[str]:
         """What a person should know right now beyond their own life - the guild, offers they've made."""
@@ -7348,13 +7360,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 any(w in f"{intent.summary} {text}".lower().split() for w in self.CLUE_WORDS) and self.search_part(intent, text, reading=True):
             return                                          # (f395) reading the marks where the player stands: what the part holds
         from engine import act
-        act.act(self, self.acting, intent.summary or text, text)   # (f603) the one ruling outside combat: rule, check, change, or say no
+        act.act(self, self.acting, intent.summary or text, text, giver=self.acting)   # (f603) the one ruling outside combat
 
     def rule_on_sought(self, intent: ActionIntent, text: str) -> str:
         """(f882) A search or a forage whose subject no rule of theirs covers goes to the act's one ruling, as on_other's line does.
         Returns the act's degree, "" when it was not made (refused, warned or waiting)."""
         from engine import act
-        degree = act.act(self, self.acting, intent.summary or text, text)
+        degree = act.act(self, self.acting, intent.summary or text, text, giver=self.acting)
         if not getattr(intent, "_improv_unsettled", False) and getattr(intent, "kind", "") not in TIME_COST:
             self.advance(TIME_COST["other"])               # (f882) what the turn's dispatch charges the same act as "other"
         return degree

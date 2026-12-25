@@ -308,7 +308,8 @@ def make_room(ws, actor_id: str, r) -> list[str]:
             obj = objects.make(ws.store, here, n.name, n.what, "ruled", ws.minutes,
                                part=spot.ref if spot is not None else "", mark=mark)   # (f592) and the thing itself, there to be used
             came = (getattr(n, "where", "") or "").strip()                     # (f706) where it came from, never out of nowhere
-            ledger.add("made", ref=obj.ref, name=obj.name, how="ruled", say=f"{obj.name} is here: {n.what}" + (f", {came}" if came else ""))
+            ledger.add("made", ref=obj.ref, name=obj.name, how="ruled", of=actor_id,
+                       say=f"{obj.name} was at hand at {ws.world.places[here].name}: {n.what}" + (f", {came}" if came else ""))
             out.append(f"{n.name}: {n.what}" + (f" ({came})" if came else ""))
     return out
 
@@ -341,7 +342,8 @@ def appear(ws, actor_id: str, n):
     ws.residents = ws.residents + [npc]
     ws.present = ws.present + [npc]
     ws.__dict__.setdefault("_appeared", {}).setdefault((pid, clock.day(ws.minutes)), []).append(npc.id)
-    ledger.add("made", ref=f"person:{npc.id}", name=npc.label(actor_id), how="ruled", say=f"{npc.label(actor_id)} is here now: {npc.description}")
+    ledger.add("made", ref=f"person:{npc.id}", name=npc.label(actor_id), how="ruled", of=actor_id,
+               say=f"{npc.label(actor_id)} was there at {ws.world.places[pid].name}: {npc.description}")
     return npc
 
 

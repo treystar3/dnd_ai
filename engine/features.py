@@ -14,6 +14,7 @@ from __future__ import annotations
 import random
 import re
 from pathlib import Path
+from string import Formatter
 
 import config
 import yaml
@@ -200,6 +201,13 @@ def change_description(e, becomes):
     return f"{e.name[0].upper() + e.name[1:]} is {shown} now"
 
 
+def change_said(e, becomes: str, lasting: bool) -> str:
+    """(f891) A change's row say, in the past (features.yaml said; closing an operable part, closing's): true after the change is over."""
+    spec = F["becomes"].get(becomes)
+    said = (spec["said"] if spec else F["closing"]["said"]).format(name=e.name)
+    return said[:1].upper() + said[1:] + (", to last a while" if lasting else "") + "."
+
+
 def change(ws, e, becomes: str, degree: str = "success", *, minutes: int | None = None, opening=None) -> str:
     """(f395) A part made different by an attempt (features.yaml becomes): kept on the part, told on the turn. The line told, or ''."""
     from engine import ledger
@@ -232,10 +240,12 @@ def change(ws, e, becomes: str, degree: str = "success", *, minutes: int | None 
         now[becomes] = int(ws.minutes + hours * 60) if hours else 0
     e.data["now"] = now
     ws.store.save_entity(e)
-    said += (", for a while" if (spec or {}).get("shows") and hours else "") + "."
-    if mechanical and mechanical["text"]:
-        said += " " + mechanical["text"]
-    ledger.add("changed", ref=e.ref, name=e.name, to=becomes, say=said, **({"actor": opening.actor} if operating else {}))
+    lasting = bool((spec or {}).get("shows") and hours)
+    moved = " " + mechanical["text"] if mechanical and mechanical["text"] else ""
+    said += (", for a while" if lasting else "") + "." + moved
+    # (f891) the row's say is past; the present words returned are also a player line, the act's brief and the part's look
+    ledger.add("changed", ref=e.ref, name=e.name, to=becomes, say=change_said(e, becomes, lasting) + moved,
+               **({"actor": opening.actor} if operating else {"of": ws.acting}))
     return said
 
 
@@ -245,25 +255,34 @@ def operable(e):
             and data.get("motion") in {"lift", "swing", "slide"})
 
 
-def obstruction(e, minutes: int) -> tuple[bool, str]:
+def obstruction(e, minutes: int, said: bool = False) -> tuple[bool, str]:
     for k, until in now_of(e, minutes).items():
         if F["becomes"][k].get("shuts"):
             from engine import clock
+            if said:                                # (f891) the row's say: as it was, no span counted from a moment the reader cannot see
+                way = F["becomes"][k]["said"].format(name=f"the way to {e.name}")      # (f891) the state's own past words
+                return False, way[:1].upper() + way[1:] + "."
             return False, (f"The way to {e.name} is {F['becomes'][k]['shows']}"
                            + (f"; it should be passable again in about {clock.describe_duration(max(15, round((until - minutes) / 15) * 15))}." if until else "."))
     if e.data.get("open") == "low_tide":
         state, until = tide(minutes)
         if state == "high":
             from engine import clock
+            if said:
+                return False, f"The tide was in over the way to {e.name}."
             return False, (f"The tide is in over the way to {e.name}; the water should be out again in about "
                            f"{clock.describe_duration(max(15, round(until / 15) * 15))}.")
     return True, ""
 
 
-def open_now(e, minutes: int) -> tuple[bool, str]:
-    """Whether the way to this part is open now; when not, why and when it opens, in the world's words."""
-    clear, reason = obstruction(e, minutes)
+def open_now(e, minutes: int, said: bool = False) -> tuple[bool, str]:
+    """Whether the way to this part is open now; when not, why and when it opens, in the world's words. said: why, as the turn's record
+    keeps it, in the past (f891)."""
+    clear, reason = obstruction(e, minutes, said)
     if clear and operable(e) and e.data["operable"]["position"] == "closed":
+        if said:                                    # (f891) closing's own past words, from data
+            way = F["closing"]["said"].format(name=f"the way to {e.name}")
+            return False, way[:1].upper() + way[1:] + "."
         return False, f"The way to {e.name} is closed."
     return clear, reason
 
@@ -321,7 +340,7 @@ def register(ws, place_id: str, name: str, kind: str, what: str, state: str, ori
             o.data["links"] = o.data.get("links", []) + [ref]
             ws.store.save_entity(o)
     if origin not in ("authored", "first_visit"):
-        ledger.add("made", ref=ref, name=name, how=origin, say=f"{name} is real now: {what}")
+        ledger.add("made", ref=ref, name=name, how=origin, of=ws.acting, say=f"{name} became a real part of {place.name}: {what}")
     return e
 
 
@@ -567,6 +586,9 @@ def problems(world) -> list[str]:
         for u in spec.get("undoes", []):
             if u not in F["becomes"]:
                 bad.append(f"features.yaml becomes {k}: undoes '{u}', which is not listed")
+    for where, said in [*((f"becomes {k}", s.get("said")) for k, s in F["becomes"].items()), ("closing", (F.get("closing") or {}).get("said"))]:
+        if not isinstance(said, str) or {f for _, f, _, _ in Formatter().parse(said) if f is not None} != {"name"}:   # (f891) the record's words
+            bad.append(f"features.yaml {where}: needs a said that names {{name}} and nothing else: {said!r}")
     for k in F["kinds"]:
         if k not in F["looks"]:
             bad.append(f"features.yaml: kind '{k}' has no looks to name it by")

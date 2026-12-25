@@ -78,7 +78,7 @@ check("...keeping a plain fact of who came, as the player knows them (a name not
       rows and rows[-1]["facts"].get("who") == known and ("what" in rows[-1]["facts"]) == (known == sender.name)
       and (sender.name == known or sender.name not in str(rows[-1]["facts"])), rows[-1:] if rows else rows)
 line = failures.stood_lines(rows[-1:])[0] if rows else ""
-check("...which, its passage lost, is what the player reads: who came, never a deed line", known and known in line
+check("...which, its passage lost, is what the player reads: who came, never a deed line", known and known.lower() in line.lower()
       and line not in failures.F["stood_any"] and not line[:1].islower(), line)
 check("every line for someone come looking reads whole with only who they are, or with who and trade",
       all(failures._placeholders(l) in ({"who"}, {"who", "what"}) for l in failures.F["stood"]["arrived"])

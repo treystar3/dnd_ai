@@ -100,10 +100,9 @@ def quality_name(item: Item) -> str:
     return name if name.lower().startswith(item.rarity) else f"{item.rarity} {name}"
 
 
-def left_lying_fact(item: Item) -> str:
+def left_lying_fact(item: Item, where: str) -> str:
     # (c272) The ground find keeps this same fact when its final name is settled.
-    return (f"{inv.label(item)} is LEFT LYING here: there was no room in the player's pack. "
-            "Never show it taken, pocketed or carried.")
+    return f"{inv.label(item)} was LEFT LYING at {where}: there was no room in the player's pack."
 
 
 class InventoryActions:
@@ -453,15 +452,16 @@ class InventoryActions:
         kept = None
         if credited:
             kept = item.model_copy(update={"uid": next(iter(credited)), "quantity": sum(credited.values())})
-            row = ledger.add("gained", item=kept.uid, lots=list(credited), quantities=credited,
-                             say=f"{inv.label(kept)} is in the player's pack now.")
+            row = ledger.add("gained", item=kept.uid, lots=list(credited), quantities=credited, of=self.acting,
+                             say=inv.gained_say(inv.label(kept)))
             operation.transfer(self.acting, "in", inv.label(kept), row)
         if leftover:
             state = self.store.load_place(self.player.location)
             inv.leave_on_ground(state, leftover, self.minutes)
             self.store.save_place(state)
             console.note(f"No room in your pack, so you leave {inv.label(leftover)} on the ground here.")
-            ledger.add("left", item=leftover.uid, say=left_lying_fact(leftover))
+            where = self.world.places[self.player_of(self.acting).location].name      # (f891) the place named: "here" is stale elsewhere
+            ledger.add("left", item=leftover.uid, of=self.acting, say=left_lying_fact(leftover, where))
             operation.transfer(self.acting, "left", inv.label(leftover))
         return Stowed(kept, leftover, tuple(credited))
 
@@ -479,11 +479,11 @@ class InventoryActions:
             (self.place.type == "guild" and self.guild_perks()["storage"]) or self.box_open()
 
     def consume(self, item: Item, *, effects: dict | None = None) -> str:
-        """Apply a consumable or food to the player outside combat. Returns a short description of the effect."""
+        """Apply a consumable or food to the acting character outside combat. Returns what it changed, for the narrator."""
         g = inv.GOODS[item.good]
-        c = self.player_of(self.acting).character
-        restores = g.restores or ({"stamina": 10} if g.kind == "food" else {})
-        felt = []
+        c = self.player_of(self.acting).character              # (f889) the acting character's, checklist 8
+        restores = pools.restores_of(g)                        # (f890) every food declares it (data_check), so no default
+        given = ""
         changes = {}
         medic = 1 + (self.has("field_medic") or 0) / 100 if g.kind != "food" else \
             1 + (self.has("raw_appetite") or 0) / 100
@@ -493,26 +493,27 @@ class InventoryActions:
             before = pools.current(c, pool)
             setattr(c, pool, min(top, before + top * pct / 100))
             changes[pool] = {"before": before, "after": getattr(c, pool)}
-            if changes[pool]["after"] != before:
-                felt.append(pool)
-        effect = "restoring " + ", ".join(felt) if felt else ""
         if g.feeds:
             before = c.hunger
             needs.eat(c, g.feeds)
             changes["hunger"] = {"before": before, "after": c.hunger}
-            if c.hunger != before:
-                effect = (effect + " and " if effect else "") + "satisfying hunger"
-        from engine import world_perks
-        if mechanics := world_perks.meal_gift(c, item):
-            c.gift = {"family": item.origin, "mechanics": mechanics}
+        if gift := self.gift_new(c, item):
+            c.gift = gift
             if effects is not None:
                 effects["gift"] = dict(c.gift)
-            gift = ", ".join(k.replace("_", " ") for k in c.gift["mechanics"])
-            console.note(f"The {item.origin.replace('_', ' ')}'s strength is in you until you sleep: {gift} (Symbiosis).")
-            effect = (effect + " and " if effect else "") + f"gaining the {item.origin.replace('_', ' ')}'s gift of {gift} until sleep"
+            gave = ", ".join(k.replace("_", " ") for k in gift["mechanics"])
+            console.note(f"The {item.origin.replace('_', ' ')}'s strength is in you until you sleep: {gave} (Symbiosis).")
+            given = f"the {item.origin.replace('_', ' ')}'s gift of {gave} until sleep"
         if effects is not None:
             effects["pools"] = changes
-        return effect or "to no real effect"
+        return pools.told_restored(c, changes, given)          # (f889) the measured change, never a claim of one
+
+    def gift_new(self, c, item: Item) -> dict:
+        """(f890) The gift a meal gives (world_perks.meal_gift), when it is another than the one held: only that is a change."""
+        from engine import world_perks
+        mechanics = world_perks.meal_gift(c, item)
+        gift = {"family": item.origin, "mechanics": mechanics} if mechanics else {}
+        return gift if gift != c.gift else {}
 
     def find_key(self, name: str) -> KeyItem | None:
         asked = name.strip().lower()
@@ -754,6 +755,15 @@ class InventoryActions:
                 intent = intent.model_copy(update={"count": 1})
             self.use_on(whom, item, intent, text)
             return
+        g, c = inv.GOODS[item.good], player.character
+        kept = ("use_kept" if not pools.restores_of(g) and not g.feeds
+                else "" if g.feeds or pools.would_restore(c, g, bool(self.gift_new(c, item)))      # (f890, Q34) a thing eaten is never refused
+                else "use_does_nothing")
+        if kept:                                                   # (f890) a use that would change nothing is refused, nothing spent
+            from engine import told
+            console.action_result(facts={"item": item.uid, "consumer": None, "consumed": False})
+            self.refuse(told.say(kept, self.store.meta.turn, thing=g.name))
+            return
         position = pack.index(item)
         used = inv.take_item(pack, item, 1, exact=True)
         if used is None:
@@ -772,7 +782,7 @@ class InventoryActions:
             effect += ". With Frugal Hands there is still one left"
         self.store.save_player(player)
         console.action_result(facts={**facts, "consumed": not frugal})
-        self.narrate(f"The player uses {items.display_name(used)} ({inv.GOODS[used.good].description}), {effect}.", text)
+        self.narrate(f"The player uses {items.display_name(used)} ({inv.GOODS[used.good].description}): {effect}.", text)      # (f889) what it changed
 
     def used_on(self, intent, text: str) -> tuple | None:
         """(f645) Whom a thing from the pack is used on when not its user: ("hire", row), ("person", npc), ("away", name), or
@@ -862,7 +872,7 @@ class InventoryActions:
             held = ", ".join(o.name for o in objects.carried(self.store, self.acting))
             self.narrate(f"The player's hands are already full ({held}); {obj.name} stays where it lies.", text)
         else:
-            row = ledger.add("carried", {"what": obj.name}, ref=obj.ref, say=f"The player carries {obj.name} now, in hand.")
+            row = ledger.add("carried", {"what": obj.name}, ref=obj.ref, of=self.acting, say=f"The player took {obj.name} in hand.")
             operation.transfer(self.acting, "in", obj.name, row)
             self.narrate(f"The player picks up {obj.name} and carries it.", text)
         return True
@@ -883,7 +893,8 @@ class InventoryActions:
             return False
         objects.drop(self.store, obj, self.player.location, self.minutes)
         operation.transfer(self.acting, "out", obj.name)
-        ledger.add("left", {"what": obj.name}, ref=obj.ref, say=f"{obj.name} lies here now, set down by the player.")
+        ledger.add("left", {"what": obj.name}, ref=obj.ref, of=self.acting,
+                   say=f"The player set {obj.name} down at {self.world.places[self.player_of(self.acting).location].name}.")
         self.narrate(f"The player sets down {obj.name} and leaves it here.", text)
         return True
 
@@ -1271,7 +1282,7 @@ class InventoryActions:
             if c.coins < amount:
                 self.refuse(f"You only have {money.words(c.coins)}.")
                 return
-            purse.move(c, -amount, "gift", to=m["id"], say=f"The player has handed {first} {money.words(amount)}; it is theirs now.")   # (f804) the amount told
+            purse.move(c, -amount, "gift", to=m["id"], say=f"The player has handed {first} {money.words(amount)}, to keep.")   # (f804) the amount told
             console.ledger(f"Gave {first} {money.fmt(amount)}. Purse: {money.fmt(c.coins)}")
             rules.remember(m, day, f"The player gave me {money.words(amount)}.", 2)
             what, used = "some coin", False
@@ -1310,7 +1321,7 @@ class InventoryActions:
         if not coin:                                                     # (f804) coin's row is the move's, written where it moved
             operation.transfer(self.acting, "out", what)
             receipt = dict(of=self.acting, item=item.uid, count=item.quantity) if held is not None else {}
-            ledger.add("given", to=m["id"], **receipt, say=f"The player has handed {first} {what}" + (", and they use it at once." if used else "; it is theirs now."))
+            ledger.add("given", to=m["id"], **receipt, say=f"The player has handed {first} {what}" + (", and they use it at once." if used else ", to keep."))
         self.narrate(f"The player hands {first} {what}." + (f" {first} uses it at once." if used else ""), text)
 
     def market_people_here(self) -> bool:

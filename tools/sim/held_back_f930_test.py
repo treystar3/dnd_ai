@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import simlib
-from engine import actor, holding, inventory, ledger
+from engine import actor, holding, inventory, ledger, pools
 from ui import console
 from ui.gui.handoff import AcceptedInput
 
@@ -56,6 +56,7 @@ class HeldBack(unittest.TestCase):
             simlib.notes_seen(ws)
             player = ws.player_of(ws.acting)
             player.character.inventory = [lot.model_copy(deep=True) for lot in PACK]
+            player.character.health = pools.maximum(player.character, "health") / 2      # (f890) hurt: a use that would mend nothing is refused
             ws.store.save_player(player)
             if to_first:
                 first = ws.present[0]

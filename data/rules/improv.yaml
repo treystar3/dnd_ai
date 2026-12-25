@@ -11,6 +11,7 @@
 #   news    - text, groups: word of it goes round (groups: locals for the place's own, else everyone)
 # {what} is what was attempted, {place} the place's name. A partial success applies closed and danger at half, and no news.
 # told (f603): what the narrator is told each kind made true, beside the mark.
+# said (f891): the turn's record of a mark and of each told line, in the past, with the same placeholders and {place} for "here".
 # stands_for (f603): the act's change words (data/rules/changes.yaml, a part's states, a way's access) the effect is the same thing as:
 # when the act's ruling asked for one of them and the engine refused it, the effect does not land either, mark and all.
 #
@@ -27,10 +28,10 @@ max: 90
 effects:
   block:   {about: "blocking, barring, propping or wedging a door or a way shut; building a barricade across it",
             needs: "\\b(door|doors|gate|gates|entrance|entry|passage|hatch|window|tunnel|stair|stairs|bridge|barricade|bar|bars|barring|wedge|wedging|prop|propping|block|blocking|shut)\\b",
-            attr: [strength, intelligence], odds: 5,  mark: "the way is blocked: {what}", stands_for: [closed, blocked, barred],
+            attr: [strength, intelligence], odds: 5,  mark: "the way is blocked: {what}", said: "the player blocked the way: {what}", stands_for: [closed, blocked, barred],
             changes: [{kind: closed, minutes: 90, text: "barred from inside: {what}"}]}
   force:   {about: "forcing, breaking, prying, smashing or kicking something open or apart",
-            attr: [strength], odds: -5, mark: "broken: {what}", stands_for: [broken, destroyed],
+            attr: [strength], odds: -5, mark: "broken: {what}", said: "broken by the player: {what}", stands_for: [broken, destroyed],
             changes: [{kind: news, text: "Someone broke something at {place}: {what}.", groups: [locals]}]}
   climb:   {about: "climbing, getting up onto or over something, reaching a high place or a ledge, dropping down from one",
             attr: [dexterity, strength], odds: 0, mark: "",
@@ -42,13 +43,13 @@ effects:
                        seen: [wasteland, mountains, coast, ruins, hills, forest, tundra, jungle, wetland, fields, desert, badlands, river,
                               village, town, city, palace, guardpost]}]}
   rig:     {about: "rigging, tying, knotting, building or setting something up: a rope, a trap, a snare, a shelter, a lever",
-            attr: [intelligence, dexterity], odds: -5, mark: "rigged: {what}",
+            attr: [intelligence, dexterity], odds: -5, mark: "rigged: {what}", said: "rigged by the player: {what}",
             changes: [{kind: danger, value: -10, days: 1}]}
   move:    {about: "dragging, carrying, heaving, overturning, pouring out or shifting a heavy or awkward thing",
-            attr: [strength], odds: 0, mark: "moved: {what}", stands_for: [moved]}
+            attr: [strength], odds: 0, mark: "moved: {what}", said: "moved by the player: {what}", stands_for: [moved]}
   hide:    {about: "hiding, stowing, burying or covering a thing, or covering your own tracks",
             needs: "\\b(hide|hiding|hid|stow|stowing|bury|burying|cover|covering|conceal|concealing|tuck|tucking|stash|stashing|camouflage|tracks)\\b",
-            attr: [dexterity, wisdom], odds: 0, mark: "hidden here: {what}", stands_for: [hidden_here]}
+            attr: [dexterity, wisdom], odds: 0, mark: "hidden here: {what}", said: "hidden by the player at {place}: {what}", stands_for: [hidden_here]}
   signal:  {about: "shouting, ringing a bell, lighting a fire or a lamp, waving, making a signal or a noise on purpose",
             needs: "\\b(shout|shouting|yell|yelling|call out|calling out|cry out|ring|ringing|bell|light|lighting|lamp|fire|torch|wave|waving|whistle|whistling|signal|signalling|signaling|horn|flare|beacon|bang|banging|drum)\\b",
             attr: [charisma, strength], odds: 10, mark: "",
@@ -80,3 +81,8 @@ told:
   danger: "this place is a little safer for a while"
   news:   "word of it will go round"
   vantage: "from up there you can make out {names}"
+said:
+  closed: "the player barred the way through, to last a while"
+  danger: "the player made {place} a little safer, to last a while"
+  news:   "word of it was bound to go round"
+  vantage: "from up there the player made out {names}"
