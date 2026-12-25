@@ -4,7 +4,7 @@ both end here, so prices, haggling, merchant memory and saving are the same eith
 
 Mixed into WorldScene. A button click runs quietly: one line in the log, no narrated scene and no model call."""
 
-from engine import clock, crafting, inventory as inv, items, money, needs, pools, pulse
+from engine import clock, crafting, inventory as inv, items, money, needs, pools, property as property_rules, pulse, quests
 from engine import regard                                   # (f480)
 from engine.names import cap_first
 from scenes.inventory_actions import quality_name
@@ -59,14 +59,21 @@ class ShopActions:
         Before, four sums disagreed: a hungry town's bowl was quoted at its old price and charged a third more, the stock left out the
         guild's and the ascetic's discounts, a stable ignored what the town thought of the player. kind: a room or a meal takes the
         discounts that are theirs."""
-        c = self.player.character
-        off = crafting.mechanic(c, "haggler") + self.barter_pct() + self.guild_perks()["room_discount" if kind == "room" else "shop_discount"]
+        return self.quote_sum(base, seller.role if seller is not None else "", kind, good)
+
+    def quote_sum(self, base: float, role: str, kind: str = "", good: str = "", *, deals: bool = True) -> int:
+        """(f970) price_of's one sum, for the acting character and a seller of this role. deals: with an active barter and a won haggle,
+        which help one purchase; without them it is the standing quote a sale's floor reads (least_cost)."""
+        customer = self.player_of(self.acting)
+        c = customer.character
+        off = crafting.mechanic(c, "haggler") + (self.barter_pct() if deals else 0) + \
+            quests.perks(customer.guild_rank)["room_discount" if kind == "room" else "shop_discount"]
         if kind in ("room", "meal"):
             off += crafting.mechanic(c, "ascetic")
-        if seller is not None and seller.role == "quartermaster":
+        if role == "quartermaster":
             off += self.mech("quartermasters_friend")
-        return round(base * max(0, 1 - off / 100) * pulse.price_factor(self.store, self.world, self.player.location, self.minutes, good)
-                     * self.heat_price() * getattr(self, "haggle_factor", 1.0))                  # (f332) a price a haggle won
+        return round(base * max(0, 1 - off / 100) * pulse.price_factor(self.store, self.world, customer.location, self.minutes, good)
+                     * self.heat_price() * (getattr(self, "haggle_factor", 1.0) if deals else 1.0))   # (f332) a price a haggle won
 
     @staticmethod
     def with_level(item, text: str) -> str:
@@ -168,9 +175,38 @@ class ShopActions:
             rate *= 1 + self.has("veterans_eye") / 100
         return rate * self.sell_multiplier(item)
 
+    VALUED_AT_SHOP = ("material",)          # (f970) the kinds of thing a sale values at a trade's price for them
+
+    @staticmethod
+    def relic_of(item) -> dict | None:
+        """(f970) The named relic this is, by what a pack keeps of it (inv.add gives it a new uid), or None."""
+        if not item.title:
+            return None
+        return next((r for r in property_rules.RELICS.values()
+                     if (r["name"], r.get("title", ""), r["base"]) == (item.name, item.title, item.base)), None)
+
+    def fixed_prices(self, item) -> list:
+        """(f970) Every fixed price a trade sells this thing at, before any discount: [(kind, price, role id, good)]."""
+        roles = self.world.roles
+        if (relic := self.relic_of(item)) is not None:
+            return [("relic", relic["price"], rid, "") for rid, r in roles.items() if r.relics]
+        kind, sold = ("item", item.good) if item.good else ("material", item.material) if item.base == "raw_material" else ("", "")
+        return [(kind, w.price, rid, item.good) for rid, r in roles.items() for w in r.sells if sold and (w.kind, w.item) == (kind, sold)]
+
+    def sale_value(self, item) -> int:
+        """(f970) What one of these is worth in a sale: a thing of the VALUED_AT_SHOP kinds that a trade sells at a fixed price, no more
+        than the lowest such price; anything else, its value."""
+        return min([inv.unit_value(item)] + [price for kind, price, _, _ in self.fixed_prices(item) if kind in self.VALUED_AT_SHOP])
+
+    def least_cost(self, item) -> int | None:
+        """(f970) The least the acting character would be quoted for one of these today, a barter and a won haggle left out (counting them
+        would make a sale with a barter running pay less); None when no trade sells it at a fixed price."""
+        return min((self.quote_sum(price, rid, kind, good, deals=False) for kind, price, rid, good in self.fixed_prices(item)), default=None)
+
     def sell_total(self, item, buyer, quantity: int | None = None) -> int:
         qty = item.quantity if quantity is None else quantity
-        return max(1, round(inv.unit_value(item) * qty * self.sell_rate(item, buyer)))
+        pays, floor = self.sale_value(item) * qty * self.sell_rate(item, buyer), self.least_cost(item)
+        return max(1, round(pays if floor is None else min(pays, floor * qty)))   # (f970) never more than it would cost to buy
 
     @staticmethod
     def sold_together(first, other) -> bool:
@@ -226,7 +262,7 @@ class ShopActions:
         cat = inv.category(item)
         people = self.present if people is None else people
         buyers = [n for n in people if self.buys(n, cat)]
-        return max(buyers, key=lambda n: self.world.roles[n.role].buy_rate or R["sell_rate"], default=None)
+        return max(buyers, key=lambda n: (self.sell_total(item, n), self.sell_rate(item, n)), default=None)   # (f970) by what is really paid
 
     # ---------- doing it ----------
 
