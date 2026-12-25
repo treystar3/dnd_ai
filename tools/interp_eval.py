@@ -11,6 +11,11 @@ through the real intercepts and plan rewrites (scenes/world.py handle()) on a re
     python tools/interp_eval.py --live --ways-out on    (f881) the reader shown each way out of here for the run (interpret.yaml ways_out_shown)
     python tools/interp_eval.py --live --exit-aside on  (f884) the exit shortcut aside for the run (interpret.yaml exit_shortcut_aside), and
                                                       ways_out_shown on with it, as the startup check asks
+    python tools/interp_eval.py --live --forage-seek on (f886) the reader asked to put what a forage gathers in seek, for the run
+                                                      (interpret.yaml forage_seek_told). A key on what the reader is told, as --ways-out:
+                                                      offline it changes nothing (the reading is the case's own), so a case it concerns
+                                                      carries one expect, judged the same in both arms, and live the off arm's misses are
+                                                      what the measure compares (no `aside`/`shortcut`: those are for an intercept's key)
 
 Cases live in data/replay/interp_cases.yaml:
     name, text          the line as typed
@@ -520,12 +525,12 @@ def held_off(cases: list[dict], live: bool, zone_key: bool | None = None) -> tup
 
 
 def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: str = SAVE, source=None, zone_key: bool | None = None,
-             ways_out: bool | None = None, exit_aside: bool | None = None) -> dict:
+             ways_out: bool | None = None, exit_aside: bool | None = None, forage_seek: bool | None = None) -> dict:
     from engine import candidates
     if exit_aside and ways_out is False:
         raise ValueError("exit_shortcut_aside on needs ways_out_shown on (engine/data_check.py): the reader must be shown the ways out")
     cases, held, state = held_off(cases, live, zone_key)
-    was = {k: (k in candidates.I, candidates.I.get(k)) for k in ("ways_out_shown", "exit_shortcut_aside")}
+    was = {k: (k in candidates.I, candidates.I.get(k)) for k in ("ways_out_shown", "exit_shortcut_aside", "forage_seek_told")}
     if ways_out is not None:                                         # (f881) the reader shown each way out, for this run: live, an arm of its measure
         candidates.I["ways_out_shown"] = bool(ways_out)
         if not quiet:
@@ -536,6 +541,10 @@ def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: s
             candidates.I["ways_out_shown"] = True
         if not quiet:
             print(f"exit shortcut aside: {'on (ways_out_shown on with it: the key needs it)' if exit_aside else 'off'}")
+    if forage_seek is not None:                                      # (f886) the reader asked for a forage's seek, for this run: an arm of its measure
+        candidates.I["forage_seek_told"] = bool(forage_seek)
+        if not quiet:
+            print(f"forage seek told to the reader: {'on' if forage_seek else 'off'}" + ("" if live else " (offline the reading is the case's own)"))
     try:
         bench = Bench(live=live, save=save, source=source)
         bench.zone_key, bench.exit_aside = zone_key, exit_aside
@@ -544,6 +553,7 @@ def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: s
         finally:
             bench.close()                                            # (f743) its save let go, so the next bench may clear it
         out["ways_out"] = candidates.I.get("ways_out_shown")
+        out["forage_seek"] = candidates.I.get("forage_seek_told")       # (f886) the key as the run had it
     finally:
         for k, (had, v) in was.items():
             if had:
@@ -773,6 +783,8 @@ if __name__ == "__main__":
                     "shortcut and the hire's late row take no line and ways_out_shown is set on with it (the key needs it); off, a case right only "
                     "with the key on is judged on today's stage, held out of the count and listed with what the shortcut did; unset, as data has "
                     "it (offline such a case is read with it on)")
+    ap.add_argument("--forage-seek", choices=("on", "off"), default="", help="(f886) interpret.yaml forage_seek_told for this run: on asks the "
+                    "reader to put what a forage gathers in seek; unset, as data has it. Offline it changes nothing (the reading is the case's own)")
     ap.add_argument("--harmless", action="store_true", help="(f818) feed each recorded misread through the engine offline and report what it does")
     ap.add_argument("--promote", nargs=2, metavar=("LOG", "INDEX"))
     ap.add_argument("--corpus", default="", help="(f365) another case file, e.g. data/replay/interp_corpus.yaml from tools/interp_corpus.py")
@@ -815,7 +827,7 @@ if __name__ == "__main__":
     try:
         out = evaluate(cases, live=a.live, source=server.source if server is not None else None,
                        zone_key={"on": True, "off": False}.get(a.zone_key), ways_out={"on": True, "off": False}.get(a.ways_out),
-                       exit_aside={"on": True, "off": False}.get(a.exit_aside))
+                       exit_aside={"on": True, "off": False}.get(a.exit_aside), forage_seek={"on": True, "off": False}.get(a.forage_seek))
     finally:
         if server is not None:
             server.close()

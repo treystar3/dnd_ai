@@ -1942,3 +1942,24 @@
   plan: [{kind: sell, target: h1, item: dire wolf pelt, count: 2}, {kind: move, destination: river_road}]
   expect: {handled_by: interpret, kinds: [sell, move], moves: [river_road]}
   shortcut: {handled_by: exit, moves: [willowmead]}
+# (f886) what a forage gathers is read into seek; one expect for both arms of interpret.yaml forage_seek_told
+- name: foraging_for_moss_seeks_moss
+  text: "forage for moss"
+  scene: {place: blackpine_forest}
+  plan: [{kind: forage, seek: moss}]
+  expect: {handled_by: interpret, kinds: [forage], first: {seek: moss}}
+- name: gathering_dry_wood_for_the_fire_seeks_dry_wood
+  text: "gather some dry wood for the fire"
+  scene: {place: riverhaven}
+  plan: [{kind: forage, seek: dry wood}]
+  expect: {handled_by: interpret, kinds: [forage], first: {seek: dry wood}}
+- name: picking_wild_garlic_in_the_greywood_seeks_wild_garlic
+  text: "pick some wild garlic"
+  scene: {place: greywood}
+  plan: [{kind: forage, seek: wild garlic}]
+  expect: {handled_by: interpret, kinds: [forage], first: {seek: wild garlic}}
+- name: foraging_a_while_seeks_nothing_named
+  text: "forage a while"
+  scene: {place: south_fields}
+  plan: [{kind: forage}]
+  expect: {handled_by: interpret, kinds: [forage], first: {seek: ""}}

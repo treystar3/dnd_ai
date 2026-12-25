@@ -5184,7 +5184,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             extra += "\nFor talk about returning a possession, including a reported or conditional return, copy the item as named."
         reading_scene = None
         schema = EncounterPlan if species else ActionPlan
-        interpreter_system = wp.ENCOUNTER_SYSTEM if species else wp.INTERPRET_SYSTEM
+        interpreter_system = wp.interpret_system(encounter=bool(species))     # (f886) chosen by forage_seek_told at request time
         if config.LODGING_AGREEMENTS and not species:
             from scenes import agreement_reader
             reading_scene = agreement_reader.scene(self, self.acting)

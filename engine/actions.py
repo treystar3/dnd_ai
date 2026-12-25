@@ -29,6 +29,7 @@ Fields:
   note      what it is, for anyone reading this table"""
 from __future__ import annotations
 
+import dataclasses
 import re
 from dataclasses import dataclass
 
@@ -200,6 +201,25 @@ for _a in ACTIONS:
         VERB_KINDS[_v] = VERB_KINDS.get(_v, ()) + (_a.kind,)
 ACTION_WORDS: frozenset[str] = frozenset(w for _a in ACTIONS for w in _a.verbs + _a.words)
 
+# (f886) the forage row as the reader is told it with interpret.yaml forage_seek_told on: what is gathered goes in seek
+FORAGE_SEEK = dataclasses.replace(BY_KIND["forage"], fills=("seek",), prompt=BY_KIND["forage"].prompt + ". Put what they gather in seek.")
+
+
+def table(forage_seek: bool) -> tuple[Action, ...]:
+    """(f886) The table the reader is told: as declared, or with the forage row that asks for seek (interpret.yaml forage_seek_told)."""
+    return tuple(FORAGE_SEEK if a.kind == "forage" else a for a in ACTIONS) if forage_seek else ACTIONS
+
+
+def forage_seek_told() -> bool:
+    """(f886) interpret.yaml forage_seek_told as it is now: which table, and which text, the reader is told."""
+    from engine import candidates
+    return candidates.I.get("forage_seek_told") is True
+
+
+def told(kind: str) -> Action:
+    """(f886) A kind's row in the table the reader is told now, so what is read of a step is what it was asked to fill."""
+    return {a.kind: a for a in table(forage_seek_told())}[kind]
+
 
 STATIVE = ("am", "'m", "was", "were", "do", "don't", "did", "didn't", "have", "'ve", "had", "haven't", "hadn't", "will", "'ll", "won't", "would", "wouldn't",
            "'d", "can", "can't", "cannot", "could", "couldn't", "should", "shouldn't", "might", "may", "must", "think", "thought", "know", "knew", "guess",
@@ -250,21 +270,24 @@ GO_WORDS = re.compile(r"\b(go|going|head|heading|move|moving|move out|push on|pu
                       r"leave|leaving|cross|onward|onwards|forward)\b", re.I)
 
 
-def prompt_block(compact: tuple[str, ...] = ()) -> str:
-    """(c108, c160) A quarry reading shortens overlapping examples. Each offered kind still has its own instruction."""
+def prompt_block(compact: tuple[str, ...] = (), rows: tuple[Action, ...] | None = None) -> str:
+    """(c108, c160) A quarry reading shortens overlapping examples. Each offered kind still has its own instruction. (f886) rows: the
+    table told (table()), ACTIONS when not given."""
     lines = []
-    for action in ACTIONS:
+    for action in ACTIONS if rows is None else rows:
         instructions = action.note if action.kind in compact else action.prompt or action.note
         lines.append(f"  {action.kind} - {' '.join(instructions.split())}")
     return "\n".join(lines)
 
 
-def problems(scene_class, interpreter_text: str) -> list[str]:
+def problems(scene_class, interpreter_text: str, rows: tuple[Action, ...] | None = None) -> list[str]:
     """What does not agree: a kind with no on_<kind> on the scene, a kind the interpreter's instructions do not describe (or describe
-    without declaring here), a kind declared twice, a field told to a kind that the reading does not have."""
+    without declaring here), a kind declared twice, a field told to a kind that the reading does not have. (f886) rows: the table
+    told with that text (table()), ACTIONS when not given."""
+    rows = ACTIONS if rows is None else rows
     out = []
     seen = set()
-    for a in ACTIONS:
+    for a in rows:
         if a.kind in seen:
             out.append(f"action '{a.kind}' is declared twice")
         seen.add(a.kind)
@@ -282,7 +305,7 @@ def problems(scene_class, interpreter_text: str) -> list[str]:
         out.append(f"the interpreter's instructions describe '{k}', which is not a declared action")
     from llm.contracts import ActionIntent                              # (f646) here: the contract's kinds are written from this table
     fields = set(ActionIntent.model_fields)
-    for a in ACTIONS:
+    for a in rows:
         told = set(a.fills) | ({"target"} if a.targeted else set())
         out += [f"action '{a.kind}' is told to fill '{f}', which the reading does not have" for f in sorted(set(a.fills) - fields)]
         out += [f"action '{a.kind}' declares '{f}' as not read, which it is not told to fill" for f in sorted(set(a.unread) - told)]

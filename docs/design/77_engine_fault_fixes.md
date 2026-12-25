@@ -658,7 +658,9 @@ compatibility (owner 2026-12-01): a multi-step line's old kept ruling is simply 
 
 ### f886: the reader is told what a forage seeks, behind its own key `[planned; owner's order: before the live window]`
 
-**Status: planned, waiting for the owner's approval. Ships switched off; measured in its own run in the live window.**
+**Status: approved by the owner 2026-12-06 ("Approve f886"; the four corpus cases "All right as listed"); built, full suite
+954/955 (gui_test a load flake that passes alone), committed on the owner's yes. Ships switched off; measured in its own
+run in the live window.**
 
 **Why** `[read: engine/actions.py:124; scenes/world_prompts.py:9]`. The forage kind declares no field to fill and its
 instruction is "they gather, forage, pick or collect herbs or plants", so the live reader is not asked to put "moss" in
