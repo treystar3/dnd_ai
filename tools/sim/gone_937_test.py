@@ -46,10 +46,18 @@ GONE_FILES: list[str] = [      # (f962) the action-contract pilot (c208, c209)
     "engine/physical_placement.py", "scenes/placement_pilot.py", "scenes/placement_play.py", "scenes/placement_reading.py",
     "data/rules/physical_placement.yaml", "data/rules/placement_pilot.yaml",
     "tools/sim/physical_placement_c201_test.py", "tools/sim/placement_pilot_c201_test.py", "tools/sim/placement_reader_c201_test.py",
+    # (f985) deed first and prepared offers (c204 to c206)
+    "engine/deed_marks.py", "scenes/deed_first.py", "scenes/quest_handover.py", "scenes/rule_offers.py", "scenes/offer_controls.py",
+    "llm/deed_reading.py", "llm/offer_selection.py", "llm/offer_verification.py", "tools/sim/deed_handover_c204_test.py",
+    "tools/sim/deed_handover_fixture_c204.py", "tools/sim/deed_marks_c204_test.py", "tools/sim/deed_physical_binding_c204_test.py",
+    "tools/sim/deed_reading_c204_test.py", "tools/sim/deed_turn_c204_test.py", "tools/sim/offer_controls_c205_test.py",
+    "tools/sim/offer_selection_c205_test.py", "tools/sim/prepared_offer_turn_c205_test.py", "tools/sim/rule_offers_c205_test.py",
+    "tools/sim/selective_offer_c206_test.py",
 ]
 # a cut appends each config switch name (as config.py names it) or data/ rule key it removed
 GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY",      # (f962)
-                            "PHYSICAL_PLACEMENT"]      # (f984)
+                            "PHYSICAL_PLACEMENT",      # (f984)
+                            "DEED_FIRST_TRIAL", "PREPARED_OFFER_TRIAL"]      # (f985)
 # a cut appends each saved key (kv key, record field) the removed code wrote
 GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the refusal reads it
     "action_contract", "action_program", "action_steps", "contract_pages", "contract_status", "contract_pilot",
@@ -60,9 +68,13 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
     "inspection_method", "inspection_detail",
     # (f984) the placement trial's marks on a thing, a part and a step
     "physical_item", "physical_support", "physical_motion", "_placement_choice",
+    # (f985) the deed-first and offer trials' saved questions, marks and arrival
+    "deed_first", "prepared_offers", "quest_handover", "offer_op", "deed_arrival", "deed_surface", "deed_mark", "deed_medium",
+    "deed_evidence", "prepared_choices", "_deed_first", "_replaces_question",
 ]
 # tools/sim test paths that write an old key on purpose (a stale-save test)
-ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py", "tools/sim/placement_save_984_test.py"]
+ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py", "tools/sim/placement_save_984_test.py",
+                                    "tools/sim/deed_save_985_test.py"]
 
 # (f937) The one place of exclusions, from every scan below (the test itself is excluded too); each is history, not live code.
 EXCLUDED_PREFIXES = {

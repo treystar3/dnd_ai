@@ -24,7 +24,6 @@ THING_EXEMPT = {
     ("character/kit.py", "give_starting_kit"): 2,
     ("engine/act.py", "apply"): 1,
     ("engine/act.py", "fail"): 1,
-    ("engine/deed_marks.py", "execute"): 1,
     ("engine/folio_seal.py", "execute"): 1,
     ("engine/folio_seal.py", "stock"): 2,
     ("engine/markers.py", "place_marker"): 2,

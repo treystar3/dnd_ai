@@ -19,13 +19,6 @@ SELLER_PRODUCT_FACTS = __import__("os").environ.get("DND_SELLER_PRODUCT_FACTS", 
 CHECKOUT_CHOICE_SHADOW = __import__("os").environ.get("DND_CHECKOUT_CHOICE_SHADOW", "") == "1"  # (c182) Record a compact second opinion on declined purchases.
 INVESTIGATION_EVIDENCE = __import__("os").environ.get("DND_INVESTIGATION_EVIDENCE", "") == "1"  # (c157) Enroll new witness conversations only during the investigation trial.
 OBSERVATION_PAGE_TRIAL = __import__("os").environ.get("DND_OBSERVATION_PAGE_TRIAL", "") == "1"  # (c161) Measure stricter public evidence publication in the opt-in comparison.
-DEED_FIRST_TRIAL = __import__("os").environ.get("DND_DEED_FIRST_TRIAL", "") == "1"  # (c204) Preview voluntary acts on enrolled rules before rollout.
-PREPARED_OFFER_TRIAL = __import__("os").environ.get("DND_PREPARED_OFFER_TRIAL", "") == "1"  # (c205) Compare complete rule offers on enrolled interactions.
-
-
-def deed_rules_enabled():
-    return DEED_FIRST_TRIAL or PREPARED_OFFER_TRIAL
-
 
 # (f533) The model's thinking for chosen tasks only, to measure it before the owner decides (tools/think_ab.py): DND_THINK_TASKS in the
 # environment, task names split by commas, turns thinking on for those tasks' calls, each given THINK_ROOM more tokens to think in (so

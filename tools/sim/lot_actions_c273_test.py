@@ -6,7 +6,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path.cwd()))
-import config
 import simlib
 from core.models import Passive, PowerTier
 from engine import inventory as inv, items, objects, quests
@@ -238,7 +237,7 @@ def gift(game, *, same=False, authorize=True, merchant=False):
     assert not ground
 
 
-def contract(game, recipient, switched=False):
+def contract(game, recipient, direct=False):
     scene = stage(game, [*families(), lot("other", good="salt")])
     actor = scene.player_of(scene.acting)
     payer = next(n for n in scene.present if n.role == "innkeeper")
@@ -255,12 +254,10 @@ def contract(game, recipient, switched=False):
     words = f"I give the boar meal to {first}."
     before = actor.character.coins
     stub.gift_addressee = first
-    if switched:
+    if direct:                                                 # (f985) the give handler alone settles it, with no reader before it
         intent = ActionIntent(kind="give", item="hearty meal", count=1, target=person.id)
         scene.asked_operation("action:give", words, lambda op: scene.on_give(intent, words))
-        question = scene.store.load_question(scene.acting) or {}
-        assert question.get("data", {}).get("terms", {}).get("lots") == [["brute", 1]], question
-        scene.play(question["data"]["selection"])
+        assert scene.store.load_question(scene.acting) is None
     else:
         play(scene, words, "give", "hearty meal", target=person.id)
         if person.id != payer.id:
@@ -483,14 +480,13 @@ cases = {
     "sized_contract": sized_contract, "counted_merchant": counted_merchant,
     "counted_hire_use": partial(counted_use, recipient="hire"), "counted_npc_use": partial(counted_use, recipient="npc"),
     "contract_payer": partial(contract, recipient="payer"), "contract_other": partial(contract, recipient="other"),
-    "contract_card": partial(contract, recipient="payer", switched=True),
+    "contract_card": partial(contract, recipient="payer", direct=True),
 }
 failed = []
 for label, case in cases.items():
     if len(sys.argv) > 1 and label not in sys.argv[1:]:
         continue
-    with patch.object(config, "DEED_FIRST_TRIAL", label == "contract_card"), closing(
-            simlib.campaign("lot_actions_c273_" + label, seed=7, location=PLACE)) as game:
+    with closing(simlib.campaign("lot_actions_c273_" + label, seed=7, location=PLACE)) as game:
         try:
             case(game)
             print("ok", label)
