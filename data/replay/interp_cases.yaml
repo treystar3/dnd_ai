@@ -1963,3 +1963,60 @@
   scene: {place: south_fields}
   plan: [{kind: forage}]
   expect: {handled_by: interpret, kinds: [forage], first: {seek: ""}}
+# (f992) words quoted to somebody are not the player's own steps
+- name: a_quoted_way_told_the_baker_is_talk
+  text: 'I tell the baker "go north to the mill and turn left at the bridge".'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "go north to the mill and turn left at the bridge"}]
+  expect: {handled_by: interpret, kinds: [talk], not_by: [exit]}
+- name: a_quoted_plan_to_leave_is_talk
+  text: 'I say to the baker "we leave by the north gate at dawn".'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "we leave by the north gate at dawn"}]
+  expect: {handled_by: interpret, kinds: [talk], not_by: [exit]}
+- name: a_quoted_order_whispered_is_talk
+  text: 'I whisper to the baker "run out the east gate".'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "run out the east gate"}]
+  expect: {handled_by: interpret, kinds: [talk], not_by: [exit]}
+- name: a_quote_before_who_is_told_is_talk
+  text: '"Go out by the north gate," I tell the baker.'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "Go out by the north gate"}]
+  expect: {handled_by: interpret, kinds: [talk], not_by: [exit]}
+- name: a_quoted_shout_to_leave_is_talk
+  text: 'I shout "Get out the north gate, all of you!"'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "Get out the north gate, all of you!"}]
+  expect: {handled_by: interpret, kinds: [talk], not_by: [exit]}
+- name: a_gate_taken_by_the_player_is_the_way_out
+  text: 'I head out the north gate.'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: move, destination: north}]
+  expect: {handled_by: exit}
+  aside: {handled_by: interpret, kinds: [move], moves: [north]}
+- name: a_goodbye_to_the_baker_then_a_gate_is_the_way_out
+  text: 'I tell the baker goodbye and head out the north gate.'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "Goodbye."}, {kind: move, destination: north}]
+  expect: {handled_by: exit}
+  aside: {handled_by: interpret, kinds: [talk, move], moves: [north]}
+- name: a_quoted_farewell_then_a_gate_is_the_way_out
+  text: 'I say "farewell" and head out the north gate.'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "farewell"}, {kind: move, destination: north}]
+  expect: {handled_by: exit}
+  aside: {handled_by: interpret, kinds: [talk, move], moves: [north]}
+# (f992) the live model has yet to be asked how it reads this one
+- name: a_departure_typed_wholly_in_quotes_is_the_readers
+  text: '"I leave by the north gate."'
+  scene: {place: trading_square}
+  plan: [{kind: talk, target: "", speech: "I leave by the north gate."}]
+  expect: {handled_by: interpret, not_by: [exit]}
+# (f992) a way named in quotes is the reader's, whose step it is
+- name: a_road_named_in_quotes_is_the_readers
+  text: 'I take "the King''s Road" south.'
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: kings_road}]
+  expect: {handled_by: interpret, kinds: [move], not_by: [exit]}
+  aside: {handled_by: interpret, kinds: [move], moves: [kings_road]}

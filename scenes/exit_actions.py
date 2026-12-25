@@ -50,7 +50,10 @@ class ExitActions:
             return False
         deeds = self.own_deeds(text)                     # (f654) words told to someone are no way out
         gp, why = exits.match(self.world, top, deeds)
-        named = self.landmark_named(deeds, aimed=True) if gp or why else None
+        whole = self.own_deeds(text, quoted=True)
+        if exits.match(self.world, top, whole) != (gp, why):
+            return False                                 # (f992) its quoted words would change the way (a road, a place, a question): the reader's
+        named = self.landmark_named(whole, aimed=True) if gp or why else None
         if named is not None and named[1]:               # (f709) down a road to a thing kept on it, named wholly: there, not the far end
             self.go_landmark(named[0], text)
             return True
@@ -82,7 +85,7 @@ class ExitActions:
         gp, member, why = exits.way_named(self.world, top, dest, been | heard)
         if gp is None and not why:
             return False
-        named = self.landmark_named(f"{dest} {self.own_deeds(text)}", aimed=True)
+        named = self.landmark_named(f"{dest} {self.own_deeds(text, quoted=True)}", aimed=True)
         if named is not None and named[1]:               # (f709) a thing kept on that road, named wholly: there, as exit_request does
             self.go_landmark(named[0], text)
             return True
@@ -94,15 +97,16 @@ class ExitActions:
         self.leave_by(gp, text, member)
         return True
 
-    def own_deeds(self, text: str) -> str:
+    def own_deeds(self, text: str, quoted: bool = False) -> str:
         """(f654) The line less the words said to someone here ("I tell the guard the road north is clear"): the clauses said to no one,
-        and the player's own part of those said to someone ("I tell Hollis goodbye and head out the north gate")."""
+        and the player's own part of those said to someone ("I tell Hollis goodbye and head out the north gate").
+        (f992) Words in quotes are no deed of the player's and are left out; quoted=True keeps them, for the names they may hold."""
         from engine import addressing
         forms = addressing.addressed(text or "", self.addressees_here()).by_forms       # (f841) asked apart: the line census follows clauses only from a call looped directly
         spoken = {a.clause: a.mine for a in addressing.addressed(text or "", self.addressees_here())}
         if forms:
             spoken = {}                                  # (f841) said to someone only by f841's forms: the line whole, as the leaving read it before
-        return " . ".join(spoken.get(c, c) for c in addressing.clauses(text or "") if spoken.get(c, c))
+        return " . ".join(spoken.get(c, c) for c, q in addressing.parts(text or "") if (quoted or not q) and spoken.get(c, c))
 
     def goroad_click(self, text: str, back_to: str = "places") -> None:
         """The pane's hidden command:  #goroad <direction>  (#maproad from the map pane, which redraws the map instead of the places list)"""
@@ -192,7 +196,8 @@ class ExitActions:
         events = self.fork_walk(gp, top, fork, text, tell_fork=True) if fork else 0
         if events is None:
             return                                    # something on the road stopped the walk before the fork
-        chosen = member or exits.pick(gp, text)       # (f395) the road the line already named: a night took the left fork after
+        own = exits.pick(gp, self.own_deeds(text))    # (f992) the player's own words and the whole line name the same road, or the fork is asked
+        chosen = member or (own if own == exits.pick(gp, text) else None)       # (f395) the road the line already named: a night took the left fork after
         if chosen:                                    # the player named the Cairn Road, because only the answers to the question were read
             console.note(f"You take {exits.option_label(chosen)}.")
             self.travel_route(chosen["to"], text, already=fork, events=events)

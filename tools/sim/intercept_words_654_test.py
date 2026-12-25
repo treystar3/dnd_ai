@@ -27,7 +27,10 @@ NAMES = ["a_thing_handed_to_a_companion_by_name_is_given", "telling_of_the_road_
          "a_companion_spoken_of_beside_a_meal_bought_is_not_their_talk", "a_companion_asked_how_they_are_is_theirs",
          "a_companion_called_with_the_players_own_deed_is_the_deed", "hire_asked_by_name", "an_order_to_a_hire_by_name", "a_quoted_line_to_a_hire",
          "a_road_by_name_is_the_way_out", "a_gate_by_direction_is_the_way_out", "road_question_is_talk", "question_after_a_hire_spoke_goes_on", "a_companion_called_alone_is_theirs",
-         "a_bandage_handed_to_a_companion_spoken_to_is_given", "a_companion_asked_of_their_healing_is_theirs"]
+         "a_bandage_handed_to_a_companion_spoken_to_is_given", "a_companion_asked_of_their_healing_is_theirs",
+         "a_quoted_way_told_the_baker_is_talk", "a_quoted_plan_to_leave_is_talk", "a_quoted_order_whispered_is_talk", "a_quote_before_who_is_told_is_talk",
+         "a_quoted_shout_to_leave_is_talk", "a_gate_taken_by_the_player_is_the_way_out", "a_goodbye_to_the_baker_then_a_gate_is_the_way_out",
+         "a_quoted_farewell_then_a_gate_is_the_way_out"]
 check("the corpus holds the cases of this class", all(n in cases for n in NAMES), [n for n in NAMES if n not in cases])
 out = interp_eval.evaluate([cases[n] for n in NAMES if n in cases], quiet=True, save="intercept_words_654")
 check("each line goes to the companion it speaks to, or out by the road it takes, and no further", not out["wrong"] and not out["owed"], out)
