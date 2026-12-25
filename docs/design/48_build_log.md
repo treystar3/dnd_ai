@@ -489,7 +489,8 @@ first, untouched (a weak check: see Critical). The three goldens and the fight f
 **Critical.** (a) C2 promises "no one sees you through your first fight". True today because the floor is hers and she is not
 there. Once M11 to M14 make the floor a thing any guide can hold, the line stays true only while nobody else offers. Read it
 again after M14b. (b) "The guild's board is open from the start" may read as though no badge is needed. The badge still costs
-its fee; N0 says so on the first turn in town. (c) The window's box is checked in the test by reading app.js's text, not by
+its fee; N0 says so in the guild hall (on the first turn in town until f987, 2026-12-25).
+(c) The window's box is checked in the test by reading app.js's text, not by
 running it: Node is not installed on this machine. A fault in the page's script would be found in play, not by the suite.
 (d) In the window, typing `skip` into the box at the confirm step also skips. Harmless, and unadvertised there.
 (e) The second character's case is thin. The pure readers are checked on a second record, and that is real. The check that

@@ -17,7 +17,7 @@ notes:
   guild_hall:
     hangs: turn_end
     reads: hall_unjoined
-    text: "{town} has an adventurers' guild. A badge from the hall costs {fee}. Only those who wear one can take a contract from its board."
+    text: "Anyone can read the board, but the guild keeps its contracts for members. It costs {fee} to join, tin badge included."
   contract_walk:
     hangs: ContractTaken
     reads: contract_afar

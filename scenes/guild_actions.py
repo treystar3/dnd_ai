@@ -87,7 +87,7 @@ class GuildActions:
 
     def hall_here(self) -> str | None:
         """The guild hall whose board is in reach: the one you stand in, or the one in this town. None on the road or in a town without one."""
-        return quests.hall_in(self.world, self.player.location)      # (f854) by place, so a note reads it for any character
+        return quests.hall_in(self.world, self.player.location)      # (f854) by place alone
 
     def ensure_board(self) -> list[dict]:
         gid = self.hall_here()
