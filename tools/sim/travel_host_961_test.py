@@ -53,7 +53,7 @@ class Launcher(unittest.TestCase):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
 
     def test_settings_are_mains_own(self):
-        with patch.dict(os.environ, DND_PHYSICAL_PLACEMENT="1", DND_ACTION_CONTRACT_PILOT="1"):
+        with patch.dict(os.environ, DND_PHYSICAL_PLACEMENT="1", DND_LODGING_AGREEMENTS="1"):
             env = trip.settings(self.folder)
         self.assertEqual([k for k in env if k.startswith("DND_")], [])
         for name, sub in [("MERAVIA_SAVES", "campaigns"), ("MERAVIA_LOGS", "reports"), ("MERAVIA_RUN", "run")]:
