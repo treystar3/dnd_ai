@@ -4,8 +4,8 @@ A thing a ruling makes for an attempt is an entity of kind `object` (lifecycle i
 `object:<place>:<slug>`, lying at its place (`here`), carried by a character (`carried`, the owner its id), hidden or broken where it
 lies; destroyed or gone, its row is deleted. The place keeps its words as a mark while it lies there.
 Its tags (cover, heavy, flammable, ...) are read from the words of its name and what it is, so a ruling can be checked against what a
-thing can do. Unowned things the world made are capped per place and fade when nobody touches them; carried ones are capped per
-character. Every function takes the character's id, never the one player.
+thing can do; (f989) cover and heavy only from what it is itself. Unowned things the world made are capped per place and fade
+when nobody touches them; carried ones are capped per character. Every function takes the character's id, never the one player.
 """
 from __future__ import annotations
 
@@ -76,10 +76,29 @@ def needs_failed_item(tried: str, needed: str) -> bool:
     return same_thing(outer, needed)
 
 
+# (f989) where a thing lies is not what it is.
+_SETTING = re.compile(
+    r"[.!?;:()]|(?<!-)\b(?:by|near|beside|behind|under(?:neath)?|beneath|atop|above|below|against|"
+    r"among|outside|inside|within|over|across|off|through|along|alongside|around|in|on|at|"
+    r"from|to|for|with|beyond|next|between|without|besides|like|not|no|which|where|"
+    r"bearing|depicting|showing|resembling|beset|upon|onto|amongst|toward|towards|before|past|that)\b", re.I)
+
+
+def _itself(text: str) -> str:                                     # "a mug left on a table" is "a mug left"
+    noun, of, rest = _SETTING.split(text or "", 1)[0].partition(" of ")
+    if not of or re.match(r"(?:a|an|the)\b", rest):                # "a splinter of the door" is a splinter
+        return noun
+    made = re.findall(r"[a-z]+", rest.lower())                     # "barrels" in "a row of barrels", not "barrel" in "a handful of barrel staves"
+    return " ".join([noun, *(w for w in made if w.endswith("s")), *made[-1:]])
+
+
 def tags_for(name: str, what: str = "") -> list[str]:
-    """What a thing can be used as or for, by the words of its name and what it is (objects.yaml tags)."""
+    """What a thing can be used as or for, by the words of its name and what it is (objects.yaml tags); (f989) 'heavy' and
+    'cover' only by the words of what it is itself, not of where it lies."""
     words = _words(f"{name} {what}")
-    return [t for t, ws in (O.get("tags") or {}).items() if words & {w.rstrip("s") for w in ws}]
+    own = (_words(_itself(name)) or _words(name)) | _words(_itself(what))      # "the near wall" opens on such a word, so it is read whole
+    return [t for t, ws in (O.get("tags") or {}).items()
+            if (own if t in ("heavy", "cover") else words) & {w.rstrip("s") for w in ws}]
 
 
 _COUNTS = r"(?:the|a|an|some|one|two|three|four|five|six|several|a few|a pair of|\d+)"
