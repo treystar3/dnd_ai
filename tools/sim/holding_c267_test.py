@@ -42,7 +42,7 @@ def catalog_names():
         vocabulary.update(w for w in re.findall(r"[a-z]+", name.lower()) if len(w) >= 3 and w not in holding.SMALL)
 
     differing = {w for w in vocabulary if holding.stem(w) != holding.stem(quests.plural(w))}
-    assert differing == {"handaxe", "battleaxe", "greataxe"}, differing
+    assert not differing, differing                      # (f980) the axes too
     name_keys = {holding.stem(w) for w in vocabulary}
     for action in actions.BY_KIND.values():
         for verb in action.verbs:

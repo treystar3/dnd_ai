@@ -585,17 +585,18 @@ class InventoryActions:
         console.note(key_item_receipt(key))
 
     @staticmethod
-    def how_many(intent) -> int:
+    def how_many(intent, held=None) -> int:
         """(f545's review) How many of a thing the player asks to hand over: the understanding's own count when it gives one, else a figure
         in the item's own words ("3 candles", "three candles"); 1 otherwise - never a figure the line says of something else ("the 2nd
-        guard", "I paid twenty copper", "at ten bells")."""
+        guard", "I paid twenty copper", "at ten bells"), nor one in the name of the thing `held` (f980: the Blade of Seven Stars)."""
         from engine import mentor
         n = int(getattr(intent, "count", 1) or 1)
         if n > 1:
             return min(int(R["most_at_once"]), n)
+        own = set(re.findall(r"[a-z]+", items.display_name(held).lower())) if held is not None else ()
         for w in re.findall(r"\d+|[a-z]+", re.sub(r"\s+x\d+\s*$", "", (intent.item or "").lower())):   # "draught x3" is what is carried
             k = int(w) if w.isdigit() else mentor.WORD_NUM.get(w)
-            if k:
+            if k and w not in own:
                 return max(1, min(int(R["most_at_once"]), k))
         return 1
 
@@ -923,16 +924,19 @@ class InventoryActions:
         if not choice.qualified and self.carried_named(words) is not None:
             self.drop_object(words, text)
             return
-        item = inv.take_item(pack, choice.item, max(1, intent.count)) if choice.item else None
-        if not item and (self.refuse_key(words, "drop") or self.drop_object(words, text)):
+        pieces = inv.take_pieces(pack, choice.item, max(1, intent.count)) if choice.item else []
+        if not pieces and (self.refuse_key(words, "drop") or self.drop_object(words, text)):
             return
-        if not item:
+        if not pieces:
             self.refuse(missing)
             return
+        item = inv.as_one(pieces)
         state = self.store.load_place(player.location)
-        inv.leave_on_ground(state, item, self.minutes)
+        for piece in pieces:
+            inv.leave_on_ground(state, piece, self.minutes)
         operation.transfer(self.acting, "out", inv.label(item))
-        self.salvage(item)
+        for piece in pieces:
+            self.salvage(piece)
         self.store.save_place(state)
         self.store.save_player(player)
         console.ledger(f"Left here: {inv.label(item, origin=True)}. Items left behind vanish after {R['ground_days']} days.")
@@ -978,9 +982,11 @@ class InventoryActions:
             from scenes import world_prompts as wp
             self.narrate(wp.SCENERY_PICKUP.format(thing=(intent.item or "it").strip()), text)
             return
-        inv.take_from_ground(state, item.uid, item.quantity)
+        pieces = inv.pieces_of(ground, item, intent.count)
+        for piece in pieces:
+            inv.take_from_ground(state, piece.uid, piece.quantity)
         self.store.save_place(state)
-        self.to_pack(item)
+        item = inv.as_one([s.kept for piece in pieces if (s := self.to_pack(piece)).kept] or pieces)
         self.store.save_player(player, self.acting)
         self.narrate(f"The player picks up {inv.label(item)}.", text)
 
@@ -1279,7 +1285,7 @@ class InventoryActions:
             if not getattr(intent, "_scoped_gift", None) and not self.lot_recipient(intent, text, f"hire:{m['id']}"):
                 self.refuse("Kept.")
                 return
-            n = self.how_many(intent)
+            n = self.how_many(intent, held)
             moved = inv.move_lots(c.inventory, [], held.uid, n, len(c.inventory))
             if not moved:
                 self.refuse_for(self.acting, "Kept.", needed_by_rest=False)
@@ -1518,7 +1524,7 @@ class InventoryActions:
             self.refuse("Kept.")
             return True
         q, pays, ready, have = wanted
-        n = 1 if using else self.how_many(intent)
+        n = 1 if using else self.how_many(intent, selected)
         delivery_job = self.surrender_job(to, selected, n) if pays and ready and not using else None
         if delivery_job is not None:
             import config
@@ -1595,13 +1601,13 @@ class InventoryActions:
         who = self.acting
         player = self.player_of(who)
         pack = player.character.inventory
-        n = self.how_many(intent)
         if held is None:
             choice = self.lot_for_action(pack, intent, text, unambiguous=True)
             if choice.item is None:
                 self.refuse_lot_choice(choice.refusal, "You aren't carrying that.")
                 return
             held = choice.item
+        n = self.how_many(intent, held)
         if not (confirmed or getattr(intent, "_scoped_gift", None) or getattr(intent, "_merchant_gift", None)):
             from scenes import custody_give
             if not custody_give.authorized(self, self.last_text or text, npc, items.display_name(held), n):
@@ -1652,13 +1658,16 @@ class InventoryActions:
         if choice.refusal:
             self.refuse_lot_choice(choice.refusal)
             return
-        item = inv.take_item(pack, choice.item, max(1, intent.count or 99)) if choice.item else None
-        if not item:
+        pieces = inv.take_pieces(pack, choice.item, max(1, intent.count or 99)) if choice.item else []
+        if not pieces:
             self.refuse("You aren't carrying that.")
             return
-        leftover = inv.add(player.stash, item, self.stash_cap())
+        item = inv.as_one(pieces)
+        kept = [left for piece in pieces if (left := inv.add(player.stash, piece, self.stash_cap()))]
+        leftover = inv.as_one(kept) if kept else None
         if leftover:
-            inv.add(pack, leftover, self.pack_slots() + 1)
+            for piece in kept:
+                inv.add(pack, piece, self.pack_slots() + 1)
             console.note(f"The item box is full, so you keep {inv.label(leftover, origin=True)} in your pack.")
         self.store.save_player(player)
         stored = item.quantity - (leftover.quantity if leftover else 0)
@@ -1682,13 +1691,14 @@ class InventoryActions:
         if choice.refusal:
             self.refuse_lot_choice(choice.refusal)
             return
-        item = inv.take_item(player.stash, choice.item, max(1, intent.count or 99)) if choice.item else None
-        if not item:
+        pieces = inv.take_pieces(player.stash, choice.item, max(1, intent.count or 99)) if choice.item else []
+        if not pieces:
             self.refuse("That isn't in your item box.")
             return
-        self.to_pack(item)
+        kept = [s.kept for piece in pieces if (s := self.to_pack(piece)).kept]
         self.store.save_player(player)
-        console.ledger(f"Took from the item box: {inv.label(item, origin=True)}.")
+        if kept:
+            console.ledger(f"Took from the item box: {inv.label(inv.as_one(kept), origin=True)}.")
 
     def on_equip(self, intent, text: str) -> None:
         self.equip_command(intent.item or text)

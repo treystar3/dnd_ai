@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-THING_FUNCTIONS = {"inventory": {"add", "take", "take_item", "move_lots", "remove_goods", "leave_on_ground",
+THING_FUNCTIONS = {"inventory": {"add", "take", "take_item", "take_pieces", "move_lots", "remove_goods", "leave_on_ground",
                                  "take_from_ground"},
                    "objects": {"take", "drop", "change", "make"}, "equipment": {"equip", "unequip"}}
 THING_STORES = {"engine/holding.py", *(f"engine/{name}.py" for name in THING_FUNCTIONS)}

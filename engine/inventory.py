@@ -74,8 +74,15 @@ def good_named(name: str) -> str:
     return best
 
 
+# (f980) The game's own things whose name ends in one of these keep the e in the singular: "handaxes" is a handaxe, "boxes" a box.
+E_NOUNS = {word for name in (*(b.name for b in items.CATALOG.values()), *(g.name for g in GOODS.values()))
+           for word in re.findall(r"[a-z]+", name.lower()) if word.endswith(("che", "she", "sse", "xe"))}
+
+
 def _stem(w: str) -> str:
     """A word as one of its kind: 'sacks' and 'sack', 'torches' and 'torch', 'leaves' and 'leaf'."""
+    if w[:-1] in E_NOUNS and w.endswith("s"):
+        return w[:-1]
     if w.endswith("ves") and len(w) > 4:
         return w[:-3] + "f"
     if w.endswith(("ches", "shes", "sses", "xes")) and len(w) > 4:
@@ -660,6 +667,8 @@ def plan_lot_move(source: list[Item], destination: list[Item], uid: str, count: 
                           and interchangeable_lots(first, lot))
     elif stack_size(first) == 1 and first.quantity != 1:
         return "unavailable", []
+    elif stack_size(first) == 1 and count > 1:                 # (f980) "both daggers": pieces nothing tells apart
+        candidates.extend(lot for lot in eligible if lot.uid != uid and alike(first, lot))
 
     plan = []
     left = count
@@ -734,6 +743,23 @@ def take_item(bag: list[Item], first: Item, count: int = 1, *, exact=False) -> I
         if have.quantity <= 0:
             bag.remove(have)
     return first if got == first.quantity else first.model_copy(update={"quantity": got})
+
+
+def pieces_of(bag: list[Item], first: Item, count: int) -> list[Item]:
+    """(f980) The lots a count of this item takes: a stack is one lot, gear is a piece each, alike to the first."""
+    if stack_size(first) > 1:
+        return [first]
+    return [first, *(it for it in bag if it.uid != first.uid and alike(first, it))][:max(1, count)]
+
+
+def take_pieces(bag: list[Item], first: Item, count: int = 1) -> list[Item]:
+    """(f980) take_item() for a count that gear answers too: up to count of it, as one stack or as so many alike pieces."""
+    return [got for lot in pieces_of(bag, first, count) if (got := take_item(bag, lot, count))]
+
+
+def as_one(pieces: list[Item]) -> Item:
+    """(f980) Alike pieces as one lot, for the words that tell of them; never stored."""
+    return pieces[0].model_copy(update={"quantity": sum(p.quantity for p in pieces)})
 
 
 def matches(item: Item, good: str = "", kind: str = "", meat: bool = False) -> bool:

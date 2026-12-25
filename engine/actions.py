@@ -107,7 +107,7 @@ ACTIONS: tuple[Action, ...] = (
            needed_by_rest=False, prompt="""they drink, eat, apply or use a consumable or food from YOUR PACK"""),
     Action("drop", "drop an item here", fills=("item", "count"), verbs=("drop", "discard"),
            needed_by_rest=False, prompt="""they drop, leave or set down something from YOUR PACK"""),
-    Action("pick_up", "pick something up from the ground", fills=("item", "count"), unread=("count",), words=("pick up", "loot"),
+    Action("pick_up", "pick something up from the ground", fills=("item", "count"), words=("pick up", "loot"),
            prompt="""they pick up or take something listed ON THE GROUND HERE"""),
     Action("give", "give an item or coin to someone here", fills=("item", "count"), targeted=True, verbs=("give", "hand", "bribe"), words=("offer",),
            prompt="""they give or hand something from YOUR PACK or KEY ITEMS to a person here"""),
