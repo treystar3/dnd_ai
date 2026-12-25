@@ -113,6 +113,8 @@ class GuildActions:
         tier = quests.hall_tier(self.world, gid)
         size = G["board_size"] + self.guild_perks()["board"] + tier["size"]
         rng = random.Random(f"{self.store.meta.seed}:board:{gid}:{day}")
+        world_state = self.store.load_world_state() or {}
+        live = {th["id"] for th in world_state.get("threads", []) if th["status"] == "active"}
         kept = []
         if state.board_day >= 0:
             passes = min(3, max(1, (day - state.board_day) // max(1, G["board_refresh_days"])))
@@ -120,10 +122,13 @@ class GuildActions:
             for q in state.board:
                 if q.get("dungeon") and q["dungeon"] not in dungeons:
                     continue
-                if q.get("thread") or rng.random() < G["board_keep"] ** passes:
+                if q["thread"] in live if q.get("thread") else rng.random() < G["board_keep"] ** passes:
                     kept.append(q)
+        ordinary = [q["id"] for q in kept if not q.get("thread")]
+        cut = set(ordinary[max(0, size - (len(kept) - len(ordinary))):])   # (f977) never a live situation's posting
+        kept = [q for q in kept if q["id"] not in cut]
         state.board = quests.post_board(self.world, self.store, self.minutes, size, rng, self.rank or "F", gid,
-                                        existing=kept[:size])
+                                        existing=kept)
         kept_ids = {q["id"] for q in kept}
         from engine import stakes as _stakes
         _stakes.plan(self, gid, [q for q in state.board if q["id"] not in kept_ids], ask=stakes)   # (f322) who asked, and why
