@@ -766,7 +766,7 @@ class PartActions:
         ok, why = features.open_now(e, self.minutes)
         if not ok:
             console.note(why)
-            ledger.add("closed", ref=e.ref, say=why)
+            ledger.add("closed", ref=e.ref, of=self.acting, say=features.open_now(e, self.minutes, said=True)[1])   # (f891) no forecast kept
             self.halted = True
             return ""
         self.end_conversation()
@@ -784,7 +784,7 @@ class PartActions:
         first = e.state in ("unseen", "known")
         if first:
             e = entities.move(self.store, e, "explored", self.minutes, "walked to")
-        ledger.add("moved", of=self.acting, ref=e.ref, name=e.name, say=f"The player is now at {e.name}, within {self.place.name}.")
+        ledger.add("moved", of=self.acting, ref=e.ref, name=e.name, say=f"The player went to {e.name}, within {self.place.name}.")
         return self.part_sign(e, first)
 
     def part_sign(self, e, first: bool) -> str:
@@ -819,7 +819,7 @@ class PartActions:
         lost = round(pools.maximum(c, "health") * e.data.get("cost", 6) / 100)
         c.health = max(1.0, pools.current(c, "health") - lost)
         console.ledger(f"{e.data.get('hazard', '').capitalize()}: -{lost} health ({degree}).")
-        ledger.add("hurt", ref=e.ref, amount=lost, say=f"The player is caught by {e.data.get('hazard', '')} and hurt ({lost} health).")
+        ledger.add("hurt", ref=e.ref, amount=lost, of=self.acting, say=f"The player was caught by {e.data.get('hazard', '')} and hurt ({lost} health).")
         return f"The player does not see it in time and is hurt: {e.data.get('hazard', '')}. "
 
     def go_deeper(self, text: str) -> None:
@@ -843,7 +843,7 @@ class PartActions:
             self.end_conversation()
             self.advance(features.F["budget"]["step_minutes"])
             where = at.name if at is not None else self.place.name
-            ledger.add("end", ref=at.ref if at else "", say=f"There is no way further in than {where}.")
+            ledger.add("end", ref=at.ref if at else "", of=self.acting, say=f"The player found no way further in than {where}.")
             self.narrate(f"The player looks for a way further in from {where}, and there is none that anyone could take: the place ends here "
                          "(rock, water or growth too thick). Describe the end of the way, plainly and as the same every time.", text)
             return

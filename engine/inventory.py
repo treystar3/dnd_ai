@@ -187,6 +187,11 @@ def label(item: Item, *, origin: bool = False) -> str:
     return f"{name} x{item.quantity}" if item.quantity > 1 else name
 
 
+def gained_say(label: str) -> str:
+    """(f891) A gain's row say, in the past: still true once a later step or turn has used, sold or dropped the thing."""
+    return f"{label} went into the player's pack."
+
+
 def unit_value(item: Item) -> int:
     return GOODS[item.good].price if item.good else items.price(item)
 

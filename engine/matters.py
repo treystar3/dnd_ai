@@ -301,7 +301,7 @@ def _play_moment(ws, state: dict, th: dict) -> None:
     stage = th["stages"][th["stage"]]["description"]
     from engine import ledger
     ledger.add("happened", facts={"what": th["title"]},           # (f711) told plainly if its passage is lost, once
-               say=f"Something of {th['title']} happens here, in front of the player.")
+               of=ws.acting, say=f"Something of {th['title']} happened at {ws.world.places[ws.player_of(ws.acting).location].name}, in front of the player.")
     for i, c in enumerate(th.get("clues", [])):       # the people here saw it: a clue nobody holds yet settles on one of them, their role first
         if not c["npc"]:
             taken = {x["npc"] for x in th["clues"]}
@@ -368,7 +368,7 @@ def _send_someone(ws, state: dict, th: dict) -> bool:
     from engine import ledger
     trade, who = pick.role.replace("_", " "), pick.label(ws.acting)
     ledger.add("arrived", facts={"who": who, **({"what": f"{'an' if trade[:1] in 'aeiou' else 'a'} {trade}"} if who == pick.name else {})},
-               say=f"{who} has come looking for the player and is here now.")    # (f711) told plainly if its passage is lost, as they are known
+               of=ws.acting, say=f"{who} came looking for the player at {ws.world.places[ws.player_of(ws.acting).location].name}.")   # (f711) told plainly if its passage is lost, as they are known
     known = "someone the player has met" if regard.of(pick, ws.acting).met else "someone the player has not met, who knows them by name"
     ws.weight_hint = "rich"
     ws.narrate(f"{pick.label(ws.acting)} ({known}) comes looking for the player, on purpose, and finds them here. Show them arriving and making "

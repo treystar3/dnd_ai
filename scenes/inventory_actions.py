@@ -100,10 +100,9 @@ def quality_name(item: Item) -> str:
     return name if name.lower().startswith(item.rarity) else f"{item.rarity} {name}"
 
 
-def left_lying_fact(item: Item) -> str:
+def left_lying_fact(item: Item, where: str) -> str:
     # (c272) The ground find keeps this same fact when its final name is settled.
-    return (f"{inv.label(item)} is LEFT LYING here: there was no room in the player's pack. "
-            "Never show it taken, pocketed or carried.")
+    return f"{inv.label(item)} was LEFT LYING at {where}: there was no room in the player's pack."
 
 
 class InventoryActions:
@@ -453,15 +452,16 @@ class InventoryActions:
         kept = None
         if credited:
             kept = item.model_copy(update={"uid": next(iter(credited)), "quantity": sum(credited.values())})
-            row = ledger.add("gained", item=kept.uid, lots=list(credited), quantities=credited,
-                             say=f"{inv.label(kept)} is in the player's pack now.")
+            row = ledger.add("gained", item=kept.uid, lots=list(credited), quantities=credited, of=self.acting,
+                             say=inv.gained_say(inv.label(kept)))
             operation.transfer(self.acting, "in", inv.label(kept), row)
         if leftover:
             state = self.store.load_place(self.player.location)
             inv.leave_on_ground(state, leftover, self.minutes)
             self.store.save_place(state)
             console.note(f"No room in your pack, so you leave {inv.label(leftover)} on the ground here.")
-            ledger.add("left", item=leftover.uid, say=left_lying_fact(leftover))
+            where = self.world.places[self.player_of(self.acting).location].name      # (f891) the place named: "here" is stale elsewhere
+            ledger.add("left", item=leftover.uid, of=self.acting, say=left_lying_fact(leftover, where))
             operation.transfer(self.acting, "left", inv.label(leftover))
         return Stowed(kept, leftover, tuple(credited))
 
@@ -871,7 +871,7 @@ class InventoryActions:
             held = ", ".join(o.name for o in objects.carried(self.store, self.acting))
             self.narrate(f"The player's hands are already full ({held}); {obj.name} stays where it lies.", text)
         else:
-            row = ledger.add("carried", {"what": obj.name}, ref=obj.ref, say=f"The player carries {obj.name} now, in hand.")
+            row = ledger.add("carried", {"what": obj.name}, ref=obj.ref, of=self.acting, say=f"The player took {obj.name} in hand.")
             operation.transfer(self.acting, "in", obj.name, row)
             self.narrate(f"The player picks up {obj.name} and carries it.", text)
         return True
@@ -892,7 +892,8 @@ class InventoryActions:
             return False
         objects.drop(self.store, obj, self.player.location, self.minutes)
         operation.transfer(self.acting, "out", obj.name)
-        ledger.add("left", {"what": obj.name}, ref=obj.ref, say=f"{obj.name} lies here now, set down by the player.")
+        ledger.add("left", {"what": obj.name}, ref=obj.ref, of=self.acting,
+                   say=f"The player set {obj.name} down at {self.world.places[self.player_of(self.acting).location].name}.")
         self.narrate(f"The player sets down {obj.name} and leaves it here.", text)
         return True
 
@@ -1275,7 +1276,7 @@ class InventoryActions:
             if c.coins < amount:
                 self.refuse(f"You only have {money.words(c.coins)}.")
                 return
-            purse.move(c, -amount, "gift", to=m["id"], say=f"The player has handed {first} {money.words(amount)}; it is theirs now.")   # (f804) the amount told
+            purse.move(c, -amount, "gift", to=m["id"], say=f"The player has handed {first} {money.words(amount)}, to keep.")   # (f804) the amount told
             console.ledger(f"Gave {first} {money.fmt(amount)}. Purse: {money.fmt(c.coins)}")
             rules.remember(m, day, f"The player gave me {money.words(amount)}.", 2)
             what, used = "some coin", False
@@ -1314,7 +1315,7 @@ class InventoryActions:
         if not coin:                                                     # (f804) coin's row is the move's, written where it moved
             operation.transfer(self.acting, "out", what)
             receipt = dict(of=self.acting, item=item.uid, count=item.quantity) if held is not None else {}
-            ledger.add("given", to=m["id"], **receipt, say=f"The player has handed {first} {what}" + (", and they use it at once." if used else "; it is theirs now."))
+            ledger.add("given", to=m["id"], **receipt, say=f"The player has handed {first} {what}" + (", and they use it at once." if used else ", to keep."))
         self.narrate(f"The player hands {first} {what}." + (f" {first} uses it at once." if used else ""), text)
 
     def market_people_here(self) -> bool:
