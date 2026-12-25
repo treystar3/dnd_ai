@@ -152,8 +152,8 @@ check(f"[red] every relic of the {len(prop.RELICS)}: the lower of what it paid a
 # ---- no shop's thing: loot, and a worked piece (its floor is another feature's)
 sword = items.make("longsword", "rare", 30, material="iron")
 check("[pinned] a looted blade sells as it did", ws.sell_total(sword, smith) == as_main(sword, smith), (ws.sell_total(sword, smith), as_main(sword, smith)))
-mine = items.make("longsword", "common", 10, material="iron").model_copy(update={"source": "your own work"})
-check("[pinned] a piece of one's own work sells as it did", ws.sell_total(mine, smith) == as_main(mine, smith))
+mine = items.make("longsword", "epic", 10, material="iron").model_copy(update={"source": "your own work"})    # (f971) plainer work has a floor of its own
+check("[pinned] an epic piece of one's own work sells as it did", ws.sell_total(mine, smith) == as_main(mine, smith))
 floor_of = getattr(ws, "least_cost", lambda item: "no such function")
 check("[red] neither has a floor, nor has copper", [floor_of(x) for x in (sword, mine, copper)] == [None] * 3, [floor_of(x) for x in (sword, mine, copper)])
 

@@ -12,6 +12,7 @@ from core import yamlio
 from pathlib import Path
 from typing import NamedTuple
 from ui import console
+from world.loader import authored
 
 R = inv.RULES
 DEAL = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "deal.yaml").read_text(encoding="utf-8"))   # (f878)
@@ -200,13 +201,39 @@ class ShopActions:
 
     def least_cost(self, item) -> int | None:
         """(f970) The least the acting character would be quoted for one of these today, a barter and a won haggle left out (counting them
-        would make a sale with a barter running pay less); None when no trade sells it at a fixed price."""
-        return min((self.quote_sum(price, rid, kind, good, deals=False) for kind, price, rid, good in self.fixed_prices(item)), default=None)
+        would make a sale with a barter running pay less); for a piece of one's own making no trade sells, what went into it by its quality
+        (f971); None for anything else."""
+        quotes = [self.quote_sum(price, rid, kind, good, deals=False) for kind, price, rid, good in self.fixed_prices(item)]
+        if quotes:
+            return min(quotes)
+        return crafting.work_cost(item, self.material_cost(item), self.least_fee(item)) if crafting.capped_work(item) else None
+
+    def material_cost(self, item) -> int:
+        """(f971) One unit of a piece's material: the least it would be quoted at, or its worth when no trade sells it."""
+        raw = crafting.unworked(item)
+        quoted = self.least_cost(raw)
+        return inv.unit_value(raw) if quoted is None else quoted
+
+    @staticmethod
+    def least_fee(item) -> int:
+        """(f971) The lowest fee for the station a piece is made at, over the written world: a free workshop at home is no one's fee."""
+        station = crafting.station_for(items.base_of(item))
+        return min((p.stations[station].get("fee", 0) for p in authored().places.values() if station in p.stations), default=0)
+
+    def unworked_total(self, item, buyer, qty: int) -> int:
+        """(f971) What this buyer pays for the materials of these pieces of one's own making, unworked; 0 for anything else, or when they
+        do not buy the material."""
+        if not crafting.capped_work(item):
+            return 0
+        raw = crafting.unworked(item)
+        return self.sell_total(raw, buyer, crafting.units_for(items.base_of(item)) * qty) if self.buys(buyer, inv.category(raw)) else 0
 
     def sell_total(self, item, buyer, quantity: int | None = None) -> int:
         qty = item.quantity if quantity is None else quantity
         pays, floor = self.sale_value(item) * qty * self.sell_rate(item, buyer), self.least_cost(item)
-        return max(1, round(pays if floor is None else min(pays, floor * qty)))   # (f970) never more than it would cost to buy
+        if floor is not None:                    # (f970) never more than it would cost to buy, (f971) nor to make, if its materials fetch no more
+            pays = min(pays, max(floor * qty, self.unworked_total(item, buyer, qty)))
+        return max(1, round(pays))
 
     @staticmethod
     def sold_together(first, other) -> bool:
