@@ -192,7 +192,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import mercy, objects
         fallen = [f"{mercy.label(self, self.acting, ref, row)} lies unconscious"
                   for ref, row in mercy.here(self, self.acting).items()]
-        return objects.lying_unmarked(self.store, self.player_of(self.acting).location, self.minutes, viewer=self) + fallen
+        return objects.lying_unmarked(self.store, self.player_of(self.acting).location, self.minutes) + fallen
 
     def carried_things(self) -> list:
         """(f592) The things in the world the acting character carries in hand (engine/objects.py), for the inventory."""
@@ -1172,9 +1172,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if config.DECLARATION_READING in {"graph", "direct"} and opening.steps == 0:
                     from scenes import declaration_play
                     declaration_play.enroll(self)
-                if config.PHYSICAL_PLACEMENT and opening.steps == 0:
-                    from scenes import placement_pilot
-                    placement_pilot.enroll(self)
                 self.stand_on_map()                                          # (f736) first: the pulse may read the record again
                 self.ensure_dungeons()
                 self.ensure_field_uses()
@@ -2450,7 +2447,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     from scenes import purchase_declaration
                     plan[i]._purchase_declaration = purchase_declaration.compound(self, plan[i], plan, text)
                 return True
-        if getattr(plan[i], "_declaration_choice", None) or getattr(plan[i], "_placement_choice", None):
+        if getattr(plan[i], "_declaration_choice", None):
             return True
         if getattr(plan[i], "_support_choice", None) or material_declaration.blocked(self, plan[i]):
             return True
@@ -3715,18 +3712,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             asked = None
         semantic_support = support_answer
         legacy_support_plan = None
-        if not (asked or semantic_support):
-            from scenes import placement_play
-            placement = placement_play.prepare(self, text)
-            if placement is not None:
-                step, trace = placement
-                self.pending, self.halted = [], False
-                self._asked_place = ""
-                self.buffering = False
-                self.sneaking, self.queued_buffs, self.fight_text = False, [], text
-                self.handled(text, "interpret", audit="physical_placement", placement=trace,
-                             final=[step.model_dump(exclude_defaults=True)])
-                return [step]
         if config.DECLARATION_READING in {"graph", "direct"} and not (asked or semantic_support):
             from scenes import declaration_play
             decision = declaration_play.prepare(self, text, config.DECLARATION_READING)
@@ -3959,10 +3944,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if getattr(intent, "_deed_first", None):
             from scenes import deed_first
             deed_first.execute(self, intent, text)
-            return
-        if getattr(intent, "_placement_choice", None):
-            from scenes import placement_play
-            placement_play.execute(self, intent)
             return
         if getattr(intent, "_declaration_choice", None):
             from scenes import declaration_play

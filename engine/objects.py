@@ -130,18 +130,13 @@ def _unmark(store, e) -> None:
         store.save_place(st)
 
 
-def lying_unmarked(store, place: str, now: int | None = None, *, viewer=None) -> list[str]:
+def lying_unmarked(store, place: str, now: int | None = None) -> list[str]:
     """The things lying at a place that its marks do not tell (set down there, or their words since dropped from the place), as the
     narrator is given them."""
     marks = {m.lower() for m in store.load_place(place).marks}
     from engine import markers
     out = []
     for e in here(store, place, now):
-        if "physical_item" in e.data:
-            from engine import physical_placement
-            if viewer is not None and physical_placement.item_here(viewer, viewer.acting, e):
-                out.append(physical_placement.observed(store, e))
-            continue
         condition = condition_of(e)
         if (e.data.get("mark") or "").lower() in marks and not (config.LODGING_AGREEMENTS and condition):
             continue
@@ -170,11 +165,9 @@ def here(store, place: str, now: int | None = None) -> list[Entity]:
     return [e for e in rows if not _faded(e, now)] if now is not None else rows
 
 
-def within_reach(ws, actor_id):
-    """A mounted object's supporting room limits what this actor can see on the ground (c201)."""
-    from engine import physical_placement
-    return [e for e in here(ws.store, ws.player_of(actor_id).location, ws.minutes)
-            if "physical_item" not in e.data or physical_placement.item_here(ws, actor_id, e)]
+def within_reach(ws, actor_id) -> list[Entity]:
+    """The things lying where a character is, for what an act of theirs may name."""
+    return here(ws.store, ws.player_of(actor_id).location, ws.minutes)
 
 
 def carried(store, cid: str) -> list[Entity]:
@@ -207,9 +200,6 @@ def take(store, e, cid: str, minute: int) -> str:
     if config.LODGING_AGREEMENTS and e.state == "broken":
         e.data["condition"] = "broken"
     e.owner = cid
-    if "physical_item" in e.data:
-        from engine import physical_placement
-        physical_placement._set(e, "hand")
     e.data["touched"] = minute
     entities.move(store, e, "carried", minute, "picked up")
     return ""
@@ -276,9 +266,6 @@ def trim(store, place: str, minute: int, *, keep: str = "") -> int:
 def displace(store, e) -> None:
     """A sign ceases to mark its spot when the sign or its anchor is displaced (c151)."""
     e.data.pop("placement", None)
-    if "physical_item" in e.data:
-        from engine import physical_placement
-        physical_placement.displaced(e)
     for other in here(store, e.place):
         if (other.data.get("placement") or {}).get("anchor") == e.ref:
             other.data.pop("placement")

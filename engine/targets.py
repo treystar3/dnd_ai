@@ -84,7 +84,7 @@ def targets_for(ws, actor_id: str) -> Targets:
         out.append(Target(f"c{i}", "person", str(m.get("id", "")), f"{m.get('name', 'a companion')} ({m.get('role', 'companion')}), "
                           "your companion", state=_state(getattr(mine, "party_mode", ""))))
     known = [e for e in sorted(features.here(store, place), key=lambda e: (features.depth(e), e.ref))
-             if e.state != "unseen" and features.in_sight(ws, e, actor_id)]
+             if e.state != "unseen"]
     for i, e in enumerate(known, 1):
         now = sorted(features.now_of(e, ws.minutes))
         if features.operable(e):

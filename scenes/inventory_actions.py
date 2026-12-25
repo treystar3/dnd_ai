@@ -852,10 +852,6 @@ class InventoryActions:
         obj = next((e for e in here if e.ref == bound_ref), None) if bound_ref else objects.find(here, words)
         if obj is None:
             return False
-        if "physical_item" in obj.data:
-            from engine import physical_placement
-            self.refuse_for(self.acting, physical_placement.refusal()["text"], private=True)
-            return True
         good = inv.is_good(obj.name)
         if good and good in inv.GOODS:
             objects.change(self.store, obj, "gone", self.minutes, "taken into the pack")

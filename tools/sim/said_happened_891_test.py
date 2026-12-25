@@ -42,7 +42,7 @@ simlib.install(stub)
 SHOWN = simlib.quiet_console()
 import config
 config.AUDIT_ENABLED = False                               # the reading is the plan the stub hands over
-from engine import clock, data_check, features, inventory as inv, ledger, operation, outcome_prose, physical_placement, pools, quests, world_improv
+from engine import clock, data_check, features, inventory as inv, ledger, operation, outcome_prose, pools, quests, world_improv
 from game_files import game_files
 from npc.models import NPC
 from scenes.inventory_actions import left_lying_fact
@@ -193,7 +193,7 @@ EXEMPT = {
 
 # every say that is not wholly a literal or an f-string, and how its words are checked
 LISTED = {
-    ("engine/features.py", "change", "ledger.add", "changed", "change_said(e, becomes, lasting) + moved"):
+    ("engine/features.py", "change", "ledger.add", "changed", "change_said(e, becomes, lasting)"):
         ("builder", "change"),
     ("scenes/part_actions.py", "PartActions.walk_to_part", "ledger.add", "closed", "features.open_now(e, self.minutes, said=True)[1]"):
         ("builder", "open_now"),
@@ -210,10 +210,6 @@ LISTED = {
     ("engine/world_improv.py", "answer_effect", "ledger.add", "changed", "' '.join(said)"):
         ("builder", "improv"),
     ("engine/markers.py", "place_marker", "ledger.add", "left", "say"):
-        ("data", [("data/rules/objects.yaml", "marker_text", "placed")]),
-    ("engine/physical_placement.py", "execute", "ledger.add", "carried", "line"):
-        ("data", [("data/rules/physical_placement.yaml", "words", "taken")]),
-    ("engine/physical_placement.py", "execute", "ledger.add", "left", "line"):
         ("data", [("data/rules/objects.yaml", "marker_text", "placed")]),
     ("scenes/field_actions.py", "FieldActionsBase.cross_chalk_door", "ledger.add", "moved", "said"):
         ("data", [("data/rules/features.yaml", "chalk_door", "through")]),
@@ -279,8 +275,7 @@ def b_renamed():
 
 
 def b_change():
-    return ([features.change_said(SAMPLE_PART, k, lasting) for k in [*features.F["becomes"], "closed"] for lasting in (False, True)]
-            + [data_key("data/rules/physical_placement.yaml", "words", r.words) for r in physical_placement.MOTION_RULES])
+    return [features.change_said(SAMPLE_PART, k, lasting) for k in features.F["becomes"] for lasting in (False, True)]
 
 
 def shut_parts(minute):
@@ -372,9 +367,9 @@ check("features.yaml: a said for every becomes, the table's words, and closing's
       and (features.F.get("closing") or {}).get("said") == "{name} was closed",
       ({k: v.get("said") for k, v in features.F["becomes"].items()}, features.F.get("closing")))
 check("features.change_said: the past form, capitalised, ', to last a while' where the present says ', for a while'",
-      [tried(lambda: features.change_said(SAMPLE_PART, k, l)) for k, l in (("blocked", True), ("dark", False), ("closed", False))]
-      == ["The east door was blocked, to last a while.", "The east door went dark.", "The east door was closed."],
-      [tried(lambda: features.change_said(SAMPLE_PART, k, l)) for k, l in (("blocked", True), ("dark", False), ("closed", False))])
+      [tried(lambda: features.change_said(SAMPLE_PART, k, l)) for k, l in (("blocked", True), ("dark", False))]
+      == ["The east door was blocked, to last a while.", "The east door went dark."],
+      [tried(lambda: features.change_said(SAMPLE_PART, k, l)) for k, l in (("blocked", True), ("dark", False))])
 want_shut = []
 for k, spec in features.F["becomes"].items():
     if spec.get("shuts"):

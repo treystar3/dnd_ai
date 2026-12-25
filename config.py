@@ -1,6 +1,5 @@
 MODEL = "gemma4-12b-bb722270"                 # (f527) the chat model's GGUF id: its file's stem, name and sha prefix, pinned in data/runtime/server.yaml
 THINK = False
-PHYSICAL_PLACEMENT = __import__("os").environ.get("DND_PHYSICAL_PLACEMENT", "") == "1"  # (c201) Enroll the physical placement trial.
 DECLARATION_READING = __import__("os").environ.get("DND_DECLARATION_READING", "")  # (c200) Enroll the actor-scoped declaration trial.
 SHARED_CONSEQUENCES = __import__("os").environ.get("DND_SHARED_CONSEQUENCES", "") == "1"  # (c198) Enroll physical support and its travel consumer.
 SUPPORT_READING = __import__("os").environ.get("DND_SUPPORT_READING", "")  # (c199) Compare readings at an enrolled physical site.

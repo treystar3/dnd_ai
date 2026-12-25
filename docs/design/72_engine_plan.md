@@ -453,8 +453,8 @@ on the ground and lying loose it is a copy made when `reach` ran, and a rollback
 So a mover acts on the store, place and id and looks the thing up again, and never changes `Ref.thing`.
 
 **Loose things are listed as today's handler reads them.** `take_object` reads `objects.here`, and so does `reach`.
-The reader's own list (`targets.targets_for`) reads them through `objects.within_reach`, which hides some. The two
-disagree today `[read]`. Stage 4a's `on_pick_up` reads `reach` and leaves out what the character is not with (8.7).
+The reader's own list (`targets.targets_for`) reads them through `objects.within_reach`, which hid the placement
+trial's things until f984 and hides none now. Stage 4a's `on_pick_up` reads `reach` and leaves out what the character is not with (8.7).
 
 **The rank, in words.** A thing whose whole own name is said beats one that only shares words; of two said in full,
 the longer own name wins; then the more words shared; then the earlier in the list. So "the rope" means the rope and
@@ -961,7 +961,7 @@ After it, a thing set down at a place at its cap lies there, and a thing made th
 call though the line says it is there. After B3: it stays, and a different unowned thing at that place, the one first by
 minute and ref, vanishes instead. This change is visible after B3 alone, because two of the callers above run in play
 for every player: today's set-down from the hand (`drop_object`) and a ruling's new thing (`engine/ruling.py:308`).
-`station_offcut` runs only under the contract pilot, and `engine/physical_placement.py:391` only on a trial path.
+`station_offcut` ran only under the contract pilot (out with f962), and `engine/physical_placement.py:391` only on a trial path (out with f984).
 
 D4 was approved on 2026-12-09. The cap of twelve includes the protected object. Later trims can remove it normally.
 
@@ -1311,8 +1311,8 @@ confirmed this on 2026-12-21: only the player is saved after the hook.
 - At B5's start, inventory every still-reachable ground writer. B5's outgoing drop must preserve a separate,
   addressable ID for each new split pile (D8), including two successive one-unit drops from one stack. Reopen
   and identify both. Record any remaining duplicate-ID producer for 4a's S3 gate. B5 exposes only outgoing
-  routes. Incoming duplicates (S3), the denied-transfer narration check (S4), and the two protected loose-object
-  routes (D44) have acceptance cases before 4a starts (§8.7). [B3 review](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_b3_claude_review/CLAUDE-REVIEW.md)
+  routes. Incoming duplicates (S3), the denied-transfer narration check (S4), and the two loose-object
+  routes (D44; what protected a trial's thing on them went out with f984) have acceptance cases before 4a starts (§8.7). [B3 review](C:/Users/tstil/Projects/meravia-evidence/2026-12-09_b3_claude_review/CLAUDE-REVIEW.md)
 
 #### Today `[read: scenes/inventory_actions.py on_drop and on_discard, as f930 leaves them on claude/binder-gaps]`
 
@@ -1460,7 +1460,7 @@ would see, now that `drop` uses the rule.
 | 33 | The reader's recent turns hold nothing for a pack drop | They hold the row's `say`, as for a thing set down from the hand today | Follows from row 26 |
 | 34 | The narrator is told of a pack drop once, as the event; a person replying in the same turn is not told | The narrator's prompt holds it twice, as the game's fact and as the event; a person replying is told | D12, as for a thing set down from the hand in the rehearsal |
 | 35 | Ids drawn later in the turn | Differ after a part of a stack is dropped | Follows from row 31 |
-| 36 | A thing a trial path marked, in hand, is set down after the key-item check has run | It is set down without that check | The marked thing is in hand, so no key item is in question |
+| 36 | (Gone with f983: no trial path marks a thing now.) A thing a trial path marked, in hand, is set down after the key-item check has run | It is set down without that check | The marked thing is in hand, so no key item is in question |
 
 Gear asked for in a number (S17, "two longswords, drop two"): one piece is set down before and after; the page is the
 same, and the Transfer reads "part", "short".
@@ -2503,10 +2503,9 @@ end, and the lantern's run stops at nine hours with the lantern still lying.
   `to_pack`. An empty pack credit cannot authorize narration that the player pocketed the thing. Test the fact
   sent to the narrator and the check that rejects a contradictory draft, alongside a positive pickup. Check the
   ordinary caller's note separately from the rejected draft.
-- **D44 and both loose-object routes.** Preserve `take_object`'s private refusal for a physical item before
-  either `lying → hand` or `lying → pack` can change it, including a physical item named for a catalogue good.
-  Check both routes with a supplied eligible reference, inspect the page/receipt and reopen both stores. Recheck
-  after Stage 0 removes pilot producers. A surviving protected record must still be refused. For ordinary loose
+- **D44 and both loose-object routes.** `take_object`'s private refusal for a physical item went out with the trial
+  that made such things (f984, 2026-12-25): one left in an old trial save is an ordinary thing
+  (`placement_save_984_test`), so neither `lying → hand` nor `lying → pack` needs a protection for it. For ordinary loose
   items at different parts, ask on a genuine tie and never take a keeper by chance. Pin the spare and brace in
   both listing orders and an explicit, reachable brace.
 - Verify the reader's count against a working preceding-transfer binder before enabling ordinary pickup. The
@@ -2592,8 +2591,7 @@ on_pick_up(self, intent, text, *, chosen=none)                  # scenes/invento
                         holds, "<...> at <its part's name>", or "<...> in the open" when it lies at no part,
                         joined by ", or ", + "?");  return
     if ref is not none:
-        if ref is a loose thing whose data holds `physical_item`:                 # keep the physical-item protection if its producer was retired
-            keep take_object's existing private refusal for this actor; return   # both incoming routes, before any debit
+        # (gone with f984: the refusal of a trial's thing, one whose data holds `physical_item`)
         good = ref.store == "lying" and inv.is_good(ref.name) in inv.GOODS
         to = "pack" if ref.store == "ground" or good else "hand"
         n = the validated explicit count, or the live pile quantity for an unstated/all pickup (one for a loose object)
@@ -3216,7 +3214,7 @@ other side has no way out by ordinary play (8.15; 11.3, D41).
 - the contract pilot (`DND_ACTION_CONTRACT_PILOT`; `scenes/contract_physical.py`, `scenes/contract_ruling.py`): it
   sets a thing's state by its own road, and it checks what `objects.take`, `drop` and `change` wrote against its
   own account of them, which 8.4 and 8.5 change;
-- the physical placement pilot (`DND_PHYSICAL_PLACEMENT`; `engine/physical_placement.py`,
+- the physical placement pilot (taken out by f984, 2026-12-25; `DND_PHYSICAL_PLACEMENT`; `engine/physical_placement.py`,
   `scenes/placement_play.py`) and `engine/folio_seal.py` (`DND_DECLARATION_READING`);
 - markers (`marker_relations: false` in `data/rules/objects.yaml`; `engine/markers.py`);
 - registered openings (`DND_REGISTERED_OPENING`), whose refusal at kept doors would be silent;

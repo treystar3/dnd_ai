@@ -202,9 +202,8 @@ def change_description(e, becomes):
 
 
 def change_said(e, becomes: str, lasting: bool) -> str:
-    """(f891) A change's row say, in the past (features.yaml said; closing an operable part, closing's): true after the change is over."""
-    spec = F["becomes"].get(becomes)
-    said = (spec["said"] if spec else F["closing"]["said"]).format(name=e.name)
+    """(f891) A change's row say, in the past (features.yaml said): true after the change is over."""
+    said = F["becomes"][becomes]["said"].format(name=e.name)
     return said[:1].upper() + said[1:] + (", to last a while" if lasting else "") + "."
 
 
@@ -212,12 +211,10 @@ def change(ws, e, becomes: str, degree: str = "success", *, minutes: int | None 
     """(f395) A part made different by an attempt (features.yaml becomes): kept on the part, told on the turn. The line told, or ''."""
     from engine import ledger
     spec = F["becomes"].get(becomes)
-    closing = bool(e and becomes == "closed" and operable(e) and "physical_support" in e.data)
-    if e is None or spec is None and not closing:
+    if e is None or spec is None:
         return ""
-    operating = closing or becomes == "opened" and operable(e)
+    operating = becomes == "opened" and operable(e)
     said = change_description(e, becomes)
-    mechanical = None
     if operating:
         # (c183) Moving an operable panel never removes a bar, a collapse or another cause of obstruction.
         from engine import actor, operation, registered_opening
@@ -225,26 +222,21 @@ def change(ws, e, becomes: str, degree: str = "success", *, minutes: int | None 
         if (not op or not isinstance(opening, registered_opening.Opening) or not opening.authorized
                 or (op.actor, op.text, op.revision_seen, e.ref) != (opening.actor, opening.source, opening.revision, opening.ref)
                 or actor.actor_of(ws).character_id != opening.actor or not registered_opening.reachable(ws, opening.actor, e)
-                or e.data["operable"]["position"] != ("open" if closing else "closed") or not obstruction(e, ws.minutes)[0]):
+                or e.data["operable"]["position"] != "closed" or not obstruction(e, ws.minutes)[0]):
             return ""
-        setting = "closed" if closing else "open"
-        e.data["operable"] = {"initial_description": e.data.get("what", ""), **e.data["operable"], "position": setting}
+        e.data["operable"] = {"initial_description": e.data.get("what", ""), **e.data["operable"], "position": "open"}
         e.data["what"] = said + "."
-        if "physical_support" in e.data:
-            from engine import physical_placement
-            mechanical = physical_placement.motion(ws, e, setting)
     now = dict(e.data.get("now") or {}) if operating else {
         k: u for k, u in (e.data.get("now") or {}).items() if k not in spec.get("undoes", []) and k != becomes}
-    hours = ((spec or {}).get("hours", 0) if minutes is None else minutes / 60) / (2 if degree == "partial" else 1)
-    if (spec or {}).get("shows"):
+    hours = (spec.get("hours", 0) if minutes is None else minutes / 60) / (2 if degree == "partial" else 1)
+    if spec.get("shows"):
         now[becomes] = int(ws.minutes + hours * 60) if hours else 0
     e.data["now"] = now
     ws.store.save_entity(e)
-    lasting = bool((spec or {}).get("shows") and hours)
-    moved = " " + mechanical["text"] if mechanical and mechanical["text"] else ""
-    said += (", for a while" if lasting else "") + "." + moved
+    lasting = bool(spec.get("shows") and hours)
+    said += (", for a while" if lasting else "") + "."
     # (f891) the row's say is past; the present words returned are also a player line, the act's brief and the part's look
-    ledger.add("changed", ref=e.ref, name=e.name, to=becomes, say=change_said(e, becomes, lasting) + moved,
+    ledger.add("changed", ref=e.ref, name=e.name, to=becomes, say=change_said(e, becomes, lasting),
                **({"actor": opening.actor} if operating else {"of": ws.acting}))
     return said
 
@@ -511,7 +503,7 @@ def lines(ws) -> list[str]:
     at = spot_of(ws)
     out = []
     for e in sorted(here(ws.store, ws.player.location), key=depth):
-        if e.state == "unseen" or not in_sight(ws, e):
+        if e.state == "unseen":
             continue
         ok, why = open_now(e, ws.minutes)
         shows = [F["becomes"][k]["shows"] for k in now_of(e, ws.minutes) if F["becomes"][k].get("shows") and not F["becomes"][k].get("shuts")]
@@ -521,19 +513,12 @@ def lines(ws) -> list[str]:
     return out
 
 
-def in_sight(ws, e, who=None):
-    if "physical_support" not in e.data:
-        return True
-    from engine import physical_placement
-    return physical_placement.support_here(ws, who or ws.acting, e)
-
-
 def offered(ws, place_id: str) -> list:
     """(f812) The parts of a place a character may be offered to go to, and the only ones an id resolves to: known, not gone; none
     on a road or in a dungeon, whose moves keep their own rules."""
     if not walked_to(ws.world.places.get(place_id)):
         return []
-    return [e for e in here(ws.store, place_id) if e.state != "unseen" and in_sight(ws, e)]
+    return [e for e in here(ws.store, place_id) if e.state != "unseen"]
 
 
 def candidates(ws, parts=None) -> list[tuple[str, str]]:

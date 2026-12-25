@@ -36,7 +36,7 @@ def _directions(ws, who, site):
     for ref in dict.fromkeys(site.data.get("links", ())):
         target = ws.store.load_entity(ref)
         if (target and target.ref != site.ref and target.kind == "feature" and target.place == site.place
-                and target.state not in ("gone", "unseen") and features.in_sight(ws, target, who)):
+                and target.state not in ("gone", "unseen")):
             directions.append(dict(ref=ref, name=target.name, open=features.open_now(target, ws.minutes)[0]))
     return directions
 

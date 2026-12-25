@@ -139,7 +139,6 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "engine/act.py": (1, "c201: a separately quoted, already bound utterance can survive a failed physical act without granting its proposed consequences"),
     "engine/act_object_scope.py": (2, "c201: distinguish the authorized patient's clause from a tool, landmark or qualified proposal before changing a portable object"),
     "engine/act_outcome.py": (7, "c201: bind the actor's present personal act or separately addressed utterance to its original clause and listener before confirming it"),
-    "scenes/placement_reading.py": (3, "c201: bind verbatim actor and spatial evidence and the intended consequence before a placement, retrieval or closure change"),
     "scenes/support_inference.py": (2, "c199: withhold work phrased as a question; bind the whole independent command "
                                       "when a physical reading cannot confirm which action owns the line"),
     "scenes/support_terms.py": (1, "c199: require each source clause at its own consecutive occurrence so a condition or "

@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import simlib
 from core.models import Character, Entity, Item, KeyItem
-from engine import inventory, markers, objects, physical_placement, situation_parts
+from engine import inventory, objects, situation_parts
 from npc.models import NPC
 from storage.campaign import CampaignStore, PlaceState, PlayerState
 from tools.turn_items import item_problems
@@ -127,7 +127,7 @@ class TurnItems(unittest.TestCase):
         self.save_holders()
         spool = objects.make(self.store, "market", "spool", minute=1)
         self.assertEqual(objects.take(self.store, spool, "tara", 2), "")
-        spool.data["physical_item"] = {"relation": "fixed", "support": "press", "support_incarnation": 2}
+        spool.data["placement"] = {"anchor": "press", "label": "press", "relation": "on", "posture": ""}
         self.store.save_entity(spool)
         other = objects.make(self.store, "market", "spindle", minute=1)
         other.state = "carried"
@@ -181,24 +181,6 @@ class TurnItems(unittest.TestCase):
         problems = item_problems(self.store)
         self.assert_issue(problems, yarn.ref, "missing-traveler")
         self.assertEqual(len(problems), 1, problems)
-
-    def test_marker_and_native_surface_can_only_name_one_active_anchor(self):
-        self.save_holders()
-        spool = physical_placement.enroll_fixture(self.store, "guild_house", closure_ref="feature:shutters",
-                    closure_name="green shutters", moving_name="shutter edge", frame_name="shutter jamb",
-                    support_ref="feature:desk", support_name="clerk desk", item_ref="object:reel", item_name="bobbin")
-        marker = dict(actor="tara", anchor="sight:guild_house:stairs", label="stairs", relation="under", posture="")
-        spool.data["placement"] = marker
-        self.store.save_entity(spool)
-        self.assertTrue(markers.visible(self.store, spool, 0))
-        self.assertEqual(item_problems(self.store), [], "the native floor has no second anchor")
-        physical_placement._set(spool, "fixed", self.store.load_entity("feature:desk"))
-        self.store.save_entity(spool)
-        self.assert_issue(item_problems(self.store), spool.ref, "feature:desk", "sight:guild_house:stairs")
-        for anchor in ("feature:desk", "feature:removed-stairs"):
-            marker["anchor"] = anchor
-            self.store.save_entity(spool)
-            self.assertEqual(item_problems(self.store), [], anchor)
 
     def test_reordering_holdings_preserves_a_findings_identity_and_multiplicity(self):
         self.first.character.inventory = [meal("earlier"), meal("pack-stash"), meal("pack-order"), meal("pack-ground")]

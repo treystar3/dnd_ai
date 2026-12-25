@@ -28,8 +28,6 @@ THING_EXEMPT = {
     ("engine/folio_seal.py", "execute"): 1,
     ("engine/folio_seal.py", "stock"): 2,
     ("engine/markers.py", "place_marker"): 2,
-    ("engine/physical_placement.py", "enroll_fixture"): 1,
-    ("engine/physical_placement.py", "execute"): 2,
     ("engine/pulse.py", "apply_one"): 1,
     ("engine/pulse.py", "remove_npc"): 1,
     ("engine/purchase_writes.py", "Purchase.__init__"): 3,
