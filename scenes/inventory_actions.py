@@ -1370,11 +1370,6 @@ class InventoryActions:
                 return
             if self.contract_wanting(held, intent.target) is not None:
                 proof = intent._scoped_gift
-                import config
-                if config.deed_rules_enabled():
-                    from scenes import quest_handover
-                    quest_handover.propose_give(self, intent.target, held, intent.count, proof.contract)
-                    return
                 if (proof.contract and not (R["bind_typed_trades"] and self.market_people_here()) and
                         self.turn_in(intent.target, delivery=proof)):
                     self.on_talk(intent, text, answer_only=True)
@@ -1528,11 +1523,6 @@ class InventoryActions:
         n = 1 if using else self.how_many(intent, selected)
         delivery_job = self.surrender_job(to, selected, n) if pays and ready and not using else None
         if delivery_job is not None:
-            import config
-            if config.deed_rules_enabled():
-                from scenes import quest_handover
-                quest_handover.propose_give(self, to, selected, n, str(delivery_job["id"]))
-                return True
             from scenes.custody_give import Gift
             intent.target = to
             delivery = Gift(self.acting, self.player_of(self.acting).location, to, self.store.revision(),

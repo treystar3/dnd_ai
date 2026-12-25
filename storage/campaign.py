@@ -99,7 +99,6 @@ class PlayerState(BaseModel):
     hunt: dict | None = None       # (c104) one encountered group, as tracks or in sight, for this character
     delve: dict | None = None      # inside a dungeon: {"dungeon", "floor", "chamber", "rest"}
     spot: str = ""                 # (f394) the part of the place the player stands at (a feature's ref, engine/features.py), or "" anywhere
-    deed_arrival: tuple[str, str] | None = Field(default=None, exclude_if=lambda value: value is None)
     reputation: dict[str, int] = {}  # how each town regards the player, -100..100
     visited: list[str] = []        # places the player has been
     last_in: dict[str, int] = {}   # (f331) town id -> the game minute the player last left it, for "since you were last here"

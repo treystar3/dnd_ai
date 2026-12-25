@@ -2400,12 +2400,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if inv.RULES.get("verify_purchase_authority"):
                 from scenes import purchase_declaration
                 purchase_declaration.bind_prepared(self, plan[i], plan)
-            previous = getattr(plan[i], "_replaces_question", None)
-            if previous:
-                if self.store.load_question(self.acting) != previous:
-                    self.refuse("The circumstances of that action have changed.")
-                    return
-                self.store.clear_question(self.acting)
             if i == 0:
                 self._wrote_turn = False
                 self.pending_clarify = None
@@ -2427,8 +2421,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from scenes import material_declaration
         if getattr(plan[i], "road_option", ""):
             return True  # (c210) A misread choice must not run another rule's preparation.
-        if getattr(plan[i], "_deed_first", None):
-            return True
         if config.LOCAL_JOURNEY_AUTHORITY and plan[i].kind == "move":
             from scenes import local_journey
             local_journey.bind_dispatch(self, i, plan, text)
@@ -2505,7 +2497,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         target_id = intent.target if intent.target not in ("", "none", "null") else ""
         if target_id and not any(n.id == target_id for n in self.present) and not self.store.npc_exists(target_id):
             target_id = ""
-        payer = "" if config.deed_rules_enabled() else self.payer_for_handin(intent, text)
+        payer = self.payer_for_handin(intent, text)
         if payer:
             intent.target = target_id = payer                            # (f691) work handed in goes to the one here who pays for it
         target_id = target_id or (self.partner.id if self.partner else "") or (self.last_spoken or "")
@@ -2521,7 +2513,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if self.halted:
                     return
         npc = next((n for n in self.present if n.id == target_id), None)
-        if npc is None or config.deed_rules_enabled() or not self.player_of(self.acting).quests:
+        if npc is None or not self.player_of(self.acting).quests:
             return
 
         def _handin(op):
@@ -2897,27 +2889,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.ran = []
             plan = None
             self.own_steps = True                      # (f715) a passage asked for now is the line's own
-            candidate = None
             self.take_up_acts(text)
-            if config.deed_rules_enabled() and selected is None:
-                from scenes import deed_first
-                from llm import audit
-                audit.note_turn(self.store.meta.turn, text)
-                previous = self.store.load_question(self.acting)
-                candidate = deed_first.prepare(self, text)
-                if candidate is not None and deed_first.displaced_question(previous, text):
-                    candidate._replaces_question = previous
             def _line(op):                             # (f470) the line taken whole (an answer, a fight's round, an intercept), or void
                 self._wrote_turn = False               # (f351) the narrator's mark is a flag, not a turn number; set inside the operation, so a rollback takes it back
-                if config.deed_rules_enabled() and selected is None and candidate is None:
-                    pending_question = self.store.load_question(self.acting)
-                    if deed_first.displaced_question(pending_question, text):
-                        self.store.clear_question(self.acting)
-                        return bool(self.take_line(text))
-                if candidate is not None:
-                    self.last_text = text
-                    got = None
-                elif selected is None:
+                if selected is None:
                     got = self.take_line(text)
                 elif self.combat:
                     got = self.take_fight_line(text, selected)
@@ -2933,18 +2908,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if op.state == "rolled_back":
                 return self.line_outcome(False)
             if not taken:                              # (f470) the understanding outside any transaction: the interpreter and the audit read
-                if selected is None and candidate is None:
+                if selected is None:
                     plan = self.understood(text)
                 else:
                     # (c122) A pane selection starts a new action even when the previous one was refused.
                     self.pending, self.halted = [], False
                     self.sneaking, self.queued_buffs, self.fight_text = False, [], text
                     self.line_text = text
-                    plan = [candidate if candidate is not None else selected]
+                    plan = [selected]
                     self.line_read_steps = len(plan)
-                    if candidate is not None:
-                        decision = candidate._deed_first
-                        self.handled(text, "deed_first", disposition=decision.status, final=[candidate.model_dump(exclude_defaults=True)])
                 if plan is False:
                     return self.line_outcome(False)
                 if plan is not None:
@@ -3505,11 +3477,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return True
         if isinstance(data.get("text"), str) and isinstance(data.get("question"), str):
             return False
-        deeds = config.deed_rules_enabled()
         readers = {                                         # (f936) the trial readers with their switches; only shrinks as Stage 0 cuts each trial
-            "deed_first": deeds,
-            "prepared_offers": deeds and config.PREPARED_OFFER_TRIAL,
-            "quest_handover": deeds,
             "purchase_choice": bool(inv.RULES.get("verify_purchase_authority")),
         }
         return not any(on and key in data for key, on in readers.items())
@@ -3579,16 +3547,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.let_go_unread(self.acting):                 # (f936) before any reader: gone with the line's operation, the line read as new
             touched, asked = True, None
         from scenes import compound_turn
-        if asked and asked.get("data", {}).get("quest_handover"):
-            from scenes import quest_handover
-            self.store.clear_question(self.acting)
-            if quest_handover.answer(self, asked, text):
-                if self.store.load_question(self.acting):
-                    self.handled(text, "answer:clarify")
-                else:
-                    self.took(text, "answer:clarify")
-                return True
-            self.let_go, touched, asked = "clarify", True, None
         if asked and (choice := asked.get("data", {}).get("purchase_choice")):
             from scenes import purchase_declaration
             answer = purchase_declaration.answer_to_choice(text, asked["data"])
@@ -3941,10 +3899,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if not road_reading.fits(self, self.acting, intent, text):
                 act_outcome.unsupported(self, self.acting, None, [])
                 return
-        if getattr(intent, "_deed_first", None):
-            from scenes import deed_first
-            deed_first.execute(self, intent, text)
-            return
         if getattr(intent, "_declaration_choice", None):
             from scenes import declaration_play
             declaration_play.execute(self, intent)
@@ -4083,7 +4037,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.player.commissions:
             self.collect_commissions()
         # (c273) A pack gift has already settled or refused its own exact delivery.
-        if self.player_of(self.acting).quests and not config.deed_rules_enabled() and not getattr(intent, "_stock_gift", False):
+        if self.player_of(self.acting).quests and not getattr(intent, "_stock_gift", False):
             if intent.kind in ("give", "show") and intent.target:        # (f378) handing the work over is handing it in; talk does it in on_talk
                 self.spoken_turn_in(intent.target, intent, text)
         if not watching and step_minutes is not None and not getattr(focused, "settles_time", False):
@@ -4842,7 +4796,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         observation = getattr(event, "observation", None)
         focused_page = config.INVESTIGATION_EVIDENCE and observation and (
             observation.get("inspected_in_place") or observation.get("unestablished") or observation.get("followup_question"))
-        if observation and (focused_page or config.OBSERVATION_PAGE_TRIAL or observation.get("deed_evidence")):
+        if observation and (focused_page or config.OBSERVATION_PAGE_TRIAL):
             from scenes import witness_publication
             shown = witness_publication.observed_page(self, observation, player_text)
             console.narrate(shown)
@@ -4982,13 +4936,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     def show_places(self) -> None:
         data = self.places_data()
-        if config.PREPARED_OFFER_TRIAL:
-            from scenes import offer_controls
-            offer_controls.add_to_panel(self, data)
         if console.panel("places", data):                  # the window draws this one with Go buttons
             return
-        if config.PREPARED_OFFER_TRIAL:
-            offer_controls.terminal_hint(data)
         if not data["here"]:
             console.note("You don't know your way anywhere from here.")
             return
@@ -5681,14 +5630,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if intent.seek and matters.try_find(self, text):          # (f317) looking for something, where a matter's find path points
             return
         self._looking = True                                                     # (f380) a look sees the whole room, an arrival or not
-        mark = ""
-        if config.deed_rules_enabled():
-            from scenes import deed_first
-            mark = deed_first.visible_mark(self)
         room = (" The player has rented a small room upstairs here; if their words take them to it, describe the "
                 "room - simple, private, theirs for the night. " if self.has_room() else "")
         self.narrate(arrival_people.for_look(self, self.acting,
-            room + (mark + " " if mark else "") + "The player looks closely, focusing on what their words ask about. Answer that directly first, from what "
+            room + "The player looks closely, focusing on what their words ask about. Answer that directly first, from what "
             "can actually be seen: if they ask about the people, describe their peoples, looks and manner. Mention only "
                 "the people relevant to what they are looking at."), text)
         if config.DECLARATION_READING in {"graph", "direct"}:
@@ -5924,7 +5869,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         check_note = getattr(self, "pending_check", "")
         self.pending_check = ""
         pre = self.__dict__.pop("_handed_in", None)
-        if answer_only or config.deed_rules_enabled():
+        if answer_only:
             handed = []
         elif pre is not None and pre[0] == npc.id:
             handed = pre[1]
@@ -5935,7 +5880,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if handed:
             check_note = (check_note + " [THE GAME HAS DECIDED: the stranger has handed in " + "; ".join(handed)
                           + ". It is done, recorded and paid; you may say so in your own way, without the figures.]").strip()
-        untaken = [] if answer_only or config.deed_rules_enabled() else self.handin_untaken(intent, npc.id)
+        untaken = [] if answer_only else self.handin_untaken(intent, npc.id)
         from engine import told
         for who, here in dict.fromkeys((w, h) for _, w, h in untaken):
             titles = " and ".join(f'"{t}"' for t, w, h in untaken if (w, h) == (who, here))

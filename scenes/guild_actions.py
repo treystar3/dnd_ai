@@ -215,13 +215,8 @@ class GuildActions:
     def show_board(self) -> None:
         self.first_outing(self.acting)
         data = self.board_data()
-        if config.PREPARED_OFFER_TRIAL:
-            from scenes import offer_controls
-            offer_controls.add_to_panel(self, data)
         if console.panel("board", data):                   # the window draws this one with Accept buttons
             return
-        if config.PREPARED_OFFER_TRIAL:
-            offer_controls.terminal_hint(data)
         if not data["hall"]:
             console.note("There is no guild hall here. Each hall keeps its own contract board.")
             return
@@ -372,18 +367,12 @@ class GuildActions:
                           {"label": f"{need['completed']} contracts at {self.rank}+", "now": counted, "top": need["completed"]}]}
 
     def show_quests(self) -> None:
-        import config
         data = {"rows": self.quest_rows(), "rank": self.rank_data()}
-        if config.PREPARED_OFFER_TRIAL:
-            from scenes import offer_controls
-            offer_controls.add_to_panel(self, data)
         if config.LODGING_AGREEMENTS:
             from scenes import lodging_agreement
             data["agreements"] = lodging_agreement.journal(self, self.acting)
         if console.panel("quests", data):
             return
-        if config.PREPARED_OFFER_TRIAL:
-            offer_controls.terminal_hint(data)
         if not self.player.quests and not data.get("agreements"):
             console.note("You have no contracts or requests in hand.")
         for line in data.get("agreements", []):
@@ -776,25 +765,16 @@ class GuildActions:
             return self.turn_in(payer, clause=clause, work_only=True)
         return self.turn_in(payer, clause=clause)
 
-    def turn_in(self, to: str | None = None, *, delivery=None, selection=None, clause=None, work_only=False) -> list[str]:
+    def turn_in(self, to: str | None = None, *, delivery=None, clause=None, work_only=False) -> list[str]:
         """Pay out finished contracts to the clerk (a guild contract) or the one who asked (a personal request). (f378) `to` is the person
         the player is speaking to or handing the work to, and only what they pay for is handed in: walking into the hall no longer does
         it. None pays everything whose payer is present (tests and tools). Returns what was handed in, for the payer's reply."""
-        from scenes import quest_handover
-        if config.deed_rules_enabled() or selection is not None:
-            if not config.deed_rules_enabled() or not isinstance(selection, quest_handover.Selection) or not selection.authorizes(self, to):
-                return []
-            delivery = selection.choice
         clerk = self.clerk_here()
         present = {n.id: n for n in self.present}
         player = self.player_of(self.acting)
         c = player.character
         jobs = [q for q in player.quests if not work_only or q["kind"] not in ("gather", "materials")]
-        if selection is not None:
-            jobs = [q for q in jobs if str(q["id"]) == delivery.contract]
-            if len(jobs) != 1:
-                return []
-        elif delivery is not None:
+        if delivery is not None:
             held = next((i for i in c.inventory if i.uid == delivery.uid), None)
             job = self.surrender_job(to, held, delivery.count) if held else None
             if (job is None or str(job["id"]) != delivery.contract or
@@ -844,8 +824,7 @@ class GuildActions:
                 if not moved:
                     continue
             coins, xp = self.handin_reward(q)
-            contract = {"contract": str(q["id"]), "offer_op": selection.offer_op} if selection is not None else {}
-            purse.move(c, coins, "reward", say="", by=payer.id, **contract)
+            purse.move(c, coins, "reward", say="", by=payer.id)
             if moved:
                 from engine import ledger, operation
                 what = self.counted(moved[0], q["count"])

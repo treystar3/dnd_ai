@@ -520,7 +520,7 @@ hand, and a pair in the table with no branch raises. The rows' `say` texts name 
 **What the pick-up pairs change against today is listed when `pick_up` is moved.** Known now `[read: FC_A]`: the
 `gained` row gains `of`, `lots` and `quantities`; the rest of a stack that does not fit stays where it lay; a loose
 good that does not fit stays a loose thing. And two things `take_object` does stay in the handler (the third, its refusal of
-a thing whose data holds `physical_item`, went out with f984): its `failed` row when the thing is too heavy or the hands are full, and
+a thing whose data holds `physical_item`, went out with f984, which the owner approved 2026-12-25): its `failed` row when the thing is too heavy or the hands are full, and
 its narration of each.
 
 **Every id the mover mints moves the turn's later ids.** A part of a stack gets a new id from the game's id stream.

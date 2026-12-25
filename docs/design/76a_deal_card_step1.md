@@ -463,7 +463,7 @@ The intercept is a word test ahead of the reader: a stop-gap until the label spe
 (Codex's reading work). With the deed rules switched on (config.deed_rules_enabled(): the deed-first or prepared-offer
 trial) and no contract pilot, `_line` skips `take_line` and its intercepts when the trial has a candidate or a selection
 for the line (world.py:2676 to 2699): there typed card words read as ordinary lines and only the buttons settle. Named,
-not fixed.
+not fixed; it ended when f985 took both trials out.
 
 **Test: `tools/sim/deal_words_879_test.py`.**
 

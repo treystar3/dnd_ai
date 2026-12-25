@@ -869,7 +869,7 @@ Check a separate saved guest before and after rollback, retry, delivery of its p
   A split leaves the remainder under the original ID. Allocate a free arriving ID for a split or collision.
   Preserve other unexpired piles, the origin of each group and the actual units on each receipt.
 - **Loose object to hand and hand to ground.** Select and re-read the stable identity as a field name and a positive
-  integer. Prefer `data.instance`. When absent, use `data.incarnation` from folio or physical-placement enrollment.
+  integer. Prefer `data.instance`. When absent, use `data.incarnation` from folio enrollment.
   A missing, invalid, changed or differently named tag yields `gone`. Ordinary `objects.make` assigns a fresh
   `instance` in its creation transaction. Keep the pilot's own tags. Use `objects.take` or `objects.drop`.
   Heavy objects and full hands deliver zero and produce no success row. The caller handles the refusal.
@@ -948,9 +948,9 @@ After it, a thing set down at a place at its cap lies there, and a thing made th
 |---|---|---|
 | `make` calls `trim` | `engine/objects.py:123` | Edited: passes `keep=ref` |
 | `drop` calls `trim` | `engine/objects.py:272` | Edited: passes `keep=e.ref` |
-| `station_offcut` calls `make` | `engine/objects.py:139` | A workshop offcut, made once per place; reached from `features.ensure` (`engine/features.py:344`) only when the store's `contract_pilot` is set |
+| `station_offcut` calls `make` | `engine/objects.py:139` | A workshop offcut, made once per place; reached from `features.ensure` (`engine/features.py:344`) only when the store's `contract_pilot` was set (gone with f962) |
 | `place_marker` calls `make` and `drop` | `engine/markers.py:196`, `:198` | Placing a marker. Its preparation already refuses with "full" when the place holds `per_place` or more such things (`engine/markers.py:183` to `:186`), so this path should not push a place past its cap `[mine, from reading]` |
-| placing a carried thing calls `drop` | `engine/physical_placement.py:391` | A thing in hand placed on a support |
+| placing a carried thing calls `drop` | `engine/physical_placement.py:391` | A thing in hand placed on a support (gone with f984) |
 | a ruling's new thing calls `make` | `engine/ruling.py:308` | A thing a ruling names is made at the place, with a `made` row and the line "<name> is here: ..." |
 | `drop_object` calls `drop` | `scenes/inventory_actions.py:445` | Today's set-down from the hand. Deleted in B5; the hand to lying pair calls `drop` instead |
 
@@ -2213,15 +2213,14 @@ today ("Now in hand: the boat pole."). Because `objects.change` takes the placin
 lying whole, mending it where it lies does not bring the bar back.
 
 **The limit of that.** It holds for every change of a loose thing's state that goes through `objects.take`,
-`objects.drop` or `objects.change`. That is every one that runs for every player today `[read]`. Three switched-off
-pilots write by other roads: the contract pilot sets a thing's state with `entities.transition`
-(`scenes/contract_physical.py`, `scenes/contract_ruling.py`), and the markers (`engine/markers.py`, when
-`marker_relations` is on) and `engine/physical_placement.py` write `data["part"]` themselves. Such a writer leaves
+`objects.drop` or `objects.change`. That is every one that runs for every player today `[read]`. One switched-off
+trial still writes by another road: the markers (`engine/markers.py`, when `marker_relations` is on) write
+`data["part"]` themselves. The contract pilot and the placement trial did too, until f962 and f984. Such a writer leaves
 `placed` and `holds_until` behind. The bar still ends at once, because `stands` reads the thing's state and its
 part. But the thing would not age though it keeps nothing, and putting it back the same way (mending it, or
 writing the same part again) would bring the bar back. Nothing in this design catches that, and the fence of 4.4
 does not see it either: it names calls of the store's own functions, not a state set by `entities` or a write of
-`data["part"]`. The three pilot paths are removed in stage 0 before B5 (D36). Verify their writer inventory on the landed tree before 4a.
+`data["part"]`. The markers' path too is removed in stage 0 before B5 (D36). Verify their writer inventory on the landed tree before 4a.
 
 `features.obstruction` and `features.open_now` keep their meaning and their callers: they answer for the part
 itself, from plain states (`obstruction` reads `plain_now`), the tide and a panel's position, and need no store.
@@ -2400,9 +2399,7 @@ Two existing pairs gain the line "Left at {part}: {what}." when a part is named:
 
 `objects.take` clears a position: it sets `data["part"]` to "" and removes `face`, `placed` and `holds_until`.
 This also mends a fault of today's, where a thing picked up kept pointing at the part it had lain at.
-`objects.drop` writes an empty position the same way, and the mover writes the real one after. (One exception, as
-run: for a thing whose data holds `physical_item` in a store with the contract pilot on, a switched-off trial
-path, `drop` leaves `part` as that path set it.)
+`objects.drop` writes an empty position the same way, and the mover writes the real one after.
 
 **What the rows say.** A shown set-down carries the completed action for the acting character. A placement
 fact names what the actor placed and where they placed it. Its `say` can still be true after the thing moves again.
@@ -2504,7 +2501,7 @@ end, and the lantern's run stops at nine hours with the lantern still lying.
   sent to the narrator and the check that rejects a contradictory draft, alongside a positive pickup. Check the
   ordinary caller's note separately from the rejected draft.
 - **D44 and both loose-object routes.** `take_object`'s private refusal for a physical item went out with the trial
-  that made such things (f984, 2026-12-25): one left in an old trial save is an ordinary thing
+  that made such things (f984; the owner approved it 2026-12-25): one left in an old trial save is an ordinary thing
   (`placement_save_984_test`), so neither `lying → hand` nor `lying → pack` needs a protection for it. For ordinary loose
   items at different parts, ask on a genuine tie and never take a keeper by chance. Pin the spare and brace in
   both listing orders and an explicit, reachable brace.
@@ -3218,9 +3215,9 @@ other side has no way out by ordinary play (8.15; 11.3, D41).
   `scenes/placement_play.py`) and `engine/folio_seal.py` (`DND_DECLARATION_READING`);
 - markers (`marker_relations: false` in `data/rules/objects.yaml`; `engine/markers.py`);
 - registered openings (`DND_REGISTERED_OPENING`), whose refusal at kept doors would be silent;
-- the deed-first and prepared-offer trials (`DND_DEED_FIRST_TRIAL`, `DND_PREPARED_OFFER_TRIAL`;
-  `scenes/deed_first.py`), whose page would call a barred way open. `engine/deed_marks.py` itself runs for every
-  player on arrival, and does nothing without the trial's data;
+- the deed-first and prepared-offer trials (taken out by f985; `DND_DEED_FIRST_TRIAL`, `DND_PREPARED_OFFER_TRIAL`;
+  `scenes/deed_first.py`), whose page would call a barred way open. `engine/deed_marks.py`, which ran for every
+  player on arrival and did nothing without the trial's data, went with them;
 - improvised effect choices (`DND_IMPROVISED_EFFECT_CHOICES`; `engine/world_improv.py`), which would write a
   plain "blocked" beside a kept bar and whose check for a stale offer reads only plain states;
 - lodging agreements (`DND_LODGING_AGREEMENTS`);
