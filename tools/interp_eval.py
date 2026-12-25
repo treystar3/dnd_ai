@@ -9,6 +9,8 @@ through the real intercepts and plan rewrites (scenes/world.py handle()) on a re
     python tools/interp_eval.py --promote logs/turns.jsonl -1     a case stub from a logged turn (engine/turnlog.py rows; edit `expect`)
     python tools/interp_eval.py --corpus data/replay/interp_corpus.yaml --live    the corpus built from night runs (tools/interp_corpus.py)
     python tools/interp_eval.py --live --ways-out on    (f881) the reader shown each way out of here for the run (interpret.yaml ways_out_shown)
+    python tools/interp_eval.py --live --exit-aside on  (f884) the exit shortcut aside for the run (interpret.yaml exit_shortcut_aside), and
+                                                      ways_out_shown on with it, as the startup check asks
 
 Cases live in data/replay/interp_cases.yaml:
     name, text          the line as typed
@@ -31,6 +33,13 @@ Cases live in data/replay/interp_cases.yaml:
                         steps [{field: value} per step, in order], most (no more than this many steps ran), moves (destinations, in order),
                         not_by [intercepts and repairs that must not take the line or change its plan] (f648: the corpus's other half,
                         lines that must not fire a rule, so a rule that catches too much is caught)
+    aside               (f884) the expect while interpret.yaml exit_shortcut_aside is on, where it differs from `expect`: a line the exit
+                        shortcut, or the hire's late row (words said only by f841's forms), takes today, which the reader reads with the key on
+    shortcut            (f884) what the exit shortcut does with the line while the key is off, in expect's terms, where that is not right:
+                        `expect` is then right only with the key on. Offline with no --exit-aside such a case is read with the key on (as
+                        a fight case that names a zone is, f819); with the key off (--exit-aside off, or live as data has it) it is judged
+                        on `shortcut` and, while that holds, held out of the count and listed with what the shortcut did (summary
+                        shortcut_took: name, handled_by, kinds, moves), so a measure counts it in both arms
     misread             (f818) what the MODEL returned for this line, and only that, the case's `plan` being the right reading: {seen: where,
                         record: turn_row (the logged reading, compared exactly) | account (a play or its findings say in words that the model
                         returned it; compared by subset: every part recorded is in a step of the model's raw reading), reading: the steps as a
@@ -116,6 +125,9 @@ def problems(cases: list[dict]) -> list[str]:
                 found.append(f"{name}: a fight has foes")
             if not isinstance(c.get("plan"), dict):
                 found.append(f"{name}: a fight's plan is one reading (a mapping), not a list of steps")
+        for f in ("aside", "shortcut"):                               # (f884) an expect tied to the exit shortcut's key
+            if c.get(f) is not None and (not isinstance(c[f], dict) or not c[f] or fight or c.get("owed")):
+                found.append(f"{name}: {f} is an expect (a mapping) for a line said outside a fight, never on an owed case")
         if m is None:
             continue
         if c.get("owed"):
@@ -145,6 +157,7 @@ class Bench:
 
     def __init__(self, live: bool = False, save: str = SAVE, source=None):
         self.zone_key: bool | None = None                      # (f819) a fight's zone key for every case: None, as data has it live and as the case's reading needs it offline
+        self.exit_aside: bool | None = None                    # (f884) the exit shortcut's key for every case: None, as data has it (offline, on for a `shortcut` case)
         self.save = save                                       # (f365) its own save folder, so two benches may run at once (the suite runs tests in parallel)
         import simlib
         from llm import backend
@@ -338,8 +351,21 @@ class Bench:
         self.ran.clear(); self.moves.clear(); self.talked.clear(); self.hire.clear(); self.notes.clear(); self.noticed.clear()
         text = case["text"]
         import contextlib, io
-        with contextlib.redirect_stdout(io.StringIO()):                 # the game's own printing stays off the report
-            self.ws.handle(text)
+        from engine import candidates
+        own = self.exit_aside is None and not self.live and bool(case.get("shortcut"))     # (f884) right only with the key on: read with it on
+        was = {k: (k in candidates.I, candidates.I.get(k)) for k in ("exit_shortcut_aside", "ways_out_shown")} if own else {}
+        if own:
+            candidates.I.update(exit_shortcut_aside=True, ways_out_shown=True)
+        aside = bool(candidates.I.get("exit_shortcut_aside"))
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):                 # the game's own printing stays off the report
+                self.ws.handle(text)
+        finally:
+            for k, (had, v) in was.items():
+                if had:
+                    candidates.I[k] = v
+                else:
+                    candidates.I.pop(k, None)
         rows = [json.loads(l) for l in open(config.TURN_LOG_PATH, encoding="utf-8")] if Path(config.TURN_LOG_PATH).exists() else []
         last = rows[-1] if rows and rows[-1].get("text") == text else {}
         first = self.ran[0][1].model_dump(exclude_defaults=True) if self.ran else {}
@@ -349,7 +375,8 @@ class Bench:
                 "repairs": [r.get("rule", "?") for r in (last.get("repairs") or [])] if last else [],
                 "harmed": [who for what, who in self.noticed if what == "PersonHarmed"],
                 "raw": last.get("raw") if last else None,                       # (f818) the model's reading before any repair
-                "read": (last.get("interpreter") or [{}])[0].get("plan") if last else None}
+                "read": (last.get("interpreter") or [{}])[0].get("plan") if last else None,
+                "aside": aside}                                                 # (f884) the exit shortcut's key as the line was read
 
     def run_fight(self, case: dict, plan) -> dict:
         """(f818) A line said in a fight: the fight set up as the case says (foes, allies, ground), the line read by the fight's own reader
@@ -469,6 +496,11 @@ def judge(got: dict, expect: dict) -> list[str]:
     return bad
 
 
+def expected(case: dict, aside: bool | None = None) -> dict:
+    """(f884) The expect in force as the line was read: `aside` with the exit shortcut aside, `shortcut` with it in place, else `expect`."""
+    return (case.get("aside") if aside else case.get("shortcut")) or case.get("expect") or {}
+
+
 def names_zone(case: dict) -> bool:
     """(f819) A fight case whose right reading names the zone a move goes to (its plan, or the expect's first)."""
     return fight_case(case) and bool((case.get("plan") or {}).get("zone") or ((case.get("expect") or {}).get("first") or {}).get("zone"))
@@ -488,37 +520,49 @@ def held_off(cases: list[dict], live: bool, zone_key: bool | None = None) -> tup
 
 
 def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: str = SAVE, source=None, zone_key: bool | None = None,
-             ways_out: bool | None = None) -> dict:
+             ways_out: bool | None = None, exit_aside: bool | None = None) -> dict:
     from engine import candidates
+    if exit_aside and ways_out is False:
+        raise ValueError("exit_shortcut_aside on needs ways_out_shown on (engine/data_check.py): the reader must be shown the ways out")
     cases, held, state = held_off(cases, live, zone_key)
-    had, was = "ways_out_shown" in candidates.I, candidates.I.get("ways_out_shown")
+    was = {k: (k in candidates.I, candidates.I.get(k)) for k in ("ways_out_shown", "exit_shortcut_aside")}
     if ways_out is not None:                                         # (f881) the reader shown each way out, for this run: live, an arm of its measure
         candidates.I["ways_out_shown"] = bool(ways_out)
         if not quiet:
             print(f"ways out shown to the reader: {'on' if ways_out else 'off'}" + ("" if live else " (offline the reading is the case's own)"))
+    if exit_aside is not None:                                       # (f884) the exit shortcut aside for this run, and the ways shown with it
+        candidates.I["exit_shortcut_aside"] = bool(exit_aside)
+        if exit_aside:
+            candidates.I["ways_out_shown"] = True
+        if not quiet:
+            print(f"exit shortcut aside: {'on (ways_out_shown on with it: the key needs it)' if exit_aside else 'off'}")
     try:
         bench = Bench(live=live, save=save, source=source)
-        bench.zone_key = zone_key
+        bench.zone_key, bench.exit_aside = zone_key, exit_aside
         try:
             out = _scored(bench, cases, live, quiet)
         finally:
             bench.close()                                            # (f743) its save let go, so the next bench may clear it
         out["ways_out"] = candidates.I.get("ways_out_shown")
     finally:
-        if had:
-            candidates.I["ways_out_shown"] = was
-        else:
-            candidates.I.pop("ways_out_shown", None)                 # (f881) as it was: the key absent stays absent
+        for k, (had, v) in was.items():
+            if had:
+                candidates.I[k] = v
+            else:
+                candidates.I.pop(k, None)                            # (f881) as it was: the key absent stays absent
     out["zone_key"], out["not_offered"] = state, [c["name"] for c in held]
     if held and not quiet:
         print(f"not offered with the key off: {len(held)} fight case(s) that name a zone, in no count: {', '.join(c['name'] for c in held)}")
+    if out["shortcut_took"] and not quiet:
+        print(f"taken by the exit shortcut with its key off: {len(out['shortcut_took'])} case(s) right only with the reader, in no count: "
+              + "; ".join(f"{t['name']} ({t['handled_by']}, moved to {t['moves']})" for t in out["shortcut_took"]))
     return out
 
 
-def group_of(case: dict) -> str:
+def group_of(case: dict, e: dict | None = None) -> str:
 
-    """What a case is about, for the table by kind: the intercept it expects, else the first kind it expects."""
-    e = case.get("expect") or {}
+    """What a case is about, for the table by kind: the intercept it expects, else the first kind it expects. (f884) e: the expect in force."""
+    e = (case.get("expect") or {}) if e is None else e
     if fight_case(case):
         return "fight:zone" if names_zone(case) else "fight"           # (f818) a line said in a fight, read by the fight's own reader; (f819) one that names a zone apart: it is readable only with the key on
     if e.get("handled_by") and e["handled_by"] != "interpret":
@@ -586,6 +630,9 @@ def _scored(bench: Bench, cases: list[dict], live: bool, quiet: bool) -> dict:
     by_kind: dict[str, list[int]] = {}                               # right as the game is: owed is wrong, and an owed mark gone stale right
     taken_wrong = missed = 0
     outcomes: dict[str, dict] = {}
+    took: list[dict] = []                                            # (f884) today's stage with the shortcut's key off: held out of the count
+    used: dict[str, dict] = {}                                       # (f884) the expect each counted case was judged on
+    from engine import candidates
     from llm.errors import LLMError
     for case in cases:
         try:
@@ -594,15 +641,22 @@ def _scored(bench: Bench, cases: list[dict], live: bool, quiet: bool) -> dict:
             # (f533) live, the model gave no reading this case could use, every try (cut off, refused, the server down): the case is
             # wrong and the run goes on, so a setting that fails more is counted for it rather than ending the measure at its first
             got = {"handled_by": "model_failed", "kinds": [], "first": {}, "steps": [], "moves": [], "talked": [], "hire": [],
-                   "repairs": [], "read": None, "error": str(e)[:200]}
-        bad = judge(got, case.get("expect") or {})
-        want = (case.get("expect") or {}).get("handled_by")
+                   "repairs": [], "read": None, "error": str(e)[:200], "aside": bool(candidates.I.get("exit_shortcut_aside"))}
+        exp = expected(case, got.get("aside"))
+        bad = judge(got, exp)
+        if case.get("shortcut") and not got.get("aside") and not bad:
+            took.append({"name": case["name"], **{k: got[k] for k in ("handled_by", "kinds", "moves")}})   # (f884) what the shortcut did, for both arms
+            if not quiet:
+                print(f"held {case['name']:<36} {got['handled_by']:<16} {got['kinds']}  (today's stage, the exit shortcut's key off)")
+            continue
+        used[case["name"]] = exp
+        want = exp.get("handled_by")
         if bad and want and got["handled_by"] != "model_failed":      # (f533) not an intercept's doing
             if want == "interpret" and got["handled_by"] != "interpret":
                 taken_wrong += 1
             elif want != "interpret" and got["handled_by"] == "interpret":
                 missed += 1
-        row = by_kind.setdefault(group_of(case), [0, 0])
+        row = by_kind.setdefault(group_of(case, exp), [0, 0])
         row[1] += 1
         row[0] += not bad
         owes = case.get("owed") or {}
@@ -622,7 +676,7 @@ def _scored(bench: Bench, cases: list[dict], live: bool, quiet: bool) -> dict:
             print(("owed " if case["name"] in owed else "ok   " if not bad else "FAIL ") + f"{case['name']:<36} {got['handled_by']:<16} {got['kinds']}"
                   + ("" if not bad else "  <- " + "; ".join(bad)) + (f"  (owed to {owes.get('fix')})" if case["name"] in owed else "")
                   + (f"  (model read {got['read']})" if live and got.get("read") is not None else ""))
-    n = len(cases)
+    n = len(cases) - len(took)
     fired: dict[str, int] = {}
     for _, got, _ in results:
         for r in got.get("repairs") or []:
@@ -635,8 +689,9 @@ def _scored(bench: Bench, cases: list[dict], live: bool, quiet: bool) -> dict:
                "known_misreads": known_misreads(cases, outcomes) if live else {"still": [], "right": []},      # (f818) offline the plan is the right reading
                "by_kind": {k: f"{r}/{t}" for k, (r, t) in sorted(by_kind.items())}, "repairs": dict(sorted(fired.items(), key=lambda x: -x[1])),
                "acted": sorted(acted - {"interpret", "nothing"}),                                  # (f648) every rule seen to act on a case it got right
-               "held_off": sorted({r for c in cases if c["name"] not in owed and c["name"] not in wrong
-                                   for r in (c.get("expect") or {}).get("not_by") or []})}                # a rule seen held off, by a case it got right
+               "held_off": sorted({r for name, e in used.items() if name not in owed and name not in wrong
+                                   for r in e.get("not_by") or []}),                 # a rule seen held off, by a case it got right
+               "shortcut_took": took}                                                # (f884) today's stage with the key off, in no count
     if not quiet:
         print(f"\n{summary['right']}/{n} right" + (f", {len(owed)} owed" if owed else "")
               + f"; intercepts took {taken_wrong} line(s) that were not theirs and missed {missed} that were"
@@ -714,6 +769,10 @@ if __name__ == "__main__":
                     "reads each case with the key its own reading needs")
     ap.add_argument("--ways-out", choices=("on", "off"), default="", help="(f881) interpret.yaml ways_out_shown for this run: on shows the reader "
                     "each way out of here by its road and direction; unset, as data has it. Offline it changes nothing (the reading is the case's own)")
+    ap.add_argument("--exit-aside", choices=("on", "off"), default="", help="(f884) interpret.yaml exit_shortcut_aside for this run: on, the exit "
+                    "shortcut and the hire's late row take no line and ways_out_shown is set on with it (the key needs it); off, a case right only "
+                    "with the key on is judged on today's stage, held out of the count and listed with what the shortcut did; unset, as data has "
+                    "it (offline such a case is read with it on)")
     ap.add_argument("--harmless", action="store_true", help="(f818) feed each recorded misread through the engine offline and report what it does")
     ap.add_argument("--promote", nargs=2, metavar=("LOG", "INDEX"))
     ap.add_argument("--corpus", default="", help="(f365) another case file, e.g. data/replay/interp_corpus.yaml from tools/interp_corpus.py")
@@ -750,10 +809,13 @@ if __name__ == "__main__":
         for n, k in h["unchecked"].items():
             print(f"  not checked {n}: reached {', '.join(k) or 'no handler'}")
         sys.exit(1 if h["faults"] or h["failed"] else 0)
+    if a.exit_aside == "on" and a.ways_out == "off":
+        raise SystemExit("--exit-aside on with --ways-out off: interpret.yaml exit_shortcut_aside on needs ways_out_shown on")   # (f884) as data_check
     server = runtime_cli.load(a) if a.live else None            # (f529) the game's own server, as the game starts it
     try:
         out = evaluate(cases, live=a.live, source=server.source if server is not None else None,
-                       zone_key={"on": True, "off": False}.get(a.zone_key), ways_out={"on": True, "off": False}.get(a.ways_out))
+                       zone_key={"on": True, "off": False}.get(a.zone_key), ways_out={"on": True, "off": False}.get(a.ways_out),
+                       exit_aside={"on": True, "off": False}.get(a.exit_aside))
     finally:
         if server is not None:
             server.close()

@@ -3631,7 +3631,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             touched = True                                             # (f470) the question cleared, or let go: the operation commits that
         if self.combat:
             return self.take_fight_line(text)
+        from engine import candidates as cand
+        aside = _intercepts.ASIDE if cand.I.get("exit_shortcut_aside") else ()     # (f884) only the reader can tell a line's acts apart
         for ic in self.INTERCEPT_TABLE:                     # the intercepts, in their declared order (scenes/intercepts.py)
+            if ic.name in aside:
+                continue
             if scoped_line and (ic.name in {"party", "hire", "hire_late"} or compound_turn.pending(asked)):
                 continue
             if getattr(self, ic.method)(text, **dict(ic.kw)):
