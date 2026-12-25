@@ -975,8 +975,9 @@ def remove_npc(store, world, npc, how: str, t: int, *, dead: bool, mourned: bool
             by_name = cid in held if held else store.active_player_slot == home    # (f925) the loose name match stays the scene's own
             c, changed = player.character, False
             for q in list(player.quests):
-                if q.get("issuer") == npc.id or (q.get("kind") == "deliver" and ((q.get("to_id") == npc.id) if q.get("to_id")
-                                                                               else by_name and quests.names_fully(npc, q.get("to_name") or ""))):
+                to_make = q.get("kind") == "deliver" and not quests.done(q, [])      # (f976) one already made is still owed its pay
+                if q.get("issuer") == npc.id or (to_make and ((q.get("to_id") == npc.id) if q.get("to_id")
+                                                              else by_name and quests.names_fully(npc, q.get("to_name") or ""))):
                     # by who they are; a delivery with no one settled on, by their whole name, only for the scene's own character
                     player.quests.remove(q)
                     obligations.close(store, obligations.find(store, str(q["id"])), "released", "issuer_gone", t)   # (f481)
