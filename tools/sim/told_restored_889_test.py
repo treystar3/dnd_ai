@@ -15,6 +15,7 @@ from the found case first:
 - a healing ability outside a fight at full and when hurt, its cost and cooldown as before, and another branch keeping its description;
 - a healer after a fight: only a hire hurt (no "the player's wounds"), the player hurt, both;
 - last, the found case: a bandage at full health.
+(f890) A use or heal that would change nothing is refused now, nothing spent: those cases here say so (use_nothing_890_test holds it).
 Run: python tools/sim/told_restored_889_test.py"""
 import re
 import sys
@@ -158,20 +159,20 @@ def says(r: dict, words: str) -> bool:
 
 
 r = use("mana_tonic", "I drink the mana tonic.")
-check("a mana tonic at full mana: told it changes nothing, mana already full; used up", says(r, "mana tonic: it changes nothing (mana already full).")
-      and r["left"] == 0 and r["now"]["mana"] == r["was"]["mana"], r["line"])
+check("a mana tonic at full mana: refused and kept (f890), never told used", not r["line"] and r["left"] == 1
+      and r["now"]["mana"] == r["was"]["mana"], r["line"])
 r = use("mana_tonic", "I drink the mana tonic.", mana=0.5)
 check("a mana tonic at half: some mana restored, and it rose", says(r, "mana tonic: some mana restored.") and r["now"]["mana"] > r["was"]["mana"],
       (r["line"], r["was"]["mana"], r["now"]["mana"]))
 r = use("trail_ration", "I eat a trail ration.", stamina=0.2)
 check("a trail ration when tired: some stamina restored, health already full (no health told restored)",
       says(r, "trail ration: some stamina restored; health already full."), r["line"])
-r = use("trail_ration", "I eat a trail ration.")
-check("a trail ration when not tired nor hungry: it changes nothing, both pools full",
-      says(r, "trail ration: it changes nothing (stamina already full, health already full)."), r["line"])
+r = use("trail_ration", "I eat a trail ration.", hunger=40)
+check("a trail ration when not tired but hungry (f890: not hungry too, it is refused): hunger eased, both pools told full",
+      says(r, "trail ration: hunger eased; stamina already full; health already full."), r["line"])
 r = use("venison", "I eat the venison.")
-check("food when not hungry, every pool full: it changes nothing, no 'hunger eased'",
-      says(r, "venison: it changes nothing (health already full, stamina already full)."), r["line"])
+check("food when not hungry, every pool full: eaten (f890's Q34: a thing eaten is never refused), told it changes nothing",
+      says(r, "venison: it changes nothing (health already full, stamina already full).") and r["left"] == 0, r["line"])
 r = use("venison", "I eat the venison.", health=0.5, stamina=0.5, hunger=60)
 check("food when hungry and worn: both pools rose and hunger eased, nothing told full",
       says(r, "venison: some health restored; some stamina restored; hunger eased.") and r["now"]["hunger"] < r["was"]["hunger"], r["line"])
@@ -182,8 +183,7 @@ r = use("healing_draught", "I drink the green one.", health=0.99)
 check("...at 99 percent: health restored to full", says(r, "healing draught: health restored to full.")
       and r["now"]["health"] == pools.maximum(me(), "health"), r["line"])
 r = use("healing_draught", "I drink the green one.")
-check("...at 100 percent: it changes nothing, health already full; still used up (Q24 is its own feature)",
-      says(r, "healing draught: it changes nothing (health already full).") and r["left"] == 0, r["line"])
+check("...at 100 percent: refused and kept (f890, Q24), never told used", not r["line"] and r["left"] == 1, r["line"])
 
 # the Symbiosis gift with every pool full: told as done, never "changes nothing"
 c = me()
@@ -291,14 +291,13 @@ def heal(**fracs) -> dict:
 
 
 r_full = heal()
-check("a healing ability at full: told it changes nothing, health already full, and not its description",
-      r_full["line"] == "Outside of any fight, the player uses Mend: it changes nothing (health already full).", r_full["line"])
+check("a healing ability at full: refused (f890), never told used", not r_full["line"], r_full["line"])
 r_hurt = heal(health=0.3)
 check("...when hurt: some health restored, and it rose", r_hurt["line"] == "Outside of any fight, the player uses Mend: some health restored."
       and r_hurt["now"]["health"] > r_hurt["was"]["health"], r_hurt["line"])
 spent = [round(r["was"]["stamina"] - r["now"]["stamina"], 3) for r in (r_full, r_hurt)]
-check("...its cost and its cooldown as before, full or hurt: the same cost paid, the cooldown started",
-      spent[0] > 0 and spent[0] == spent[1] and r_full["ready_in"] > 0 and r_hurt["ready_in"] > 0, (spent, r_full["ready_in"], r_hurt["ready_in"]))
+check("...its cost and its cooldown as before when hurt; at full nothing spent and no cooldown (f890)",
+      spent[0] == 0 and spent[1] > 0 and r_full["ready_in"] == 0 and r_hurt["ready_in"] > 0, (spent, r_full["ready_in"], r_hurt["ready_in"]))
 set_pools(me(), stamina=1.0)
 req = play("I use Steady Hands to craft a better hilt.", [{"kind": "ability", "ability": knack.id}])
 check("another branch's line as before: the crafting knack keeps its description",
@@ -372,8 +371,8 @@ store.save_player(first)
 
 # ---- last, the found case: a bandage at full health
 r = use("bandage", "Use the bandage on myself.")
-check("a bandage at full health (k097): told it changes nothing, health already full; no 'restoring health', no description",
-      says(r, "bandage: it changes nothing (health already full).") and not any("restoring" in u for u in r["req"]),
+check("a bandage at full health (k097): refused and kept (f890); no 'restoring health', never told used",
+      not r["line"] and r["left"] == 1 and not any("restoring" in u for u in r["req"]),
       r["line"])
 g.close()
 

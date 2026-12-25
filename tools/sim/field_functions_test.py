@@ -270,7 +270,11 @@ n = use("treat")
 check("treat heals", char.health > h0 + 1, n)
 check("treat gets a fallen companion up but not a dead one", not char.companions[0].fallen and char.companions[1].dead)
 char.health = pools.maximum(char, "health"); char.companions[0].fallen = False
-check("nothing to treat is refused", any("nothing to tend" in x for x in use("treat")))
+from engine import told
+ab = next(a for a in ws.player.character.actives if a.field_use == "treat")
+m0 = ws.minutes
+check("nothing to treat is refused (f890: heal_does_nothing's line, before its time)",
+      bool({told.say("heal_does_nothing", n, ability=ab.name) for n in range(3)} & set(use("treat"))) and ws.minutes == m0)
 
 # revivify
 n = use("revivify")

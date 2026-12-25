@@ -1289,11 +1289,15 @@ OWN_STATE = ("codex",)                                                 # (f740) 
 
 
 def goods_problems(G: list | None = None) -> list[str]:
-    """(f740) A good whose Item carries its own state is one to a slot: read_codex spends the Item whole, and a stack shares one state."""
+    """(f740) A good whose Item carries its own state is one to a slot: read_codex spends the Item whole, and a stack shares one state.
+    (f890) A food says what it restores: consume has no default for one that does not."""
     from engine.inventory import Good
     rows, unset = (_load("data/world/goods.yaml") if G is None else G), Good.model_fields["stack"].default
-    return [f"goods.yaml {g.get('id')}: a {g.get('kind')} carries its own state, so its stack must be 1 (it is {g.get('stack', unset)})"
-            for g in rows or [] if g.get("kind") in OWN_STATE and g.get("stack", unset) != 1]
+    bad = [f"goods.yaml {g.get('id')}: a {g.get('kind')} carries its own state, so its stack must be 1 (it is {g.get('stack', unset)})"
+           for g in rows or [] if g.get("kind") in OWN_STATE and g.get("stack", unset) != 1]
+    return bad + [f"goods.yaml {g.get('id')}: a food must say what it restores, each share above 0"
+                  for g in rows or [] if g.get("kind") == "food" and not (isinstance(g.get("restores"), dict) and g["restores"]
+                  and all(isinstance(v, (int, float)) and v > 0 for v in g["restores"].values()))]
 
 
 def trial_problems(T: dict | None = None) -> list[str]:

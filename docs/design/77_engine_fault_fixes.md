@@ -1207,7 +1207,10 @@ routing's and `problems()`, both covered. Its findings, each checked against the
 ### Questions, answered `[owner, 2026-12-07: "Approve as recommended"]`
 
 - **Q19.** The nine corpus cases as listed, case 6 read as the mace (f429's rule), the shortbow case dropped.
-- **Q20.** The three refusals, the two clauses and the six stood lines as drafted.
+- **Q20.** The three refusals, the two clauses and the six stood lines as drafted. Revised with f890 (2026-12-07), after
+  the blind reads the owner's rule asks for before lines reach the owner, skipped here at first (see f890 as built): the third
+  refusal is "You're not holding that."; three stood lines are "You put your {what} in your pack.", "You put your
+  {what} back in your pack." and "You put your {what} away."
 - **Q21.** A carried object that is not gear stays out of f888.
 - **Q22.** Built now, switched off, and measured as a sixth run in the live window.
 
@@ -1426,7 +1429,7 @@ and a hire's tending, which can tell "+0 health ... they feel better for it" whe
 ### f890: a use or heal that would change nothing is refused, nothing spent (pseudocode) `[planned; owner's Q24]`
 
 **Status: second draft (2026-12-07), after a goals review of the first (its findings and what changed are at the end of
-this sub-section); for the owner (its lines, Q29). Built after f889 lands, on the same code. Pillars 2 ("impossible
+this sub-section). Approved: the owner's Q24, and Q29 "Keep them, build f890" (2026-12-07). Being built, after f889 (7f03b08). Pillars 2 ("impossible
 actions are refused, never granted and then forgotten") and 1.**
 
 **The class `[mine, corrected by the review]`:** every use of a thing from the acting character's pack, and every
@@ -1544,9 +1547,187 @@ treatment check kept off a fallen creature; a treatment paid in stamina counted 
 treatment's old line, which would have reached the narrator, replaced by the caster-only lines; `full` given a before
 value for f889's words; a use_kept line that could be false replaced; the food rule made strict (not empty, above 0).
 
-**Question `[open]`:**
-- **Q29.** The nine new lines above (a field treatment that would do nothing taking the heal's): keep, or
-  reword any?
+**Question, answered `[owner, 2026-12-07]`:**
+- **Q29.** "Keep them, build f890": the nine lines as drafted.
+
+### f890 as built, and its review `[run; read: review]`
+
+Built as planned, with small adaptations listed in its commit (a heal check skips lures; a treatment's raised companions
+count as a change done; a Symbiosis gift is given, and its note shown, only when new). One point of the plan was wrong
+`[read: data/rules/needs.yaml:9, engine/needs.py:39]`: needs ship off, so hunger stays 0 and food at full health and
+stamina would be refused every time, not "almost never" (support_axis_c199_test.py eats a ration at full and failed on
+it): put to the owner (Q34). The goals review of the diff found one medium fault, fixed: a treatment paid in stamina was
+taken to give back no more than it costs, but the cost is a share of a reference pool and the gain a share of the
+character's own maximum, so it could refuse a treatment that would raise the stamina shown; the check now reckons the
+cost first (not yet taken) and refuses only when the shown stamina would not rise. Also fixed after it: the use takes the
+very lot it judged (its uid and origin), not a fresh search by name; a measured treatment's line drops the ability's
+description, as f889's rule says; the refusals' refused rows asserted; a stamina-paid treatment that does raise the
+shown stamina tested; a refused treatment checked to spend no minute.
+
+- **Q34, answered** `[owner, 2026-12-07: "Exempt food"]`. A thing eaten is never refused: any good that feeds (the trail
+  ration included, whose kind in data is consumable), eaten at full and told it changes nothing; would_restore counts
+  hunger only while needs are on. support_axis_c199_test passes unchanged.
+
+**The lines, after the full suite and the blind reads `[run]`.** The full suite then failed one test, line_voice_712 (the
+owner's f712 rule: no pre-written line chains clauses with a semicolon); two of the drafted lines did. That also showed a
+step skipped: the owner's rule of 2026-11-24 that each batch of new lines gets a blind human-or-AI read, a revision and a
+fresh read before it reaches the owner. It was run late, on f888's nine player lines and f890's nine: three rounds, six readers
+on two models, each seeing only a shuffled sheet. Plain one-fact lines read human; an explaining second clause (", so you
+keep it"), an inverted flourish ("Into the pack goes") or a padded tail read AI; the readers also disagreed often. The
+owner chose the revised set with the three weakest swapped for the readers' own rewrites ("Swap the three"):
+use_does_nothing "You don't need the {thing} yet." / "The {thing} can wait." / "You keep the {thing}."; use_kept
+unchanged; heal_does_nothing "You're whole. {ability} has nothing to mend." / "You're unhurt. {ability} can wait." /
+"Nothing for {ability} to tend."; and f888's lines as recorded under its Q20.
+
+### f891: every row's say states what happened, never what is now (pseudocode) `[planned; owner's Q25]`
+
+**Status: second draft (2026-12-07), after a goals review of the first (its findings and what changed are at the end of
+this sub-section); for the owner (Q30 to Q33). Built after f890. Pillar 1 (prose and state agree).** Survey:
+f891_survey (untracked, this session's scratch), read at 7f03b08; each claim used here checked again.
+
+**What goes wrong `[read: survey]`.** A row's `say` is a fact about the turn. Written in the present ("torch is in the
+player's pack now"), it is true when written and false once a later step or turn changes that state, and it is read
+later in five places: (1) the narrator, after every step of a line has run; (2) the purchase passage's check, which
+requires the passage to cover every untold row (scenes/trade_narration.py:375); (3) a person answering, this turn
+(ledger.decided); (4) the reader's history: the last three outcomes of each of the last three submissions, given as
+"committed facts" (engine/interpreter_context.py:123-133, scenes/world_prompts.py:97-101); (5) a person's memory of past
+dealings, up to 200 operations back (scenes/custody_return.py:41-61). A say that names no place ("here") is as stale at
+another place as "now" is at another time.
+
+**The class.** Every say a row is given, by whatever call: the `ledger.add`, `purse.move` and `bring_over` sites, the two
+rewrites of a say afterwards (engine/purse.py:164, scenes/combat_scene.py:1729), and the data templates that feed them.
+**The rule: a say's own words hold no "is", "are" or "now"** (the state verbs and the clock word of a present claim),
+the one allowed phrase being "it is settled" (a closed deal stays closed). Text a placeholder brings in (a model's
+words, a description) is outside it. What f891 does not do: the rows doc 40's step 3 plans for a thing leaving the pack
+by a drop or a use are still missing (a dropped thing writes no row, scenes/inventory_actions.py:466), so the reader
+still sees the gain and not the loss; f891 makes the gain's words past, so they no longer claim the thing is still there.
+
+**The change `[mine: drafted]`.** The narrator's and the reader's words, never the player's (each place's player line is
+kept apart and unchanged). Where a past say would say "here", it names the place.
+
+| Where | Today | Becomes |
+|---|---|---|
+| inventory_actions.py:76 and combat_scene.py:1729 (gained; one template, `gained_say`, for both) | "{label} is in the player's pack now." | "{label} went into the player's pack." |
+| custody_return.py:350 (gained) | "{npc} gave the player {label} back. It is in their pack." | "{npc} gave the player {label} back, into their pack." |
+| gear_actions.py:157 (put_away, f888) | "The player puts away their {what}; it is in their pack now." | "The player put away their {what}, into their pack." |
+| inventory_actions.py:424 (carried) | "The player carries {obj} now, in hand." | "The player took {obj} in hand." |
+| inventory_actions.py:445 (left) | "{obj} lies here now, set down by the player." | "The player set {obj} down at {place}." |
+| inventory_actions.py:83 (left, no room) | "{label} is LEFT LYING here: there was no room in the player's pack. Never show it taken, pocketed or carried." | "{label} was LEFT LYING at {place}: there was no room in the player's pack." (Q31) |
+| road_actions.py:644 (found) | "{label} lies here on the road, untouched: the player has not picked it up. Never show it taken unless they do." | "{label} was found lying on {place}." ({place}: the road stop's own name, "the X Road between A and B"; Q31; the find also records its `left` transfer, below) |
+| road_actions.py:895-897 | "In the outlaws' camp the player finds stolen coin and {label}, and takes both." / "...; the coin is taken, the rest left: their pack is full. Never show it carried." | "In the outlaws' camp the player found stolen coin and {label}, and took both." / "...; the player took the coin; their pack was full." (the rest is never put on the ground: named below) |
+| inventory_actions.py:814 and :779 (given) | "...; it is theirs now." | "..., to keep." |
+| guild_actions.py:510 and :846 (took) | "... It is theirs now." | the sentence goes (the taking is already said) |
+| law_actions.py:649-651 (paid, a part payment) | "...; that much is settled, and the rest goes unpaid and comes off their name here." | "...; that much was settled; the rest went unpaid and came off their name in {town}." |
+| part_actions.py:787 (moved) | "The player is now at {e}, within {place}." | "The player went to {e}, within {place}." |
+| part_actions.py:822 (hurt) | "The player is caught by {hazard} and hurt ({lost} health)." | "The player was caught by {hazard} and hurt ({lost} health)." |
+| part_actions.py:846 (end) | "There is no way further in than {where}." | "The player found no way further in than {where}." |
+| part_actions.py:769 (closed; the four texts of features.open_now) | "The way to {name} is {shows}; it should be passable again in about {dur}." / "...is {shows}." / "The tide is in over the way to {name}; ..." / "The way to {name} is closed." | the row's say without the forecast: "The way to {name} was {shows}." / "The tide was in over the way to {name}." / "The way to {name} was closed." (a span counted from a moment the reader cannot see, or a tide hour, is not kept); the player's refusal line unchanged |
+| features.py:240 (changed) | features.change: "{Name} is {shown} now[, for a while]." | the row's say from a new past form, features.yaml `said` for each `becomes` ("{name} was lit", "{name} went dark", "{name} was blocked", "{name} was barred", "{name} was opened", "{name} was cleared", "{name} was flooded", "{name} collapsed", "{name} was fouled", "{name} was marked"), and for closing an operable part, which is no `becomes` key
+(features.py:209-211), "{name} was closed"; plus ", to last a while" where today says ", for a while" (after a past form,
+"for a while" reads as over); `change` keeps returning today's present words, since they are also a player line (scenes/registered_opening.py:138-143) and act's "WHAT IS DIFFERENT NOW" brief (engine/act.py:1256, 1348), and the part's stored description |
+| features.py:335 (made) | "{name} is real now: {what}" | "{name} became a real part of {place}: {what}" |
+| matters.py:304 (happened) | "Something of {title} happens here, in front of the player." | "Something of {title} happened at {place}, in front of the player." |
+| matters.py:370 (arrived) | "{who} has come looking for the player and is here now." | "{who} came looking for the player at {place}." |
+| court.py:137 (arrived) | "A messenger from {place} has found the player: {npc} will see them there today." | "A messenger from {place} found the player: {npc} asked to see them there that day." |
+| ruling.py:311 (made, a thing) | "{obj} is here: {what}[, {came}]" | "{obj} was at hand at {place}: {what}[, {came}]" |
+| ruling.py:344 (made, a person) | "{npc} is here now: {description}" | "{npc} was there at {place}: {description}" |
+| party_actions.py:1232 (tended) | "{m} has just tended the player's wounds; they feel better for it." | "{m} tended the player's wounds." |
+| world_improv.py:331 (changed; improv.yaml marks, told and news, joined; the block effect through features.change) | "the way is blocked: {what}", "hidden here: {what}", "the way through here is barred for a while", "this place is a little safer for a while", "from up there you can make out {names}", "word of it will go round" | improv.yaml gains a `said` beside each `mark`, told and news line, the row's say built from those ("the player blocked the way: {what}", "the player hid {what} at {place}", "the player broke {what}", "the player rigged {what}", "the player moved {what}", "the player barred the way through, to last a while", "the player made {place} a little safer, to last a while", "from up there the player made out {names}", "word of it was bound to go round"); a partial result's "roughly, " goes before the said as it goes before the mark today; the effects with no mark (climb, signal, practise, examine, attempt) have none; the block effect's row takes features.yaml's `said` for blocked; the place's own marks keep their present form (a mark describes the place as it is) |
+
+Every row touched gains `of=` the acting character's id where it has none today (inventory_actions.py:76, 83, 424, 445;
+road_actions.py:644, 896; ruling.py:311, 344; matters.py:304, 371; court.py:138; features.py:240 when no opening is
+being operated, :335; part_actions.py:769, 822, 846; guild_actions.py:511, 846): `self.acting` in the scenes, `ws.acting`
+in features, matters and court, `actor_id` in ruling. So the reader's history and a person's memory give each character
+only their own (interpreter_context.py:125 takes the rows of the operation's actor). matters.py:330-371 and court.py still
+read the place from `ws.player`, so with two characters the place and the `of` can disagree: named, doc 45's later work.
+
+The road find (road_actions.py:644) records `operation.transfer(acting, "left", label)`, as to_pack does for a thing left
+for lack of room (inventory_actions.py:85): c102's check (engine/outcome_prose.py:152) then sends back a passage that has
+the player take what they left, and clears it when a later step does take it. That check, not the narrator's order, is
+what keeps a left thing from being pocketed (Q31). Its reach, plainly: it checks the passages of the same line written
+after the transfer (scenes/world.py:4655-4674; the transfer is kept on the line's operations, engine/outcome_prose.py:146,
+and dropped when no operation is open, engine/operation.py:188-191); the road event's own scene is written before it
+(scenes/road_actions.py:452-467); the after-fight passage keeps its own LEFT LYING head (scenes/combat_scene.py:1781).
+
+Kept as they are: "...; it is settled." (a closed deal); the NOT DONE rows (what was not done this turn stays not done
+this turn); a refusal's `why`, which is the player's own refusal line (scenes/world.py:2871-2876; Q32); an object's new
+look (scenes/physical_request.py:327, its description, told at once); text a placeholder brings in.
+
+**The fence, written first: tools/sim/said_happened_891_test.py.**
+
+```text
+scan every game file (game_files(), as owned_state_633 does) with ast:
+    every call with a `say` keyword (any callee), every dict literal with a "say" key, every assignment to ...["say"]
+    a literal or f-string: its literal parts hold no "is", "are" or "now" as words, except in "it is settled" (case aside:
+        purse.yaml's default reads "It is settled.")
+    calls whose `say` is no row's (listed as exempt, with the reason): main.py:66, 107, 115; combat_scene.py:1156
+        (`say=False`); the dict at engine/turnlog.py:40
+    anything else: it must be listed in the test, each with how its words are checked: a builder called with sample
+        inputs (gained_say, features' said, features.open_now's say, world_improv's said, the court and custody lines),
+        a data key read (objects.yaml marker_text.placed, physical_placement.yaml words.taken, features.yaml
+        chalk_door.through, mentor.yaml meeting.arrived, purse.yaml say, features.yaml becomes.*.said, improv.yaml
+        said), or a reason it holds no words of its own (a pass-through of a say made elsewhere, named); an unlisted one
+        fails the fence, so a new say is checked the day it is written
+engine/data_check.py: every features.yaml `becomes` has a `said` naming {name}, and closing has one; every improv.yaml
+    mark, told and news line that has text has a `said` with the same placeholders (the empty marks are skipped)
+then, through the real handlers: "buy a rope and drop it" and "buy a healing draught and drink it" when hurt (after f890
+    the torch is kept, so not the torch): no say told to the narrator, nor in the next turn's reader history, claims the
+    thing is in the pack now; the reader's history after a part move, a contract taken and a gift reads in the past and
+    names the place; a second character's rows go to their history, not the first's
+```
+
+**Goldens, fixtures and tests.** The goldens that record a present say move: stub_short (turns 7 and 20; its narration
+requests at calls 15 and 39, its reader requests at calls 16, 17, 19 and 40), stub_party (turn 8; reader requests 65, 68,
+71), stub_fight (turn 15; reader requests 51 and 53) `[run: the survey's grep; call = file line less one]`. They are
+re-blessed with the rebless skill, every changed request and outcome listed with this one reason; if a state, an
+outcome's kind or a step changes, I stop. features.yaml and improv.yaml move the data hash: the fight fixtures are
+re-stamped too (hash only). Tests that hold today's words take the new ones, nothing else in them: put_away_888 (its
+put_away say), left_lying_417 (its "Never show it taken", Q31), coin_out_804:242 (the say at inventory_actions.py:779),
+improvised_effect_c181:81 ("the gate is blocked now" in the row's say; the player line and the act brief keep it),
+heard_not_answer_692 (fixtures); the "not in" checks that the new words would silence (act_switch_603:141,
+improvised_effect_c181:55) are made to look for the new words too.
+
+**Found on the way, named for the follow-up list `[read]`:** (1) the tide's hours are told 8 hours off the game clock:
+features.low_tide_text counts hours from the campaign's first minute and the clock starts at 8 in the morning
+(engine/features.py:188-190, engine/clock.py:8, 31), and that text reaches the player in a clue (places.yaml's
+{low_tide}); (2) a camp of outlaws whose loot will not fit says "the rest left", but the rest is never put on the ground
+(scenes/road_actions.py:883-897), a facade.
+
+**What it does not change.** The stand-in lines shown to the player (data/rules/failures.yaml `stood:`) are read from a
+row's facts, not its say; about forty are in the present ("You now have {what} in your pack.", "You're at {what} now.",
+"Now there's {what} here."), and they can show after a later step changed the state (show_conflict, scenes/world.py:
+4596-4614) or at the next load (recover_unshown, :1245-1262). Rewording them is player-facing: Q33.
+
+**Review of the first draft (goals-reviewer, 2026-12-07), and what changed:** (1) features.change's words are also a
+player line and act's brief: they stay; the row takes a new past form. (2) "became {shown}" made bad English ("became
+opened"): a `said` for each `becomes`, in data, checked. (3) The closed way had four texts, not one, and the tide's hour
+is wrong: the row's say drops the forecast; the hour's fault named. (4) Q31 leaned on the narrator's prompt; the real
+guard is c102's check: the road find now records the transfer it needs, the "did not take it" clauses (contradicted by a
+later pick-up as the order was) are gone, and the loot camp's facade is named. (5) The fence listed today's words, not
+the class: the rule is now "no is, are or now", over every `say`, every builder and data key listed. (6) The rows touched
+had no character: `of=` added, a second character tested. (7) "Turned up here" claimed an arrival, and "here" goes stale
+at another place: "was there at {place}", the place named. (8) A test that holds today's words was missing
+(coin_out_804), two "not in" checks would have gone silent, and the rope case proves tense only: all said. (9) improv's
+`said` needs a data_check rule, news too, and the fight fixtures move with the data: added. On Q32 the reason was not
+the real one: a refusal's `why` is the player's own refusal line. On Q33, f892 should follow f891 directly.
+
+A re-check of the changed lines then found eight more, all fixed: one more event say fails the rule (a part payment's
+"that much is settled ... here", reworded) and the fence meets says that are no row's (listed exempt); closing a part has
+no `becomes` key (a said added and checked); c102's reach stated plainly in Q31; the `of=` list made whole; the road
+find's place is the road stop's own name; three improv wordings that were missing (force, rig, move) and the "roughly"
+prefix; "for a while" after a past form reads as over ("to last a while"); the outlaw camp's line made past throughout.
+
+**Questions `[open]`:**
+- **Q30.** The new words in the table above (the narrator's and the reader's, never the player's): keep, or reword any?
+- **Q31.** The narrator's orders ("Never show it taken, pocketed or carried.") go: the fact stays ("was LEFT LYING at
+  {place}"), and c102's check, which sends back a passage of the same line that has the player take what they left and
+  clears it when a later step takes it, now covers the road find too. It does not reach the road event's own scene
+  (written before the find) or a passage of a later line; the after-fight passage keeps its own head. Keep that
+  (recommended: an order in the say is as false as "now" once a later step takes the thing), or keep the orders' words
+  as well?
+- **Q32.** A refusal's reason stays as it is: it is the player's own refusal line. Leave it (recommended)?
+- **Q33.** The present-tense stand-in lines as f892, straight after f891, every reworded line for you to read
+  (recommended), or leave them?
 
 ## New evidence from a live play (2026-12-06), for the owner to rank `[read: open_road_misreads_2026-12-06.md, untracked in the claude/trial-62 worktree, passed on by the parent session with the owner's yes]`
 

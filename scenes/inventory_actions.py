@@ -482,7 +482,7 @@ class InventoryActions:
         """Apply a consumable or food to the acting character outside combat. Returns what it changed, for the narrator."""
         g = inv.GOODS[item.good]
         c = self.player_of(self.acting).character              # (f889) the acting character's, checklist 8
-        restores = g.restores or ({"stamina": 10} if g.kind == "food" else {})
+        restores = pools.restores_of(g)                        # (f890) every food declares it (data_check), so no default
         given = ""
         changes = {}
         medic = 1 + (self.has("field_medic") or 0) / 100 if g.kind != "food" else \
@@ -497,17 +497,23 @@ class InventoryActions:
             before = c.hunger
             needs.eat(c, g.feeds)
             changes["hunger"] = {"before": before, "after": c.hunger}
-        from engine import world_perks
-        if mechanics := world_perks.meal_gift(c, item):
-            c.gift = {"family": item.origin, "mechanics": mechanics}
+        if gift := self.gift_new(c, item):
+            c.gift = gift
             if effects is not None:
                 effects["gift"] = dict(c.gift)
-            gift = ", ".join(k.replace("_", " ") for k in c.gift["mechanics"])
-            console.note(f"The {item.origin.replace('_', ' ')}'s strength is in you until you sleep: {gift} (Symbiosis).")
-            given = f"the {item.origin.replace('_', ' ')}'s gift of {gift} until sleep"
+            gave = ", ".join(k.replace("_", " ") for k in gift["mechanics"])
+            console.note(f"The {item.origin.replace('_', ' ')}'s strength is in you until you sleep: {gave} (Symbiosis).")
+            given = f"the {item.origin.replace('_', ' ')}'s gift of {gave} until sleep"
         if effects is not None:
             effects["pools"] = changes
         return pools.told_restored(c, changes, given)          # (f889) the measured change, never a claim of one
+
+    def gift_new(self, c, item: Item) -> dict:
+        """(f890) The gift a meal gives (world_perks.meal_gift), when it is another than the one held: only that is a change."""
+        from engine import world_perks
+        mechanics = world_perks.meal_gift(c, item)
+        gift = {"family": item.origin, "mechanics": mechanics} if mechanics else {}
+        return gift if gift != c.gift else {}
 
     def find_key(self, name: str) -> KeyItem | None:
         asked = name.strip().lower()
@@ -747,6 +753,15 @@ class InventoryActions:
             if food or lot_uid is not None or returned is not None:
                 intent = intent.model_copy(update={"count": 1})
             self.use_on(whom, item, intent, text)
+            return
+        g, c = inv.GOODS[item.good], player.character
+        kept = ("use_kept" if not pools.restores_of(g) and not g.feeds
+                else "" if g.feeds or pools.would_restore(c, g, bool(self.gift_new(c, item)))      # (f890, Q34) a thing eaten is never refused
+                else "use_does_nothing")
+        if kept:                                                   # (f890) a use that would change nothing is refused, nothing spent
+            from engine import told
+            console.action_result(facts={"item": item.uid, "consumer": None, "consumed": False})
+            self.refuse(told.say(kept, self.store.meta.turn, thing=g.name))
             return
         position = pack.index(item)
         used = inv.take_item(pack, item, 1, exact=True)

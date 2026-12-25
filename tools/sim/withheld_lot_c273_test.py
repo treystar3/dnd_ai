@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path.cwd()))
 import simlib
-from engine import inventory
+from engine import inventory, pools
 
 CASES = (
     ("I don't feel great. I drink the healing draught.", "use", "healing_draught", True),
@@ -53,6 +53,7 @@ for number, (line, kind, good, act) in enumerate(CASES, 1):
         if good == "hearty_meal":
             lot.origin = "brute_beast"
         player.character.inventory = [lot]
+        player.character.health = pools.maximum(player.character, "health") / 2      # (f890) hurt: a use that would mend nothing is refused
         game.store.save_player(player)
         stub.plan = [{"kind": kind, "item": lot.name, "count": 1}]
         ws.turn(line)
