@@ -1667,7 +1667,7 @@ class InventoryActions:
         leftover = inv.as_one(kept) if kept else None
         if leftover:
             for piece in kept:
-                inv.add(pack, piece, self.pack_slots() + 1)
+                inv.add(pack, piece, len(pack) + piece.quantity)     # (f982) back where it came from, whatever the pack's limit
             console.note(f"The item box is full, so you keep {inv.label(leftover, origin=True)} in your pack.")
         self.store.save_player(player)
         stored = item.quantity - (leftover.quantity if leftover else 0)
