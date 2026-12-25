@@ -1,0 +1,160 @@
+# 85. Fourteen changes from the review of Codex's two versions
+
+**Status (2026-12-25): approved, being built on `claude/project-thread-8xkg8q` as f986 to f999, one commit each. Not on main: the owner is asked before
+the merge.** The owner, 2026-12-25: "Go ahead and bring all the recommended changes from expedition and traveler as one branch."
+
+The review read Codex's Expedition (c968 to c995) and its phone game Traveler (c993) and brought neither over. It proposed fourteen small changes
+instead, written new in main's own code: ten ideas Codex had first, and four faults that both of its versions have too. The whole review, with the
+reason and the code for everything left with Codex, is outside git in
+`meravia-evidence/2026-12-24_codex_review_for_main/RECOMMENDATION.md`, its rehearsals and readers' reports beside it. The runs with the real model for
+this branch are in `meravia-evidence/2026-12-25_codex_changes_build/`.
+
+Marks: `[owner]` the owner's words, `[mine]` my choice where the owner had not chosen, `[measured]` counted in a run, `[open]` left for later.
+
+## 1. What was decided
+
+- One branch, all fourteen `[owner]`. The merge into main is a question of its own.
+- **The journal switch** (`note_when_due` in `data/rules/reply.yaml`, f808, row 1b of doc 42) stays off in the branch until off and on are compared with
+  the real model `[mine]`. Its keep bar is doc 42's, which the owner confirmed on 2026-11-24: every note that was due was written, none was written that
+  was not due, and the replies' median time and tokens are not above the control's. The review asks two things more: the runaway notes stop, and a blind
+  judge finds the replies no worse. A borderline result goes to the owner with both arms' figures.
+- **Where the guild explains itself:** the first time a character stands in a guild hall, in the words Codex wrote for it `[mine]`. The review's reason:
+  on main the board opens from anywhere in town, so "the first board you can reach" would again be the first walk into town.
+- **The cook's phrase** (f999) is the last of the fourteen, so that it can be dropped alone if the accents go `[mine]`.
+
+## 2. The fourteen
+
+"The acting character" is `self.acting` in all of them. Nothing here keeps a count, a note or a question for "the player".
+
+### f986. A journal note is kept (`scenes/world.py`, `on_talk`)
+
+A person was saved at the end of their reply, and the note was written after that, on the copy in memory. No save ever held it, so the journal never
+showed it and every later reply was asked for it again.
+
+```
+when a note was asked for and the reply brings one:
+    kept = the person as the reply saved them
+    write the note, the trust and the number of memories they hold now, for the acting character, on `kept` and on the copy in memory
+    save `kept`
+```
+
+Test: `note_kept_986`. `note_when_due_808` now reads the save.
+
+### f987. The guild explains itself in the hall (`engine/notes.py`, `data/rules/notes.yaml`)
+
+`hall_unjoined` is true only while the acting character has no rank and stands in a place of type `guild`. The row keeps its id, so nobody who has seen
+the old words is told again. Test: `guild_note_987`; `first_time_notes_854` holds the new words, and that the street and the inn give none.
+
+### f988. The shop the reader picked is the shop you reach (`scenes/world.py`, `nearest_alike`)
+
+`nearest_alike` turns a bare "the guildhall" that was read as another town's into this town's own. It also swapped a pick in this town for the nearest
+place of the same type, and curio dealers, herbalists and stores are all of type `shop`. A pick in this town now stands. 20 of the 107 town buildings
+went astray before, none now `[measured]`. Test: `shop_picked_988`.
+
+### f989. Where a thing lies does not make it heavy (`engine/objects.py`, `tags_for`)
+
+```
+itself(text) = the words before the first one that says where or how it lies (by, on, from, under, "." and so on)
+               and, after "of": nothing when an article follows ("a splinter of the door"),
+               else every plural and the last word ("a row of barrels")
+heavy, cover  are read from itself(name) and itself(what it is)
+every other tag is read from all the words, as before
+```
+
+Of 102 light things named for the review, 67 were too heavy to pick up and 15 still are. Of 56 heavy ones, 2 were called light and 3 are `[measured]`.
+A barricade is cover and heavy by its own name. A thing's tags are written when it is made, so what already lies about in a save keeps its old ones.
+Test: `where_it_lies_989`.
+
+### f990. Only a plain yes takes something for good (`engine/questions.py`, `take_line` in `scenes/world.py`)
+
+Four questions take what can't be got back: a quest item thrown away, a contract's goods given up, an enchantment that may fail, a new level's points.
+
+```
+plain yes = opens on a yes, and nothing beside it but other yeses, courtesies and the words of the question itself, and no question mark
+at those four kinds (questions.yaml plain_yes_only):
+    a yes that is not plain is asked again, up to `tries` lines in all; then the question is let go, the thing kept, the line read as new
+```
+
+A phone's curly apostrophe is read as a straight one at every question, "Confirm." is a yes and "Of course not." a no. Test: `plain_yes_990`.
+
+### f991. Companions hear what the party just said (`scenes/party_actions.py`, `hearers` and `overheard`)
+
+What a companion said unasked was shown on the page and kept in nobody's short log, so "What do you mean by that?" reached someone who was not told they
+had said it. After each of the six places that show such a line, its words, never the gesture, go into the log of every companion here and awake who
+could hear it:
+
+| The line | Who hears |
+|---|---|
+| the companions' talk | all who were there |
+| a cry in a fight | those on their feet |
+| a view on a deed, a small request | all here and awake |
+| someone joins in | its audience and the one spoken to |
+| a secret | the one who told it |
+
+Test: `companions_hear_991`. In the recorded game `stub_party` the stand-in gave all three hires one sentence. Two of them now have words of their own,
+because main's rule against repeating what another just said (f382) refuses the second telling.
+
+### f992. Directions you quote to someone are not your own steps (`scenes/exit_actions.py`, `own_deeds`)
+
+"I tell the baker, "we leave by the north gate at dawn"" walked the player out of town, because the shortcut that reads a way out of a line read the
+quoted words too. Words in double quotes are now said, and no deed of the player's. Where quoted words name a way out of here the shortcut stands aside,
+and the reader says whose step it is: a road the player names in quotes is still taken, for the price of one reading. Test: `quoted_directions_992`, and
+cases in the reader's corpus.
+
+### f993. Somebody you helped is not marked as set against you (`data/rules/situations.yaml`, `llm/contracts.py`, `engine/pulse_prompts.py`)
+
+The judge's word `committed` meant set against the player, and the model read it as loyal. It is `firmly_opposed` wherever the model or the rules read
+it, and the judge is told which way it and `open` point. Nothing is translated: somebody marked in an older save can be moved again, but what was done for
+them up to the mark still doesn't count, and the old word shows until their stance changes. Test: `firmly_opposed_993`.
+
+### f994. A place under the open sky is not a room (`engine/stay.py`, `indoors`)
+
+A place may be marked `open_air`. Eight on the map are, and a player's house while it lies in ruins; the house otherwise counts as a room. The weather,
+who comes and goes, and the narrator's examples ask one function. The same field and the same eight marks are in the narrator change (f964), so they
+are taken once. When both are on main, its `shown_world.inside` should end in `stay.indoors(place)`. Test: `open_air_994`.
+
+### f995. Inside a building, the narrator is told so (`scenes/world_prompts.py`, `narration_request`)
+
+The place line adds ", and the player is inside it" where `stay.indoors(place)` and the place stands in a town. Test: `inside_told_995`. It stays only if
+the arrivals played with the real model show that it helps.
+
+### f996. What someone learned this minute is "just now" (`npc/prompts.py`, `memories`)
+
+It was headed "earlier today", like the morning. Test: `just_now_996`. The companions' own memories (`engine/party.py`) still say so `[open]`.
+
+### f997. One shared word is not telling (`npc/life.py`, `carries`)
+
+A fact counts as told when the speech shares two of its words of five letters or more: one when it has only one, three when it has twelve or more. The
+reply to several people asks the same function. Test: `shared_word_997`.
+
+### f998. Nobody is busy with someone who isn't there (`engine/doings.py`, `data/world/doings.yaml` `partners`)
+
+```
+partners: 49 doings, each with the trade it needs, `other` for anybody, `nobody` for someone the game has no person for (a child, a carter)
+draw a doing as before; when it needs somebody who is not here, draw again among those that don't
+a caller that doesn't know who is in the room keeps the first draw
+```
+
+Test: `absent_partner_998`.
+
+### f999. An accent does not give a temper (`data/rules/quirks.yaml`, `voice_problems` in `engine/data_check.py`)
+
+The southern accent said its speaker "is warm and courteous", in every reply of theirs, whatever their traits. The phrase is out of the accent, and no
+tongue's manner may hold a word of `temper_words`. Test: `accent_temper_999`.
+
+## 3. What is measured with the real model before the owner is asked
+
+The same scenes are played on main and on the branch, at two seeds, and read by judges who don't know which is which: first arrivals in sixteen buildings
+(f994, f995, f998), talks with three people (f986, f993, f996, f997), the companions' talk (f991), lines with quoted directions (f992), and the judge's
+own two questions about the smith who was helped (f993). The switch f808 is played off and on.
+
+## 4. Found on the way, and not built `[open]`
+
+- A shop picked in another town still ends at a local shop of another trade (`local_building`, `scenes/world.py`, goes by type alone).
+- A thing carried off keeps the words of where it lay: "hanging from one of the market stalls", in the pack (`engine/objects.py`, `ui/console.py`).
+- The companions' own memories say "earlier today" for this minute (`engine/party.py`).
+- What a companion says of a quirk or a grudge is kept nowhere but on the page (`scenes/quirk_actions.py`, `engine/party.py`).
+
+## Changes
+
+2026-12-25 14:58 -0800 | claude opus 5.6 | the approved proposal as a design document, before the first of its commits
