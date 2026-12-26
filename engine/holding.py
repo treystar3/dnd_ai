@@ -160,8 +160,13 @@ def head(text: str | None) -> str:
     return next((w for word in reversed(re.findall(r"[a-z]+", said)) for w in words(word)), "")
 
 
+def _unmarked(it: Item) -> Item:
+    """(f972) The piece less the mark "made to order", whose single words name nothing: "the plate I made" is not the one a smith made."""
+    return it.model_copy(update={"source": ""}) if it.source == inventory.MADE_TO_ORDER else it
+
+
 def item_ref(owner: str, store: str, place: str, it: Item, slot: str = "", *, world=None) -> Ref:
-    extra = " ".join(part for part in (it.title, it.good, it.material, it.source, *inventory.origin_terms(it, world),
+    extra = " ".join(part for part in (it.title, it.good, it.material, _unmarked(it).source, *inventory.origin_terms(it, world),
                                        items.base_of(it).name) if part)
     return Ref(owner, store, place, it.uid, it.name, extra, it.quantity, it, slot)
 
@@ -365,7 +370,7 @@ def missing_lot_name(bag: list[Item], name: str, clause: str, world=None) -> boo
     if not public:
         return False
     # (c312) "Oil" can stand for "lamp oil". Its modifier "lamp" names a different object.
-    labels = (label for it in bag for label in (*inventory.lot_names(it, world), items.base_of(it).name))
+    labels = (label for it in bag for label in (*inventory.lot_names(_unmarked(it), world), items.base_of(it).name))
     names = chain((name,), (term for label in labels for term in (label, inventory.asked_head(label))))
     return not any(len(keys) >= public and keys <= full for keys in map(words, names))
 

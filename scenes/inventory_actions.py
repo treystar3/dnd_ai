@@ -17,7 +17,6 @@ from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 
 R = inv.RULES
-MADE_TO_ORDER = "made to order"                            # (f972) the source of a piece a crafter made for the player: never "your own work"
 
 
 STEP_BREAK = re.compile(r"\s*(?:[,:;.!?]+\s*(?:(?:and\s+)?then\s+|(?:and|so|but)\s+)?|"
@@ -1841,7 +1840,7 @@ class InventoryActions:
         role = self.world.roles[crafter.role]
         rng = self.rng
         item = crafting.make_gear(base, material, role.craft_skill, rng, cap=None if use_own else level_cap)
-        item.source = MADE_TO_ORDER
+        item.source = inv.MADE_TO_ORDER
         price = self.order_price(self.acting, item, bool(use_own))
         if c.coins < price:
             self.refuse(f"{crafter.label(self.acting)} would want {money.words(price)} for {base.name} in "

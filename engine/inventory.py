@@ -18,6 +18,7 @@ from engine import streams
 ROOT = Path(__file__).resolve().parent.parent
 RULES = yamlio.safe_load((ROOT / "data" / "rules" / "inventory.yaml").read_text(encoding="utf-8"))
 RAW_STACK = 10
+MADE_TO_ORDER = "made to order"     # (f972) the source of a piece a crafter made for the player: never "your own work"
 
 
 class Good(BaseModel):
