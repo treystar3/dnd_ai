@@ -5,9 +5,8 @@ the note's field in every reply's schema and the standing rule about it in the s
 reply's schema (and so its grammar) only when the scene says a note is due: a contract made for the call, as the decide path's is
 (f726), but the other way about: today's class is the base and the call's copy skips the field when no note is due; the system prompt has no standing rule, the request's JOURNAL
 NOTE DUE line carrying the ask. A note that comes back when none was asked is dropped by the contract, as a promise not asked for is
-(f493): the reply stands. The note is written to the acting character's view of the person, by id. Whether it outlives the turn is
-not this test's: today it is written after the person is saved and is lost at the turn's tail (docs/design/33_audit_fix_plan/gate.md
-GATE-3), so it is read here on the person the talk wrote it to.
+(f493): the reply stands. The note is written to the acting character's view of the person, by id, and read here from the save (f986:
+it is kept there; tools/sim/note_kept_986_test.py holds the rest of its keeping).
 Run: python tools/sim/note_when_due_808_test.py"""
 import sys
 sys.path.insert(0, ".")
@@ -107,8 +106,8 @@ W.converse = converse
 
 
 def note_of(who, char=None):
-    """The note on the person the talk wrote it to (the last run of the turn's operation), for this character."""
-    return regard.of([n for n in TALKED if n.id == who.id][-1], char or ws.acting).journal_note
+    """The note the save has on this person, for this character."""
+    return regard.of(store.load_npc(who.id), char or ws.acting).journal_note
 
 
 def say(who, words, note=None):

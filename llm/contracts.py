@@ -1178,9 +1178,10 @@ NO_WORDS = re.compile(r"\W*(?:none|n/?a|nothing|silence|no reply|no answer|\.\.\
 
 def _clean_note(note: str) -> str:
     """(f299) A journal note is the player's line about this person. One written in the speaker's own voice ("I must...") or carrying
-    stray instructions ("[THE GAME HAS DECIDED...]") is dropped: the plain line from what is known stands until a good one comes."""
-    n = " ".join((note or "").split())
-    return "" if "[" in n or "]" in n or re.search(r"\b(I|I'm|I've|I'll|my|me|myself)\b", n) else n
+    stray instructions ("[THE GAME HAS DECIDED...]") is dropped: the plain line from what is known stands until a good one comes. (f986) The
+    note is its first line: what a model writes under it is the ask again, another try or the reply's next fields ("gives: {}")."""
+    n = " ".join((note or "").strip().split("\n")[0].split())
+    return "" if "[" in n or "]" in n or "JOURNAL NOTE" in n or re.search(r"\b(I|I'm|I've|I'll|my|me|myself)\b", n) else n
 
 
 SPEECH_IS_WORDS = "say something: speech is the words they say aloud; for an answer with no words, put what they do in gesture"

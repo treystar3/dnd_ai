@@ -3261,7 +3261,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     def note_due(self, npc) -> bool:
         seen = regard.of(npc, self.acting)                   # (f480) the note is the acting character's, about this person
-        if not seen.name_known:
+        if not seen.name_known or npc.id == mentor.M["npc"]["id"]:      # (f986) her journal line is written already (journal_line)
             return False
         if not seen.journal_note:
             return True
@@ -3270,11 +3270,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def journal_line(self, n, town: str) -> str:
         """One sentence about a person you know by name: their own note when they have written one, a plain line from what is known until then."""
         import re as _re
+        if n.id == mentor.M["npc"]["id"]:                    # (f986) before any note an older reply of hers left
+            return mentor.journal_text(self.player_of(self.acting))      # (f859) the viewer's own lesson chooses the line
         note = regard.of(n, self.acting).journal_note        # (f480)
         if note and not ("[" in note or _re.search(r"\b(I|I'm|I've|my|me)\b", note)):
             return note                                      # (f299) a note written in their own voice, from an older save, is passed over
-        if n.id == mentor.M["npc"]["id"]:
-            return mentor.journal_text(self.player_of(self.acting))      # (f859) the viewer's own lesson chooses the line
         role = n.role.replace("_", " ")
         first = (n.description or "").split(". ")[0].strip().rstrip(".")
         return f"{role.capitalize()} of {town or 'the road'}" + (f" - {first[0].lower() + first[1:]}." if len(first) > 12 else ".")
@@ -6021,9 +6021,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if keeper_reply or seller_publication or config.INVESTIGATION_EVIDENCE or config.SPOKEN_DESTINATIONS or config.SCOPED_JOURNEYS:
             self._conversation_origin = (self.acting, self.player_of(self.acting).location, npc.id)
         if note_due and reply.journal_note.strip():
-            seen = regard.own(npc, self.acting)
-            seen.journal_note = " ".join(reply.journal_note.split())[:240]
-            seen.note_trust, seen.note_mem = seen.trust, npc.memory_total + sum(1 for m in npc.memories if m.id is None)
+            kept = self.store.load_npc(npc.id)            # (f986) the reply is saved already: only the note is added to the saved person
+            for one in (npc, kept):
+                seen = regard.own(one, self.acting)
+                seen.journal_note = " ".join(reply.journal_note.split())[:240]
+                seen.note_trust, seen.note_mem = seen.trust, kept.memory_total
+            self.store.save_npc(kept)
         self.orenna_named(said)                                              # (f825) her name said aloud
         self.hear_names(reply.speech)
         if not part and not keeper_reply and not getattr(intent, "_agreement", None):
