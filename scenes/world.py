@@ -325,6 +325,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     def threshold(self, summary: dict, actor_id: str) -> None:
         """(f623) What follows any death of the character, in a fight or out of one: the goddess, the days, waking at the last rest."""
+        from engine import stay
         ws = self
         fallen = self.player_of(actor_id)                    # (f736) the character who fell
         c = fallen.character
@@ -346,7 +347,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         fallen.delve = None              # waking at the Threshold, never inside a dungeon
         ws.party_disband(None, "you fell")
         ws.enter(self.waking_place(actor_id))
-        ws.narrate(f"{days} days have passed in the world. The player wakes here, alive again, "
+        ws.narrate(f"{days} days have passed in the world. The player wakes {stay.inside(ws) or 'here'}, alive again, "   # (f995)
                    + ("a lighter purse and nothing else lost. " if summary["coins_raw"] else "nothing lost. ") +   # (f805) only what was lost
                    "They are thrown back by the goddess's failing light and wake with a sharp breath. Describe waking, stark: the first "
                    "breath, said only once in the whole passage, then what they see.")
@@ -1378,8 +1379,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 else:
                     console.narrate(shown.get("text", ""))
             elif not recovered:
-                self.opening_passage("The player is here, picking up where they left off. Describe the scene, mentioning at most two "
-                                     "of the people present.")            # (f413) no length (f375)
+                from engine import stay
+                self.opening_passage(f"The player is {stay.inside(self) or 'here'}, picking up where they left off. Describe the scene, "   # (f995)
+                                     "mentioning at most two of the people present.")            # (f413) no length (f375)
             if kit_text:
                 c = self.player.character
                 held = [i.name for i in [*c.equipment.values(), *c.inventory]] + [f"{m.name} ({m.description})" for m in c.companions]
@@ -5633,7 +5635,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     def on_look(self, intent: ActionIntent, text: str) -> None:
         from engine import matters
-        from engine import arrival_people, markers
+        from engine import arrival_people, markers, stay
         text = getattr(intent, "_placement_sight", "") or text
         if markers.show_inspection(self, self.acting, text, intent):
             return
@@ -5642,8 +5644,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self._looking = True                                                     # (f380) a look sees the whole room, an arrival or not
         room = (" The player has rented a small room upstairs here; if their words take them to it, describe the "
                 "room - simple, private, theirs for the night. " if self.has_room() else "")
+        within = f"is {stay.inside(self)} and " if stay.inside(self) else ""       # (f995)
         self.narrate(arrival_people.for_look(self, self.acting,
-            room + "The player looks closely, focusing on what their words ask about. Answer that directly first, from what "
+            room + f"The player {within}looks closely, focusing on what their words ask about. Answer that directly first, from what "
             "can actually be seen: if they ask about the people, describe their peoples, looks and manner. Mention only "
                 "the people relevant to what they are looking at."), text)
         if config.DECLARATION_READING in {"graph", "direct"}:
