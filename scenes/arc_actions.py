@@ -381,7 +381,7 @@ class ArcActions(QuestSiteActions):
                 camp = n.get("camp") or {}
                 recorded = camp.get("returning", {})
                 if outcome != "victory":
-                    if camp and (info.get("unconscious") or recorded):
+                    if camp and (info.get("unconscious") or recorded or dead):   # (f1044) the dead stay dead when the player comes back
                         self.remember_camp_fighters(camp, fighters)
                         self.store.save_arcs(data)
                     return
