@@ -64,13 +64,26 @@ GONE_FILES: list[str] = [      # (f962) the action-contract pilot (c208, c209)
     "tools/sim/lodging_speaker_c154_test.py", "tools/sim/object_terms_c155_test.py", "tools/sim/object_work_c155_test.py",
     "tools/sim/agreement_reader_c156_test.py", "tools/sim/agreement_topic_c156_test.py", "tools/sim/audit_ware_c156_test.py",
     "tools/sim/spoken_commitments_c191_test.py",
+    # (f1049) the declaration and support trials (c199, c200)
+    "data/rules/declaration_actions.yaml", "data/rules/declaration_effects.yaml", "data/rules/ferry_order.yaml",
+    "data/rules/folio_seal.yaml", "engine/declaration_binding.py", "engine/declaration_effect.py", "engine/ferry_order.py",
+    "engine/folio_seal.py", "llm/declaration_graph.py", "llm/support_axis.py", "llm/support_reader.py",
+    "scenes/declaration_play.py", "scenes/declaration_question.py", "scenes/support_axis.py", "scenes/support_inference.py",
+    "scenes/support_terms.py", "tools/declaration_trial.py", "tools/sim/declaration_binding_c200_test.py",
+    "tools/sim/declaration_effect_c200_test.py", "tools/sim/declaration_play_c200_test.py",
+    "tools/sim/declaration_question_c200_test.py", "tools/sim/declaration_reader_c200_test.py",
+    "tools/sim/declaration_recovery_c200_test.py", "tools/sim/declaration_trial_c200_test.py", "tools/sim/ferry_order_c200_test.py",
+    "tools/sim/folio_seal_c200_test.py", "tools/sim/support_authority_c199_test.py", "tools/sim/support_axis_c199_test.py",
+    "tools/sim/support_axis_reader_c199_test.py", "tools/sim/support_reader_c199_test.py", "tools/sim/support_scope_c199_test.py",
+    "tools/sim/support_terms_c199_test.py", "tools/sim/unfamiliar_support_c199_test.py", "tools/support_inference_trial.py",
 ]
 # a cut appends each config switch name (as config.py names it) or data/ rule key it removed
 GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY",      # (f962)
                             "PHYSICAL_PLACEMENT",      # (f984)
                             "DEED_FIRST_TRIAL", "PREPARED_OFFER_TRIAL",      # (f985)
                             "COMPOUND_ROUTING",      # (f1028)
-                            "LODGING_AGREEMENTS", "SPOKEN_COMMITMENTS"]      # (f1030)
+                            "LODGING_AGREEMENTS", "SPOKEN_COMMITMENTS",      # (f1030)
+                            "DECLARATION_READING", "SUPPORT_READING"]      # (f1049)
 # a cut appends each saved key (kv key, record field) the removed code wrote
 GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the refusal reads it
     "action_contract", "action_program", "action_steps", "contract_pages", "contract_status", "contract_pilot",
@@ -89,10 +102,14 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
     "_compound_purchase", "_compound_returned_lots", "_scoped_gift", "_resumed_submission", "custody_status",
     # (f1030) the lodging trial's step marks, the site of a wait, its proof of a repair and its recording's stamp
     "_agreement", "_spoken_job", "room_at", "other_site", "object_effect", "lodging_agreements", "agreements_on_object", "agreement_object",
+    # (f1049) the two trials' saved questions, step mark, page note, audit trace and fixtures
+    "declaration_actor", "support_actor", "_declaration_choice", "declaration_note", "support_read", "ferry_order", "folio_material",
+    "closure_fixture",
 ]
 # tools/sim test paths that write an old key on purpose (a stale-save test)
 ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py", "tools/sim/placement_save_984_test.py",
-                                    "tools/sim/deed_save_985_test.py", "tools/sim/agreement_save_1030_test.py"]
+                                    "tools/sim/deed_save_985_test.py", "tools/sim/agreement_save_1030_test.py",
+                                    "tools/sim/declaration_save_1049_test.py"]
 
 # (f937) The one place of exclusions, from every scan below (the test itself is excluded too); each is history, not live code.
 EXCLUDED_PREFIXES = {

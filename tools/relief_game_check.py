@@ -40,7 +40,7 @@ SEED_NOTE = ("none sent; the server draws its own. Outside a turn the game's str
 TIMING_NOTE = ("The seconds and cached-token medians come from calls made in a row that share a prompt prefix; they are not the game's "
                "latency inside a turn.")
 LOST = {"unreachable", "loading"}
-SWITCHES = ("AUDIT_ENABLED", "DECLARATION_READING", "SUPPORT_READING", "SAMPLING_ARM", "THINK_TASKS", "THINK", "TEMP_ADD", "REPEAT_ADD")
+SWITCHES = ("AUDIT_ENABLED", "SAMPLING_ARM", "THINK_TASKS", "THINK", "TEMP_ADD", "REPEAT_ADD")
 
 
 def switches():
@@ -412,8 +412,6 @@ def main():
     for switch in manifest["disabled_switches"]:
         live.require(re.fullmatch("[A-Z][A-Z_]+", switch), "Invalid prepared trial profile")
         os.environ["DND_" + switch] = "0"
-    for name in ("DND_DECLARATION_READING", "DND_SUPPORT_READING"):
-        os.environ.pop(name, None)
     try:
         from llm import backend, runtime
         from tools import approaches

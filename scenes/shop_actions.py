@@ -47,7 +47,7 @@ class SaleTerms(NamedTuple):                # (f873) what a seller agreed to: a 
 
 
 # (f878) marks that take a sale step off run_step's ordinary way to on_sell: a deal looks ahead over no step that carries one
-AHEAD_GATES = ("road_option", "_declaration_choice", "_support_choice", "_pack_viewer",
+AHEAD_GATES = ("road_option", "_support_choice", "_pack_viewer",
                "_local_route_blocked", "_custody_return", "_route_guard", "_material_guard",
                "_unconfirmed_placement", "_focused_inspection",
                "_purchase_declaration", "_private_delivery", "_work_bargain")

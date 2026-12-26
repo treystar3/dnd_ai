@@ -216,11 +216,11 @@ def choose_gem(rng: random.Random) -> str:
     return rng.choices(gems, weights=[MATERIAL_RARITY_WEIGHT[g.rarity] for g in gems])[0].id
 
 
-def new_uid(digits: int = 10, *, stream: str = "ids", reserved=()) -> str:
+def new_uid(*, stream: str = "ids", reserved=()) -> str:
     """(c313) A reopened stream can repeat. Only redraw for a held ID or one reserved by this move."""
     from engine import session
     while True:
-        uid = streams.new_id(digits, stream=stream)
+        uid = streams.new_id(10, stream=stream)
         if uid not in reserved and not session.item_uid_held(uid):
             return uid
 

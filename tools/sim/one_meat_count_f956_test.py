@@ -267,7 +267,7 @@ for label, bag in (("prey animal and pack hunter", [deer, wolf]), ("none and pre
 
 # ---- fixed: a made thing whose own name begins with a family word
 def made(name, how):
-    """A thing with a name of its own, made as the engine makes one: a named goods lot (folio_seal) or named gear (property)."""
+    """A thing with a name of its own, made as the engine makes one: a named goods lot or named gear (property)."""
     it = Item(uid=items.new_uid(), base="goods", name=name, quantity=2) if how == "goods" else items.make("clothes", name=name)
     return it.model_copy(update={"uid": name.replace(" ", "_").replace("'", "")})
 

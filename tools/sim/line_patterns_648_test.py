@@ -141,10 +141,6 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "engine/act.py": (1, "c201: a separately quoted, already bound utterance can survive a failed physical act without granting its proposed consequences"),
     "engine/act_object_scope.py": (2, "c201: distinguish the authorized patient's clause from a tool, landmark or qualified proposal before changing a portable object"),
     "engine/act_outcome.py": (7, "c201: bind the actor's present personal act or separately addressed utterance to its original clause and listener before confirming it"),
-    "scenes/support_inference.py": (2, "c199: withhold work phrased as a question; bind the whole independent command "
-                                      "when a physical reading cannot confirm which action owns the line"),
-    "scenes/support_terms.py": (1, "c199: require each source clause at its own consecutive occurrence so a condition or "
-                                  "independent action cannot disappear before a support rule spends material"),
     "engine/improv_material.py": (14, "c187: verify the reader's literal custody and tool spans, the grammatical owner of the "
                                     "object and any remaining qualifications before using a held item or admitting a scene trifle"),
     "engine/interpreter_context.py": (2, "c160: compare proposed words with the acting character's current and earlier text to decide when to ask the reader again"),

@@ -54,7 +54,6 @@ class Operation:
     result_note: str = ""           # (c138) Only explicit game results can follow this actor to another screen.
     result_facts: dict = field(default_factory=dict)
     support_note: str = ""          # (c199) Match a physical assessment to the actual note released for this actor.
-    declaration_note: str = ""      # (c200) Only the offered terms or physical result actually shown can enter this seat's page history.
     settled: bool = False           # (f824) its step's hands laid on someone were judged by the law, once a step; not saved
 
     submitted: str = ""             # (c160) A clarification can resume earlier text. Keep the new answer for this character's history.
@@ -89,7 +88,6 @@ class Operation:
                 **({"purchase_authority": self.purchase_authority} if self.purchase_authority else {}),
                 **({"shared_support": self.result_facts["shared_support"]} if self.result_facts.get("shared_support") else {}),
                 **({"support_note": self.support_note} if self.support_note else {}),
-                **({"declaration_note": self.declaration_note} if self.declaration_note else {}),
                 **({"deed_plan": self.deed_plan} if self.deed_plan else {}),
                 **({"deed_outcomes": self.deed_outcomes} if self.deed_outcomes else {}),
                 "actor": self.actor, **({"inspection_ref": self.inspection_ref} if self.inspection_ref else {})}
