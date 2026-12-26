@@ -454,7 +454,7 @@ def bind(actions, references, offered, raw, actor, partner, *, confirm=None):
     quotes = " ".join(part for kind, part in segments if kind == "speech")
     talks = [step for step in actions if step.kind == "talk"]
     for step in actions:
-        if step.kind != "talk" or getattr(step, "_agreement", None):
+        if step.kind != "talk":
             continue
         listener = step.target or partner
         voice = None

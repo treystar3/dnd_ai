@@ -96,8 +96,6 @@ def conditional(text):
 
 
 def blocked(scene, step):
-    if (job := getattr(step, "_spoken_job", None)) and not job.holds(scene):
-        return "The prerequisite is unverified: " + step._source_clause
     if (route := getattr(step, "_route_guard", None)) and not route.holds(scene):
         return "The prerequisite does not hold: " + step._source_clause
     guard = getattr(step, "_material_guard", None)

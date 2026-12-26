@@ -3220,7 +3220,7 @@ other side has no way out by ordinary play (8.15; 11.3, D41).
   player on arrival and did nothing without the trial's data, went with them;
 - improvised effect choices (`DND_IMPROVISED_EFFECT_CHOICES`; `engine/world_improv.py`), which would write a
   plain "blocked" beside a kept bar and whose check for a stale offer reads only plain states;
-- lodging agreements (`DND_LODGING_AGREEMENTS`);
+- lodging agreements (taken out by f1030, 2026-12-25; `DND_LODGING_AGREEMENTS`);
 - and five trial readers that list every thing in a place.
 
 Three of them test reach by "the thing's part is the part I stand at", which disagrees with 8.3 once every thing

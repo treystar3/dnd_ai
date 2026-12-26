@@ -143,8 +143,6 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                       "when a physical reading cannot confirm which action owns the line"),
     "scenes/support_terms.py": (1, "c199: require each source clause at its own consecutive occurrence so a condition or "
                                   "independent action cannot disappear before a support rule spends material"),
-    "scenes/spoken_commitment.py": (2, "c191: identify work and gaming mentions in the submitted words before checking "
-                                      "whether the actor actually undertakes either deed or asks the listener about it"),
     "engine/improv_material.py": (14, "c187: verify the reader's literal custody and tool spans, the grammatical owner of the "
                                     "object and any remaining qualifications before using a held item or admitting a scene trifle"),
     "engine/interpreter_context.py": (2, "c160: compare proposed words with the acting character's current and earlier text to decide when to ask the reader again"),
@@ -152,8 +150,6 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                   "c162: inspect address frames and references to an ongoing partner without treating quoted names as listeners"),
     "scenes/part_actions.py": (2, "c164: verify a proposed object reference or quoted question against the original submission; "
                                  "c189: tokenize the observer's words to bind only facts in the public setting"),
-    "scenes/agreement_reader.py": (5, "c156: align the model's verbatim clauses with the complete original input, including "
-                                     "outer quotation marks, two adjacent actions and a neutral conjunction between them"),
     "engine/typed_trade.py": (16, "c132: bind the gift or listed purchase; c129: distinguish a separate deed from a condition on the exchange; "
                               "c182: reuse the nine existing whole-order form checks on the original submission before a listed buy can settle"),
     "scenes/purchase_declaration.py": (5, "c182: ground the lot and trailing total, verify the quoted question and order, "

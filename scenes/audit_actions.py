@@ -36,7 +36,6 @@ class AuditActions:
             partner=self.partner.label(self.acting) if self.partner else "",
             workers={n.id for n in self.present if obligations.addressed(self, "work", n)}, people_at=self.people_at,
             hunts=self.hunted_here, resolve=self.taken_thing,
-            purchase_listing=self.audit_purchase_listing if config.LODGING_AGREEMENTS else None,
             option_line=self.audit_road_option_line)
         for perk in self.quarry_perks():
             sit.abilities[perk.mechanic] = perk.name
@@ -49,20 +48,6 @@ class AuditActions:
         """(c210) The scene option a step selects, as the option's own module words it for this actor; "" for any other step."""
         from scenes import road_reading
         return road_reading.plan_line(self, self.acting, step, cut)
-
-    def audit_purchase_listing(self, step):
-        if not step.ware:
-            return ""
-        matches = [(npc, ware) for npc in self.present if not step.target or npc.id == step.target
-                   if (ware := self.ware_asked(self.wares_of(npc), step.ware.lower().strip()))]
-        if len(matches) != 1:
-            return ""
-        seller, ware = matches[0]
-        kind = {"room": "lodging service", "meal": "served meal", "drink": "served drink",
-                "item": "physical goods", "material": "physical goods"}.get(ware.kind, ware.kind)
-        price = self.quote_ware(seller, ware).price
-        return (f"Current local listing from {seller.label(self.acting)}: {ware.name}, {kind}, "
-                f"{price} copper per unit. Planned quantity: {self.count_asked(step)}")
 
     def taken_thing(self, step):
         """(f845) What a step that takes takes, as the engine resolves it, for the audit's compare (intent_audit.taking): a purchase's
@@ -271,7 +256,7 @@ class AuditActions:
                   "what they wish to inspect and what they wish to learn about it.")
         self.ask_back("inspection_subject", text, reason)
 
-    def ask_back(self, kind: str, text: str, why: str, meaning: str = "", place: str = "", told: str = "", *, lodging=False,
+    def ask_back(self, kind: str, text: str, why: str, meaning: str = "", place: str = "", told: str = "", *,
                  witness_words=None) -> None:
         """(f321) A line that could not be read is answered with one question in character - from the one being spoken to, or a beat from
         the narrator - and the player's next line is read together with this one. Every one is logged as a refusal."""
@@ -317,8 +302,7 @@ class AuditActions:
             self.pending_clarify = {"text": "" if kind == "material_scope" else own, "question": asked, **({"place": place} if place else {}),
                                     **({"inspection_actor": self.acting} if kind == "inspection_subject" else {}),
                                     **({"material_actor": self.acting} if kind == "material_scope" else {}),
-                                    **({"witness_actor": self.acting, "witness_words": witness_words} if witness_words is not None else {}),
-                                    **({"lodging": True} if lodging else {})}
+                                    **({"witness_actor": self.acting, "witness_words": witness_words} if witness_words is not None else {})}
         self.clarify_commit(text, commit)
 
     def clarify_commit(self, text: str, fn) -> None:

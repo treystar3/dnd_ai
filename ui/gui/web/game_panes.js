@@ -639,9 +639,7 @@ function renderStash(d, side) {
 function renderQuests(d, side) {
   side.appendChild(purse(d.rank ? `Guild rank ${d.rank.rank}` : "Not a guild member"));
   side.appendChild(h2("IN HAND"));
-  const agreements = d.agreements || [];
-  if (!d.rows.length && !agreements.length) side.appendChild(el("div", "dimrow", "You have no contracts or requests in hand."));
-  for (const line of agreements) side.appendChild(el("div", "dimrow", line));
+  if (!d.rows.length) side.appendChild(el("div", "dimrow", "You have no contracts or requests in hand."));
   for (const q of d.rows) {
     const row = el("div", "row2"), info = el("div", "info");
     info.appendChild(el("div", "nm", `[${q.letter}] ${q.title}`));
