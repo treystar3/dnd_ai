@@ -3572,13 +3572,21 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if asked and asked.get("kind") != "clarify":                   # (f460) the world asked something last turn: this line answers it, before anything else reads it
             self.store.clear_question(self.acting)
             claims = getattr(self, f"claims_{asked['kind']}", None)    # (f833) the kind's own claim on a line comes before the rule
-            if questions.lets_go(asked, text, self.acting, claims, self.line_here):   # (f833) where the row lets the line go: read as new
+            again = int((asked.get("data") or {}).get("again") or 0)   # (f990) what is taken for good waits for a plain yes: any other is asked again
+            unsure = asked["kind"] in questions.PLAIN_ONLY and bool(questions.yes_no(text)) and not questions.plain_yes(asked, text)
+            if unsure and again + 1 < questions.TRIES:
+                self.ask_again(asked)
+                self.ask_next(asked["kind"], asked["question"], show=False, speaker=asked.get("speaker", ""),
+                              data={**(asked.get("data") or {}), "again": again + 1})
+                self.took(text, f"answer:{asked['kind']}")
+                return True
+            if unsure or questions.lets_go(asked, text, self.acting, claims, self.line_here):   # (f833) where the row lets the line go: read as new
                 taken = None
             else:
                 handler = getattr(self, f"on_answer_{asked.get('kind', '')}", None)
                 taken = handler(asked, text) if handler else None
             if taken is None:
-                console.note(questions.dropped(self.rng, open_=questions.is_open(asked.get("kind", ""))))   # (f845) let go: a line of its kind
+                console.note(questions.dropped(self.rng, open_=unsure or questions.is_open(asked.get("kind", ""))))   # (f845) let go: a line of its kind; (f990) a yes with a doubt was no "neither"
             if taken:
                 self.took(text, f"answer:{asked['kind']}")
                 return True

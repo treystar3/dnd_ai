@@ -199,10 +199,11 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                            "(clock.said_hours). The census counts three of these whole-line searches (two in said_hours, one in _time_phrase); it "
                            "does not see the others, reached through the file's own helpers: backs, stated and exact (and _length and "
                            "_no_rates beneath them)"),
-    "engine/questions.py": (6, "f844: the answer to 'Sleep or wait?' (wait_answer): the lead and tail words set aside, then the sleep or "
+    "engine/questions.py": (7, "f844: the answer to 'Sleep or wait?' (wait_answer): the lead and tail words set aside, then the sleep or "
                                "wait words, read once so that 'I'll sleep' answers the question before f833's rule reads it as a deed; "
                                "f846: what lets a question go, read once by the turn's rule: a #command is none, a sentence that asks keeps the line "
-                               "an answer (asks), a command's opening (command), a habit (habit), a going toward the asker"),
+                               "an answer (asks), a command's opening (command), a habit (habit), a going toward the asker; "
+                               "f990: a question mark beside a yes, so that what is taken for good waits for a plain one (plain_yes)"),
     "scenes/plan_repairs.py": (1, "f683: a social act said of the player's own deed, outside what they say aloud ('I try to persuade him: ...'), "
                                   "read once for the check a talk rolls"),
     "engine/intent_audit.py": (1, "f699: the line's own words, read once, for what a longer correction may add (a step the words name)"),
