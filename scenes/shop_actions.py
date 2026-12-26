@@ -250,6 +250,21 @@ class ShopActions:
             pays = min(pays, most)
         return max(1, round(pays))
 
+    NOTE_SOLD = "No more than it sells for."                 # (f973) the owner's words, as approved
+    NOTE_OWN = "No more than went into it."
+    NOTE_ORDERED = "No more than it cost to have made."
+
+    def sale_note(self, item, buyer, quantity: int | None = None) -> str:
+        """(f973) Why this sale pays less than the thing's worth at the buyer's rate, by what the thing is; '' when nothing lowered it."""
+        qty = item.quantity if quantity is None else quantity
+        if self.sell_total(item, buyer, qty) >= max(1, round(inv.unit_value(item) * qty * self.sell_rate(item, buyer))):
+            return ""
+        if self.fixed_prices(item):
+            return self.NOTE_SOLD
+        if crafting.capped_work(item):
+            return self.NOTE_OWN
+        return self.NOTE_ORDERED if item.source == MADE_TO_ORDER else ""
+
     @staticmethod
     def sold_together(first, other) -> bool:
         """(c270) Price named goods of the same make together, even when their provenance keeps their debits apart."""
@@ -786,7 +801,8 @@ class ShopActions:
         groups = self.price_lots(seller_id, lots, buyer)
         rare = {i.uid for i in self.player_of(seller_id).character.inventory if i.rarity == "legendary"}
         return {"lots": [{"uid": uid, "qty": n} for uid, n in lots],
-                "rows": [{"name": self.group_words(g, origin=True), "total": t, "uids": [i.uid for i, _ in g]} for g, t in groups],
+                "rows": [{"name": self.group_words(g, origin=True), "total": t, "uids": [i.uid for i, _ in g],
+                          "note": self.sale_note(g[0][0], buyer, sum(n for _, n in g))} for g, t in groups],   # (f973) priced as its total is
                 "total": sum(t for _, t in groups), "sure": any(uid in rare for uid, _ in lots)}
 
     def set_deal(self, seller_id: str, deal, lots, buyer) -> None:
@@ -1047,7 +1063,7 @@ class ShopActions:
         return [e for e in obligations.open_ones(self.store, "deal", who=who) if self.deal_stands(e, who)]
 
     def deal_cards(self, viewer_id: str) -> list[dict]:
-        """(f878) The deal cards of the viewer's that stand, for the pane: {id, title, rows [{name, total, total_short, lots}], lots
+        """(f878) The deal cards of the viewer's that stand, for the pane: {id, title, rows [{name, total, total_short, note, lots}], lots
         [{uid, qty}], total, text, note, sure}, read from what each deal keeps (deal_sheet), never priced here and changing nothing. (f901)
         A row's lots are its group's, each {uid, qty, most}, `most` how far a raise may take that lot now (deal_room): the page's [-] and
         [+]."""
@@ -1059,7 +1075,7 @@ class ShopActions:
             title, text, note = self.deal_words(e, buyer.label(viewer_id))
             qty, room = {x["uid"]: x["qty"] for x in t["lots"]}, self.deal_room(viewer_id, e, standing)
             out.append({"id": e.ref, "title": title, "text": text, "note": note, "total": t["total"], "sure": bool(t.get("sure")),
-                        "rows": [{"name": r["name"], "total": r["total"], "total_short": money.short(r["total"]),
+                        "rows": [{"name": r["name"], "total": r["total"], "total_short": money.short(r["total"]), "note": r.get("note", ""),
                                   "lots": [{"uid": u, "qty": qty.get(u, 0), "most": room.get(u, 0)} for u in r.get("uids") or ()]}
                                  for r in t["rows"]],
                         "lots": [{"uid": x["uid"], "qty": x["qty"]} for x in t["lots"]]})
@@ -1307,7 +1323,7 @@ class ShopActions:
             total = self.sell_total(it, buyer)
             sell.append({"uid": it.uid, "name": inv.label(it, origin=True), "detail": items.summary(it), "qty": it.quantity, "rarity": it.rarity,
                          "total": total, "total_text": money.fmt(total), "total_short": money.short(total), "buyer": buyer.id, "buyer_name": buyer.label(self.acting),
-                         "legendary": it.rarity == "legendary"})
+                         "legendary": it.rarity == "legendary", "note": self.sale_note(it, buyer)})   # (f973)
         return {"purse": money.fmt(c.coins), "sellers": sellers, "sell": sell, "deal": self.deal_cards(self.acting)}   # (f878) its cards
 
     def buy_selection(self, buyer: str, parts: list[str], present: dict) -> bool:

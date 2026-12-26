@@ -1942,7 +1942,7 @@ class InventoryActions:
         if data["sell"]:
             console.note("Your pack would fetch:")
             for x in data["sell"]:
-                console.note(f"  {x['name']}: {x['total_text']} (from {x['buyer_name']})")
+                console.note(f"  {x['name']}: {x['total_text']} (from {x['buyer_name']})" + (f". {x['note']}" if x["note"] else ""))   # (f973)
         for card in data["deal"]:                          # (f878) the card in the proposal line's words
             console.note(f"{card['title']} {', '.join(r['name'] for r in card['rows'])}. {card['text']} {card['note']}")
         self.show_stable()
