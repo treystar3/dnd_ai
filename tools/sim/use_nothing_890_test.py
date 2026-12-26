@@ -9,7 +9,7 @@ case first:
 - pools: full on the shown number, restores_of, would_restore; told_restored on the shown values;
 - a use from the pack: a mana tonic at full refused and kept (the outcome says not consumed) and at half used; 115.6 of 116 is full; a
   thing eaten never refused (the owner's Q34): a trail ration with full pools and no hunger eaten and told it changes nothing; a
-  Symbiosis meal gives its gift only when new, and the same gift held is eaten without it; a torch refused with use_kept, hurt or not; a returned item from a compound line kept;
+  Symbiosis meal gives its gift only when new, and the same gift held is eaten without it; a torch refused with use_kept, hurt or not;
   #useitem at full; a refused use leaves the move after it to run; a second character at full refused while the first is hurt, and
   the other way round (checklist 8);
 - a healing ability at full refused with no cost, no clock and no cooldown, also with too little mana (never "too drained"), and used
@@ -288,27 +288,6 @@ r = use("healing_draught", "", command=True, health=0.5)
 check("...hurt: used as before", r["left"] == 0 and r["now"]["health"] > r["was"]["health"]
       and any(f.get("consumed") is True for f in r["facts"]), why(r))
 
-# a returned item from a compound line, at full health: refused, back in the pack where it was
-c = me()
-first, returned = (inv.make_good("healing_draught", 3) for _ in range(2))
-first.source, returned.source = "shop", "from my sister"
-c.inventory[:] = [i for i in c.inventory if i.good != "healing_draught"] + [first, returned]
-set_pools(c, health=1.0)
-step = ActionIntent(kind="use", item="draught")
-step._compound_returned_lots = [returned.uid]
-NARR, n0 = [], len(shown)
-with patch.object(ws, "narrate", side_effect=lambda e, t="": NARR.append(str(e))), patch.object(ws, "frugal_save", return_value=False):
-    tried(ws.on_use, step, "I use the draught myself.")
-packed = [i for i in me().inventory if i.good == "healing_draught"]
-check("a returned item from a compound line at full health: refused, both lots as they were and in their places",
-      [(i.uid, i.quantity) for i in packed] == [(first.uid, 3), (returned.uid, 3)] and not NARR
-      and bool(lines_of("use_does_nothing", thing="healing draught") & {t for k, t in shown[n0:] if k == "note"}), (packed, NARR))
-set_pools(c, health=0.5)
-with patch.object(ws, "narrate", side_effect=lambda e, t="": NARR.append(str(e))), patch.object(ws, "frugal_save", return_value=False):
-    tried(ws.on_use, step, "I use the draught myself.")
-check("...hurt: the returned lot is the one used", (first.quantity, returned.quantity) == (3, 2) and NARR, (first.quantity, returned.quantity, NARR))
-c.inventory[:] = [i for i in c.inventory if i.good != "healing_draught"]
-
 # ---- a healing ability outside a fight
 c = me()
 mend = Ability(id="first_aid", name="Mend", description="Heals a wound.", effect="healing", tier="light", reach="extended",
@@ -428,6 +407,13 @@ check("a hire's tending that would give back no whole point: nothing to tend, no
 r = tending(0.5)
 check("...one that would: tended as before, a whole point or more, its time spent", r["gained"] >= 1 and r["minutes"] > 0 and r["rows"]
       and any(re.search(r"\+[1-9]\d* health", n) for n in r["notes"]), r)
+state = ws.player_of(ws.acting)
+set_pools(state.character, health=0.5)
+was, m0, n0 = pools.current(state.character, "health"), ws.minutes, len(shown)
+fact = tried(ws.tend_member, state.party[0])
+check("...and asked again at once: they can do no more yet, no health and no time", "too soon" in fact and ws.minutes == m0
+      and pools.current(state.character, "health") == was and any("can't do more for now" in t for k, t in shown[n0:] if k == "note"),
+      (fact, ws.minutes - m0, shown[n0:]))
 ws.player_of(ws.acting).party = []
 
 # ---- a refused use leaves the move after it to run

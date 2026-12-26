@@ -4,9 +4,7 @@
 def accept(plan, actor_id, submission):
     entries = []
     for index, step in enumerate(plan, 1):
-        part = getattr(step, "_compound", None)
-        occurrence = part.occurrence if part else index
-        key = (getattr(step, "_resumed_submission", submission), occurrence)
+        key = (submission, index)
         step._deed_key = key
         intent = step.model_dump(mode="json", exclude_defaults=True)
         intent["kind"] = step.kind

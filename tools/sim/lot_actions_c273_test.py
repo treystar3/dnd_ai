@@ -480,7 +480,7 @@ cases = {
     "sized_contract": sized_contract, "counted_merchant": counted_merchant,
     "counted_hire_use": partial(counted_use, recipient="hire"), "counted_npc_use": partial(counted_use, recipient="npc"),
     "contract_payer": partial(contract, recipient="payer"), "contract_other": partial(contract, recipient="other"),
-    "contract_card": partial(contract, recipient="payer", direct=True),
+    "contract_direct": partial(contract, recipient="payer", direct=True),
 }
 failed = []
 for label, case in cases.items():

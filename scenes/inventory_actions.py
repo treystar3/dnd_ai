@@ -128,19 +128,12 @@ class InventoryActions:
         plan = list(getattr(self, "plan_now", ()) or ())
         index = next((i for i, p in enumerate(plan) if p is intent), None)
         raw = (getattr(self, "line_text", "") if index is not None else "") or text
-        part = getattr(intent, "_compound", None)
-        declared = (part.deed or part.source) if part else getattr(intent, "_source_clause", "")
+        declared = getattr(intent, "_source_clause", "")
         shortened = (index is not None and len(plan) == 1 and getattr(self, "line_read_steps", 0) > 1
-                     and not part and (not declared or declared == raw))
-        if part and declared not in raw:
-            raw = declared  # (c307) A resumed compound still owns its original source.
+                     and (not declared or declared == raw))
         negated = []
 
         def said(clause, how, span=None, held_back=False):
-            if part:
-                clause = declared
-                if part.guard or part.terms:
-                    how = "withheld"
             if shortened:
                 how = "none"
             if not with_recipient and clause:
@@ -157,7 +150,7 @@ class InventoryActions:
             line = ""  # (f928) An untold step may use the reader's item only through a line held back nowhere.
             if how == "none" and not negated and not HELD_BACK.search(mask):
                 line = " ".join(phrase if with_recipient else self.lot_address(intent, phrase)[0] for phrase in object_words())
-            return holding.Said(clause, how, denied, split_object, line, held_back and not part)
+            return holding.Said(clause, how, denied, split_object, line, held_back)
 
         def object_words():
             # (f928) Only the deed's object words can name the item: "I fish" names no fishing rope.
@@ -273,7 +266,7 @@ class InventoryActions:
                                        for a, b in spans)
 
         compound = index is not None and len(plan) > 1
-        explicit = bool(declared and (part or declared != raw))
+        explicit = bool(declared and declared != raw)
         # (c307) A positional split can put the only mention of this action in a different step.
         verb_spans = []
         if verb and compound and not explicit and sum(step.kind == kind for step in plan) == 1:
@@ -700,13 +693,10 @@ class InventoryActions:
         player = self.player_of(self.acting)
         pack = player.character.inventory
         source_words = text
-        returned = getattr(intent, "_compound_returned_lots", None)
         if operation.current() is not None:
             self.store.require_current_pack(player)
         if lot_uid is not None:
             item = inv.by_uid(pack, lot_uid)
-        elif returned is not None:
-            item = next((it for uid in returned if (it := inv.by_uid(pack, uid)) is not None), None)
         else:
             if not item_words and self.held_off(intent, text):
                 return
@@ -751,7 +741,7 @@ class InventoryActions:
             self.refuse(f"Is the {inv.GOODS[item.good].name} for you or for someone else? Say you'll take it yourself, or give it to whoever it's for.")
             return
         if whom is not None:                                       # (f645) it is theirs or it is refused: never the player's in their place
-            if food or lot_uid is not None or returned is not None:
+            if food or lot_uid is not None:
                 intent = intent.model_copy(update={"count": 1})
             self.use_on(whom, item, intent, text)
             return
@@ -1283,7 +1273,7 @@ class InventoryActions:
                 if held is None:
                     self.refuse_lot_choice(choice.refusal, "You aren't carrying that.")
                     return
-            if not getattr(intent, "_scoped_gift", None) and not self.lot_recipient(intent, text, f"hire:{m['id']}"):
+            if not self.lot_recipient(intent, text, f"hire:{m['id']}"):
                 self.refuse("Kept.")
                 return
             n = self.how_many(intent, held)
@@ -1325,12 +1315,6 @@ class InventoryActions:
         """Check the actor's whole input before any merchant can receive goods or coin through a give or sell."""
         from engine import operation, typed_trade
         actor_id = self.acting
-        if intent.kind == "give" and getattr(intent, "_compound", None):
-            from scenes import custody_give
-            if custody_give.live(self, intent) is None:
-                self.refuse_lot_choice(getattr(intent, "_lot_refusal", ""), "Kept.", needed_by_rest=False)
-                return True
-            return False
         if not self.market_people_here():
             return False
         op = operation.current()
@@ -1351,36 +1335,7 @@ class InventoryActions:
         self.refuse("Kept.")
         return True
 
-    def prepare_give(self, intent, text: str) -> None:
-        if getattr(intent, "_compound", None):
-            from scenes import custody_give
-            intent._scoped_gift = custody_give.prepare(self, intent)
-
     def on_give(self, intent, text: str, *, confirmed_use=False, selected=None) -> None:
-        if getattr(intent, "_compound", None):
-            intent._stock_gift = True
-            from engine import presence
-            from scenes import custody_give
-            held = custody_give.live(self, intent)
-            npc = next((n for n in self.present if n.id == intent.target and not n.gone), None)
-            hire = self.hire_by_id(intent.target)
-            if held is None or (npc is None and (not hire or hire not in presence.hires(self)
-                                                  or self.player_of(self.acting).party_mode != "with")):
-                self.refuse_lot_choice(getattr(intent, "_lot_refusal", ""), "Kept.", needed_by_rest=False)
-                return
-            if self.contract_wanting(held, intent.target) is not None:
-                proof = intent._scoped_gift
-                if (proof.contract and not (R["bind_typed_trades"] and self.market_people_here()) and
-                        self.turn_in(intent.target, delivery=proof)):
-                    self.on_talk(intent, text, answer_only=True)
-                else:
-                    self.refuse_for(self.acting, "Kept.", needed_by_rest=False)
-                return
-            if npc:
-                self.give_goods(intent, text, npc, held=held)
-            else:
-                self.give_to_hire(hire, intent, text, held=held)
-            return
         gift = getattr(intent, "_merchant_gift", None)
         if gift:
             npc = next(n for n in self.present if n.id == gift.recipient)
@@ -1525,8 +1480,7 @@ class InventoryActions:
         if delivery_job is not None:
             from scenes.custody_give import Gift
             intent.target = to
-            delivery = Gift(self.acting, self.player_of(self.acting).location, to, self.store.revision(),
-                            selected.uid, intent.item, n, text, str(delivery_job["id"]))
+            delivery = Gift(self.acting, self.player_of(self.acting).location, to, selected.uid, n, str(delivery_job["id"]))
             if self.turn_in(to, delivery=delivery):
                 self.on_talk(intent, text, answer_only=True)
             else:
@@ -1599,14 +1553,14 @@ class InventoryActions:
                 return
             held = choice.item
         n = self.how_many(intent, held)
-        if not (confirmed or getattr(intent, "_scoped_gift", None) or getattr(intent, "_merchant_gift", None)):
+        if not (confirmed or getattr(intent, "_merchant_gift", None)):
             from scenes import custody_give
             if not custody_give.authorized(self, self.last_text or text, npc, items.display_name(held), n):
                 self.refuse("Kept.")
                 return
         moved = inv.move_lots(pack, npc.possessions, held.uid, n, R["pack_slots"])
         if not moved:
-            self.refuse("Kept.", needed_by_rest=False if getattr(intent, "_compound", None) else None)
+            self.refuse("Kept.")
             return
         # (c169) The recipient's memory and next action must refer to the same physical gift.
         npc.possession_givers.update({lot.uid: who for lot in moved})
@@ -1623,13 +1577,10 @@ class InventoryActions:
         operation.transfer(who, "out", inv.label(item))
         self.notice(Gift(minute=self.minutes, place=player.location, witnesses=(npc.id,), npc=npc.id, name=npc.label(who),
                          item=self.counted(item, n), count=n), npc)
-        if getattr(intent, "_compound", None):
-            ledger.add("given", of=who, to=npc.id, item=item.uid, count=n, lots=[i.uid for i in moved],
-                       say=f"The player gave {self.counted(item, n)} to {npc.label(who)}.", told=True)
         console.ledger(f"Gave {inv.label(item, origin=True)} to {npc.label(who)}.")
         intent.target = npc.id
         intent.speech = (intent.speech.strip() + " " if intent.speech.strip() else "") + f"[They hand you {self.counted(item, n)}, asking nothing for it.]"
-        if confirmed or player.quests or getattr(intent, "_scoped_gift", None):
+        if confirmed or player.quests:
             self.on_talk(intent, text, answer_only=True)
         else:
             self.on_talk(intent, text)

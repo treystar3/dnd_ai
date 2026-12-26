@@ -529,10 +529,8 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     typed_before = inventory.RULES["bind_typed_trades"]
     shop_before = inventory.RULES["bind_shop_clicks"]
     authority_before = inventory.RULES["verify_purchase_authority"]
-    lodging_before = config.LODGING_AGREEMENTS
     console.put("ask", ask)
     try:
-        config.LODGING_AGREEMENTS = rec["meta"].get("lodging_agreements", False)
         inventory.RULES["bind_typed_trades"] = rec["meta"].get("typed_trades", False)
         inventory.RULES["bind_shop_clicks"] = rec["meta"].get("bind_shop_clicks", "shop_scope" in rec["meta"])
         inventory.RULES["verify_purchase_authority"] = rec["meta"].get("verify_purchase_authority", False)
@@ -544,7 +542,6 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     except (Parted, TurnStateError) as e:
         state["parted"] = {"input": state["input"], "why": str(e)}
     finally:                                                # (f783) each whatever the one before did: one process replays many
-        config.LODGING_AGREEMENTS = lodging_before
         inventory.RULES["bind_typed_trades"] = typed_before
         inventory.RULES["bind_shop_clicks"] = shop_before
         inventory.RULES["verify_purchase_authority"] = authority_before

@@ -207,7 +207,7 @@ class QuirkActions:
             director.spoke(plan, by_id, self.minutes)
         self.store.save_player(self.player)
 
-    def chime_in(self, m: dict, text: str, reply: str, *, audience=None, page_review=None) -> None:
+    def chime_in(self, m: dict, text: str, reply: str, *, audience=None) -> None:
         """The player spoke to one companion with others listening. Whether any of the others joins in is the director's, on real reasons
         only: the words are about them, they concern the whole party, they are close to their own life, or they are heavy enough that
         everyone has a say. Often nobody does. Several who join are one exchange."""
@@ -228,7 +228,7 @@ class QuirkActions:
         pick = [by_id[i] for i in plan.speaker_ids]
         first = m["name"].split()[0]
         said = f'The player has just said to {first}: "{" ".join(text.split())}"' + (f' {first} answered: "{" ".join(reply.split())}"' if reply else "")
-        if len(pick) > 1 and page_review is None:
+        if len(pick) > 1:
             sit = banter.B["banter"]["situation"]["said"].format(place=self.place.name, addressee=first)
             scene = "pressing" if weight == "heavy" else "ease"
             if self.talk_among([m] + others, pick, plan, sit, "said", said, None, {}, scene, span=(len(pick), len(pick))):     # (f386) a line each
@@ -238,16 +238,10 @@ class QuirkActions:
             now = [f"{said}. You were listening, and you join in, speaking to {first} or the player, with "
                    f"something of your own: never {first}'s words again, or the same turn of phrase"]
             hit = self.hit_level(o, plan.beat, others)
-            review = None
-            if page_review:
-                from scenes.custody_return import CustodyPage
-                fact = f"You heard {first}'s exchange. The ruling for {first} was: {page_review.fact} You took no separate action."
-                review = CustodyPage(text, fact).for_speaker(self, f"hire:{o['id']}")
-                now.append(review.brief)
-            line = self.companion_line(o, now, text, hit=hit, weight=plan.beat.weight, page_review=review)
+            line = self.companion_line(o, now, text, hit=hit, weight=plan.beat.weight)
             if line:
                 from engine import severity
-                self.companion_show(o, line, text, why=[] if review else None)
+                self.companion_show(o, line, text)
                 self.overheard([(o["name"], line)], audience=None if audience is None else {*audience, f"hire:{m['id']}"})   # (f991) and the one spoken to
                 if not severity.is_silent(line):
                     rules.said(o, line)
@@ -267,7 +261,7 @@ class QuirkActions:
         return out
 
     def companion_line(self, m: dict, now: list[str], heard: str, must: list[str] | None = None, retell: dict | None = None,
-                       hit: str = "", in_fight: bool = False, weight: str = "", page_review=None) -> str:
+                       hit: str = "", in_fight: bool = False, weight: str = "") -> str:
         """One line from a companion about something that is happening, through the same path as talking to them. '' if the model fails."""
         if not getattr(config, "VOICED_MENTOR", True):
             return ""
@@ -303,9 +297,6 @@ class QuirkActions:
                              CompanionReply, temperature=0.85, max_tokens=config.PROSE_MAX_TOKENS, retries=1, validation_context=ctx, relaxed_context=dict(ctx, recent=lately[-1:]))
             except LLMError:
                 return ""
-            if page_review and not page_review.accepts(r.speech, gesture=r.gesture):
-                fix = page_review.fact
-                continue
             fix = canon.settle(canon.read(m, m["name"], r.speech, q, self.minutes // 1440), attempt)
             if fix:
                 continue

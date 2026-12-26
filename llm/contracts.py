@@ -700,17 +700,10 @@ class ActionPlan(BaseModel):
 
     @property
     def dropped_words(self) -> list[str]:
-        return [getattr(step, "source", "").strip() or step.summary.strip() or step.kind for step in self._dropped]
+        return [step.summary.strip() or step.kind for step in self._dropped]
 
     def prefix_before_overflow(self, raw: str) -> str:
         """(c159) Ground the excluded suffix before any rule parses a duration, price or target from the input."""
-        # (c159) A sourced reader can locate the boundary even when the player uses no punctuation.
-        sources = [getattr(step, "source", "").strip() for step in self.actions]
-        if all(sources):
-            kept = r"\s*".join(map(re.escape, sources))
-            withheld = r"\s*".join(map(re.escape, self.dropped_words))
-            if full := re.fullmatch(rf"\s*({kept})\s*{withheld}\s*", raw):
-                return full[1]
         prefix = raw.rstrip()
         for words in reversed(self.dropped_words):
             clause = words.strip().rstrip(".,;:!?")

@@ -3,7 +3,6 @@ and personal requests from the people of the world."""
 
 import random
 import re
-import config
 
 from core.models import Item, KeyItem
 from engine import public_identity, regard
@@ -368,15 +367,10 @@ class GuildActions:
 
     def show_quests(self) -> None:
         data = {"rows": self.quest_rows(), "rank": self.rank_data()}
-        if config.LODGING_AGREEMENTS:
-            from scenes import lodging_agreement
-            data["agreements"] = lodging_agreement.journal(self, self.acting)
         if console.panel("quests", data):
             return
-        if not self.player.quests and not data.get("agreements"):
+        if not self.player.quests:
             console.note("You have no contracts or requests in hand.")
-        for line in data.get("agreements", []):
-            console.note(line)
         for q in self.player.quests:
             console.note(self.arc_lines(q) or quests.progress_line(q, self.pack, self.minutes, self.player_of(self.acting).quests)
                          + (f"  ({': '.join(x for x in (self.payer_words(q), q['reason']) if x)})" if q.get("reason") else ""))
@@ -826,15 +820,13 @@ class GuildActions:
             coins, xp = self.handin_reward(q)
             purse.move(c, coins, "reward", say="", by=payer.id)
             if moved:
-                from engine import ledger, operation
+                from engine import ledger
                 what = self.counted(moved[0], q["count"])
                 fact = f"The player handed {what} to {payer.label(self.acting)} to complete '{q['title']}'."
                 if coins > 0:
                     fact += f" {payer.label(self.acting)} paid the player {money.words(coins)}."
                 ledger.add("given", of=self.acting, to=payer.id, item=moved[0].uid, count=q["count"],
                            lots=[i.uid for i in moved], contract=str(q["id"]), say=fact, told=True)
-                if op := operation.current():
-                    op.compound_effect = "handin"
             levels = leveling.gain_xp(c, xp)
             self.player.quests.remove(q)
             from engine import obligations                                  # (f481) kept: fulfilled at the hand-in

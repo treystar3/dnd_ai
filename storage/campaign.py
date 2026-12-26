@@ -399,11 +399,6 @@ class CampaignStore:
             if db.execute("SELECT 1 FROM entities WHERE kind = 'feature' "
                           "AND json_extract(json, '$.data.interview_contact') IS NOT NULL LIMIT 1").fetchone():
                 store._index_interview_sources()
-            import config
-            if config.LODGING_AGREEMENTS:
-                db.execute("CREATE INDEX IF NOT EXISTS agreement_object ON entities "
-                           "(json_extract(json, '$.data.terms.objective.target_ref'), "
-                           "json_extract(json, '$.data.terms.objective.incarnation')) WHERE state IN ('offered','active')")
         except migrations.StepFailed as e:                # (f640) the player is told; a fault that is no step's stays a fault
             db.close()
             raise SaveNotMigrated(NOT_MIGRATED) from e
@@ -578,15 +573,6 @@ class CampaignStore:
             rows = self._db.execute(
                 "SELECT json FROM entities WHERE kind = 'feature' AND json_extract(json, '$.data.interview_contact') IN ("
                 + ", ".join("?" for _ in contacts) + ") ORDER BY ref", tuple(contacts))
-            return [Entity.model_validate_json(row[0]) for row in rows]
-
-    def agreements_on_object(self, ref: str, incarnation: int) -> list:
-        """(c154) Removing an object releases its own agreements, wherever its workers have gone."""
-        from core.models import Entity
-        with self._lock:
-            rows = self._db.execute("SELECT json FROM entities WHERE state IN ('offered','active') "
-                                    "AND json_extract(json, '$.data.terms.objective.target_ref') = ? "
-                                    "AND json_extract(json, '$.data.terms.objective.incarnation') = ?", (ref, incarnation))
             return [Entity.model_validate_json(row[0]) for row in rows]
 
     def load_world_state(self) -> dict:
@@ -896,7 +882,7 @@ class CampaignStore:
     @staticmethod
     def _question_owner(question):
         data = (question or {}).get("data", {})
-        return (data.get("compound") or {}).get("actor") or data.get("compound_restate") or (data.get("place_effect") or {}).get("actor")
+        return (data.get("place_effect") or {}).get("actor")
 
     def _first_question_actor(self):
         # (c181) An untagged question in an older save belongs to the character in its first slot.

@@ -63,13 +63,6 @@ class Operation:
     inspection_ref: str = ""        # (c161) The inspection's owner identifies the subject of its public result.
     passage_source: str = ""        # (c161) A queued passage can be published by an operation of its own.
     observation_marker: tuple[int, str] | None = None
-    compound_occurrence: int = 0
-    compound_effect: str = ""
-    compound_item: str = ""
-    compound_target: str = ""
-    compound_count: int = 0
-    compound_source: str = ""
-    heard_utterance: dict | None = None
     deed: dict | None = None
     deed_effect: str = ""
     deed_plan: list = field(default_factory=list)
@@ -99,9 +92,7 @@ class Operation:
                 **({"declaration_note": self.declaration_note} if self.declaration_note else {}),
                 **({"deed_plan": self.deed_plan} if self.deed_plan else {}),
                 **({"deed_outcomes": self.deed_outcomes} if self.deed_outcomes else {}),
-                "actor": self.actor, **({"inspection_ref": self.inspection_ref} if self.inspection_ref else {}),
-                **({"source_occurrence": self.compound_occurrence, "requested_effect": self.compound_effect}
-                   if self.compound_occurrence else {}), **({"heard_utterance": self.heard_utterance} if self.heard_utterance else {})}
+                "actor": self.actor, **({"inspection_ref": self.inspection_ref} if self.inspection_ref else {})}
 
     def presentation(self) -> list:
         """(f467) What it holds, as the calls the next load can make again through the installed bindings (scenes/world.py

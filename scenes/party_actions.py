@@ -816,7 +816,7 @@ class PartyActions:
             log += [[who if to_them or who != "Player" else f"Player (to {to['name'].split()[0]})", words] for who, words in said]
             brief.page(log, least=len(said))                    # the same trimming every talk already has, never of what was just said
 
-    def hire_talk(self, m: dict, text: str, *, audience=None, recipients=(), page_review=None) -> None:
+    def hire_talk(self, m: dict, text: str, *, audience=None, recipients=()) -> None:
         """What the player says to a hire: the model answers as them from who they are, how they are with the player, what presses now
         and what they remember. Anything worth keeping from the exchange is kept, on the same call."""
         from engine import banter
@@ -835,8 +835,6 @@ class PartyActions:
         from engine import canon, context, convo
         before = convo.find(m, text)
         now = self.hire_now(m, text)
-        if page_review:
-            now.append(page_review.brief)
         day = self.minutes // 1440
         fix = ""
         from engine import voice_profile
@@ -876,19 +874,8 @@ class PartyActions:
                              CompanionReply, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, retries=1, validation_context=ctx,
                              relaxed_context=dict(ctx, recent=[] if before else m.get("said", [])[-1:], answer_to=None, kit=False, worn=[]))
             except LLMError:
-                if page_review:
-                    raise
                 reply = P["temperaments"][(m.get("temper") or ["dry"])[0]].get("quip", "")
                 break
-            if page_review and not page_review.accepts(r.speech, gesture=r.gesture,
-                                                       writing=dict(remember=r.remember, impression=r.impression,
-                                                                    they_promised=r.they_promised)):
-                if attempt:
-                    from scenes import custody_return
-                    custody_return.unvoiced(self, self.step, page_review)
-                    return
-                fix = page_review.fact
-                continue
             fix = canon.settle(canon.read(m, m["name"], r.speech, text, day), attempt)
             if fix:                                             # it contradicted what is true of them: once more, told what is true; nothing kept
                 continue
@@ -929,7 +916,7 @@ class PartyActions:
             if audience is None:
                 self.chime_in(m, text, reply)
             elif any(f"hire:{o['id']}" in audience for o in presence.hires(self) if o is not m):
-                self.chime_in(m, text, reply, audience=audience, page_review=page_review)
+                self.chime_in(m, text, reply, audience=audience)
         day = self.minutes // 1440
         if m.get("talked_day") != day:
             m["talked_day"] = day
@@ -1084,37 +1071,6 @@ class PartyActions:
         self.party_service.set_mode("with")
         console.note("Your party moves up beside you. As a group, you're a lot louder.")
 
-    def party_scoped_order(self, command, recipients, audience, words) -> bool:
-        from engine import brief, presence
-        me = self.player_of(self.acting)
-        here = {f"hire:{m['id']}": m for m in presence.hires(self) if m.get("permanent") and not m.get("story")
-                and not m.get("tutorial") and m.get("held_at") in (None, "", me.location)}
-        if (command not in ("hold", "follow") or not recipients or len(set(recipients)) != len(recipients)
-                or not set(recipients) <= here.keys() or not set(recipients) <= set(audience)):
-            return False
-        meant = [here[who] for who in recipients]
-        if command == "hold":
-            self.hold_members(me, meant)
-        elif len(meant) == len(me.party):
-            self.party_with("", "", [])
-        else:
-            if me.party_mode == "hold":
-                # (c170) Only named followers rejoin; the remaining members keep their current position.
-                for member in me.party:
-                    if member not in meant:
-                        member.setdefault("held_at", me.party_hold_at)
-                self.party_service.set_mode("with")
-            for member in meant:
-                member.pop("held_at", None)
-            self.show_fall_in(meant)
-        for who in audience:
-            if who in here and words:
-                talk = here[who].setdefault("talk", [])
-                talk.append(["Player", words[:250]])
-                brief.page(talk)
-        self.store.save_player(me)
-        return True
-
     @staticmethod
     def show_fall_in(members):
         console.note(f"{' and '.join(m['name'].split()[0] for m in members)} {'falls' if len(members) == 1 else 'fall'} in beside you again.")
@@ -1219,12 +1175,7 @@ class PartyActions:
             return False
         return bool(self.tend_member(m))
 
-    def tend_for_reply(self, m: dict, words: str):
-        from scenes.custody_return import CustodyPage
-        fact = self.tend_member(m, scoped=True) or "You could not provide this treatment. No treatment took place."
-        return CustodyPage(words, fact, treatment=True).for_speaker(self, f"hire:{m['id']}")
-
-    def tend_member(self, m: dict, *, scoped=False) -> str:
+    def tend_member(self, m: dict) -> str:
         from engine import pools, techniques
         if not techniques.healing(m.get("role", "")):
             return ""
@@ -1243,9 +1194,7 @@ class PartyActions:
         gained, tended = techniques.tend(c, player.party, pct, self.minutes, m)
         m["tended_at"] = self.minutes
         console.note(f"{first} sees to your wounds: +{gained} health" + (f", and tends {', '.join(n.split()[0] for n in tended)}" if tended else "") + ".")
-        receipt = dict(healer=f"hire:{m['id']}", of=self.acting) if scoped else {}
-        ledger.add("tended", name=m["name"], **receipt,
-                   say=f"{m['name']} tended the player's wounds.")
+        ledger.add("tended", name=m["name"], say=f"{m['name']} tended the player's wounds.")
         self.store.save_player(player)
         return (f"You spent {T['minutes']} minutes tending the player and restored {gained} health."
                 + (f" You also tended {', '.join(tended)}." if tended else ""))

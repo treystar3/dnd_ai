@@ -12,7 +12,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import config
 from core import yamlio
 from core.models import Entity
 from engine import entities
@@ -157,7 +156,7 @@ def lying_unmarked(store, place: str, now: int | None = None) -> list[str]:
     out = []
     for e in here(store, place, now):
         condition = condition_of(e)
-        if (e.data.get("mark") or "").lower() in marks and not (config.LODGING_AGREEMENTS and condition):
+        if (e.data.get("mark") or "").lower() in marks:
             continue
         if markers.enabled() and markers.visible(store, e, now or 0):
             out.append(markers.description(e, ""))
@@ -167,10 +166,8 @@ def lying_unmarked(store, place: str, now: int | None = None) -> list[str]:
 
 
 def condition_of(e) -> str:
-    """The visible condition of a thing follows its actual changes, including a repair that still holds (c155)."""
-    if e.state == "broken":
-        return "broken"
-    return e.data.get("condition", "") if config.LODGING_AGREEMENTS else ""
+    """The visible condition of a thing: "broken" or none."""
+    return "broken" if e.state == "broken" else ""
 
 
 def _faded(e, now: int) -> bool:
@@ -216,8 +213,6 @@ def take(store, e, cid: str, minute: int) -> str:
         return "full"
     displace(store, e)
     _unmark(store, e)
-    if config.LODGING_AGREEMENTS and e.state == "broken":
-        e.data["condition"] = "broken"
     e.owner = cid
     e.data["touched"] = minute
     entities.move(store, e, "carried", minute, "picked up")
@@ -230,41 +225,23 @@ def drop(store, e, place: str, minute: int) -> None:
     e.owner, e.place = "", place
     e.data["touched"] = minute
     entities.move(store, e, "here", minute, "set down")
-    if config.LODGING_AGREEMENTS and e.data.get("condition") == "broken":
-        entities.move(store, e, "broken", minute, "set down")
     trim(store, place, minute, keep=e.ref)
 
 
-def change(store, e, to: str, minute: int, why: str = "", *, actor_id: str = "", effect: str = ""):
+def change(store, e, to: str, minute: int, why: str = "") -> None:
     """A thing broken, hidden, found or destroyed, as its lifecycle allows (ValueError when it does not; picking up is take()).
     Destroyed or gone, its row is deleted: nothing of it is left to find."""
     if to == "carried":
         raise ValueError("a thing is carried by take(), which names who carries it")
     if to not in (entities.L["object"].get("moves") or {}).get(e.state, []):
         raise ValueError(f"an object cannot go from {e.state} to {to}")
-    before = e.state
-    if config.LODGING_AGREEMENTS:
-        if to == "broken":
-            e.data["condition"] = "broken"
-        elif before == "broken" and to == "here":
-            if effect == "mended":
-                e.data["condition"] = "mended"
-            else:
-                e.data.pop("condition", None)
     displace(store, e)
     if to in ("gone", "destroyed"):
         _unmark(store, e)
     e.data["touched"] = minute
     entities.move(store, e, to, minute, why)
     if entities.final(e):
-        if config.LODGING_AGREEMENTS and e.data.get("incarnation"):
-            from scenes import lodging_agreement
-            cause = "faded" if to == "gone" and why == "faded" else to
-            lodging_agreement.release_object(store, e.ref, e.data["incarnation"], cause, minute)
         store.delete_entity(e.ref)
-    if config.LODGING_AGREEMENTS and actor_id and effect and e.data.get("incarnation"):
-        from engine import object_work
-        return object_work._record(actor_id, e, before, effect)
 
 
 def trim(store, place: str, minute: int, *, keep: str = "") -> int:

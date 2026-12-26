@@ -77,7 +77,6 @@ class Situation:
     people_at: object = None                                  # (f384) place -> the ids, names and roles of who is found there, or None
     hunts: object = None                                      # (f698) target -> whether it names a creature this place holds, or None
     resolve: object = None                                    # (f845) step -> what a taking step takes, as the engine resolves it, or None
-    purchase_listing: object = None                           # (c156) A purchase is compared with the locally listed goods or service.
     withheld: tuple[str, ...] = ()                            # (c159) The audit compares the player's words with the entire reading.
     option_line: object = None                                # (c210) (step, cut) -> the scene option a step selects, in plain words, or ""
 
@@ -305,8 +304,6 @@ def describe(plan: list, sit: Situation, whole: bool | None = None) -> str:
         for label, v in (("item", s.item), ("ware", s.ware), ("ability", s.ability), ("destination", s.destination)):
             if v:
                 bits.append(f"{label} '{v}'")
-        if s.kind == "buy" and sit.purchase_listing and (listing := sit.purchase_listing(s)):
-            bits.append(f"({listing})")
         if getattr(s, "force", False):
             bits.append("using physical force")
         if s.speech:

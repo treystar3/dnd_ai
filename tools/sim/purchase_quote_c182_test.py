@@ -6,7 +6,6 @@ from unittest.mock import patch
 sys.path.insert(0, ".")
 import simlib
 from engine import clock, inventory, obligations, regard, situation_parts
-import config
 from scenes import typed_market
 from ui import console
 
@@ -223,36 +222,6 @@ def substituted(typed):
         assert holdings(ws) == before and ws.STALE_OFFER in shown, shown
 
 
-def scoped(typed, price_term=""):
-    with campaign("scoped", typed) as (game, ws, seller):
-        before = holdings(ws)
-        speak(ws, seller)
-        ws = reopen(game)
-        buyer = ws.player_of(ws.acting)
-        buyer.party = [dict(id="ivy", name="Ivy Reed", role="fighter", level=3, pronoun="she", permanent=True, active=True)]
-        buyer.party_mode = "with"
-        ws.store.save_player(buyer, ws.acting)
-        ws.partner = next(n for n in ws.present if n.id == seller)
-        context = "Ivy can carry the wine."
-        order = "I buy two wines " + price_term + "." if price_term else ACCEPT
-        detail = dict(item="wines", count=2, price_words=price_term, price_relation="previous") if price_term else {}
-        parts = [dict(source=context, mode="permission"), dict(source=order, mode="act", kind="buy", to=[seller], **detail)]
-        with patch.object(config, "COMPOUND_ROUTING", True), patch.object(reader, "a_CompoundPlan", create=True,
-                return_value=dict(parts=parts)) as compound, patch.object(reader, "a_PurchaseAuthority", create=True,
-                return_value=dict(authorized=True, basis="previous_quote")):
-            shown = play(ws, seller, context + " " + order, "buy")
-        expected = before if "after" in price_term else (before[0] - 6, before[1] + 2)
-        assert compound.called and holdings(ws) == expected, (shown, ws.last_failure)
-
-
-def scoped_price(typed):
-    scoped(typed, "at the price you quoted")
-
-
-def scoped_condition(typed):
-    scoped(typed, "at the price you quoted after my cousin arrives")
-
-
 def observation(typed):
     with campaign("observation", typed) as (game, ws, seller):
         before = holdings(ws)
@@ -287,7 +256,7 @@ def legacy(typed):
 failed = []
 for trial in (False, True):
     for case in (honor, identified_offer, pay_for_prior_lot, ambiguous_prior_payment, expired, expired_aged,
-                 different_buyer, missing, substituted, scoped, scoped_price, scoped_condition, observation, legacy, unbound_tender):
+                 different_buyer, missing, substituted, observation, legacy, unbound_tender):
         try:
             case(trial)
         except (AssertionError, ValueError) as problem:

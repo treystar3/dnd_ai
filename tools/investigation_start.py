@@ -130,7 +130,7 @@ def prepare(path, confidence=False):
     with tempfile.TemporaryDirectory(prefix="meravia-investigation-", dir=temp_parent, delete=False) as area:
         scratch = Path(area)
         environment = {"MERAVIA_SAVES": str(scratch / "campaigns"), "MERAVIA_LOGS": str(scratch / "diagnostics"),
-                       "MERAVIA_RUN": str(scratch / "run"), "DND_INVESTIGATION_EVIDENCE": "1", "DND_LODGING_AGREEMENTS": "0"}
+                       "MERAVIA_RUN": str(scratch / "run"), "DND_INVESTIGATION_EVIDENCE": "1"}
         try:
             os.environ.update(environment)
             from storage.campaign import CampaignStore, DB_NAME

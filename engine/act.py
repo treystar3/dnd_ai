@@ -570,7 +570,6 @@ def _chain(ws, actor_id: str, T, r, *, source=None) -> tuple[list, list]:
     sits: dict[str, list] = {}
     part_of = {t.who: t.code for t in T.rows if t.who}            # a person here who is also a situation's part: that part
     now: dict[str, str] = {}                                      # a thing's state as the changes before leave it
-    physical = set()
     moves = entities.L["object"].get("moves") or {}
     after = {"broken": "broken", "mended": "here", "found": "here", "hidden_here": "hidden", "destroyed": "destroyed", "moved": "here"}
     layer = {w: x.get("layer") for w, x in situation_parts.S["rulings"]["changes"].items()}
@@ -590,8 +589,6 @@ def _chain(ws, actor_id: str, T, r, *, source=None) -> tuple[list, list]:
             if x and T.get(x) is not None and T.get(x).ref in part_of:
                 ch = ch.model_copy(update={k: part_of[T.get(x).ref]})
         why = ""
-        physical_cause = config.LODGING_AGREEMENTS and (
-            _because(ch, r.stakes.check) in ("work", "force") or ch.because == "earlier" and physical.intersection(ch.needs))
         if t is None:
             why = "no such target"
         elif not targets.lands_on(ch.becomes, t.kind):
@@ -614,12 +611,6 @@ def _chain(ws, actor_id: str, T, r, *, source=None) -> tuple[list, list]:
             to = after.get(ch.becomes, was)
             if e is None:
                 why = "the thing is gone"
-            elif config.LODGING_AGREEMENTS and ch.becomes in ("mended", "found") and was != {"mended": "broken", "found": "hidden"}[ch.becomes]:
-                why = f"a thing {was} cannot be {ch.becomes}"
-            elif config.LODGING_AGREEMENTS and ch.becomes == "mended" and not physical_cause:
-                why = "mending needs work on the thing"
-            elif config.LODGING_AGREEMENTS and ch.becomes != "moved" and to == was:
-                why = "the thing is already in that state"
             elif to != was and to not in moves.get(was, []):
                 why = f"a thing {was} cannot be {ch.becomes}"
             elif ch.becomes == "moved" and (was != "here" or T.kind_of(ch.to) != "part"):
@@ -630,8 +621,6 @@ def _chain(ws, actor_id: str, T, r, *, source=None) -> tuple[list, list]:
             dropped.append((ch, why))
             gone.add(ch.n)
             continue
-        if physical_cause and t.kind in ("part", "object"):
-            physical.add(ch.n)
         if t.code.startswith("s") and "." in t.code:
             sits.setdefault(t.code.split(".")[0], []).append(ch)
         kept.append(ch)
@@ -1265,16 +1254,12 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
         changes = half
     F = A["fails"].get(r.fail) or A["fails"][next(iter(A["fails"]))]
     no = {ch.becomes for ch, _ in refused} | {ch.state for ch, _ in refused if ch.state}
-    if config.LODGING_AGREEMENTS and any(ch.becomes == "mended" for ch in r.changes):
-        # (c155) Force used for a repair cannot publish a second, contradictory break or rumor.
-        no.update(("broken", "destroyed"))
     proposed = bool(getattr(r, "place_effect", None))
     # (c201) Record only changes the writer made; situation rulings retain their deed's sequence number.
     local = [ch for ch in changes if "." not in ch.target]
     situations = [ch for ch in changes if "." in ch.target]
-    effects = []
     applied = []
-    told = apply(ws, actor_id, T, local, degree, check=r.stakes.check, effects=effects, applied=applied) if local else []
+    told = apply(ws, actor_id, T, local, degree, check=r.stakes.check, applied=applied) if local else []
     method = moment or (ruling.C[v.without]["without"]["told"] if v.without else "")
     if worked and not (method or proposed or told or situations or made or drop):
         return act_outcome.unsupported(ws, actor_id, T, refused)
@@ -1301,11 +1286,6 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
         lack = f" THEY DO NOT HAVE THIS POWER: {W['about']}. They do it {W['without']['told']}. Tell it that way, never as that power."
     if degree in ("success", "strong success"):
         ws.advance(int(A["success_minutes"]))
-        if effects:
-            from scenes import lodging_agreement
-            for evidence in effects:
-                if evidence.effect == "mended":
-                    lodging_agreement.settle_object(ws, evidence)
     if worked and proposed:
         # (c181) A ruling's success prose can already assert its unconfirmed consequence.
         if degree == "partial":
@@ -1368,7 +1348,7 @@ def feature_state(change):
     return change.state if change.becomes == "state" else {"open": "opened", "closed": "barred"}.get(change.state, "")
 
 
-def apply(ws, actor_id: str, T, changes, degree: str, seq: int = 0, check: str = "", *, effects=None, applied=None) -> list[str]:
+def apply(ws, actor_id: str, T, changes, degree: str, seq: int = 0, check: str = "", *, applied=None) -> list[str]:
     """Each checked change written through the game's own writers; returns what the narrator is told is different now."""
     from engine import entities, features, objects
     store = ws.store
@@ -1401,9 +1381,7 @@ def apply(ws, actor_id: str, T, changes, degree: str, seq: int = 0, check: str =
             else:
                 to = {"broken": "broken", "mended": "here", "found": "here", "hidden_here": "hidden", "destroyed": "destroyed"}[ch.becomes]
                 if to != e.state and to in (entities.L["object"].get("moves") or {}).get(e.state, []):
-                    proof = objects.change(store, e, to, ws.minutes, "an act", actor_id=actor_id, effect=ch.becomes)
-                    if proof and effects is not None:
-                        effects.append(proof)
+                    objects.change(store, e, to, ws.minutes, "an act")
                     told.append(f"{e.name} is {'hidden away' if ch.becomes == 'hidden_here' else ch.becomes} now.")
         elif t.kind == "person":
             told += _person(ws, actor_id, t, ch)

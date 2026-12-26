@@ -86,7 +86,8 @@ All paths are in the trial worktree at `78e12e3`.
   their pack": shown, and kept nowhere (R10).
 - **No step has its own words.** The reader's step has a `summary` in the reader's words and nothing copied from the line
   (`llm/contracts.py:470-495`). `run_step` falls back to the whole line (`scenes/world.py:3709`).
-- **A shelved piece has the right bones.** Compound routing (c170, `scenes/compound_routing.py`, `scenes/compound_turn.py`)
+- **A shelved piece had the right bones.** (Taken out by f1028, 2026-12-25; read it with `git show 00d4437c:scenes/compound_routing.py`.)
+  Compound routing (c170, `scenes/compound_routing.py`, `scenes/compound_turn.py`)
   asks the reader for parts that each carry a `source`, checks that the sources occur in the line in order and cover all of it,
   and lets a part name an earlier one it needs (`after`, `requires`). It is switched off, built for lines spoken in mixed
   company, not used at a road stop, and no document reports a result for it.
@@ -121,7 +122,8 @@ All paths are in the trial worktree at `78e12e3`.
   words and an act; a condition; a fight), with the handling expected of each written down before anything is built.
 - Scored by counts and by blind readers: clauses swallowed, parser-style refusals, results shown and then forgotten, credit
   given to the wrong step, and time per line.
-- First experiment: run the shelved compound routing on that set and see how well the model splits and marks. It needs a GPU
+- First experiment: run a reader of this shape on that set and see how well the model splits and marks. Compound routing was
+  the one at hand until f1028 took it out; its code is in git at 00d4437c. It needs a GPU
   window.
 
 ## 9. Open questions for the owner

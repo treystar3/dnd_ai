@@ -39,7 +39,7 @@ with closing(simlib.campaign("question_ownership_c181", seed=9)) as game:
         assert store.load_question(who) is None
     assert store.load_question(host) == original
 
-    legacy = question("Old guest's unresolved deed", compound_restate="coral")
+    legacy = question("Old guest's unresolved deed", place_effect={"actor": "coral"})
     store.save_question(legacy)
     store.save_question(question("Host's new question"), host)
     assert store.load_question("coral") == legacy

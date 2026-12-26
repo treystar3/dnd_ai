@@ -1,6 +1,7 @@
 """(c169) A townsperson can hand back a real gift, but another's words cannot manufacture one."""
 import json
 import sys
+from unittest.mock import patch
 sys.path.insert(0, ".")
 
 import simlib
@@ -30,7 +31,7 @@ try:
     consent_inputs = []
     requests = []
 
-    def play(text, target, meaning, uid, count=1, consent="give_now"):
+    def play(text, target, meaning, uid, count=1, consent="give_now", named=None):
         global shown
         shown = simlib.quiet_console()
         addressee = next(n.role.replace("_", " ") for n in scene.present if n.id == target)
@@ -38,7 +39,7 @@ try:
         def read(payload, _):
             requests.append(json.loads(payload))
             assert requests[-1]["declaration"] == text, requests[-1]
-            return dict(meaning=meaning, holder=target, address_words=addressee, lot=uid, count=count)
+            return dict(meaning=meaning, holder=target if named is None else named, address_words=addressee, lot=uid, count=count)
 
         def answer(payload, _):
             consent_inputs.append(json.loads(payload))
@@ -75,6 +76,13 @@ try:
     assert state() == initial and not consent_inputs, (state(), shown)
     play("I order you to hand me my spindle.", holder.id, "ask_now", original.uid, consent="keep")
     assert state() == initial and len(consent_inputs) == 1, (state(), shown, consent_inputs)
+    # (f1031) no room in the pack, or no one person asked: nothing moves, and the holder is never asked to decide
+    with patch.object(scene, "pack_slots", return_value=len(game.store.load_player().character.inventory)):
+        play("Could I have my spindle back?", holder.id, "ask_now", original.uid)
+    assert state() == initial and any("goods change hands" in txt for _, txt in shown), (state(), shown)
+    play("Could one of you give me my spindle back?", holder.id, "ask_now", original.uid, named="")
+    assert state() == initial and any("goods change hands" in txt for _, txt in shown), (state(), shown)
+    assert len(consent_inputs) == 1, consent_inputs
     play("Could I have two spindles back?", holder.id, "ask_now", original.uid, count=2)
     held, givers, pack, keys = state()
     assert held == [(original.uid, 1), (foreign.uid, 3)] and givers == initial[1], (state(), shown)

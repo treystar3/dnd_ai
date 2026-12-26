@@ -223,13 +223,9 @@ LISTED = {
         ("passed", "a row's own words, carried to the next line's passages"),
     ("scenes/world.py", "WorldScene.bring_over", "ledger.add", "arrived", "say.format(label=cap_first(label))"):
         ("passed", "bring_over's say, each caller's: checked at the call (mentor_actions, mentor.yaml meeting.arrived)"),
-    ("scenes/compound_turn.py", "understand", "ledger.add", "not_done", "'NOT DONE this turn: ' + '; '.join(ws.dropped_steps)"):
-        ("passed", "the player's own steps not done this turn (kept: what was not done stays not done this turn)"),
     ("scenes/world.py", "WorldScene.understand", "ledger.add", "not_done",
      "'NOT DONE this turn, never show them done: ' + '; '.join(self.dropped_steps)"):
         ("passed", "the player's own steps not done this turn (kept)"),
-    ("scenes/compound_turn.py", "withhold", "ledger.add", "not_done", "fact"):
-        ("passed", "the caller's reason and the player's own clause, not done this turn (kept)"),
 }
 
 
