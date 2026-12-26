@@ -14,7 +14,7 @@ import config
 from engine import candidates, ledger, refusals
 from llm import gateway, runtime
 from llm.contracts import ActionPlan
-from scenes import agreement_reader as agreements, investigation
+from scenes import investigation
 from tools import replay
 
 bad = []
@@ -35,38 +35,22 @@ def look(target):
 
 steps = [look(t) for t in targets]
 clauses = [f"I inspect the {t}." for t in targets]
-sourced = [dict(s, purpose="ordinary", source=c) for s, c in zip(steps, clauses)]
-scene = agreements.ReadingScene("traveler", "yard", 1, "", (), (), ())
 sources = {"wheelwright": investigation.Source("keeper", "Wheelwright", "A worn wheel", 5, False, ())}
-for base, records in ((ActionPlan, steps), (agreements.schema_for(scene), sourced)):
-    for schema in (base, investigation.contract(base, sources)):
-        has_evidence = "evidence" in schema.model_fields
-        read = schema.model_validate({"actions": records, **({"evidence": []} if has_evidence else {})})
-        check(f"{base.__name__} evidence={has_evidence} keeps 15 in order and retains each later deed",
-              [s.item for s in read.actions] == targets[:15] and [s.item for s in read.dropped] == targets[15:])
-        if base is not ActionPlan:
-            check("verbatim agreement grounding includes the withheld clauses and prepares only the allowed deeds",
-                  [s.item for s in agreements.prepare(scene, " ".join(clauses), read)] == targets[:15])
+for schema in (ActionPlan, investigation.contract(ActionPlan, sources)):
+    has_evidence = "evidence" in schema.model_fields
+    read = schema.model_validate({"actions": steps, **({"evidence": []} if has_evidence else {})})
+    check(f"ActionPlan evidence={has_evidence} keeps 15 in order and retains each later deed",
+          [s.item for s in read.actions] == targets[:15] and [s.item for s in read.dropped] == targets[15:])
 
 same = {"kind": "talk", "speech": "Good morning."}
 crowd = ActionPlan.model_validate({"actions": [*steps[:14], same, same, *steps[14:]]})
 check("ordinary group speech counts once before applying the cap",
       len(crowd.actions) == 15 and crowd.actions[-1].kind == "talk" and [s.item for s in crowd.dropped] == targets[14:])
-two_people = [dict(same, source="Good morning.", purpose="ordinary", target=who) for who in ("ada", "ben")]
-separate = agreements.AgreementPlan.model_validate({"actions": [*sourced[:13], *two_people, *sourced[13:]]})
-check("the agreement reader counts distinct addresses separately",
-      [s.target for s in separate.actions[-2:]] == ["ada", "ben"] and [s.item for s in separate.dropped] == targets[13:])
-unpunctuated = [dict(s, source=s["source"].rstrip(".")) for s in sourced]
-whole_input = " ".join(s["source"] for s in unpunctuated)
-grounded = agreements.AgreementPlan.model_validate({"actions": unpunctuated}, context={"player_line": whole_input})
-check("a fully grounded agreement plan can locate its execution boundary without punctuation",
-      grounded.kept_input == " ".join(s["source"] for s in unpunctuated[:15]))
 
 ws = simlib.campaign("action_limit_c159", location="trading_square", seed=159).scene
 ws.enter("trading_square")
 config.TURN_LOG_PATH = str(simlib.saves_path("action_limit_c159", "turns.jsonl"))
 config.AUDIT_ENABLED = True
-config.LODGING_AGREEMENTS = False
 ceilings = []
 stub.a_ActionPlan = lambda u, k: ceilings.append(k["options"]["num_predict"]) or {"actions": steps}
 compare = []
@@ -95,9 +79,9 @@ check("the turn log preserves each overflow step beside the raw reading",
       [s["item"] for s in row["interpreter"][0].get("dropped", [])] == targets[15:])
 check("a promoted replay carries the same omissions into its audit",
       replay.promote_case(row).get("withheld") == omissions)
-check("the live wire has room for a sourced plan with overflow within the runtime limit",
+check("the live wire has room for a plan with overflow within the runtime limit",
       ceilings == [candidates.I["plan_answer_tokens"]]
-      and len(json.dumps({"actions": sourced, "evidence": []})) < ceilings[0] <= runtime.largest_answer(), ceilings)
+      and len(json.dumps({"actions": steps, "evidence": []})) < ceilings[0] <= runtime.largest_answer(), ceilings)
 check("an interpreter that runs out of tokens retries structured JSON without dropping deeds",
       "JSON" in gateway.cut_off_reason("interpret_action", ActionPlan, ceilings[0]))
 check("the narrator receives the omissions with the first fifteen committed observations",

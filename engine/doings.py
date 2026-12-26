@@ -34,10 +34,21 @@ def options(role: str, period: str, person: str = "", place_type: str = "") -> l
     return out or [e for e in all_ if not e.get("when")] or [{"text": t} for t in D["anyone"]]
 
 
-def pick(role: str, period: str, rng: random.Random, taken=(), person: str = "", place_type: str = "") -> str:
+def supported(text: str, others) -> bool:
+    """(f998) Whether what a doing needs is in the room. others: the trades of everyone else here, or None when not known."""
+    need = (D.get("partners") or {}).get(text)
+    return others is None or not need or (bool(others) if need == "other" else need in others)
+
+
+def pick(role: str, period: str, rng: random.Random, taken=(), person: str = "", place_type: str = "", others=None) -> str:
     opts = options(role, period, person, place_type)
     fresh = [e for e in opts if e["text"] not in taken] or [{"text": t} for t in D["anyone"] if t not in taken] or opts
-    return rng.choices(fresh, weights=[float(e.get("weight", 1)) for e in fresh])[0]["text"]
+    first = rng.choices(fresh, weights=[float(e.get("weight", 1)) for e in fresh])[0]["text"]
+    if supported(first, others):
+        return first
+    left = [e for e in opts if e["text"] not in taken and supported(e["text"], others)] \
+        or [{"text": t} for t in D["anyone"] if t not in taken and supported(t, others)]          # (f998) only this one is drawn again
+    return rng.choices(left, weights=[float(e.get("weight", 1)) for e in left])[0]["text"] if left else first
 
 
 def override(moment: dict | None, role: str) -> str:
@@ -52,7 +63,7 @@ def override(moment: dict | None, role: str) -> str:
     return d.get("all", "")
 
 
-def doing_for(npc, seed, minutes: int, taken=(), moment: dict | None = None, place_type: str = "") -> str:
+def doing_for(npc, seed, minutes: int, taken=(), moment: dict | None = None, place_type: str = "", others=None) -> str:
     """This person's doing now: the moment's if one is on, else their own for the period, held for the period."""
     from engine import clock
     over = override(moment, npc.role)
@@ -60,7 +71,7 @@ def doing_for(npc, seed, minutes: int, taken=(), moment: dict | None = None, pla
         return over
     period = clock.period(minutes)
     rng = random.Random(f"{seed}:doing:{npc.id}:{clock.day(minutes)}:{period}")
-    return pick(npc.role, period, rng, taken, person=npc.id, place_type=place_type)
+    return pick(npc.role, period, rng, taken, person=npc.id, place_type=place_type, others=others)
 
 
 def assign(store, people: list, minutes: int, moment: dict | None = None, save: bool = True, visiting=(), place_type: str = "",
@@ -74,10 +85,11 @@ def assign(store, people: list, minutes: int, moment: dict | None = None, save: 
     for n in sorted(people, key=lambda x: x.id):
         if n.role in STILL or n.id in held:
             continue
+        others = {x.role for x in people if x.id != n.id}          # (f998) who else is here
         if n.id in visiting and not override(moment, n.role):
-            new = routines.doing_at(place_type, random.Random(f"{store.meta.seed}:visit:{n.id}:{clock.day(minutes)}:{clock.period(minutes)}"), taken)
+            new = routines.doing_at(place_type, random.Random(f"{store.meta.seed}:visit:{n.id}:{clock.day(minutes)}:{clock.period(minutes)}"), taken, others=others)
         else:
-            new = doing_for(n, store.meta.seed, minutes, taken, moment, place_type)    # (f449) a trade's doing only where it fits
+            new = doing_for(n, store.meta.seed, minutes, taken, moment, place_type, others)    # (f449) a trade's doing only where it fits
         taken.add(new)
         if new != (n.activity or ""):
             changed.append((n, n.activity or "", new))
@@ -100,11 +112,24 @@ def changed_lines(changed: list[tuple], most: int = 2, *, who: str) -> list[str]
 
 
 def problems(roles: set[str], periods: set[str], place_types: set[str] = frozenset()) -> list[str]:
-    """What is wrong with doings.yaml: a role the world lacks, a period the clock lacks, an empty text, a role with too few doings,
+    """What is wrong with doings.yaml: (f998) a partners row naming no doing or no trade, a role the world lacks, a period the clock lacks, an empty text, a role with too few doings,
     (f449) a kind of place in `at` the world lacks, or a role whose every doing is bound to a place (it needs some for anywhere)."""
     bad = []
     if not isinstance(D.get("anyone"), list) or len(D["anyone"]) < 4:
         bad.append("doings.yaml anyone: needs at least four doings for anyone")
+    from engine import routines                                    # (f998) a visitor's doings are there
+    known = {e.get("text") if isinstance(e, dict) else e
+             for l in (D.get("anyone"), *(D.get("by_role") or {}).values(), *(D.get("by_person") or {}).values(),
+                       *(routines.R.get("doings") or {}).values()) for e in l or []}
+    partners = D.get("partners")
+    if not isinstance(partners, dict):
+        bad.append("doings.yaml partners: must be a table of doing: who it needs")
+    else:
+        for text, need in partners.items():
+            if text not in known:
+                bad.append(f"doings.yaml partners: '{text}' is not a doing here or in routines.yaml")
+            if not isinstance(need, str) or need not in set(roles) | {"other", "nobody"}:
+                bad.append(f"doings.yaml partners: '{text}' needs '{need}', which is not a trade, other or nobody")
     lists = [(f"by_role.{r}", r, raw) for r, raw in (D.get("by_role") or {}).items()] + \
         [(f"by_person.{p}", "", raw) for p, raw in (D.get("by_person") or {}).items()]          # (f380) a person's own, checked the same way
     for where, role, raw in lists:

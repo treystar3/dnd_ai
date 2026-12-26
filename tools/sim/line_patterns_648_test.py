@@ -143,8 +143,6 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                       "when a physical reading cannot confirm which action owns the line"),
     "scenes/support_terms.py": (1, "c199: require each source clause at its own consecutive occurrence so a condition or "
                                   "independent action cannot disappear before a support rule spends material"),
-    "scenes/spoken_commitment.py": (2, "c191: identify work and gaming mentions in the submitted words before checking "
-                                      "whether the actor actually undertakes either deed or asks the listener about it"),
     "engine/improv_material.py": (14, "c187: verify the reader's literal custody and tool spans, the grammatical owner of the "
                                     "object and any remaining qualifications before using a held item or admitting a scene trifle"),
     "engine/interpreter_context.py": (2, "c160: compare proposed words with the acting character's current and earlier text to decide when to ask the reader again"),
@@ -152,8 +150,6 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                   "c162: inspect address frames and references to an ongoing partner without treating quoted names as listeners"),
     "scenes/part_actions.py": (2, "c164: verify a proposed object reference or quoted question against the original submission; "
                                  "c189: tokenize the observer's words to bind only facts in the public setting"),
-    "scenes/agreement_reader.py": (5, "c156: align the model's verbatim clauses with the complete original input, including "
-                                     "outer quotation marks, two adjacent actions and a neutral conjunction between them"),
     "engine/typed_trade.py": (16, "c132: bind the gift or listed purchase; c129: distinguish a separate deed from a condition on the exchange; "
                               "c182: reuse the nine existing whole-order form checks on the original submission before a listed buy can settle"),
     "scenes/purchase_declaration.py": (5, "c182: ground the lot and trailing total, verify the quoted question and order, "
@@ -198,10 +194,11 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                            "(clock.said_hours). The census counts three of these whole-line searches (two in said_hours, one in _time_phrase); it "
                            "does not see the others, reached through the file's own helpers: backs, stated and exact (and _length and "
                            "_no_rates beneath them)"),
-    "engine/questions.py": (6, "f844: the answer to 'Sleep or wait?' (wait_answer): the lead and tail words set aside, then the sleep or "
+    "engine/questions.py": (7, "f844: the answer to 'Sleep or wait?' (wait_answer): the lead and tail words set aside, then the sleep or "
                                "wait words, read once so that 'I'll sleep' answers the question before f833's rule reads it as a deed; "
                                "f846: what lets a question go, read once by the turn's rule: a #command is none, a sentence that asks keeps the line "
-                               "an answer (asks), a command's opening (command), a habit (habit), a going toward the asker"),
+                               "an answer (asks), a command's opening (command), a habit (habit), a going toward the asker; "
+                               "f990: a question mark beside a yes, so that what is taken for good waits for a plain one (plain_yes)"),
     "scenes/plan_repairs.py": (1, "f683: a social act said of the player's own deed, outside what they say aloud ('I try to persuade him: ...'), "
                                   "read once for the check a talk rolls"),
     "engine/intent_audit.py": (1, "f699: the line's own words, read once, for what a longer correction may add (a step the words name)"),

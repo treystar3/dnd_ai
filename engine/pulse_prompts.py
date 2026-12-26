@@ -187,7 +187,8 @@ changes: each {part, who, becomes, because, about, needs}.
   believes, doubts: a person who heard it now believes or doubts something (about: the number of the evidence it is about, 0 for
     what the act claimed). A lie changes what someone believes, never what is true.
   warmer, colder, afraid, angry, grateful: how a person who was there now feels toward the player.
-  open, wary, hostile, refusing, terrified, committed: what a person who was there is now willing to do for the player.
+  open, wary, hostile, refusing, terrified, firmly_opposed: what a person who was there is now willing to do for the player.
+    open: willing to help the player. firmly_opposed: set against the player, even after persuasion or gifts.
   flees, surrenders, joins, warns: what a person does of their own accord (who: that person's own number; warns: about, the person
     they warn).
   safe, lifted, moved, given_up, lost, broken, mended, tested, found, destroyed: what changes in the world. who: 0 when the player's
@@ -197,8 +198,8 @@ changes: each {part, who, becomes, because, about, needs}.
     shown; about: its number) or earlier (an earlier change).
   needs: the earlier changes it rests on, each by its place in the list (1 for the first).
 Words change what people believe, feel and will do; the world changes only through someone's action. One refusing, hostile or
-committed toward the player is not moved by words alone: only by what reaches them - force, coin, goods, evidence shown to them, or a
-change in the world that touches them; one committed, only by evidence or force. A failed act brings no gain.
+firmly opposed toward the player is not moved by words alone: only by what reaches them - force, coin, goods, evidence shown to them, or a
+change in the world that touches them; one firmly opposed, only by evidence or force. A failed act brings no gain.
 Few true changes are better than many invented ones, and none at all is a fine answer. Never say the situation is over: the game
 reads that from the world. verdict: partial when anything changed, no otherwise. reason: one sentence. Respond only with JSON matching
 the schema."""

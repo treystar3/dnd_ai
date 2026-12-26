@@ -180,7 +180,7 @@ reaches her as it would reach anyone who had just spoken (scenes/world.py:4044 t
 
 | | Hangs on | The engine | The game says | She is handed | Removed |
 |---|---|---|---|---|---|
-| 1. The approach | The end of the first turn that leaves the character in Parth, while she is about (8 to 22), for a character at stage "" she may approach (level 12 or under, no guild contract ever handed in, neither `never` nor `skipped`), and while she is free | She comes to where they are. The narrator tells her coming over from the brief that exists (`look_event`), as one required passage, once per character. Her remark follows the passage. The engine decides she gives her name. Stage `met`, or `board` for a character with a badge. She stays while they stay, then goes to the hall | N0 | E1 | The first line typed in Parth being thrown away ("Whatever you meant to do will have to wait") |
+| 1. The approach | The end of the first turn that leaves the character in Parth, while she is about (8 to 22), for a character at stage "" she may approach (level 12 or under, no guild contract ever handed in, neither `never` nor `skipped`), and while she is free | She comes to where they are. The narrator tells her coming over from the brief that exists (`look_event`), as one required passage, once per character. Her remark follows the passage. The engine decides she gives her name. Stage `met`, or `board` for a character with a badge. She stays while they stay, then goes to the hall | Nothing here: N0 waits for the guild hall (f987, 2026-12-25) | E1 | The first line typed in Parth being thrown away ("Whatever you meant to do will have to wait") |
 | 2. Signed in | `JoinedGuild`, at stage `met`, with her present | The board holds one posting, her wolf hunt, as today. Stage `board` | The join note that exists | E2 | The walk she led to the hall, her talk with the clerk and the trust it gave, the board speech, the hiring lesson |
 | 3. The hunt taken | `ContractTaken` for her posting | She goes along (machinery 3) within Parth, its parts and the Greywood. Stage `hunt` | N1 | E3 | Her joining the party, "Signed for the both of us", and "let's go" walking the player to the Greywood for them |
 | 4. Under the trees | Arrival in the hunt's place at stage `hunt` | Random encounters there stay off until the wolves are found, as today. The arrival's own passage is handed the fact that she stops at the first trees and reads the ground | N2 | E4 | The fixed paragraph that says so |
@@ -223,7 +223,7 @@ where a form without a person reads well, so a group needs no second form of the
 
 | | Hangs on | The note |
 |---|---|---|
-| N0 | A character's first arrival, without a badge, in a town that has a guild hall | {Town} has an adventurers' guild. A badge from the hall costs {fee} and opens its board. |
+| N0 | The first time a character without a badge stands in a guild hall (f987, 2026-12-25) | Anyone can read the board, but the guild keeps its contracts for members. It costs {fee} to join, tin badge included. |
 | N1 | The first contract a character takes | {Place} is {walk} from {town} on foot. Contracts held are under Quests. |
 | N2 | A character's first arrival at a hunt's place, holding the hunt | What a contract hunts has to be found first. Say "search for {quarry}". |
 | N3 | The opening of a character's first fight | A fight is played in plain words: "attack the nearest {foe}", "guard", "step back", or an ability by its name. |
@@ -381,7 +381,7 @@ walks back into the south fields can meet a fight with no floor.
 | Her intercept on the first line typed in Parth, and the line it threw away | The approach, at the turn's end |
 | Six held questions, their rows in data/rules/questions.yaml, `mentor` in `open_questions`, `claims_mentor`, the let-go rows of f846 | Nothing. She holds no question |
 | The "are you a bandit" reading (`stranger_read`, her one task still asked inside a transaction) | Nothing. RECORDED shrinks by one |
-| The hall claim (`HALL_WORDS`, `mentor_going`) and the walk she led | The player walks. N0 says where |
+| The hall claim (`HALL_WORDS`, `mentor_going`) and the walk she led | The player walks. N0 is told in the hall (f987, 2026-12-25) |
 | The walk-off, "She lets you by", `walked_off`, `questions.leaves_alone` | Nothing to walk off from |
 | Two yeses as the skip | One choice at character creation, built first |
 | The lecture on ranks, the board speech, "Does that make sense so far?" | The join note, N0, N1, and her answers when asked |
@@ -815,3 +815,6 @@ reply's decision under that request's own header for what else is so, not under 
 person standing by can step away from the place, so both decided lines say "in the fight". (5) A hire held back from the
 fight and a work offer left mid-fight are outside this row and named as owed. (6) Another character in the fight is
 named to the listener only as that listener knows them.
+
+**N0, moved to the hall (2026-12-25).** The guild explains itself the first time a character stands in a guild hall, not on
+arriving in a town that has one; the words were approved by the owner with the fourteen changes (f987, docs/design/85).

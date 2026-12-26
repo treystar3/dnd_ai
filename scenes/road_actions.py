@@ -304,9 +304,10 @@ class RoadActions:
                     "them), so the player feels the journey; then the arrival. " if walk >= 45
                     else "Say little of the road. ")               # (f408) a long walk is felt, a short one is not; (f413) a walk with a
                                                                     # happening on it too (only the happening is not told again), and no length
-            from engine import arrival_people
+            from engine import arrival_people, stay
             arrival = arrival_people.resolve(self, self.acting)
-            event = (f"After {clock.describe_duration(walk)} on foot, the player arrives at {self.place.name}.{passing}{happened} "
+            within = " and goes inside" if stay.inside(self) else ""        # (f995) not left standing at the door
+            event = (f"After {clock.describe_duration(walk)} on foot, the player arrives at {self.place.name}{within}.{passing}{happened} "
                      f"{crossing + ' ' if crossing else ''}{road}{arrival.directive}{self.brevity()}")
             self.narrate(journey_clock.passage(arrival_people.bind(event, arrival), interval, self.time_label), text)
         self.show_exits()

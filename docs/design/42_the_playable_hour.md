@@ -224,6 +224,8 @@ said back" are not built. `contradicts_nothing` and its fixed line ATTEMPT_ONLY 
   decide path's unbounded note (moot once that path is removed), and the question of what the pinned grammar test guards. It
   re-records stub_party and stub_short (their request's shape moves, no word of an answer may). It changes what the model is
   asked on every reply, so it ships behind a key in data, off, and is kept by its own pair in session 1 (see "Measured changes").
+  *Decided 2026-12-25 (f1029), for the owner to confirm:* the place for the note is there only when one is due, for every
+  player; the system prompt's line about it stays; the key is gone. The run and the reason are under "Measured changes".
 - **1c. The decide path removed (doc 28's A6, decided closed 2026-11-22).** Once 1b has carried the conditional note across and
   been kept, the switched-off path, its contracts and `decide_then_speak` in data/rules/reply.yaml go. It is scheduled here, and
   not left as "decided", because 4h changes the speech requests next and would otherwise carry a dead path through another
@@ -347,7 +349,7 @@ session 1, and no figure from a tool this section says is wrong today (the first
 then.
 
 In the session: the reading corpus live, by kind (the reader's baseline); the hour's script with every new switch off, in clean
-alternating runs; 1b and 2c each off against on; and the owner's own hour, with a mark for fun, so that "more fun" later has a
+alternating runs; 1b (*decided since, f1029*) and 2c each off against on; and the owner's own hour, with a mark for fun, so that "more fun" later has a
 before.
 
 ### 4. The outcome, reader and quote slice
@@ -593,7 +595,7 @@ doc 41 advises).
 | 1, no card | 1a, 1b, 2a to 2f, 3a to 3c, 4i, and the combat plan (3d). *Added after the review:* 3e; 1c once 1b is kept | The suite green; the hour's runner works from a level 1 save. *Added:* 3e's stamp and the fight's reading tried on the stub | | |
 | 1h, the first hour | *Added by the owner on 2026-11-24, after six blind plays (doc 46):* H10, H1, H5, H6, H7, H8, H9, H3, H3b, H4, H2, H11, in that order | The suite green; each fault's own typed line and one other of its kind held by a test; the opening and the first hunt played blind again by two testers, their claims checked against the records; the owner's read of the new lines | 2026-11-24 | |
 | 1m, Maren refined | *Added by the owner on 2026-11-25, after ten blind plays (docs/play/2026-11-25_blind_five; docs 47 and 48):* M1 to M19 of doc 48 | The suite green; each row's test on a case that is not hers; the written lines read blind twice and by the owner; the opening and the first job played blind by two testers and by one told to ignore her, their claims checked against the records, against the bars of doc 48 | | |
-| Card session 1 | The reading baseline; two prose baselines; the hour's script with every switch off; the owner's own first hour. *Added:* 1b and 2c, each off against on | The owner's notes. *Added:* 1b and 2c kept or not | | |
+| Card session 1 | The reading baseline; two prose baselines; the hour's script with every switch off; the owner's own first hour. *Added:* 1b and 2c, each off against on (*1b decided since, f1029*) | The owner's notes. *Added:* 1b and 2c kept or not | | |
 | 1m, the rest | *Added by the owner on 2026-11-25:* M20 to M26 of doc 48 | The suite green; each row's test on a case that is not hers | | |
 | 2 | 4a to 4e, with 4d counting only | A paired run with the share on the owner's card. *Changed 2026-11-23, the owner (GOALS.md, f811):* the 3060's estimate beside it, deciding nothing | | |
 | 3 | 4f to 4h. *Order changed after the review:* 4h first, then 4f and 4g | Doc 39's bar: the corpus's live pass rate improves and no kind falls by more than two cases. *That bar is the reader's alone;* 4h's is its own paired run | | |
@@ -635,7 +637,7 @@ decision, which is how decide then speak came to sit switched off for weeks.
 
 | Change | Its key's positions | Control | Measured by | Decided in |
 |---|---|---|---|---|
-| 1b, the note asked only when due | reply.yaml `note_when_due`: false (off), true (on) | key off | replies' time and tokens; notes written when due and only then | session 1 |
+| 1b, the note asked only when due | reply.yaml `note_when_due`: false (off), true (on) | key off | replies' time and tokens; notes written when due and only then | session 1; *decided 2026-12-25 in a run of its own (f1029)* |
 | 2c, a zone offered to the fight's reading | combat.yaml `move_names_zone`: false (off), true (on) | key off | the fight's reading on the corpus's fight lines, live (3b) | session 1 |
 | 4d, each protected check | off, count, on | count | caught, caught wrongly, how each ended, the share on the owner's card. *Changed 2026-11-23, the owner (GOALS.md, f811):* the 3060's estimate beside it, deciding nothing | session 2 |
 | 4e, terrain | off, count, on | count | the same columns | session 2 |
@@ -660,7 +662,7 @@ decisions are mechanical and only a borderline result comes to the owner.
 
 | Key | Kept when | Otherwise |
 |---|---|---|
-| 1b | Every note that was due was written, none was written that was not due, and the replies' median time and tokens are not above the control's | The key and the conditional form go; the reply asks for the note as today |
+| 1b | Every note that was due was written, none was written that was not due, and the replies' median time and tokens are not above the control's | The key and the conditional form go; the reply asks for the note as today. *Decided 2026-12-25 (f1029), below* |
 | 2c | On the corpus's fight lines, live: the lines that name no zone are read right as often as with the key off, with no kind down by more than two cases; and the lines that name a zone are read to that zone at least as often as the other fight lines are read right | The choice goes; the rule drawn out for it and Ground stay |
 | 4d, each check by itself | The hand sample finds more of what it caught right than wrong; and the share of turns ending as the result alone, on the owner's card, is at or under the share the owner names. *Changed 2026-11-23, the owner (GOALS.md, f811):* not as estimated for the 3060, whose estimate is shown beside and decides nothing until the game is fun | A check that catches more wrongly than rightly is taken out (doc 37's rule); one over the share stays at count |
 | 4e | More caught rightly than wrongly in the hand sample | Taken out |
@@ -672,6 +674,53 @@ decisions are mechanical and only a borderline result comes to the owner.
 | R3 *(added 2026-11-23)* | No line of willing help records an assault; no step that was refused or did not happen records one; and overt coercion records one at least as often as the share the owner names when the count is read | The key goes off and the result comes to the owner: a missed assault is the rule's known cost, and how much of it is the owner's call |
 | R6 *(added 2026-11-23)* | Fewer claims recalled as seen first hand than the control; right attribution and right first hand recall not lower by more than borderline; the replies' median time within borderline of the control's | The key and the wording go; recall reads as today |
 | H7 *(added 2026-11-25; the bar is mine, for the owner to confirm before its session)* | Fewer second readings are asked for by an audit that calls the plan cut off; the corpus's live pass rate is not lower by more than borderline; and the turn's median time is not above the control's. *Amended 2026-11-25 when f843 was built, before any measuring, mine, for the owner to confirm with the rest:* the corpus cannot reach the key (interp_eval turns the audit off), so the middle clause is counted on the gate script's lines instead: no line whose plan differs between the arms reads worse in the on arm, each such line read by hand. The first clause is counted by a word match on the turn row's verdict (`cuts? off`, any case) over the rows where the compare said no; over the six blind games that match finds 12 of 31 | The key goes; the audit is shown the plan as today |
+
+**1b, decided on 2026-12-25 (f1029): one half of it is kept.** A reply has a place for the note only when one is due; the prompt
+keeps its standing line about the note; the key is gone. The owner had approved the comparison with a rule: the key goes on if
+the runaway notes stop and a judge who doesn't know which is which finds the replies no worse, and otherwise it stays off and
+comes back to them with both sides. The whole key did not pass the second part; the half kept passes both. Keeping a half is mine
+all the same and not what the rule says, so the owner is asked for it by name before the branch is merged.
+
+Played with the real model on the owner's card, 26 typed lines to three people at each of two seeds, 22 of them answered
+(outside git, `meravia-evidence/2026-12-25_codex_changes_build/live`; the runs are in its `results`). Main is the build before
+f986 kept the note, which is why more were due there.
+
+| | main | key off | key on | as kept (f1029) |
+|---|---|---|---|---|
+| notes due, and written | 10 of 10, 10 of 10 | 4 of 4, 4 of 4 | 4 of 4, 4 of 4 | 4 of 4, 4 of 4 |
+| notes written with none due, second tries counted | 10 of 12 answers, 10 of 12 | 19 of 22, 17 of 19 | none, none | none, none |
+| answers over 350 tokens | none, 1 | 4, 4 | none, none | 1, 1 |
+| a reply at the median | 130 and 131 tokens, 2.8 and 3.0 s | 138 and 149 tokens, 3.2 and 3.1 s | 110 and 110 tokens, 2.7 and 2.3 s | 118 and 107 tokens, 2.7 and 2.6 s |
+| a turn with speech, on average | 5.0 and 4.9 s | 7.1 and 7.4 s | 4.7 and 4.0 s | 4.4 and 4.5 s |
+
+The bar is met by the key on and by the form kept. The form kept still has long answers where a note is due (398 and 415 tokens;
+main's one had 358): the place can't help there.
+
+The key moved two things: the note's place in the answer, and the prompt's standing line about it. The line stands before the
+reply and can change what is said. Two judges who didn't know which talk was which both preferred the one with the key off in 17
+lines and the one with it on in 14, and found broken answers only with it on. That proves nothing against the line's leaving, but
+the median reply is nearly as quick without that half, so only the place goes. Two more such judges compared the form kept with the
+key off, over the same 46 lines. 29 answers are word for word the same (with the whole key on, 2 are). Of the other 17 both
+preferred the key off in 7 and the form kept in 6; of the six talks as a whole, the key off in one and the form kept in two.
+
+The place comes after the speech, so on a first try the speech is what it would have been. Asked from the same moment with the same
+seed, the prompt already read, the form with the place and the one without said the same in 26 of 28 answers, and one form asked
+twice did in 27. (With the prompt, or only its end, read afresh, one form says the same as itself in 13 of 28: the card's reckoning
+is not exact. So a run's bare count of like answers says little: of the 60 pairs below 29 said the same, all 24 whose prompt was read
+before both and 5 of the 36 whose first form still had its last 15 to 26 tokens to read.)
+Two things do change with it:
+- With no note due, no note can spoil an answer. With the key off one ran to the ceiling of 2,048 tokens in each run, the answer was
+  asked for again, and the player read the second one. A note that is due can still do that. A second try asked for another reason also
+  reads the first draft, its note with it.
+- With no place for a note the model writes out `gives` and `offers_quest`, which it otherwise skips on its way to the note. All 33
+  such answers in the talks left both empty. Ten lines that invite a gift or an offer were put to 60 moments of the talks, 14 of them
+  lines that ask for a thing, and each was answered in both forms. Nothing was handed over in either. One request for help was filled
+  in, without the place; with it the same person asked aloud for the same logs, and nothing was filled in.
+
+Against main, two judges read 72 pairs of replies to the same moment, whose requests differ only in the note asked for (28 pairs, f986),
+in "just now" for "earlier today" (46, f996) and in the note's place: both preferred main's in 23 and the branch's in 21. Of six whole
+talks, played with every change of doc 85 in the branch, both preferred main's in 16 lines and the branch's in 12, with main ahead in
+four talks. Neither figure can tell this change from the others.
 
 **One bar is finished late by the owner's own answer.** 4d's share on the owner's card is named after its count is read
 (question 2), so that figure is written here between the counting run and the decision, and it always comes to the owner.
@@ -692,10 +741,12 @@ left at, and the pair is run again or the segment is repaired.
   depend on what the run shows, so I recommend the second; nothing of either phase is switched on before session 2.
 - **Phase 1 is no card, and two of its features change what the model is asked:** 1b and 2c. Both are built with their keys
   off and held by the suite in phase 1; their pairs are taken in session 1, after the baseline, so the baseline is today's
-  build in every respect the model can see.
+  build in every respect the model can see. *2026-12-25: a reply's form changed before session 1 all the same (f1029), so a
+  baseline taken from now on has it.*
 - **Phase 4 has no gate, and 5a and 5b want a paired run.** The only session after them is session 3, so their run is taken
   there, before the blind hour.
 - **1c waits on 1b's decision,** so it is built after session 1, though it is listed with phase 1's work. It needs no card.
+  *1b is decided since 2026-12-25 (f1029); once the owner has confirmed it, 1c waits on nothing.*
 
 ## The order of work
 
@@ -710,7 +761,7 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 | | Feature | Who | Card | Status |
 |---|---|---|---|---|
 | 1a | A checked draft is never lost to a failed rewrite (GATE-2) | `builder` (scenes/voice.py alone; `complex-builder` if the quiet path in llm/gateway.py must change) | no | built, f807 |
-| 1b | A reply's journal note asked only when due (first part of CONTRACTS-1), behind its key | `complex-builder` (the recordings' data hash only, while the key is off) | its pair, session 1 | built, f808 (key off) |
+| 1b | A reply's journal note asked only when due (first part of CONTRACTS-1), behind its key | `complex-builder` (the recordings' data hash only, while the key is off) | its pair, session 1 | built, f808; decided and its key taken out, f1029 |
 | 1c | The decide path removed (A6), once 1b is kept; NPCDecision's skipped note and decision_contract's noted branch go with it | `complex-builder` (the speech contracts and their requests) | no | planned |
 | 2a | The round's facts: the list made by test; one writer; a fall written in `fall_step`, a leaving in `leave`; the guard count | `complex-builder` (the saved fight; five modules) | no | built, f809 and f810 (a stance or buff gained or lost and a changed health maximum write no fact yet: for the gate) |
 | 2b | The rounds fought, counted by the engine and carried by the pane | `builder` | no | built, f813 |
@@ -722,7 +773,7 @@ number, which begins the commit's subject (`git log --grep fNNN`).
 | 3b | The hour's runner: level 1 start, segments, start from a kept save, expected readings, a pair thrown out when it misses its start or its route; interp_eval sends a fight's reading on | `builder` (tools) | no | built, f819 (tools/hour_run.py: a level 1 start with the tutorial, segments from a seed or a kept save, each line's expected reading judged by the corpus's own grammar and counted by kind (misreads, lines the model failed and lines the turn left no row for are counted apart), a run thrown out and said to be when its start differs from what the script names, its save was never kept, it leaves its route, it leaves a question the script does not answer, or it stops with lines unplayed; pairs off, on, off, on with a data key flipped in memory, a pair rejected when an arm is thrown out or the arms began from different states; one record file per arm for 3c; each line's and each answer's record carries 3e's first result (f821: `first_result` and `first_result_by`, read from the night's row by turnlog's names), and the summary and the report give it by arm, what was seen apart from a handed pane counted as drawn; tried on the stand-in model only; (f830) from the command line the stand-in answers each scripted line with that line's own expected reading, so a run walks, enters a fight and plays a move to a zone, a guard and an attack; each record says where its reading came from by what took the line (the script's reading where a reader was asked for the reading the script gave it, the stand-in's own where the script gave the reader none, intercept or answer where no reader was asked), the summary and the report say misreads are not counted in such a run (it measures nothing about the reader) and print apart (the counts that were made print, zeros among them; no misread count prints) the lines the game took or changed otherwise than the script said, a pair on it says nothing there measures the switch, and a judge's sheet made from it says it was the stand-in's; --only runs the named segments and needs only their saves; a line whose expect states no reading, or one the reader's own contract (extra fields refused) refuses, is named and its arm thrown out as unanswerable, and a fight move's zone, which only the key's variant of the contract has, is given with the key on and with it off is left out and said so, never counted as the game's doing; a judge's sheet says whether the run was the stand-in's, or that it is not known. *2026-11-24 (f833, GOALS.md's first owner's decisions row):* built at the owner's "let's fix" for the fault the gate found, that Maren's lecture and her wait took every line as her answer: a line opening on "I" or "we" and doing something she does not claim now lets her question go and is read as a new line the same turn, and a bare command ("go north") is still taken as her answer. So the script's tutorial lines and the count of her answers are to be tried again against that behaviour, on the stand-in and then on the real model. Not there: the hour's script (a draft the owner has not read, outside the repository), the kept saves for the later segments (made in session 1; a save made by hand gets its sidecar from --stamp), a fight played from a kept mid-fight save, the real model's count of Maren's questions and of the lecture's go-ons (the stand-in's are what the script was tried against), and whether a pair that leaves its route is run again (the runner only reports it). interp_eval --live now sends a fight's reading to the model, the zone variant with --zone-key on; with the key off the fight cases that name a zone are reported as not offered and left out of the pass rate; tried on the stand-in) |
 | 3c | The counts, in the tools: caught by reason and ending, the judge's sheet, turns over 60 seconds beside every percentile | `builder` (tools) | no | built, f820 (tools/turn_counts.py: today's send-backs counted per call by the check's own name in code, grouped as about the world's state (a creature not there, coin the purse did not show moving, words put in a mouth) or about the wording (stiff speech, stale phrasing, worn words, the output gate, the content guard), and by how each ended, from fields only (a retry that passed; a stand-in told for the very task that gave up; the turn rolled back with that call the only one to give up; a written fallback; a rewrite shown; a draft kept; a draft kept after a failed rewrite; else not joined); a refused try is named by the words data gave as its reason, never by reading prose, and a gate's fallback wording is counted as not known to the tool; speech naming what the speaker was not told, instructions copied into a reply, and malformed or cut off answers are listed in the table's output as sent back and not counted by reason, and shown only as a count of calls with a refused try no check names; rows with no record of send-backs are said so, never read as nought; the results pass (4b, 4d) is not built, so "a result the prose contradicts, caught", its endings and "caught wrongly" have no count yet, and the table is extended when 4b adds its log; an answer to a question is a turn, with its own row, time and (when it shows words) card, tried on a question the game really asks; the gateway's own counts are the authority for how many, a disagreement with the call log is printed with both numbers, and the night bot's own gateway task is left out of the evidence; the hour's time table is by the turn's shape and by segment, per arm, with the turns over the bar beside the median and 90th percentile, and the same count beside the medians of latency, the live gate (p95 kept) and approaches; tools/judge_sheet.py: the sheet a reader fills for what reached the page, cards in a seeded order with no arm named, facts uncut or marked cut, marks C, K and U, read back per reader and arm with an unfinished sheet said to be and the readers' agreement, a command line to make a pack from a run's folder and to score reads files, both refusing the repository's saves, logs and data/measured and the folders MERAVIA_SAVES and MERAVIA_LOGS name, no judge built; the sheet's and the scores' wording is approved by the owner as of 2026-11-24 (item 4 of Phase 1's gate report), with the sheet's three sentences that both blind readers flagged left unchanged and with the owner; tried on the stand-in model only) |
 | 3e | The first result shown, stamped by release() | `complex-builder` (the turn) | no | built, f821: the first thing a committed operation of the player's line hands to the page before any prose (a result line, a refusal's note, a question, a mentor's note, the fight pane's state) stamps the input once. A pane is marked pane_drawn when the channel drew it and pane_handed when it was only handed: a headless runner's handed pane stands for the moment the window would draw it, but in a real terminal the panel comes after the telling, so a terminal round's pane_handed is not something the player saw then; and since the handed pane takes the stamp, a terminal's later numbers or panel line does not stamp (for the owner to weigh at the gate). tools/latency.py gives the first result over what was seen and, beside it, with a handed pane counted as drawn, with the counts drawn, handed, none and failed (a turn that failed is counted apart, never as one with no result). The stamp is in the harness's rows: nightrun's turns, and the hour's runner (tools/hour_run.py), which reads it from them into each line's and each answer's record and gives it by arm; a hand-played session's turn log has none (its zero would have to be taken at console.ask in run()). Empty today: turns only told, talk, a fight's opening, a line not taken though its failure note shows, results that wait behind a passage, and a failed naming passage, which has no stand-in |
-| 3 | **The session:** reading baseline, the hour's script with switches off, 1b and 2c off against on, the owner's own hour | the owner's card | yes | planned |
+| 3 | **The session:** reading baseline, the hour's script with switches off, 1b (*decided since, f1029*) and 2c off against on, the owner's own hour | the owner's card | yes | planned |
 | 3d | Paper, while the session waits: the combat plan (doc 28 Part B as doc 39's fights group), for the owner's approval | the main session | no | written: docs/design/43_combat_on_the_ruling.md, not yet read by the owner |
 | 4i | One function settles a sale, and the person named is the buyer or it is refused | `builder` (`complex-builder` if the sale's operation has to change) | no | built, f822 (*2026-11-24 (f835):* both blind readers flagged 5 of the sale's refusals; f835 (4ba0de0) reworded lines of the sale and the pane, read blind again and chosen by the owner, and a sale answers a person gone from the story as no such person; the marks are with the owner, not yet in the tree) (only an empty target, or the seller's own id, means no one named: any other target that is not a buyer here is refused, never sold to another; people shown by the same words are one choice, the best payer; a lot of gear is one settlement of pieces the same in everything but the uid; the answer to who is a short line that is one name, never a deed or a negation; the buyer's purse is not checked because none exists, 4h decides; the pane still shows only the best buyer for each item; goods sold do not enter the buyer's stock, as before; the pack property and the purse note in finish_sale still read the one player) |
 | 4a | `targets_for` gains a creature the scene holds and the mount; held in step with `truth.scene_of` by a test; an attack on a creature it holds starts the fight | `complex-builder` | no | planned |

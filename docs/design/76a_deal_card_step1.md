@@ -271,7 +271,7 @@ whose fate is unruled. A `deal` family reuses the same store (engine/obligations
 llm/contracts.py, ActionIntent: a declared private attribute _read_item, beside _named (492)
 scenes/plan_repairs.py, repair(), beside the `_named` copy (148): step._read_item = step.item
     # (f878) what the reader said, before a repair rewrites it. Steps that never pass repair() (the
-    # agreement, support and material branches) have none, so their sales show a card: the safe side
+    # support and material branches) have none, so their sales show a card: the safe side
 scenes/shop_actions.py:
     sale_is_simple(intent, bound) -> bool:
         sells = [s for s in plan_now if s.kind == "sell"]

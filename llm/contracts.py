@@ -700,17 +700,10 @@ class ActionPlan(BaseModel):
 
     @property
     def dropped_words(self) -> list[str]:
-        return [getattr(step, "source", "").strip() or step.summary.strip() or step.kind for step in self._dropped]
+        return [step.summary.strip() or step.kind for step in self._dropped]
 
     def prefix_before_overflow(self, raw: str) -> str:
         """(c159) Ground the excluded suffix before any rule parses a duration, price or target from the input."""
-        # (c159) A sourced reader can locate the boundary even when the player uses no punctuation.
-        sources = [getattr(step, "source", "").strip() for step in self.actions]
-        if all(sources):
-            kept = r"\s*".join(map(re.escape, sources))
-            withheld = r"\s*".join(map(re.escape, self.dropped_words))
-            if full := re.fullmatch(rf"\s*({kept})\s*{withheld}\s*", raw):
-                return full[1]
         prefix = raw.rstrip()
         for words in reversed(self.dropped_words):
             clause = words.strip().rstrip(".,;:!?")
@@ -1178,9 +1171,10 @@ NO_WORDS = re.compile(r"\W*(?:none|n/?a|nothing|silence|no reply|no answer|\.\.\
 
 def _clean_note(note: str) -> str:
     """(f299) A journal note is the player's line about this person. One written in the speaker's own voice ("I must...") or carrying
-    stray instructions ("[THE GAME HAS DECIDED...]") is dropped: the plain line from what is known stands until a good one comes."""
-    n = " ".join((note or "").split())
-    return "" if "[" in n or "]" in n or re.search(r"\b(I|I'm|I've|I'll|my|me|myself)\b", n) else n
+    stray instructions ("[THE GAME HAS DECIDED...]") is dropped: the plain line from what is known stands until a good one comes. (f986) The
+    note is its first line: what a model writes under it is the ask again, another try or the reply's next fields ("gives: {}")."""
+    n = " ".join((note or "").strip().split("\n")[0].split())
+    return "" if "[" in n or "]" in n or "JOURNAL NOTE" in n or re.search(r"\b(I|I'm|I've|I'll|my|me|myself)\b", n) else n
 
 
 SPEECH_IS_WORDS = "say something: speech is the words they say aloud; for an answer with no words, put what they do in gesture"
@@ -2085,7 +2079,7 @@ class RulingChange(BaseModel):
     part: int
     who: int = 0
     becomes: Literal["believes", "doubts", "warmer", "colder", "afraid", "angry", "grateful", "open", "wary", "hostile", "refusing",
-                     "terrified", "committed", "flees", "surrenders", "joins", "warns", "safe", "lifted", "moved", "given_up", "lost",
+                     "terrified", "firmly_opposed", "flees", "surrenders", "joins", "warns", "safe", "lifted", "moved", "given_up", "lost",
                      "broken", "mended", "tested", "found", "destroyed"]
     because: Literal["words", "coin", "goods", "force", "evidence", "earlier"] = "words"
     about: int = 0

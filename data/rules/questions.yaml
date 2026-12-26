@@ -5,8 +5,14 @@
 # met with something else: the question is let go and the line is read as new. The lines are the narrator's: never machinery, never a
 # dash, never themselves a question. (The keys and the words are quoted: yes and no are booleans to YAML otherwise.)
 tries: 3
-"yes": ["y", "yes", "yeah", "yep", "aye", "sure", "ok", "okay", "alright", "all right", "do it", "go on", "go ahead", "of course", "i will", "i do", "why not", "very well"]
-"no": ["n", "no", "nope", "nah", "never", "no thanks", "not now", "not yet", "leave it", "keep it", "cancel", "stop", "i won't", "i will not", "i don't", "i do not", "never mind", "forget it"]
+"yes": ["y", "yes", "yeah", "yep", "aye", "sure", "ok", "okay", "alright", "all right", "do it", "go on", "go ahead", "of course", "i will", "i do", "why not", "very well",
+        "confirm", "confirmed"]
+"no": ["n", "no", "nope", "nah", "never", "no thanks", "not now", "not yet", "leave it", "keep it", "cancel", "stop", "i won't", "i will not", "i don't", "i do not", "never mind", "forget it",
+       "of course not"]
+# (f990) The kinds of question whose yes takes something for good (plain_yes_only): only a plain yes acts there, one with nothing beside it
+# but courtesies and the question's own words (engine/questions.py plain_yes); any other yes is asked again, up to `tries` lines.
+courtesies: [i, it, please, thanks, thank, you, then, "i'm", im, am, sure, certain, indeed, friend]
+plain_yes_only: [discard, give_wanted, enchant, allocate]
 dropped:
   - "Never mind the question, then."
   - "That wasn't a yes or a no. Moving on."

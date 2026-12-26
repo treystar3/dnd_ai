@@ -515,7 +515,7 @@ def reading(store, world, state: dict, th: dict, t: int, at_limit: bool = False)
     elif resolved and all(resolved):
         hostile = any(x["kind"] == "condition" and x.get("by_kind") == "person" and _free(store, th, x.get("by", ""))
                       and set((_person_part(th, x["by"]).get("willing") or {}).get(c, "") for c in r.contributors)
-                      & {"hostile", "refusing", "committed"} for x, _ in r.threats)
+                      & {"hostile", "refusing", "firmly_opposed"} for x, _ in r.threats)
         r.over = True
         r.ending = "partly" if "lost" in standings else "transformed" if hostile else "achieved"
     elif not resolved and standings and all(s == "secured" for s in standings):
@@ -882,9 +882,9 @@ def ruled(store, th: dict, act: dict, changes: list[dict], world=None, held=None
     validates prerequisites, presence, knowledge, authority, resources, and established world facts before committing them"): a change
     that does not hold is dropped with its reason, and so is every change that needs it; the rest stand, up to rulings.most. Reads the
     save, writes nothing, asks nothing. Returns (kept, dropped with the reason).
-    (f547's second review) One rule moves a person set against the one acting (refusing, hostile, committed, as they stood before this
+    (f547's second review) One rule moves a person set against the one acting (refusing, hostile, firmly opposed, as they stood before this
     act): something beyond words must reach them - force, coin, goods or a deed done for them, evidence shown to them, or a change in
-    the world that concerns them, made in this act or since they took that stance (moved). One committed is moved only by evidence
+    the world that concerns them, made in this act or since they took that stance (moved). One firmly opposed is moved only by evidence
     or force. A warning carries fear to the one warned, never the player's words (rulings.warned_may). `world` places a rescue by
     force where the trouble is; without it, only the situation's own place. `held`: the act's changes outside this situation that
     held, by number ({n: {"because", "needs"}}), which a change here may need; a change resting on "earlier" counts for no more than
@@ -1014,7 +1014,7 @@ def ruled(store, th: dict, act: dict, changes: list[dict], world=None, held=None
                 if act.get("item") and int(act.get("count") or 1) > 0 and to == me:
                     out.add("goods")
             elif to == me:                                     # done to them: violence, or a deed done for them (moves one who
-                out.add("force" if act.get("kind") in violence else "deed")    # refuses, never one committed)
+                out.add("force" if act.get("kind") in violence else "deed")    # refuses, never one firmly opposed)
         if not words and act.get("kind") in violence and me in heard:
             out.add("force")                                   # violence they saw done
         if not words and me in heard and act.get("force_by_change") and any(x.get("part") == k and x.get("because") == "force"
@@ -1043,7 +1043,7 @@ def ruled(store, th: dict, act: dict, changes: list[dict], world=None, held=None
         if stand not in wont:
             return ""
         how = moved(k, c)
-        if stand == "committed":
+        if stand == "firmly_opposed":
             return "" if how & {"evidence", "force"} else why["still_committed"]
         return "" if how else why["still_refusing"]
 
@@ -1146,9 +1146,9 @@ def ruled(store, th: dict, act: dict, changes: list[dict], world=None, held=None
                 return why["unwilling"]
             if unmoved(who, c):                                # (f547's second review) as they stood before it, unless moved: no
                 return why["unwilling"]                        # worse stance in between launders it
-        if layer == "willingness" and base(k) in wont and w != base(k) and (base(k) == "committed" or w not in wont):
+        if layer == "willingness" and base(k) in wont and w != base(k) and (base(k) == "firmly_opposed" or w not in wont):
             stuck = unmoved(k, c)                              # (f547's third review) out of a stance set against the player - to
-            if stuck:                                          # wary, terrified or open, or a committed one to anything - only as
+            if stuck:                                          # wary, terrified or open, or a firmly opposed one to anything - only as
                 return stuck                                   # they are moved, never by words that soften them first
         return ""
 
@@ -1216,7 +1216,7 @@ def ruled(store, th: dict, act: dict, changes: list[dict], world=None, held=None
 
 
 def set_against(th: dict, npc_id: str, by: str) -> bool:
-    """(f547's third review) Whether this person of the situation stands against the one acting (refusing, hostile or committed): their
+    """(f547's third review) Whether this person of the situation stands against the one acting (refusing, hostile or firmly opposed): their
     yes is not given by a way met until something moves them (a ruling)."""
     wont = set(S["rulings"]["wont"])
     return any(a.get("kind") == "person" and a.get("who") == npc_id and (a.get("willing") or {}).get(by, "") in wont
@@ -1388,7 +1388,7 @@ def parts_lines(store, world, th: dict, by: str = "") -> list[str]:
             one = f"{store_name_s(store, a['holder']) if a.get('held') == 'person' else 'At ' + at} knows: {clues[a['clue']].get('text', '')}"
         notes = [a["now"]] if a.get("now") else []
         if by and (a.get("willing") or {}).get(by):
-            notes.append(f"{a['willing'][by]} toward the player")
+            notes.append(f"{a['willing'][by].replace('_', ' ')} toward the player")   # (f993) read as words, never as the key
         line = f"{i + 1}. {one.rstrip('.')}" + (f" ({'; '.join(extra)})" if extra else "") + "."
         out.append(line + (f" Now: {', '.join(notes)}." if notes else ""))
     return out
@@ -1479,7 +1479,7 @@ def part_paths(store, world, th: dict, parts: list[dict], town: str) -> list[dic
 
 def answered_seq(th: dict, npc_id: str, by: str) -> int:
     """(f547's fourth and fifth reviews) How far in the world's count (deeds.tick) this person of the situation has answered what `by`
-    did: up to the act they set themselves against them with (refusing, hostile, committed), or, once moved out of that, up to the act
+    did: up to the act they set themselves against them with (refusing, hostile, firmly opposed), or, once moved out of that, up to the act
     that moved them; -1 for never. Their own stance in the player's favour, or another's warning, takes nothing away."""
     for a in th.get("parts") or ():
         if a.get("kind") == "person" and a.get("who") == npc_id and by in (a.get("answered_seq") or {}):

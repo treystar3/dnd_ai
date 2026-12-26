@@ -174,6 +174,8 @@ slip:
 # when rolled (slip, above). words: always used for the same thing, and never shared with another tongue. offer: the words that may be offered to
 # be said - endearments, exclamations, a yes or a no; the rest are known to the game (so they are never borrowed by someone else) but are
 # not offered, because a model given a noun from an invented tongue tends to misuse it.
+# (f999) no tongue's manner, here or in quirks.yaml, holds one of these: an accent does not give a temper (read by whole words)
+temper_words: [warm, courteous, kind, cold, friendly, cheerful, polite, proud, humble, generous]
 tongues:
   ironvein:
     home: Ironvein under the Grey Mountains

@@ -117,12 +117,14 @@ def pronoun(ws, char_id: str) -> str:
     raise ValueError(f"this scene holds no character {char_id!r}")   # (f630) refused, never answered with another's
 
 
-def page(log: list, profile: str = "hire") -> None:
+def page(log: list, profile: str = "hire", *, least: int = 0) -> None:
     """(f488) A talk window cut only when full: past `talk_window` lines it keeps its last `talk_turn`, a page turned. Between turns the
-    lines shown only grow, so a reply's talk is the last reply's and what was said since."""
+    lines shown only grow, so a reply's talk is the last reply's and what was said since. (f991) The last `least` were just said together:
+    they are kept whole, as far as the window goes."""
     R = rules(profile)
-    if len(log) > int(R.get("talk_window", 8)):
-        del log[:-int(R.get("talk_turn", 4))]
+    window = int(R.get("talk_window", 8))
+    if len(log) > window:
+        del log[:-max(int(R.get("talk_turn", 4)), min(least, window))]
 
 
 def problems() -> list[str]:

@@ -544,7 +544,7 @@ wrong = [a for a in OK3 if gives(a)] + [a for a in NO3 if not gives(a)]
 check("food and drink set down to have there is no gift; a loaf, herbs, a thing packed up or one left between is", wrong == [], wrong)
 
 # ---- the first call is told one thing at a time
-sys_ = voiced.system_for(prompts.CONVERSATION_SYSTEM_UNNOTED)
+sys_ = voiced.system_for(prompts.CONVERSATION_SYSTEM)
 left = [x for x in ("images and comparisons", "Then stop", "way of speaking says otherwise", "your own trouble", "That's a lot to deal with", "where a plain word does") if x in sys_]
 check("the first call in scope no longer says two things", left == [] and "or they are leaving" in sys_, left)
 check("...its kinds tell a lost past and a thing that follows from the rest", "memory" in V["kinds"]["trouble"]["reads"] and "follow" in V["kinds"]["danger"]["reads"])

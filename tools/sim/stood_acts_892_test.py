@@ -39,7 +39,7 @@ def check(n, ok, x=""):
 
 
 # ---------------------------------------------------------------- the shown kinds, by a scan
-FACT_KINDS = ["arrived", "carried", "changed", "found", "gained", "happened", "left", "paid"]   # written with facts, shown at any moment
+FACT_KINDS = ["arrived", "carried", "found", "gained", "happened", "left", "paid"]   # written with facts, shown at any moment
 DIRECT_KINDS = ["moved", "not_done"]                                     # drawn from a row written in place, shown only at the moment
 KINDS = sorted(FACT_KINDS + DIRECT_KINDS)
 # calls the scan cannot read: a ** splat of a name or an attribute may carry `facts`; each is read by hand and carries none
@@ -155,7 +155,7 @@ check("...every shown kind has lines in failures.yaml", all(k in failures.F["sto
 # ---------------------------------------------------------------- the words
 BANNED = re.compile(r"\b(?:is|are|isn't|aren't|now|here|there's|here's|it's|that's|something's|you're|you've|you have|yours|"
                     r"in (?:your )?hands?|keep\b.*\bclose|has come|has gone|has been)\b", re.I)
-ALLOWED = {("paid", "That's {amount} gone, paid to {who}."), ("changed", "That's {what} changed.")}
+ALLOWED = {("paid", "That's {amount} gone, paid to {who}.")}
 
 
 def claims(kind, line):

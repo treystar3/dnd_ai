@@ -2,8 +2,8 @@
 to play is the game's note, shown once to each character"). Each is a row of data/rules/notes.yaml read by a named reading of
 engine/notes.py, for the character by id, and every character here carries `never`: nothing read here is Maren's. Held here, through
 the real turn where the game has one, each note word for word with its slots filled, shown once, and not again after a reopen:
-- N0 at the end of a turn in a town with a hall and no rank, and at the end of a pane's command there; not in a village with no hall; not for a member; the fee it names is
-  the fee the clerk then takes;
+- N0 at the end of a turn in a guild hall with no rank, and at the end of a pane's command there (f987); not in the town's square
+  or inn, not in a village with no hall; not for a member; the fee it names is the fee the clerk then takes;
 - N1 on taking a contract whose place is elsewhere, in the window's words and the terminal's; the walk's words never say the means
   twice; a contract in the town itself leaves it owed;
 - N2 at the end of a turn in the place of a hunt held, and on taking a hunt while standing there (a personal request: board hunts
@@ -55,7 +55,7 @@ from engine import notes                                                        
 N = {"N0": "guild_hall", "N1": "contract_walk", "N2": "hunt_search", "N3": "fight_words", "N4": "item_free", "N5": "item_handed",
      "N6": "order_free"}
 TEXT = {
-    "N0": "{town} has an adventurers' guild. A badge from the hall costs {fee}. Only those who wear one can take a contract from its board.",
+    "N0": "Anyone can read the board, but the guild keeps its contracts for members. It costs {fee} to join, tin badge included.",
     "N1": "{place} is {walk} from {town}. Contracts held are under Quests.",
     "N1t": "{place} is {walk} from {town}. Type #quests to see the contracts held.",
     "N2": "What a contract hunts has to be found first. Say \"search for {quarry}\".",
@@ -154,28 +154,29 @@ ME = ws.acting
 world = ws.world
 check("(the character carries never: no lesson)", bool(ws.player.mentor.get("never")) and not ws.player.guild_rank, ws.player.mentor)
 FEE = money.words(quests.G["joining_fee"])
-N0_PARTH = TEXT["N0"].format(town="Parth", fee=FEE)
+N0_PARTH = TEXT["N0"].format(fee=FEE)
 
 # ---- N0
 got = play("I look around.")
-check("N0: the first turn that ends in a town with a hall, with no rank, shows it word for word", got.count(N0_PARTH) == 1, got)
-check("...marked as shown for the character, by id", N["N0"] in row().get(ME, []), row())
-got = play("I look around again.")
-check("...and the next turn there shows it no more", N0_PARTH not in got, got)
-forget(N["N0"])
+check("N0: not in the square of a town with a hall", N0_PARTH not in got and N["N0"] not in row().get(ME, []), got)
+ws.enter("tilted_plough")
+got = play("I look around.")
+check("N0: not in the town's inn", N0_PARTH not in got and N["N0"] not in row().get(ME, []), got)
 ws.enter("willowmead")
 got = play("I look around.")
-check("N0: not in a village with no hall", not any("adventurers' guild" in t for t in got) and N["N0"] not in row().get(ME, []), got)
+check("N0: not in a village with no hall", N0_PARTH not in got and N["N0"] not in row().get(ME, []), got)
 ws.player.guild_rank = "F"
-ws.enter("parth")
-got = play("I look around.")
-check("N0: not for a member", not any("adventurers' guild" in t for t in got) and N["N0"] not in row().get(ME, []), got)
+ws.enter("guild_house")
+got = play("I look around the hall.")
+check("N0: not for a member", N0_PARTH not in got and N["N0"] not in row().get(ME, []), got)
 ws.player.guild_rank = ""
 ws.store.save_player(ws.player)
-ws.enter("guild_house")
 check("(the clerk is at the hall)", until_here(lambda n: n.role == "guild_clerk"), [(n.id, n.role) for n in ws.present])
 got = play("I look around the hall.")
-check("N0: in the hall itself, with no rank: shown (the hall is in the town)", got.count(N0_PARTH) == 1, got)
+check("N0: in the hall itself, with no rank: shown word for word", got.count(N0_PARTH) == 1, got)
+check("...marked as shown for the character, by id", N["N0"] in row().get(ME, []), row())
+got = play("I look around the hall again.")
+check("...and the next turn there shows it no more", N0_PARTH not in got, got)
 coins0 = ws.player.character.coins
 play("I join the guild.", [{"kind": "join_guild"}])
 paid = coins0 - ws.player.character.coins
@@ -185,11 +186,12 @@ check("N0: the fee it names is the fee the clerk then takes", ws.player.guild_ra
 ws.player.guild_rank = ""
 ws.store.save_player(ws.player)
 forget(N["N0"])
+ws.enter("guild_house")
 n0 = len(SHOWN)
 ws.play("#quests")
 got = page(n0)
 ops = [o for o in ws.line_ops if o.kind.startswith("command:")]
-check("N0: a pane's command run in the town shows it at its end, marked in the command's own operation",
+check("N0: a pane's command run in the hall shows it at its end, marked in the command's own operation",
       got.count(N0_PARTH) == 1 and N["N0"] in row().get(ME, []) and ops and ops[-1].state == "committed", (got, [o.kind for o in ws.line_ops]))
 got = play("I look around the hall.")
 check("...and the next typed line shows it no more", N0_PARTH not in got, got)
@@ -545,26 +547,26 @@ for party in ([BRAM], [ODA]):
         hurt(a.id)
     seen += round_()[0]
     end_fight()
-OPENS = ("has an adventurers' guild", "Contracts held", "#quests to see", "What a contract hunts", "A fight is played", "Using an item",
+OPENS = ("Anyone can read the board", "Contracts held", "#quests to see", "What a contract hunts", "A fight is played", "Using an item",
          "An item can be handed", "Someone fighting alongside")
 again = [t for t in seen if any(o in t for o in OPENS)]
 check("after a save and a reopen, across two towns, a hunt's place, a contract and two fights: none of the seven is shown again",
       not again and row().get(ME) == before, (again, row().get(ME), before))
 
 # ---- doc 45 rule 8
-ws.enter("parth")
-second = simlib.stood_beside(ws, "second", guild_rank="F", location="parth")
+ws.enter("guild_house")
+second = simlib.stood_beside(ws, "second", guild_rank="F", location="guild_house")
 forget(N["N0"])
 ws.player.guild_rank = ""
 got, state = inside(lambda: notes.at_turn_end(ws, "second"))
-check("rule 8, N0: not shown for a second character with a rank, in Parth", state == "committed" and not got and "second" not in row(), (got, row()))
+check("rule 8, N0: not shown for a second character with a rank, in the hall", state == "committed" and not got and "second" not in row(), (got, row()))
 got, state = inside(lambda: notes.at_turn_end(ws, ME))
 check("...and owed to the scene's own character, who has none: shown for them alone", got.count(N0_PARTH) == 1 and N["N0"] in row().get(ME, [])
       and "second" not in row(), (got, row()))
 second.guild_rank, second.location = "", "willowmead"
 forget(N["N0"])
 got, state = inside(lambda: notes.at_turn_end(ws, "second"))
-check("rule 8, M: a second with no rank in a village with no hall, the first in Parth: not shown for the second", not got and "second" not in row(),
+check("rule 8, M: a second with no rank in a village with no hall, the first in the hall: not shown for the second", not got and "second" not in row(),
       (got, row()))
 del ws.player_of
 forget(N["N0"])

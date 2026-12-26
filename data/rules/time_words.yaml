@@ -16,6 +16,8 @@ bands:
   - {from: 120, say: ["a year or more back", "more than a year ago"]}
 numbers: {1: one, 2: two, 3: three, 4: four, 5: five, 6: six, 7: seven, 8: eight, 9: nine, 10: ten, 11: eleven, 12: twelve,
           13: thirteen, 14: fourteen, 15: fifteen, 16: sixteen, 20: twenty, 30: thirty, 40: forty, 50: fifty, 60: sixty}
+# (f996) a thing from the last few minutes, whatever the day: a line of talk takes two of them
+just_now: {minutes: 10, say: "just now"}
 
 # (f844) A length of time a line states (engine/clock.py backs): a quantity and a unit ("an hour", "ten minutes", "2 hours"), a clock
 # hour (clock.hour_named), or a part of the day inside a time phrase ("until dusk", "for the morning", "all night"). The reader's

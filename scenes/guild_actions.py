@@ -3,7 +3,6 @@ and personal requests from the people of the world."""
 
 import random
 import re
-import config
 
 from core.models import Item, KeyItem
 from engine import public_identity, regard
@@ -87,7 +86,7 @@ class GuildActions:
 
     def hall_here(self) -> str | None:
         """The guild hall whose board is in reach: the one you stand in, or the one in this town. None on the road or in a town without one."""
-        return quests.hall_in(self.world, self.player.location)      # (f854) by place, so a note reads it for any character
+        return quests.hall_in(self.world, self.player.location)      # (f854) by place alone
 
     def ensure_board(self) -> list[dict]:
         gid = self.hall_here()
@@ -368,15 +367,10 @@ class GuildActions:
 
     def show_quests(self) -> None:
         data = {"rows": self.quest_rows(), "rank": self.rank_data()}
-        if config.LODGING_AGREEMENTS:
-            from scenes import lodging_agreement
-            data["agreements"] = lodging_agreement.journal(self, self.acting)
         if console.panel("quests", data):
             return
-        if not self.player.quests and not data.get("agreements"):
+        if not self.player.quests:
             console.note("You have no contracts or requests in hand.")
-        for line in data.get("agreements", []):
-            console.note(line)
         for q in self.player.quests:
             console.note(self.arc_lines(q) or quests.progress_line(q, self.pack, self.minutes, self.player_of(self.acting).quests)
                          + (f"  ({': '.join(x for x in (self.payer_words(q), q['reason']) if x)})" if q.get("reason") else ""))

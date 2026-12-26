@@ -444,9 +444,9 @@ def _request(npc, store, world, catalog, convo, player_text, extra, truth_text, 
 
 def carries(speech: str, text: str) -> bool:
     """The speech carries the fact: it shares enough of the fact's own words (a fact merely claimed is not learned). (f723) One rule,
-    for a fact revealed here and for the live gate's count of news said unasked."""
+    for a fact revealed here and for the live gate's count of news said unasked. (f997) One shared word tells nothing."""
     words = set(re.findall(r"[a-z]{5,}", str(text or "").lower()))
-    return bool(words) and len(words & set(re.findall(r"[a-z]{5,}", str(speech or "").lower()))) >= min(3, max(1, len(words) // 4))
+    return bool(words) and len(words & set(re.findall(r"[a-z]{5,}", str(speech or "").lower()))) >= min(3, max(2, len(words) // 4), len(words))
 
 
 def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, convo: list[tuple[str, str]], player_text: str,
@@ -468,7 +468,6 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
     npc = perceived or npc
     prompt, facts, recent = _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun,
                                      promised, exemplars, remark=remark, name_line=name_line, face=face, plain=voice is not None)
-    when_due = _reply.note_when_due()                       # (f808) the note's place only when one is due (reply.yaml note_when_due)
     context = {"known": known, "recent": recent, "last": npc.said[-1] if npc.said else "",      # (f349) last: no opener twice running
                "given_also": list(given_also),              # (f486) the town's list, for the checks, given or not
                "kit": voices.kit_of(npc.speech), "house": set(house), "worn": list(worn),      # (f350) their kit; how everyone here talks; the worn words
@@ -479,12 +478,12 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
         if gives_name:
             context["gives_name"] = npc.name                # (f850) the gateway's name check, sent back once
     else:
-        system = prompts.CONVERSATION_SYSTEM_UNNOTED if when_due else prompts.CONVERSATION_SYSTEM
-        contract = contracts.reply_contract(promised, noted or not when_due)
-        if voice is not None:                               # (f1033) the note's place only when one is due, whatever the key says
+        system = prompts.CONVERSATION_SYSTEM
+        contract = contracts.reply_contract(promised, noted)           # (f1029) with a place for a note and none to write, a reply ran on in it
+        if voice is not None:                               # (f1033)
             from npc import voiced
-            system = voiced.system_for(prompts.CONVERSATION_SYSTEM_UNNOTED)
-            contract = contracts.heard_contract(contracts.reply_contract(promised, noted), tuple(voiced.V["kinds"]), tuple(voiced.V["needs"]))
+            system = voiced.system_for(system)
+            contract = contracts.heard_contract(contract, tuple(voiced.V["kinds"]), tuple(voiced.V["needs"]))
             context.update(kit={}, uncontracted_ok=[])      # (f1033) no kit was told, so none is asked of the words
         context["wage_minute"] = relaxed["wage_minute"] = store.meta.minutes
     return types.SimpleNamespace(system=system, prompt=prompt, contract=contract, context=context, facts=facts,
@@ -761,10 +760,8 @@ def converse_many(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
     )
     from engine import partings
     partings.remember(npc, said, reply.speech)
-    import re as _re
-    by_id, spoken = {f.id: f for f in facts}, set(_re.findall(r"[a-z]{5,}", reply.speech.lower()))
-    revealed = [r for r in reply.reveals if r in by_id and len(set(_re.findall(r"[a-z]{5,}", by_id[r].text.lower())) & spoken)
-                >= min(3, max(1, len(set(_re.findall(r"[a-z]{5,}", by_id[r].text.lower()))) // 4))]     # carried by the speech, as converse asks
+    by_id = {f.id: f for f in facts}
+    revealed = [r for r in reply.reveals if r in by_id and carries(reply.speech, by_id[r].text)]   # (f997) the one rule
     for ans in sorted(reply.answers, key=lambda a: ids.index(a.to)):     # in the order they spoke
         apply_answer(npc, store, ans, ans.to, words[ans.to], reply.intent, reply.told_own_name, reply.speech)
     store.save_npc(npc)

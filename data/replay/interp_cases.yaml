@@ -1963,3 +1963,101 @@
   scene: {place: south_fields}
   plan: [{kind: forage}]
   expect: {handled_by: interpret, kinds: [forage], first: {seek: ""}}
+# (f992) words quoted to somebody are not the player's own steps
+- name: a_quoted_way_told_the_baker_is_talk
+  text: 'I tell the baker "go north to the mill and turn left at the bridge".'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "go north to the mill and turn left at the bridge"}]
+  expect: {handled_by: interpret, kinds: [talk], not_by: [exit]}
+- name: a_quoted_plan_to_leave_is_talk
+  text: 'I say to the baker "we leave by the north gate at dawn".'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "we leave by the north gate at dawn"}]
+  expect: {handled_by: interpret, kinds: [talk], not_by: [exit]}
+- name: a_quoted_order_whispered_is_talk
+  text: 'I whisper to the baker "run out the east gate".'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "run out the east gate"}]
+  expect: {handled_by: interpret, kinds: [talk], not_by: [exit]}
+- name: a_quote_before_who_is_told_is_talk
+  text: '"Go out by the north gate," I tell the baker.'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "Go out by the north gate"}]
+  expect: {handled_by: interpret, kinds: [talk], not_by: [exit]}
+- name: a_quoted_shout_to_leave_is_talk
+  text: 'I shout "Get out the north gate, all of you!"'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "Get out the north gate, all of you!"}]
+  expect: {handled_by: interpret, kinds: [talk], not_by: [exit]}
+- name: a_gate_taken_by_the_player_is_the_way_out
+  text: 'I head out the north gate.'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: move, destination: north}]
+  expect: {handled_by: exit}
+  aside: {handled_by: interpret, kinds: [move], moves: [north]}
+- name: a_goodbye_to_the_baker_then_a_gate_is_the_way_out
+  text: 'I tell the baker goodbye and head out the north gate.'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "Goodbye."}, {kind: move, destination: north}]
+  expect: {handled_by: exit}
+  aside: {handled_by: interpret, kinds: [talk, move], moves: [north]}
+- name: a_quoted_farewell_then_a_gate_is_the_way_out
+  text: 'I say "farewell" and head out the north gate.'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "farewell"}, {kind: move, destination: north}]
+  expect: {handled_by: exit}
+  aside: {handled_by: interpret, kinds: [talk, move], moves: [north]}
+# (f992) typed wholly in quotes, with nobody by, a line like this may be said or done: the plan is the live model's answer of 2026-12-25, and is not ruled
+- name: a_departure_typed_wholly_in_quotes_is_the_readers
+  text: '"I leave by the north gate."'
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: north}]
+  expect: {handled_by: interpret, not_by: [exit]}
+# (f992) a way named in quotes is the reader's to place, and it is shown the ways out for such a line; the live model's answers, 2026-12-25
+- name: a_road_answered_in_quotes_is_talk
+  text: 'I answer "the King''s Road" and head back to the inn.'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "the King's Road"}, {kind: move, destination: tilted_plough}]
+  expect: {handled_by: interpret, kinds: [talk, move], moves: [tilted_plough], not_by: [exit]}
+- name: a_road_said_before_walking_on_is_talk
+  text: 'I tell the baker "take the King''s Road" and walk on.'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: talk, target: b1, speech: "take the King's Road"}]
+  expect: {handled_by: interpret, first: {kind: talk, target: b1}, moves: [], not_by: [exit]}
+  misread:
+    reading: [{kind: talk, speech: "take the King's Road"}, {kind: move, destination: kings_road}]
+    record: account
+    seen: "the real reader asked on 2026-12-25 with the ways out shown, as the game shows them for this line: the words said, then a walk down the road they name"
+- name: a_quoted_road_sign_is_looked_at
+  text: 'I walk over to the "King''s Road" sign.'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: look}]
+  expect: {handled_by: interpret, kinds: [look], not_by: [exit]}
+- name: a_road_named_in_quotes_is_the_readers
+  text: 'I take "the King''s Road" south.'
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: kings_road}]
+  expect: {handled_by: interpret, kinds: [move], moves: [kings_road], not_by: [exit]}
+- name: a_gate_named_in_quotes_is_the_readers
+  text: 'I leave by the "north gate".'
+  scene: {place: trading_square}
+  plan: [{kind: move, destination: north}]
+  expect: {handled_by: interpret, kinds: [move], moves: [north], not_by: [exit]}
+- name: a_look_down_a_road_named_in_quotes_is_a_look
+  text: 'I step out of the crowd and look down the "King''s Road".'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: look}]
+  expect: {handled_by: interpret, kinds: [look], not_by: [exit]}
+  misread:
+    reading: [{kind: move, destination: kings_road}]
+    record: account
+    seen: "the real reader asked on 2026-12-25 with the ways out shown, as the game shows them for this line: a walk down the road the player only looks at"
+- name: a_side_of_the_square_in_quotes_is_no_way_out
+  text: 'I walk to the "east" side of the square.'
+  scene: {place: trading_square, present: [{id: b1, name: Ima Hayton, role: baker}]}
+  plan: [{kind: look}]
+  expect: {handled_by: interpret, kinds: [look], not_by: [exit]}
+  misread:
+    reading: [{kind: move, destination: east}]
+    record: account
+    seen: "the real reader asked on 2026-12-25 with the ways out shown, as the game shows them for this line: a move out by the east. Without the quotes the exit shortcut takes the line the same way"

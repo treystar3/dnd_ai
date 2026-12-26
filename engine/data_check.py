@@ -562,12 +562,20 @@ def gate_problems(F: dict | None = None, measured: dict | None = None) -> list[s
 def voice_problems(tongues: dict | None = None, slip: dict | None = None) -> list[str]:
     """(f727) A voice in every line, a slip as rolled (engine/voice_profile.py manner, slip): each tongue has a manner and its slips
     of grammar apart from it, both behaviour with no quoted words (habits is no longer read); the slip's odds by fluency and its
-    two lines (speech.yaml slip). With nothing given, the data's own."""
+    two lines (speech.yaml slip). With nothing given, the data's own.
+    (f999) No manner holds a word for a temper (speech.yaml temper_words): it would be every such speaker's, whatever their traits."""
     if tongues is None:
         tongues = {**(_load("data/rules/quirks.yaml").get("tongues") or {}), **(_load("data/rules/speech.yaml").get("tongues") or {})}
     SL = (_load("data/rules/speech.yaml").get("slip") if slip is None else slip) or {}
     bad: list[str] = []
+    tempers = _load("data/rules/speech.yaml").get("temper_words")
+    if not (isinstance(tempers, list) and tempers and all(isinstance(w, str) and w.strip() for w in tempers)):
+        bad.append("speech.yaml temper_words: a list of the words for a temper that no tongue's manner may hold")
+        tempers = []
     for t, spec in tongues.items():
+        held = [w for w in tempers if re.search(rf"\b{re.escape(w)}\b", str(spec.get("manner") or ""), re.I)]
+        if held:
+            bad.append(f"tongue '{t}': manner holds a word for a temper ({', '.join(held)}); an accent gives none")
         if not (isinstance(spec.get("manner"), str) and spec["manner"].strip() and not QUOTED.search(spec["manner"])) or "habits" in spec:
             bad.append(f"tongue '{t}': manner (how their Common sounds in every reply) must describe behaviour, no quoted words; habits is no longer read")
         if not (isinstance(spec.get("slips"), list) and all(isinstance(x, str) and x.strip() and not QUOTED.search(x) for x in spec["slips"])):
@@ -1047,6 +1055,7 @@ def check() -> list[str]:
          "interpret.yaml: function_words are lower case words of four letters or more (f709: shorter ones never count)")
     need(isinstance(_cd.I.get("audit_sees_whole_plan"), bool), "interpret.yaml audit_sees_whole_plan: true or false")   # (f843) the key
     need(isinstance(_cd.I.get("ways_out_shown"), bool), "interpret.yaml ways_out_shown: true or false")   # (f881) the key
+    need(isinstance(_cd.I.get("quoted_ways_to_reader"), bool), "interpret.yaml quoted_ways_to_reader: true or false")   # (f992) the key
     need(isinstance(_cd.I.get("exit_shortcut_aside"), bool), "interpret.yaml exit_shortcut_aside: true or false")   # (f884) the key
     need(_cd.I.get("exit_shortcut_aside") is not True or _cd.I.get("ways_out_shown") is True,     # (f884) the reader must be shown the ways
          "interpret.yaml exit_shortcut_aside on needs ways_out_shown on: the reader reads every leaving line and must be shown the ways out")

@@ -502,7 +502,7 @@ def problems(D: dict | None = None) -> list[str]:
                 re.compile(pattern)
             except re.error as e:
                 need(False, f"{where}: '{pattern}' is no pattern ({e})")
-        prompts.plainly(prompts.CONVERSATION_SYSTEM_UNNOTED, D["speech"])
+        prompts.plainly(prompts.CONVERSATION_SYSTEM, D["speech"])
     except (KeyError, TypeError, AttributeError, ValueError, re.error) as e:
         out.append(f"voiced.yaml: its shape is broken ({type(e).__name__}: {e})")
     return out

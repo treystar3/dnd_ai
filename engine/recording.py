@@ -246,8 +246,6 @@ class Recorder:
             self.meta["act_ruling_protocol"] = act.RULING_PROTOCOL
         if config.IMPROVISED_EFFECT_CHOICES:
             self.meta["improvised_effect_choices"] = True
-        if config.LODGING_AGREEMENTS:                       # (c154) Replay uses the same reader and offer authority.
-            self.meta["lodging_agreements"] = True
         if inventory.RULES["bind_typed_trades"]:
             self.meta["typed_trades"] = True
         if inventory.RULES["verify_purchase_authority"]:

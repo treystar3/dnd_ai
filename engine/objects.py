@@ -4,15 +4,14 @@ A thing a ruling makes for an attempt is an entity of kind `object` (lifecycle i
 `object:<place>:<slug>`, lying at its place (`here`), carried by a character (`carried`, the owner its id), hidden or broken where it
 lies; destroyed or gone, its row is deleted. The place keeps its words as a mark while it lies there.
 Its tags (cover, heavy, flammable, ...) are read from the words of its name and what it is, so a ruling can be checked against what a
-thing can do. Unowned things the world made are capped per place and fade when nobody touches them; carried ones are capped per
-character. Every function takes the character's id, never the one player.
+thing can do; (f989) cover and heavy only from what it is itself. Unowned things the world made are capped per place and fade
+when nobody touches them; carried ones are capped per character. Every function takes the character's id, never the one player.
 """
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
-import config
 from core import yamlio
 from core.models import Entity
 from engine import entities
@@ -76,10 +75,29 @@ def needs_failed_item(tried: str, needed: str) -> bool:
     return same_thing(outer, needed)
 
 
+# (f989) where a thing lies is not what it is.
+_SETTING = re.compile(
+    r"[.!?;:()]|(?<!-)\b(?:by|near|beside|behind|under(?:neath)?|beneath|atop|above|below|against|"
+    r"among|outside|inside|within|over|across|off|through|along|alongside|around|in|on|at|"
+    r"from|to|for|with|beyond|next|between|without|besides|like|not|no|which|where|"
+    r"bearing|depicting|showing|resembling|beset|upon|onto|amongst|toward|towards|before|past|that)\b", re.I)
+
+
+def _itself(text: str) -> str:                                     # "a mug left on a table" is "a mug left"
+    noun, of, rest = _SETTING.split(text or "", 1)[0].partition(" of ")
+    if not of or re.match(r"(?:a|an|the)\b", rest):                # "a splinter of the door" is a splinter
+        return noun
+    made = re.findall(r"[a-z]+", rest.lower())                     # "barrels" in "a row of barrels", not "barrel" in "a handful of barrel staves"
+    return " ".join([noun, *(w for w in made if w.endswith("s")), *made[-1:]])
+
+
 def tags_for(name: str, what: str = "") -> list[str]:
-    """What a thing can be used as or for, by the words of its name and what it is (objects.yaml tags)."""
+    """What a thing can be used as or for, by the words of its name and what it is (objects.yaml tags); (f989) 'heavy' and
+    'cover' only by the words of what it is itself, not of where it lies."""
     words = _words(f"{name} {what}")
-    return [t for t, ws in (O.get("tags") or {}).items() if words & {w.rstrip("s") for w in ws}]
+    own = (_words(_itself(name)) or _words(name)) | _words(_itself(what))      # "the near wall" opens on such a word, so it is read whole
+    return [t for t, ws in (O.get("tags") or {}).items()
+            if (own if t in ("heavy", "cover") else words) & {w.rstrip("s") for w in ws}]
 
 
 _COUNTS = r"(?:the|a|an|some|one|two|three|four|five|six|several|a few|a pair of|\d+)"
@@ -138,7 +156,7 @@ def lying_unmarked(store, place: str, now: int | None = None) -> list[str]:
     out = []
     for e in here(store, place, now):
         condition = condition_of(e)
-        if (e.data.get("mark") or "").lower() in marks and not (config.LODGING_AGREEMENTS and condition):
+        if (e.data.get("mark") or "").lower() in marks:
             continue
         if markers.enabled() and markers.visible(store, e, now or 0):
             out.append(markers.description(e, ""))
@@ -148,10 +166,8 @@ def lying_unmarked(store, place: str, now: int | None = None) -> list[str]:
 
 
 def condition_of(e) -> str:
-    """The visible condition of a thing follows its actual changes, including a repair that still holds (c155)."""
-    if e.state == "broken":
-        return "broken"
-    return e.data.get("condition", "") if config.LODGING_AGREEMENTS else ""
+    """The visible condition of a thing: "broken" or none."""
+    return "broken" if e.state == "broken" else ""
 
 
 def _faded(e, now: int) -> bool:
@@ -197,8 +213,6 @@ def take(store, e, cid: str, minute: int) -> str:
         return "full"
     displace(store, e)
     _unmark(store, e)
-    if config.LODGING_AGREEMENTS and e.state == "broken":
-        e.data["condition"] = "broken"
     e.owner = cid
     e.data["touched"] = minute
     entities.move(store, e, "carried", minute, "picked up")
@@ -211,41 +225,23 @@ def drop(store, e, place: str, minute: int) -> None:
     e.owner, e.place = "", place
     e.data["touched"] = minute
     entities.move(store, e, "here", minute, "set down")
-    if config.LODGING_AGREEMENTS and e.data.get("condition") == "broken":
-        entities.move(store, e, "broken", minute, "set down")
     trim(store, place, minute, keep=e.ref)
 
 
-def change(store, e, to: str, minute: int, why: str = "", *, actor_id: str = "", effect: str = ""):
+def change(store, e, to: str, minute: int, why: str = "") -> None:
     """A thing broken, hidden, found or destroyed, as its lifecycle allows (ValueError when it does not; picking up is take()).
     Destroyed or gone, its row is deleted: nothing of it is left to find."""
     if to == "carried":
         raise ValueError("a thing is carried by take(), which names who carries it")
     if to not in (entities.L["object"].get("moves") or {}).get(e.state, []):
         raise ValueError(f"an object cannot go from {e.state} to {to}")
-    before = e.state
-    if config.LODGING_AGREEMENTS:
-        if to == "broken":
-            e.data["condition"] = "broken"
-        elif before == "broken" and to == "here":
-            if effect == "mended":
-                e.data["condition"] = "mended"
-            else:
-                e.data.pop("condition", None)
     displace(store, e)
     if to in ("gone", "destroyed"):
         _unmark(store, e)
     e.data["touched"] = minute
     entities.move(store, e, to, minute, why)
     if entities.final(e):
-        if config.LODGING_AGREEMENTS and e.data.get("incarnation"):
-            from scenes import lodging_agreement
-            cause = "faded" if to == "gone" and why == "faded" else to
-            lodging_agreement.release_object(store, e.ref, e.data["incarnation"], cause, minute)
         store.delete_entity(e.ref)
-    if config.LODGING_AGREEMENTS and actor_id and effect and e.data.get("incarnation"):
-        from engine import object_work
-        return object_work._record(actor_id, e, before, effect)
 
 
 def trim(store, place: str, minute: int, *, keep: str = "") -> int:

@@ -200,6 +200,7 @@ class QuirkActions:
             if not said:
                 said = quirks.reaction_fallback(deed, how, self.quirk_rng(deed))
             self.companion_show(m, said, f"(the player was {text})")
+            self.overheard([(m["name"], said)])              # (f991) said in front of them all
             rules.said(m, said)
             self._hire_last = (m.get("name"), self.store.meta.turn)   # (f310) the party has had its say: no second round of banter this turn
         if pick:
@@ -241,6 +242,7 @@ class QuirkActions:
             if line:
                 from engine import severity
                 self.companion_show(o, line, text)
+                self.overheard([(o["name"], line)], audience=None if audience is None else {*audience, f"hire:{m['id']}"})   # (f991) and the one spoken to
                 if not severity.is_silent(line):
                     rules.said(o, line)
                 severity.note_reaction(hit, severity.is_silent(line))
@@ -396,6 +398,7 @@ class QuirkActions:
             said = self.companion_line(m, [f"you are asking the player for this small thing, now, in your own words, keeping its meaning: {ask}"],
                                        "(on arriving)", retell={"text": ask, "others": []})      # (f413) in their voice, accent and all (f410)
             self.companion_show(m, said or ask, "(on arriving)")
+            self.overheard([(m["name"], said or ask)])       # (f991) asked in front of them all
             rules.said(m, said or ask)
             m["quirks"]["errand_day"] = day
             self._errand = (m, E)
@@ -416,12 +419,15 @@ class QuirkActions:
         asked = obligations.current(self.store, "errand", f"hire:{m.get('id', '')}", self.acting)
         end = lambda to, cause: obligations.close(self.store, asked, to, cause, self.minutes)     # (f481) the answer ends the ask, for a reason
         extra = {"sum": money.words(E["cost"])} if "cost" in E else {}
+        words = lambda key: " ".join(re.findall(r'"([^"]+)"', quirks.errand_text(m, key, **extra)))      # (f991) what the line shown has them say
+        answered = lambda key: self.overheard([("Player", text), (m["name"], words(key))], to=m)         # (f991) heard by all who heard the ask
         if is_answer(YES, text) or about_errand(YES, text, m):
             c = self.player.character
             if "cost" in E:
                 if c.coins < E["cost"]:
                     console.note(f"You cannot cover {money.fmt(E['cost'])}.")
                     console.say(quirks.errand_text(m, "no_line", **extra).replace(m["name"].split()[0] + " ", "", 1), m["name"])
+                    answered("no_line")
                     m["quirks"]["errand"] = "no"
                     end("released", "cannot_pay")
                     rules.remember(m, day, quirks.errand_text(m, "memory_no", **extra), 2)
@@ -432,6 +438,7 @@ class QuirkActions:
             if E.get("minutes"):
                 self.advance_quiet(E["minutes"])
             console.narrate(quirks.errand_text(m, "yes_line", **extra))
+            answered("yes_line")
             m["quirks"]["errand"] = "yes"
             end("taken", "agreed")
             m["bond"] = m.get("bond", 0) + 3
@@ -442,6 +449,7 @@ class QuirkActions:
             return True
         if is_answer(NO, text):
             console.narrate(quirks.errand_text(m, "no_line", **extra))
+            answered("no_line")
             m["quirks"]["errand"] = "no"
             end("released", "refused")
             m["bond"] = m.get("bond", 0) - 1
@@ -469,6 +477,7 @@ class QuirkActions:
             said = self.companion_line(m, [f"you have decided to tell the player this, now, in your own words, keeping its meaning: {s}"], "(a quiet moment)",
                                        retell={"text": s, "others": others})
             self.companion_show(m, said or s, "(a quiet moment)")
+            self.overheard([(m["name"], said or s)], audience={f"hire:{m['id']}"})   # (f991) a secret is only theirs
             rules.said(m, said or s)
             quirks.told(m, clock.day(self.minutes), s)
             self.store.save_player(self.player)

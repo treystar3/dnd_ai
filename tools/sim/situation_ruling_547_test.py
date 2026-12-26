@@ -3,7 +3,7 @@ and proposes causally linked changes. The engine validates prerequisites, presen
 world facts before committing them"; "Belief, feeling, willingness, and action remain distinct"; "A lie changes what someone believes,
 never what is true"). The owner's own cases: the bribe with too little coin (the payment and the gate it opened dropped, the anger
 stands); the noble shown proof of a forgery, won over, ordering his guard off the road and freeing the prisoner; words alone never
-lifting a closure; one who refuses or is committed unmoved by words; a terrified guard who gives way and warns his master; a person not
+lifting a closure; one who refuses or is firmly opposed unmoved by words; a terrified guard who gives way and warns his master; a person not
 there never moved; a lifting by one with no say over it dropped; a failed act brings no gain. The check reads and never writes; the
 writers keep each change once; a met condition is a certain change with no model call.
 Run: python tools/sim/situation_ruling_547_test.py"""
@@ -151,7 +151,7 @@ kept, dropped = situation_parts.ruled(store, th, act("persuade", noble.id, [nobl
 check("words alone lift nothing by themselves; the noble and guard who heard are moved; the prisoner, not there, is not",
       [c["n"] for c in kept] == [2, 3] and why(dropped) == [R["words_only"], R["not_heard"]], (kept, dropped))
 
-# ---- one who refuses, or is committed, is not moved by words alone
+# ---- one who refuses, or is firmly opposed, is not moved by words alone
 st, th = fresh()
 th["parts"][N - 1]["willing"] = {by: "refusing"}
 kept, dropped = situation_parts.ruled(store, th, act("persuade", noble.id, [noble.id]), [ch(1, N, "open")])
@@ -159,9 +159,9 @@ check("one who refuses is not won over by words alone", not kept and why(dropped
 kept, dropped = situation_parts.ruled(store, th, act("gift", noble.id, [noble.id], item="salt", words=False),
                                       [ch(1, N, "open", because="goods")])
 check("...but something given changes the circumstance", [c["n"] for c in kept] == [1], dropped)
-th["parts"][N - 1]["willing"] = {by: "committed"}
+th["parts"][N - 1]["willing"] = {by: "firmly_opposed"}
 kept, dropped = situation_parts.ruled(store, th, act("persuade", noble.id, [noble.id]), [ch(1, N, "open")])
-check("one who is committed is not won over by persuasion", not kept and why(dropped) == [R["still_committed"]], dropped)
+check("one who is firmly opposed is not won over by persuasion", not kept and why(dropped) == [R["still_committed"]], dropped)
 th["clues"][th["parts"][EV - 1]["clue"]]["found"] = True
 kept, dropped = situation_parts.ruled(store, th, act("persuade", noble.id, [noble.id]),
                                       [ch(1, N, "believes", because="evidence", about=EV), ch(2, N, "open", because="earlier", needs=[1])])
@@ -262,10 +262,10 @@ th["parts"][N - 1]["willing"] = {by: "hostile"}
 kept, dropped = situation_parts.ruled(store, th, act("persuade", noble.id, [noble.id]), [ch(1, N, "wary"), ch(2, N, "open")])
 check("(the review) ...nor one who is hostile, by words alone (the third review: not even to wary)", not kept
       and why(dropped) == [R["still_refusing"], R["still_refusing"]], dropped)
-th["parts"][N - 1]["willing"] = {by: "committed"}
+th["parts"][N - 1]["willing"] = {by: "firmly_opposed"}
 kept, dropped = situation_parts.ruled(store, th, act("persuade", noble.id, [noble.id]),
                                       [ch(1, N, "wary"), ch(2, N, "open"), ch(3, N, "believes", because="words"), ch(4, N, "open", needs=[3])])
-check("(the review) one who is committed is moved by no step of words, a belief made by words included",
+check("(the review) one who is firmly opposed is moved by no step of words, a belief made by words included",
       [c["n"] for c in kept] == [3] and why(dropped) == [R["still_committed"]] * 3, dropped)
 th["parts"][N - 1]["willing"] = {}
 kept, dropped = situation_parts.ruled(store, th, act("persuade", guard.id, [guard.id]),
@@ -319,8 +319,8 @@ for w, chain2, label, whys in (("hostile", [ch(1, N, "wary"), ch(2, N, "joins", 
                                 [R["still_refusing"], R["unwilling"]]),
                                ("refusing", [ch(1, N, "terrified"), ch(2, P, "safe", who=N, because="earlier", needs=[1])],
                                 "a refusing noble made terrified by words still frees no one", [R["still_refusing"], R["rests_on"]]),
-                               ("committed", [ch(1, N, "wary"), ch(2, N, "surrenders", who=N)],
-                                "a committed noble made wary still does not surrender", [R["still_committed"], R["unwilling"]])):
+                               ("firmly_opposed", [ch(1, N, "wary"), ch(2, N, "surrenders", who=N)],
+                                "a firmly opposed noble made wary still does not surrender", [R["still_committed"], R["unwilling"]])):
     stance(th, N, w)
     kept, dropped = situation_parts.ruled(store, th, talk, chain2)
     check(f"(the second review) {label}: no softer stance launders the one he held (the third review: words make none)", not kept
@@ -338,15 +338,15 @@ check("(the second review) ...his own man deserting him is, and may bring him to
 
 st, th = fresh()
 th["clues"][th["parts"][EV - 1]["clue"]]["found"] = True              # a piece found long ago, never named in this act
-for w in ("refusing", "hostile", "committed"):
+for w in ("refusing", "hostile", "firmly_opposed"):
     stance(th, N, w)
     kept, dropped = situation_parts.ruled(store, th, act("persuade", noble.id, [noble.id]),
                                           [ch(1, N, "open", because="evidence"), ch(2, P, "safe", who=N, because="earlier", needs=[1])])
     check(f"(the second review) a {w} noble is not moved by 'evidence' that names no piece", not kept
           and why(dropped) == [R["no_evidence"], R["rests_on"]], dropped)
-stance(th, N, "committed")
+stance(th, N, "firmly_opposed")
 kept, dropped = situation_parts.ruled(store, th, act("persuade", noble.id, [noble.id]), [ch(1, N, "open", because="evidence", about=EV)])
-check("(the second review) one committed, shown the found piece by its number, is moved in one step", [c["n"] for c in kept] == [1], dropped)
+check("(the second review) one firmly opposed, shown the found piece by its number, is moved in one step", [c["n"] for c in kept] == [1], dropped)
 kept, dropped = situation_parts.ruled(store, th, act("persuade", noble.id, [noble.id]),
                                       [ch(1, N, "open", because="evidence", about=EV), ch(2, P, "safe", who=N, because="earlier", needs=[1])])
 check("(the second review) ...and, moved, frees his prisoner", [c["n"] for c in kept] == [1, 2], dropped)
@@ -361,13 +361,13 @@ check("(the second review) a warning carries fear to the master, never the playe
 
 st, th = fresh()
 fight = act("assault", noble.id, [noble.id], words=False)
-for w in ("hostile", "committed"):
+for w in ("hostile", "firmly_opposed"):
     stance(th, N, w)
     kept, dropped = situation_parts.ruled(store, th, fight, [ch(1, N, "surrenders", who=N, because="force")])
     check(f"(the second review) a {w} noble beaten surrenders", [c["n"] for c in kept] == [1], dropped)
-stance(th, N, "committed")
+stance(th, N, "firmly_opposed")
 kept, dropped = situation_parts.ruled(store, th, act("quest_done", noble.id, [noble.id], words=False), [ch(1, N, "open", because="force")])
-check("(the second review) a job done for one committed does not move him", not kept and why(dropped) == [R["still_committed"]], dropped)
+check("(the second review) a job done for one firmly opposed does not move him", not kept and why(dropped) == [R["still_committed"]], dropped)
 stance(th, N, "refusing")
 kept, dropped = situation_parts.ruled(store, th, act("quest_done", noble.id, [noble.id], words=False), [ch(1, N, "open", because="force")])
 check("(the second review) ...it may move one who only refused", [c["n"] for c in kept] == [1], dropped)
@@ -385,9 +385,9 @@ check("(the second review) ...short of it, he is not moved", not kept and why(dr
 stance(th, G, "hostile")
 kept, dropped = situation_parts.ruled(store, th, act("gift", guard.id, [guard.id], item="ale", words=False), [ch(1, G, "open", because="goods")])
 check("(the second review) a hostile guard given something he can hold may come round", [c["n"] for c in kept] == [1], dropped)
-stance(th, G, "committed")
+stance(th, G, "firmly_opposed")
 kept, dropped = situation_parts.ruled(store, th, act("bribe", guard.id, [guard.id], coin=PAY, words=False), [ch(1, G, "open", because="coin")])
-check("(the second review) one committed is not bought", not kept and why(dropped) == [R["still_committed"]], dropped)
+check("(the second review) one firmly opposed is not bought", not kept and why(dropped) == [R["still_committed"]], dropped)
 stance(th, G, "")
 kept, dropped = situation_parts.ruled(store, th, act("bribe", noble.id, [noble.id, guard.id], coin=PAY, words=False),
                                       [ch(1, ROAD, "lifted", who=G, because="coin")])
@@ -424,7 +424,7 @@ check("(the second review) ...a kill far from it frees no one", not kept and why
 # ---- (the third review) no stance softened by words, across acts; a hand only where it is; what is so already; the dead warned
 st, th = fresh()
 for w, soft, reason in (("refusing", "terrified", R["still_refusing"]), ("hostile", "wary", R["still_refusing"]),
-                        ("committed", "hostile", R["still_committed"]), ("committed", "wary", R["still_committed"])):
+                        ("firmly_opposed", "hostile", R["still_committed"]), ("firmly_opposed", "wary", R["still_committed"])):
     stance(th, N, w)
     kept, dropped = situation_parts.ruled(store, th, act("persuade", noble.id, [noble.id]), [ch(1, N, soft)])
     check(f"(the third review) words do not soften one {w} to {soft}, to be finished by the next act", not kept
@@ -434,10 +434,10 @@ kept, dropped = situation_parts.ruled(store, th, act("assault", noble.id, [noble
 check("(the third review) ...force may terrify him", [c["n"] for c in kept] == [1], dropped)
 kept, dropped = situation_parts.ruled(store, th, act("persuade", noble.id, [noble.id]), [ch(1, N, "hostile")])
 check("(the third review) ...and words may still turn a refusal to hostility", [c["n"] for c in kept] == [1], dropped)
-stance(th, N, "committed")
+stance(th, N, "firmly_opposed")
 kept, dropped = situation_parts.ruled(store, th, act("persuade", guard.id, [guard.id]),
                                       [ch(1, G, "warns", who=G, about=N), ch(2, N, "terrified", needs=[1]), ch(3, N, "afraid", needs=[1])])
-check("(the third review) a warning frightens one committed, and moves him from nothing", [c["n"] for c in kept] == [1, 3]
+check("(the third review) a warning frightens one firmly opposed, and moves him from nothing", [c["n"] for c in kept] == [1, 3]
       and why(dropped) == [R["still_committed"]], dropped)
 
 st, th = fresh()
@@ -465,11 +465,11 @@ check("(the third review) ...it is dammed, by work done where it is", [c["n"] fo
 
 st, th = fresh()
 th["clues"][th["parts"][EV - 1]["clue"]]["found"] = True
-stance(th, N, "committed")
+stance(th, N, "firmly_opposed")
 for a_, label in ((act("deliver", noble.id, [noble.id], item="salt", words=False), "salt handed to him"),
                   (act("quest_done", noble.id, [noble.id], words=False), "a job done for him")):
     kept, dropped = situation_parts.ruled(store, th, a_, [ch(1, N, "open", because="evidence", about=EV)])
-    check(f"(the third review) one committed, shown the found letter with {label}, is moved by the letter", [c["n"] for c in kept] == [1],
+    check(f"(the third review) one firmly opposed, shown the found letter with {label}, is moved by the letter", [c["n"] for c in kept] == [1],
           dropped)
 stance(th, N, "")
 kept, dropped = situation_parts.ruled(store, th, act("persuade", guard.id, [guard.id, noble.id]),
@@ -489,7 +489,7 @@ kept, dropped = situation_parts.ruled(store, th, kill_sq, [ch(1, EV, "found", be
 check("(the third review) a letter destroyed is not found again", not kept and why(dropped) == [R["no_evidence"]], dropped)
 situation_parts.keep_changes(ws, st, th, kill_sq, [ch(1, EV, "found", because="force")])
 check("(the third review) ...and nothing writes over its destruction", th["parts"][EV - 1]["now"] == "destroyed", th["parts"][EV - 1])
-stance(th, N, "committed")
+stance(th, N, "firmly_opposed")
 kept, dropped = situation_parts.ruled(store, th, act("persuade", noble.id, [noble.id]), [ch(1, N, "open", because="evidence", about=EV)])
 check("(the third review) ...nor shown", not kept and why(dropped) == [R["no_evidence"]], dropped)
 
@@ -510,15 +510,15 @@ check("(the third review) the rescue reads where the trouble is from the town it
       (far_th, dropped))
 
 st, th = fresh()
-stance(th, N, "committed")
+stance(th, N, "firmly_opposed")
 store.save_world_state(st)
 for _ in range(2):
     d = deeds.log(store, "persuade", ws.minutes, "trading_square", npc=noble.id, degree="strong success", by=by)
     events.after_deed(ws, d)
 st = store.load_world_state()
 th = pulse.thread_of(st, "th547")
-check("(the third review) one committed is not won over by a way met: no yes, and the situation goes on",
-      th["status"] == "active" and th["parts"][N - 1]["willing"][by] == "committed", (th["status"], th["parts"][N - 1].get("willing")))
+check("(the third review) one firmly opposed is not won over by a way met: no yes, and the situation goes on",
+      th["status"] == "active" and th["parts"][N - 1]["willing"][by] == "firmly_opposed", (th["status"], th["parts"][N - 1].get("willing")))
 check("(the third review) a failed persuasion wins no one over", not events._won_over(
     {"deeds": [{"kind": "persuade", "minute": ws.minutes, "npc": guard.id, "degree": "failure"}] * 3}, 0, guard.id))
 
@@ -534,7 +534,7 @@ store.save_npc(gone_p)
 # ---- (the fourth review) evidence only to one who saw it; ways by the character and since the stance; a hand where it can be
 st, th = fresh()
 th["clues"][th["parts"][EV - 1]["clue"]]["found"] = True
-stance(th, N, "committed")
+stance(th, N, "firmly_opposed")
 kept, dropped = situation_parts.ruled(store, th, act("persuade", guard.id, [guard.id]),
                                       [ch(1, G, "warns", who=G, about=N), ch(2, N, "terrified", because="evidence", about=EV, needs=[1]),
                                        ch(3, N, "afraid", because="evidence", about=EV, needs=[1])])

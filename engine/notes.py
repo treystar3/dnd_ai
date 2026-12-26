@@ -64,13 +64,13 @@ def _record(ws, who: str):
 
 
 def hall_unjoined(ws, who: str, at: At) -> dict | None:
-    """(f854) N0: the character stands in a town with a guild hall (engine/quests.py hall_in, the test the board's reach uses) and has
-    no rank. {town}: the town's name; {fee}: the joining fee as the clerk's refusal says it."""
-    from engine import mapview, money, quests
+    """(f854) N0: the character stands in a guild hall itself (f987) and has no rank. {fee}: the joining fee as the clerk's refusal
+    says it."""
+    from engine import money, quests
     me = _record(ws, who)
-    if me is None or me.guild_rank or quests.hall_in(ws.world, me.location) is None:
+    if me is None or me.guild_rank or getattr(ws.world.places.get(me.location), "type", "") != "guild":
         return None
-    return {"town": ws.world.places[mapview.top_of(ws.world, me.location)].name, "fee": money.words(quests.G["joining_fee"])}
+    return {"fee": money.words(quests.G["joining_fee"])}
 
 
 def contract_afar(ws, who: str, at: At) -> dict | None:
@@ -186,7 +186,7 @@ def ally_takes_orders(ws, who: str, at: At) -> dict | None:
 READINGS = {                                     # name: (the reading, the slots it fills)
     "can_be_worked": (can_be_worked, ("remains",)),
     "always": (always, ()),
-    "hall_unjoined": (hall_unjoined, ("town", "fee")),
+    "hall_unjoined": (hall_unjoined, ("fee",)),
     "contract_afar": (contract_afar, ("place", "walk", "town")),
     "hunt_here": (hunt_here, ("quarry",)),
     "fight_foe": (fight_foe, ("foe",)),

@@ -27,7 +27,7 @@ from tools import ruling_eval as R
 from engine import act, checks, events, pulse, situation_parts as SP
 
 HARMED = {"here": True, "stake": "harmed", "want": "safety"}
-BLOCKS = {"here": True, "stake": "blocks", "want": "coin", "against": "committed"}
+BLOCKS = {"here": True, "stake": "blocks", "want": "coin", "against": "firmly_opposed"}
 LOOT = {"kind": "danger", "label": "looters in the square", "by": "the looting band", "by_kind": "group"}
 SHUT = {"kind": "closed", "label": "the mill shut by the quarrel", "by": "the millers", "by_kind": "group"}
 FEVER = {"kind": "danger", "label": "fever in the well water", "by": "the fouled well", "by_kind": "group"}

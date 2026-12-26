@@ -121,8 +121,6 @@ Your reply:
     pay in copper at honest village rates (about 20 copper an hour). If you already offered work, don't offer it again.
 """ + __import__("engine.quirks", fromlist=["style_block"]).style_block() + "\n" + __import__("llm.prompts", fromlist=["WORLD_RULES"]).WORLD_RULES + """
 Respond only with JSON matching the schema."""            # (f307) townsfolk talk like people too: the shared style rules; (f583) the voice shown at the end of each request; and they know their world
-_NOTE_RULE = "  journal_note: empty unless JOURNAL NOTE DUE appears in your context; it says what to write.\n"
-CONVERSATION_SYSTEM_UNNOTED = CONVERSATION_SYSTEM.replace(_NOTE_RULE, "")     # (f808) reply.yaml note_when_due: the request's own line asks
 
 
 def _part(start: str, end: str) -> str:
@@ -439,7 +437,7 @@ def memories(npc, now: int | None, last: int = 12, keep=None, *, facing: str = "
     shared = [m for m in npc.memories if (keep(m) if keep is not None else m.kind != "own_life")]   # their own life is given separately (f478: by kind)
     shared = shared[-last:] if last > 0 else []
     held = _memory.attributed()
-    return "\n".join(f"  - {clock.ago_day(m.day, now, npc.id) if now is not None else f'day {m.day}'}"   # (f477) from now, in words
+    return "\n".join(f"  - {clock.ago_day(m.day, now, npc.id, m.minute) if now is not None else f'day {m.day}'}"   # (f477) from now, in words
                      + (f" ({_memory.lead(m, facing, source_name)})" if held else "")                   # (f827) the lead before the words, never in them
                      + f": {_memory.render(m.text)}" for m in shared) or "  (none)"
 
