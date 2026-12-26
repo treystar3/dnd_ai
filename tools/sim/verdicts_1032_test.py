@@ -241,10 +241,13 @@ def broke(change):
     return data_check.verdicts_problems(D)
 
 
-CONFIDED = ["Oh, that's a heavy thing to have seen happen.", "That's no small thing to be worrying about so late at night.", "That ain't a pleasant thought for any man, or elf, to carry around these parts."]
-check("told of the listener's own life, \"that\" with such a word judges it however it goes on; elsewhere it stands",
+CONFIDED = ["Oh, that's a heavy thing to have seen happen.", "That's no small thing to be worrying about so late at night.", "That ain't a pleasant thought for any man, or elf, to carry around these parts.",
+            "That's a heavy thing to carry around with you, friend.", "That's a worrying thing to hear on such a night.", "Oh, that's a shame for him."]
+check("told of the listener's own life, \"that\" with such a word judges it when nothing told follows; elsewhere it stands",
       verdicts.found(said(*CONFIDED), embed=lambda t: None, confided=True) == CONFIDED and verdicts.found(said(*CONFIDED), embed=lambda t: None) == []
-      and verdicts.found(said("That's a good barrel.", "That's a hard road in winter, take the ferry."), embed=lambda t: None, confided=True) == [])
+      and verdicts.found(said("That's a good barrel.", "That's a hard road in winter, take the ferry.", "That's a strange thing to do, the bridge is out.", "That's a hard thing to mend, ask Pell.", "That's a troubling thing, and wolves took two men there.",
+                               "That's a strange thing to do with the bridge out.", "That's a shame with the inn full tonight.", "That's a pity, wolves.", "That's a nasty business, go by day, not at night.", "That's a serious business, go to him.", "That's a small thing, have it.",
+                               "That's a strange thing to say, and not so.", "That's a serious worry, say no."), embed=lambda t: None, confided=True) == [])
 check("an empty bank is refused", broke(lambda D: D.update(bad=[])))
 check("a threshold out of range is refused", broke(lambda D: D.update(near=1.5)) and broke(lambda D: D.update(margin="a bit")))
 check("a pattern that does not compile is refused", broke(lambda D: D["patterns"].update(hard="(")))

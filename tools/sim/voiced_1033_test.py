@@ -56,7 +56,7 @@ if voiced is None or not hasattr(contracts, "NPCVoice") or not hasattr(contracts
 
 # ---- the contracts and the switch
 V = voiced.V
-check("the switch ships off, and the tables pass their check", V["enabled"] is False and not [p for p in data_check.check() if "voiced" in p or "npc_voice" in p],
+check("the switch ships on, and the tables pass their check", re.search(r"^enabled: true$", __import__("pathlib").Path("data/rules/voiced.yaml").read_text(encoding="utf-8"), re.M) and not V["enabled"] and not [p for p in data_check.check() if "voiced" in p or "npc_voice" in p],
       (V["enabled"], [p for p in data_check.check() if "voice" in p]))
 today = contracts.NPCReply.model_json_schema()
 check("a reply's schema has no place for the passage or the kind of line, and the note is still last",
@@ -575,22 +575,61 @@ R_ = lambda speech, kind, **k: NS(**{"speech": speech, "heard_as": kind, "intent
 _n = verdicts._scores
 verdicts._scores = lambda said, embed: None
 for kind, said, speech, free in (("loss", "My mother died last month.", "Oh. Was she someone who spent much time out in these parts?", True),
-                                 ("loss", "I lost a friend.", "Oh, that's a heavy thing for a piece of steel to do. Was he someone who looked after himself well?", True),
+                                 ("loss", "I lost a friend.", "Oh, that's a heavy thing for a piece of steel to do. Was he someone who looked after himself well?", False),
                                  ("danger", "Something followed me here.", "That ain't a pleasant thought for any man, or elf, to carry around these parts.", True),
-                                 ("trouble", "I have no memory.", "That's a bit of an odd thing for a man with your gear to say. You staying in town for long, then?", True),
+                                 ("trouble", "I have no memory.", "That's a bit of an odd thing for a man with your gear to say. You staying in town for long, then?", False),
                                  ("loss", "My mother died last month.", "Did the reeve hang her?", False), ("trouble", "I have no memory.", "The healer's by the well.", False),
                                  ("danger", "Something followed me here.", "Is it still in the cellar?", False), ("trouble", "I have nowhere to go.", "Do you want a room?", False)):
     got = voiced.settled(R_(speech, kind), V_(said))
     check(f"{kind}: '{speech}' {'told nothing and may be found again' if free else 'stands'}", got[1] == free, got)
+check("what is left behind a cut opens with a capital", voiced.settled(R_("That's a fine thing for you... do you have a name for the little one?", "good_news"), V_("I'm to be a father."))[0].startswith("Do you have"))
 near = []
 verdicts._scores = lambda said, embed: near.append(said) or [(1.0, 0.0)] * len(said)
 check("an answer to a question is cut by its shape alone: a near meaning costs none", voiced.settled(R_("I can't do that, I've bills to pay like anyone else. It's a fair price.", "asks_them"), V_("Would you take less?"))[0].startswith("I can't") and not near, near)
 verdicts._scores = _n
 r = tries("Una Roe", "What news?", dict(speech="Nothin' much, folks talk 'bout the well. I ain't hidin' nary a thing from ya."), f'"Nothing much, folks talk about the well." {PUTS} "I ain\'t hiding a thing from you."', kind="asks_place")
 check("dropped letters are put back in what they say", r.spoken == "Nothing much, folks talk about the well. I ain't hiding a thing from you." and "hiding a thing" in shows(r), (r.spoken, r.shown))
+NEARLY = ["No, there's nary a guard at night.", "I don't know, nary a guard came.", "I've not been there, but there's nary a bed left.", "The will o' the wisp took him.", "Ask at the Jack o' Lantern."]
+check("a negative before it, in another part of the sentence, does not turn 'nary' round; a name with o' keeps it",
+      [voiced.unslurred(x) for x in NEARLY] == [x.replace("nary a", "not a") for x in NEARLY], [voiced.unslurred(x) for x in NEARLY])
+PUT_TO = ["Will you stay with us tonight?", "Do you want to rest here tonight?", "Can you start tomorrow?", "When can you start?", "Have you tried the old woman outside town?", "Did you ask at the big house down the road?",
+          "Can you wash dishes for a meal?", "What about the old house?", "Is there a ferry there?", "Why not go to the old house?",
+          "Do you need a place to stay?", "You want some supper and a place here?", "When can you move in?", "Do you want something to do here?", "How would a day helping here suit you?", "Why go out at night with killers about?", "Who else has died there?", "Why do people die on that road?", "How many more people died there?", "When do you want to start?", "Did you come by a bridge that's out?"]
+ASKED = ["Did it happen all at once?", "Was it sudden?", "You want some water?", "Where did you see it last?", "What was your friend like?", "Is there somebody with you?", "Have you eaten?", "Are you hurt?", "Is it still following you?"]
+put = lambda s: bool(voiced.telling(s, "trouble", voiced.Voice(label="x", head="x", said="I have no bed and I lost my work.", things=["a room for the night"]), []))
+check("a question that puts something to them they could accept or go to is no bare question; what was, who and how are they is",
+      all(map(put, PUT_TO)) and not any(map(put, ASKED)), ([s for s in PUT_TO if not put(s)], [s for s in ASKED if put(s)]))
+shows_ = lambda act, said: bool(voiced.misses_shown(f'{act} "{said}"'))
+check("a way or figure shown by hand is held to the words, in whatever form they hold it; handling is none",
+      shows_("He points right.", "Go left at the well.") and shows_("She holds up three fingers.", "Two coppers.") and shows_("He nods to the north.", "Take the south road.") and shows_("He points right.", "That's all right.") and not shows_("He points right.", "Turn right at the well.")
+      and not shows_("He holds the page flat with two fingers.", "It's torn.") and not shows_("She holds up four fingers.", "It's 4 silver.") and not shows_("He points north.", "The northern road."))
+check("telling the words' matter in what is done is caught behind a nod as well", re.search(V["retells"], "She says with a nod that the bridge is out.", re.I) and not re.search(V["retells"], "she says as she points at the door.", re.I))
+check("the stranger is you, but not when somebody else is meant", voiced.mended("He looks at the stranger.") == "He looks at you." and "the stranger who" in voiced.mended("He looks at the stranger who came in behind you."))
+check("a piece of a sentence is not set before the words", voiced.own_words('"I was born here," and he nods. "So I stay."', "I was born here, So I stay.") == "")
+
+MENDS = [("There's nary a guard on the gate at night.", "There's not a guard on the gate at night."), ("Nary a one has gone in.", "Not a one has gone in."),
+         ("It is called 'The Griffin' here.",) * 2, ("The password is 'robin'.",) * 2, ("Ask at ‘The Old Cabin’, they're bakin' now.", "Ask at ‘The Old Cabin’, they're baking now."),
+         ("Will there be guards at the gate?",) * 2, ("Three o' clock.",) * 2, ("A bit o' bread for ya.", "A bit of bread for you."), ("'Bout time, I was givin' up on 'em.", "About time, I was giving up on 'em.")]
+wrong = [(a, voiced.unslurred(a)) for a, b in MENDS if voiced.unslurred(a) != b]
+check("...and no name, quoted text or negative is changed by it", wrong == [], wrong)
+_n = verdicts._scores
+verdicts._scores = lambda said, embed: None
+STANDS = [("trouble", "I have to go to Redstone.", "That's a hard way to go in winter, wolves took two men there."), ("trouble", "I have to go to Redstone.", "That's a strange thing to do, the bridge is out."),
+          ("trouble", "I have to go to Redstone.", "That's a hard thing to do since the bridge fell."), ("trouble", "I lost my work and I have no bed for tonight.", "Do you want a bed here tonight?"),
+          ("trouble", "I lost my work and I have no bed for tonight.", "Do you want work here?"), ("trouble", "I'm alone here.", "Do you want to sleep here tonight?"),
+          ("trouble", "I have no memory.", "Have you tried the old mill?"), ("danger", "Something is out there.", "Did you know two men died out there last week?"),
+          ("danger", "Something is out there.", "Did you know wolves killed people there?"), ("other", "Is it a good road?", "That's a hard thing to say.")]
+wrong = [x for x in STANDS if voiced.settled(R_(x[2], x[0]), V_(x[1]))[1]]
+check(f"{len(STANDS)} warnings, offers, leads and answers are kept as they were decided", wrong == [], wrong)
+verdicts._scores = _n
+r = tries("Ursa Roe", "Where is the smith?", dict(speech="The smith is by the gate."), '"The smith is by the gate." {n} points north, up the street.', '"The smith is by the gate." {n} points up the street.', kind="asks_place")
+check("a way shown that the words do not hold is a miss", len(r.voices) == 2 and "north" not in shows(r), (len(r.voices), r.shown))
 r = tries("Ulla Roe", "Fine day.", dict(speech="It is."), '"It is." {n} leans her weight against the post and pushes the hair from her brow.')
 check("a worn turn is put plainly in place of a second asking", len(r.voices) == 1 and shows(r) == '"It is." Ulla leans against the post and pushes the hair from her forehead.', (len(r.voices), r.shown))
 check("each request deals what kind of thing they do", all("WHAT THEY DO: " in last(x) for x in r.voices) and voiced.V["moved_by"]["loss"] == ["taken"])
+
+r = tries("Uta Roe", "Fine day.", dict(speech="I was born here, so my tongue's stayed local."), '"I was born here," {n} watches the stranger with an easy expression, and points at the door. "So my tongue\'s stayed local."', '"I was born here," she points at the stranger. "So my tongue\'s stayed local."', kind="asks_them", gender="female")
+check("words broken inside a sentence by what is done are put after it, the listener called you", "you" in shows(r) and "stranger" not in shows(r) and shows(r).endswith('"I was born here, so my tongue\'s stayed local."'), (len(r.voices), r.shown))
 
 # ---- kept words, and what binds them
 # kept words

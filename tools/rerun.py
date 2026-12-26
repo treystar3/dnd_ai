@@ -625,7 +625,7 @@ def make_stub_recording(folder: Path, n: int = 40, seed: int = 39, persona: str 
     import random
     import simlib
     stub = simlib.Stub("warrior", seed)
-    held = simlib.install(stub)
+    held = simlib.install(stub, shipped=True)
     from engine import recording
     from engine.session import CampaignSession
     from npc.traits import load_traits

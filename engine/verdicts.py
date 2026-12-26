@@ -17,7 +17,7 @@ Embed = Callable[[list[str]], list[list[float]] | None]
 QUOTED = re.compile(r'"([^"]*)"|“([^“”]*)”')
 ENDS = re.compile(r"((?<=[.!?])(?<!\bMr\.)(?<!\bMrs\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bSt\.)\s+)")    # split keeps the gaps
 CLOSED = ('.', '!', '?', '…', '"', '”')
-FILLS = {"adj": "adjectives", "bare": "bare_adjectives", "noun": "nouns", "self": "judging_nouns", "run": "run", "odd": "pointed_at"}
+FILLS = {"adj": "adjectives", "bare": "bare_adjectives", "noun": "nouns", "self": "judging_nouns", "run": "run", "odd": "pointed_at", "light": "light", "borne": "borne"}
 
 
 def patterns(table: dict) -> dict[str, re.Pattern]:
@@ -69,8 +69,8 @@ def general_only(text: str) -> list[str]:
 
 def found(text: str, embed: Embed | None = None, confided: bool | None = None) -> list[str]:
     """The judging sentences of a passage's spoken words, in order. embed: texts to unit vectors, or None (llm/embed.py's own).
-    confided: whether they answer something told of the listener's own life. Then "That's a heavy thing ..." judges it, however it goes
-    on; False, they are an answer, and only their shape is asked: a near meaning would cost one."""
+    confided: whether they answer something told of the listener's own life. Then "That's a heavy thing ..." judges it, when nothing told
+    follows; False, they are an answer, and only their shape is asked: a near meaning would cost one."""
     said = _spoken(text)
     shaped = [s for s in said if _shaped(s) or confided and _P["pointed"].search(_plain(s))]
     if confided is False:

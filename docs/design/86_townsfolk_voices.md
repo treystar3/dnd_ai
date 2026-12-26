@@ -50,12 +50,14 @@ words(reply):
                and not decided and tells_nothing(reply.speech)
     otherwise KEPT
 
-tells_nothing(speech): no name, figure or ware, no yes or no, and nothing the speaker says they will, can, did or did not do
+tells_nothing(speech): every sentence is a greeting, a plain word, a seat or drink offered, or a question that opens in one of the
+               ways of V.plain.open and puts nothing to the listener they could accept, act on or go to; no name, figure or ware
 
 second call (npc_voice), samples as earlier turns:
     KEPT: "They say exactly: ..." -> the quoted words must be those words, in order, nothing more; it writes the movement
     FREE: it writes words and movement; the draft is not sent. Judging sentences are cut (engine/verdicts.py)
     both: a thing that passes between them and "you" must be on V.on_the_spot (a stool, water, a light), or be the gift
+    both: a way or a figure shown by hand must be in the words (V.shown); what they do is dealt by the kind of line (V.moved_by)
     FREE only: nothing they sell, no work, nothing "yours" or free of charge is spoken of
     a miss: asked once more with the reason; then the draft is shown as today
 the passage names the speaker when its movement opens with a bare He or She of their gender (f1034)
@@ -75,7 +77,11 @@ Why this way:
 - The trial's gain was mostly in three things: no accent, an answer fitted to the kind of line, movement. The first two now shape the
   first call, the third is the second call's. Where people confide something, the trial's own way of writing stands whole.
 - A failure costs style, never a turn. When a passage is shown the narrator's frame is not asked.
-- **The cost:** every other reply gains a call. In the trial the passage took about 1.4 seconds on this PC (4070 Ti Super). Slower cards wait longer; not measured.
+- **The cost**, played on this PC (4070 Ti Super) on 2026-12-25, one game of the same 17 lines on and off: the second call takes 1.55
+  seconds (median of 15). The wait for a reply grew by more, from 4.0 to 6.5 seconds in the median and from 5.1 to 6.9 on average (13 spoken replies), since the first call's prompt is
+  longer (some 600 tokens) and the two calls share one slot, so neither finds its prompt kept (0 tokens against 2,142 in half of the
+  replies without voices). A third slot, or a prompt kept beside the reader's, would win back part of it: not built.
+- On the RTX 3060 it is not measured. Reading and writing there are slower, so the wait grows by more than 2.5 seconds.
 
 ## 4. What has to change, by place
 
@@ -122,6 +128,6 @@ Why this way:
 - Q1. The sample exchanges are lines written in advance; the owner reads new ones first. They have read the outputs, not the samples.
 - Q2. A few are funny: which residents, and is it a trait drawn when they are made?
 - Q3. How often the second call is dropped for time on a slower card (budget.yaml reserve).
-- Q4. The time on a 3060 is not known.
+- Q4. The time on a 3060 is not known. Win back part of the wait with a slot of its own for the second call?
 - Q5. The trial never saw prices, offers or gifts. In the game's live runs of 2026-12-25 (round 3, 35 passages) prices, ways and facts came through exactly, since they are
   kept words. No gift, offer of work, request or opened secret has come up in a live run yet: only the tests hold those.

@@ -124,13 +124,18 @@ def _heard(voice: Voice) -> set[str]:
 
 def only_asks(sentence: str, plain_ones: set[str], heard: set[str], sold: set[str]) -> bool:
     """Whether a question tells nothing by what it holds: no name, figure, nor thing or person it speaks of as known ("the cellar"), nothing
-    sold here or dealt in, and no statement with a question's mark."""
+    sold here or dealt in, no statement with a question's mark, and nothing put to them that they could accept, act on or go to."""
     T, said = V["plain"], " ".join(w for w in level(sentence) if w != "?")
     from npc import passing
     got = set(said.split())
+    spot = "|".join(sorted({x for w in V["passing"]["on_the_spot"] if passing.one(w) not in sold for x in (w, w + "s")}))
     names = {m[0].lower() for m in re.finditer(CAPITAL + r"\w*", plain(sentence))} - heard
-    return not (names or re.search(r"\d", said) or got & (set(T["not_asked"]) - heard) or "me" in got or {passing.one(w) for w in got} & sold
-                or any(w not in plain_ones for w in re.findall(T["new"], said)) or re.search(T["no_question"].replace("{clause}", T["clause"]), said))
+    known_as = {w for m in re.finditer(T["new"], said) for w in (m[1].split() if m[1] else [m[2]])}
+    if not re.search(T["open"].replace("{spot}", spot), said) or re.search(T["never_asked"], said) or got - plain_ones:
+        return False
+    return not (names or re.search(r"\d", said) or got & set(T["not_asked"]) or "me" in got or {passing.one(w) for w in got} & sold
+                or known_as - heard - {*T["known_as"], *V["passing"]["on_the_spot"]} or re.search(T["asserts"], said) and (got - plain_ones or " to " in f"{re.search(T['asserts'], said)[0]} ")
+                or re.search(T["no_question"].replace("{clause}", T["clause"]), said))
 
 
 def telling(speech: str, kind: str, voice: Voice, know: list[str]) -> list[str]:
@@ -180,7 +185,10 @@ def settled(reply, voice: Voice) -> tuple[str, bool]:
     line = '"' + reply.speech.replace('"', "'").strip() + '"'
     left = verdicts.cut(line, asked.compute("draft_verdicts", lambda: verdicts.found(line, confided=reply.heard_as in V["told"])))
     speech = left[1:-1].strip() if level(left) else ""
-    free = reply.heard_as in V["free"] and (not speech or not telling(speech, reply.heard_as, voice, []) and not (reply.heard_as == "other" and "?" in voice.said))
+    if speech and not reply.speech.strip().startswith(speech):
+        speech = speech[0].upper() + speech[1:]                  # what stood before it is cut
+    free = (reply.heard_as in V["free"] and not (reply.heard_as == "other" and "?" in voice.said)
+            and (not speech or not telling(speech, reply.heard_as, voice, [])))
     return speech or reply.speech, free
 
 
@@ -266,10 +274,16 @@ def _loose(speech: str, table: str = "loosen") -> str:
     """One run of spoken words with the contractions people make (or by another table), a sentence's capital kept."""
     def small(m, short):
         out = m.expand(short)
-        return out[:1].upper() + out[1:] if m[0][:1].isupper() else out
+        return out[:1].upper() + out[1:] if re.sub(r"\W", "", m[0])[:1].isupper() else out
     for pattern, short in V[table]:
         speech = re.sub(pattern, lambda m, short=short: small(m, short), speech, flags=re.I)
     return speech
+
+
+def unslurred(speech: str) -> str:
+    """The line with its dropped letters put back, but for what stands in single quotes: a name, a sign's words."""
+    bits = re.split(r"((?<!\w)['‘](?!(?:em|bout|round|til|tis|twas|cause)\b)\w.*?['’](?!\w))", speech, flags=re.I)
+    return "".join(b if i % 2 else _loose(b, "unslur") for i, b in enumerate(bits))
 
 
 def loosen(passage: str) -> str:
@@ -300,7 +314,8 @@ def own_words(passage: str, speech: str) -> str:
         return ""
     if broken and not re.search(V["tag"], passage):           # (a tag belongs inside a sentence: "The boat goes," Jory says, "at noon.")
         done = " ".join(x for x in (*(p.strip() for p in out[::2]), passage[last:].strip()) if x)
-        return f'{done} "{speech}"' if done[:1].isupper() and done[-1:] in ".!?" else ""
+        opens = not re.match(r"(?:and|or|but|with|without|as|while|then|says?|adds?|asks?|calls?)\b", done, re.I)      # no piece of a sentence
+        return f'{done[:1].upper()}{done[1:]} "{speech}"' if opens and done[-1:] in ".!?" else ""
     return "".join(out) + passage[last:]
 
 
@@ -311,6 +326,16 @@ def mended(passage: str) -> str:
             t = re.sub(pattern, short, t)
         return t
     return around_words(passage, change)
+
+
+FIGURES = "none one two three four five six seven eight nine ten".split()
+
+
+def misses_shown(text: str, D: dict | None = None) -> list[str]:
+    """The ways and figures a gesture shows that the words do not hold ("north" is held by "northern", "four" by "4")."""
+    said = level(words(text))
+    told = lambda w: re.search((D or V)["side_told"].replace("{side}", w), " ".join(said)) if w in ("left", "right") else any(x.startswith(w) or w in FIGURES and x == str(FIGURES.index(w)) for x in said)
+    return [m[0] for m in re.finditer((D or V)["shown"], action(text), re.I) if not told((m[1] or m[2] or m[3]).lower())]
 
 
 def misses(npc, text: str, free: bool, gift: str, given: str, known_, tells: list[str]) -> list[str]:
@@ -328,6 +353,9 @@ def misses(npc, text: str, free: bool, gift: str, given: str, known_, tells: lis
         out.append(A["handed"].format(what=", ".join(wrong)))
     if m := re.search(V["retells"], done, re.I):
         out.append(A["retells"].format(what=m[0]))
+    said = level(words(text))
+    if untold := misses_shown(text):
+        out.append(A["retells"].format(what=", ".join(untold)))
     if stranger := truth.coined(done, given, set(known_) | set(re.findall(r"\w+", npc.name.lower()))):
         out.append(A["unknown"].format(name=stranger))
     if ghost := phantoms.found("npc_voice", done, given):
@@ -355,7 +383,7 @@ def passage(npc, reply, voice: Voice, context: dict) -> str:
     if getattr(reply, "heard_as", "") not in V["kinds"] or not level(reply.speech):
         _ended(npc, reply, "none", "draft", ["no kind of line was read, or the reply has no words"])
         return ""
-    reply.speech = _loose(reply.speech, "unslur")
+    reply.speech = unslurred(reply.speech)
     reply.speech, free = settled(reply, voice)
     text, came, why = _tried(npc, reply, voice, context, free)
     _ended(npc, reply, "free" if free else "kept", came, why)
@@ -469,6 +497,7 @@ def problems(D: dict | None = None) -> list[str]:
             gives = passing.refused(passing.passed(action(says)))
             need(not gives, f"{where}: hands the stranger something to keep ({', '.join(gives)})")
             need(not re.search(D["retells"], action(says), re.I), f"{where}: what they do tells what they say")
+            need(not misses_shown(says, D), f"{where}: a way or a figure is shown that the words do not hold")
             if s.get("kind") in free and not s.get("kept") and D["plain"] == V["plain"]:
                 tells = telling(words(says), s["kind"], Voice(label="", head="", said=s["said"]), [s["know"]] if s["know"] != D["nothing"] else [])
                 need(not tells, f"{where}: its words tell something ({' '.join(tells)})")
@@ -488,7 +517,7 @@ def problems(D: dict | None = None) -> list[str]:
         need(number(D["trust"]["high"].get("from")) and number(D["trust"]["low"].get("below")), "trust: high.from and low.below, numbers")
         for k in ("on_the_spot", "idle", "aims", "shows", "lifts", "looks", "gets", "slides", "goes", "boards", "not_with", "packed", "bags"):
             need(D["passing"][k] and all(map(text, D["passing"][k])), f"passing.{k}: words (one that reads as yes, no, on or off in quotation marks)")
-        for k in ("to", "sent_words", "words"):
+        for k in ("to", "sent_words", "words", "known_as"):
             need(D["plain"][k] and all(map(text, D["plain"][k])), f"plain.{k}: words (one that reads as yes, no, on or off in quotation marks)")
         need(set(D["moved_by"]) == set(kinds) and all(m and set(m) <= set(D["moves"]) for m in D["moved_by"].values()), "moved_by: every kind, with rows of moves")
         need(set(D["told"]) <= set(free), "told: kinds that are free")
@@ -497,7 +526,7 @@ def problems(D: dict | None = None) -> list[str]:
         need(D["others"] and all(map(text, D["others"])), "others: words")
         need(number(D["style"]["repeats"]) and 0 < D["style"]["repeats"] <= 1, "style.repeats: a share, above 0 and at most 1")
         for where, pattern in [("plain", p) for p in (*D["plain"]["whole"], *(D["plain"][k].replace("{spot}", "x") for k in ("clause", "asked", "sent")), D["plain"]["no_question"].replace("{clause}", D["plain"]["clause"]), *(p for k in kinds.values() for p in k.get("says", ())))] \
-                + [("retells", D["retells"]), ("style.stock", D["style"]["stock"])] + [("plain.new", D["plain"]["new"]), ("tag", D["tag"])] + [(t, p) for t in ("loosen", "swaps", "unslur") for p, _ in D[t]]:
+                + [("retells", D["retells"]), ("style.stock", D["style"]["stock"])] + [("plain.new", D["plain"]["new"]), ("tag", D["tag"]), ("shown", D["shown"]), ("plain.asserts", D["plain"]["asserts"]), ("plain.open", D["plain"]["open"].replace("{spot}", "x")), ("side_told", D["side_told"].replace("{side}", "left")), ("plain.never_asked", D["plain"]["never_asked"])] + [(t, p) for t in ("loosen", "swaps", "unslur") for p, _ in D[t]]:
             try:
                 re.compile(pattern)
             except re.error as e:

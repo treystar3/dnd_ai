@@ -8,14 +8,17 @@ adjectives: [hard, difficult, heavy, terrible, awful, dreadful, sad, cruel, roug
              frightening, strange, serious, fine, bold]                                 # before a noun
 bare_adjectives: [hard, difficult, terrible, awful, dreadful, sad, cruel, lonely, grim, painful]    # these end a sentence alone
 run: [to, sure, anyone, anybody, someone, somebody, around, about, with, alone, along, through, by, at, in, for, all, every, each, day, night, so, long, once, your, own, age, yourself, you, again, inside, "on"]    # a verdict's end may run on in these: they tell of nobody and nothing
-pointed_at: [pleasant, easy, small, light, nice, odd, unkind]                          # with the adjectives, in `pointed`
+light: [to, sure, anyone, anybody, someone, somebody, around, about, with, with no, alone, along, through, by, at, in, for, all, every, each, day, night, so, long, once, your, own, age, yourself, you, again, "on", a, an, any, one, such, this, that, these, those,
+        parts, or, and, even, especially, just, only, late, man, woman, person, soul, body, elf, dwarf, lad, lass, friend, stranger, traveller, him, her, them, it, "'em", me, us, memories, company, poor]     # words that tell nothing after "that's a heavy thing"
+borne: [carry, carrying, bear, hear, hearing, say, know, worry, worrying, lose, losing, live, have, having, seen, see, happen, happened, be, go]     # nor do these, but only after "to": by itself one may bid or advise
+pointed_at: [worrying, troubling, nasty, scary, uneasy, pleasant, easy, small, light, nice, odd, unkind]                          # with the adjectives, in `pointed`
 patterns:                              # regular expressions, any case; {adj} {bare} {noun} {self} {run} {tail} are filled from above
   tail: |-
     (?:,? (?:to (?:not )?(?:carry|bear|go through|go|lose|live with|happen|hear|be|say|know)(?: it)?(?: {run}){0,5}(?: (?:onto|to|into|through) (?:my|our|your) (?:doorstep|door|house))?|for (?:(?:you|ya|anyone|anybody|someone|somebody|all of us|us all)|(?:one|any|a single) (?:person|man|woman|body|soul))|especially (?:for )?(?:one|anyone|anybody|someone|somebody)(?: (?!the\b|he\b|she\b|they\b|\d|(?-i:[A-Z]))[\w'’]+){0,9}))
   about: |-
     ^(?:(?:well|oh|aye|ah|now),? )*(?:(?:that|it|this)(?:'s| is| was| sounds(?: like)?| must be| must have been| seems)|what|such) (?:(?:quite|such) )?(?:(?:(?:a (?:little )?bit|something|rather) of )?(?:a|an) )?(?:(?:very|real|truly|right) )?(?:{adj} (?:(?:sort|kind) of )?{noun}|(?:{adj} )?{self}){tail}{0,3}[.!,]*$|^(?:(?:well|oh|aye|ah|now),? )*(?:that|it|this)(?:'s| is) a lot{tail}{1,3}[.!,]*$
-  pointed: |-                          # of what somebody has just confided, "that" with one of these judges it, however it goes on
-    ^(?:(?:well|oh|aye|ah|now)\b[,.]? )*(?:that|this)(?:'s| is| was| ain't| isn't| wasn't| sounds like| must be| must have been) (?:(?:quite|not|such|(?:a (?:little )?bit|something|rather) of) )*(?:a|an|no) (?:(?:very|real|truly|right) )?(?:{adj}|{odd}) (?:(?:sort|kind) of )?{noun}\b
+  pointed: |-                          # of what somebody has just confided, "that" with one of these judges it, when all that follows is of `light` or `borne`: any other word may tell something
+    ^(?:(?:well|oh|aye|ah|now)\b[,.]? )*(?:that|this)(?:'s| is| was| ain't| isn't| wasn't| sounds like| must be| must have been) (?:(?:quite|not|such|(?:a (?:little )?bit|something|rather) of) )*(?:a|an|no) (?:(?:very|real|truly|right) )?(?:(?:{adj}|{odd}) (?:(?:sort|kind) of )?|(?={self}\b))(?!way\b|time\b)(?:{noun}|{self})(?:[ ,]+(?:to (?:not )?(?:(?:be|have) )?{borne}(?: {borne})?|{light})\b)*[.!,]*$
   hard: |-
     ^(?:(?:well|oh|aye|ah|now),? )*(?:that|it|this)(?:'s| is| sounds| must be| must have been) (?:(?:very|so|awfully|a bit) )?{bare}{tail}{0,3}[.!,]*$|^(?:(?:well|oh|aye|ah|now),? )*(?:that|it|this) (?:doesn't|does not|don't) sound (?:so |very |too )?(?:good|right|nice|fun|easy|pleasant)(?: at all)?[.!,]*$
   general: |-

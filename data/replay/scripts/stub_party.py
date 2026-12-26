@@ -46,7 +46,7 @@ def record(folder: Path, root: Path) -> Path:
     sys.path.insert(0, str(root / "tools"))
     import simlib
     stub = simlib.Stub("warrior", SEED)
-    held = simlib.install(stub)
+    held = simlib.install(stub, shipped=True)
     from core.models import Entity
     from engine.session import CampaignSession
     from npc.traits import load_traits

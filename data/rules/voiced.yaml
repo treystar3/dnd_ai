@@ -12,7 +12,7 @@
 #   free          the kinds whose words the passage may find for itself, when the reply decided nothing (decides) and told nothing (plain),
 #                 or only judged (engine/verdicts.py)
 #   decides       with one of these intents the words stand as they are decided; keeps_back: nor is their nature told
-enabled: false
+enabled: true
 reads: |-
   Before you answer, read the line they said, and settle two things about it.
     heard_as: what kind of line it was, one of:
@@ -53,7 +53,7 @@ kinds:
     shapes: [act_words, words_act_words, act_few, scenery]
   loss:
     reads: "the stranger states that somebody they loved is dead; never a question to you"
-    speech: "A plain word first ('I'm sorry', or only 'Oh'), then ask one thing about the one who is gone. Never about the cause, and nothing about your own life."
+    speech: "A plain word first ('I'm sorry', or only 'Oh'), then ask one thing about the one who is gone, whom you never met and who wasn't of this place: what they were like, what they were called, whether it was sudden. Never about the cause, and nothing about your own life."
     for: "Somebody the stranger loved is dead. A plain word first ('I'm sorry', or only 'Oh'), and something done that makes room for them. Then they ask {ask}. Never about the cause, and nothing about their own life."
     shapes: [act_words, words_act_words, act_few, scenery]
   quarrel:
@@ -115,7 +115,12 @@ plain:
     - "(?:oh )?that's (?:good|wonderful|lovely|grand|fine|happy) news"
   to: [stranger, friend, traveller, sir, miss]                  # and the name they know the one who spoke by
   not_asked: [room, bed, work, job, pay, coin, coins, copper, silver, gold, price, buy, sell]      # a question with one of these offers or asks for what is dealt in
-  new: '\b(?:the|my|our) (\w+)'          # nor may a question hold a thing, so named, that is neither of `words` nor the stranger's
+  # the ways a question may open that puts nothing to the stranger they could accept, act on or go to: what was, who, where, and whether they are well
+  open: '^(?:(?:oh|and|so|but|well|then|now|is that so) )*(?:(?:what|who|whom|whose|when|where|why|how|which)\b(?! (?:about|if|not|don''t|do you say)\b)|(?:was|were|did|is|are|has|had|does|do) (?:it|he|she|they|that|this)\b|(?:was|were|did) (?:there|you|your|any|some)|is (?:there )?(?:somebody|someone|anybody|anyone|anything|something)\b|will (?:it|he|she|they) be\b|will you (?:name|call)\b|(?:are|do|have) you (?:hurt|ill|sick|cold|hungry|thirsty|tired|alone|all right|well|sure|feel|remember|eaten|slept|had|got)\b|(?:do )?you (?:want|need) (?:to (?:sit|eat|drink|try)(?: (?:down|first|some|something|it))?|(?:some|any|a|something)(?: (?:hot|cold|warm|of|to eat|to drink|{spot}))*)$|you (?:hurt|ill|cold|hungry|tired|all right|sure)\b|(?:somebody|someone|anybody|anyone) with you\b|have you got (?:some|any)where to\b|(?:can|could) you (?:see|hear|feel|move|walk|stand|sit|breathe|sleep|eat|make a fist|close|open|lift|bend|turn|show)\b|(?:have|did|do|are|is|was|were) (?:you|he|she|it|they)$|never$|both of them\b|(?:his|her|their|your) own\b)'
+  never_asked: '\b(?:people|anybody|others|more|many)\b.*\b(?:die|died|dead|killed)\b|^(?:when|how soon|how long)\b.*\bwant to\b|^(?:wh\w+|how)\b.*\b(?:can|could|would|should|shall|might|may|must|will)\b|\belse\b|\bthat''s\b|\bwith\b.*\b(?:out|gone|dead|down)\b|\b(?:can|could|would|should|shall|might|may|must|won''t|will) (?:you|we|i)\b(?! (?:name|call|see|hear|feel|move|walk|stand|sit|breathe|sleep|eat|make a fist|close|open|lift|bend|turn|show)\b)|\b(?:have|did|had) you (?:ever )?(?:tried|try|asked|ask|been|spoken|speak|talked|talk|looked|look|gone|go|thought|think|heard|hear)\b|\bto\b.*\b(?:tonight|tomorrow)\b(?<!somewhere to sleep tonight)|\bthere''s\b|\bis there (?!(?:somebody|someone|anybody|anyone|anything|something)\b)'
+  known_as: [last, first, thing, things, one, other, time, night, day, road, whole, name, side, real, who, that, you, he, she, it, told, said, was, were, did, do, "on", of, with, for, from, to, at, or, and, as, "no"]      # what `new` finds may be one of these
+  new: '\b(?:the|my|our) ((?:\w+ ){0,2}\w+)|\b(two|three|four|five|six|seven|eight|nine|ten|dozen|hundred|thousand)\b'      # nor may a question hold a thing, so named, that is neither of `words` nor the stranger's, nor a figure
+  asserts: '\b(?:know|knew|hear|heard|say|said|tell|told|think|thought|remember)\b|\b(?:want|like|care|need) to (?:sleep|stay|live|work)\b'      # with one of these it may hold no word at all beside `words` and the stranger's; the last offer a place
   no_question: '^(?:(?:and|so|but|oh|well|no) )*(?:he|she|it|they|there|this|that|the)\b|\b(?:know|hear|heard|say|said|tell|told|think|see|saw|remember|that)\b.*(?:{clause})'      # it says a thing, whatever its mark
   clause: '(?<!\bwhere )(?<!\bwhy )(?<!\bwho )(?<!\bhow )(?<!\bwhat )(?<!\bwhen )\b(?:he|she|it|they|you|there|(?:the|your|his|her|their) \w+) (?:is|was|were|has|had|did|are|can|could|went|came|left|died|took|told|said)\b'
   asked: '^(?:(?:here|now|well|oh|please|just|then|no|come on|go on|and) )*(?!.*\btonight\b)(?:(?:sit|stand|stay|come|lie|rest|wait|warm|lean|breathe|hush|listen|look|go|show|tell|let me (?:see|look))\b|(?:have|drink|eat|mind)\b(?=.*\b(?:{spot})\b)|take (?:your time|(?:a|the) (?:seat|stool|chair|bench|breath|moment|minute))\b)'
@@ -128,13 +133,13 @@ plain:
           sleep, slept, eat, eaten, drink, rest, feel, feeling, felt, hurt, hurts, like, liked, call, called, calling, look, looking, looked, see, seen, saw, say, said, tell, told, talk, talked, speak, spoke, ask, asked, want, wanted, need, needed,
           take, took, taken, lose, lost, find, found, try, tried, mend, keep, make, made, happen, happened, start, started, stop, stopped, wait, waiting, know, hear, heard, remember, meet, met, follow, followed, following, move, close, touch, warm, walk,
           name, today, tonight, now, yet, still, again, ever, always, often, while, ago, long, last, first, home, family, mother, father, brother, sister, son, daughter, child, children, wife, husband, friend, friends, anybody, anyone, somebody, someone,
-          somewhere, anywhere, anything, something, nothing, everything, person, people, man, woman, boy, girl, baby, thing, sudden, suddenly, quick, ill, sick, old, young, alone, own, all, right, better, worse, bad, good, big, small, much, many, more, both,
+          somewhere, anywhere, anything, something, nothing, everything, person, people, man, woman, boy, girl, baby, thing, sudden, suddenly, quick, quickly, fast, expected, spend, spent, time, parts, ill, sick, old, young, alone, own, all, right, better, worse, bad, good, big, small, much, many, more, both,
           other, one, any, some, every, dead, alive, far, tired, hungry, cold, hot, dry, wet, thirsty, only, just, really, very, too, else, even, enough, together, numb, fist, real, mind, breathe, hush, listen, lean, show, let, please, slowly, careful, carefully, hold, bring, brought, send, sent, born, die, died, passed, grow, grew, fall, fell, broke, help, use, used, once, twice, whole,
           part, sort, kind, such, sure, most, worked, working, road, street, house, town, outside, inside, behind, between, back, kin, folks, fault, write, writing, wrote, written]
 # what may pass between them and "you" (npc/passing.py), in what they do and in words of their own finding: nothing but these
 passing:
   on_the_spot: [stool, chair, bench, seat, crate, cup, mug, tankard, bowl, ladle, jug, kettle, water, tea, broth, soup, stew, porridge, ale, beer, cider, wine, milk, plate, meal, food, meat, supper, dinner, breakfast, bread, piece, slice, blanket, cloth, towel, rag, sheet, basin, lamp, lantern, candle, light,       # used where they stand
-                hand, palm, arm, finger, thumb, elbow, shoulder, head, chin, back, face, eye, foot, end, side, corner, look, nod, smile, glance, wave, bow, moment, minute, time, breath, rest, step, care,          # nothing that can be kept
+                hand, palm, arm, finger, thumb, elbow, shoulder, head, chin, back, face, eye, foot, end, side, corner, look, nod, smile, glance, wave, bow, laugh, shrug, frown, grin, stare, glare, sigh, gesture, expression, silence, attention, voice, heat, air, shimmer, smoke, steam, shadow, distance, moment, minute, time, breath, rest, step, care,          # nothing that can be kept
                 table, counter, bar, floor, wall, door, bolt, latch, shutter, window, fire, hearth, stair, room, space, place, gap, way, path, dust, crumb]
   idle: [well, now, then, here, close, closer, straight, once, twice, again, half, also, still, first, ago, very, too, more, just, please, quite, all, only]      # words that name no thing
   aims: [points, pointing, waves, waving, shakes, shaking, nods, nodding, looks, looking, glances, watches, watching, studies, eyes, sees, notices, reads, meets, follows, smiles, grins, frowns, blinks, squints, jabs, wags]
@@ -148,8 +153,11 @@ passing:
   not_with: [way]
   packed: [packs, packing, wraps, wrapping, bundles]      # then nothing is used on the spot: it is to take along
   bags: [pocket, pack, bag, satchel, pouch, purse, basket, sack, belt, sleeve]      # nor is what goes into yours
+side_told: '\b(?:the|your|my|go|turn|keep|bear|head|then|take|first|to) {side}\b'      # words that hold a left or a right shown ("all right" holds none)
+# a way or a figure shown by a gesture, which the words must hold
+shown: '\b(north|south|east|west)(?:ern|ward|wards)?\b|\b(?:points?|pointing|jabs?|nods?|waves?)\b[^.!?,]*\b(left|right)\b(?! (?:hand|arm|side|at|in|by|behind)\b)|\b(?:holds?|holding|puts?|putting|raises?|raising|lifts?|lifting|shows?|showing) (?:up )?(two|three|four|five|six|seven|eight|nine|ten) (?:\w+ )?fingers?\b'
 # what an action may not do beside the words: tell something in the teller's own voice. A bare tag ("she says,") is none
-retells: '\b(?:says|saying|tells|telling|asks|asking|mutters|muttering|whispers|whispering|murmurs|murmuring|explains|explaining|admits|admitting|announces|announcing|replies|answers|promises|promising|warns|warning|claims|claiming|insists|insisting|swears|swearing|confesses|denies|denying|mentions|mentioning|hints|speaks|speaking|talks (?:about|of)|talking (?:about|of)|mouths|mouthing|recalls|agrees|offers to|calls out|adds that|adding that|lets you know|points out)\b(?!\s*(?:[,.:;!?]|$))'
+retells: '\b(?:says|saying|tells|telling|asks|asking|mutters|muttering|whispers|whispering|murmurs|murmuring|explains|explaining|admits|admitting|announces|announcing|replies|answers|promises|promising|warns|warning|claims|claiming|insists|insisting|swears|swearing|confesses|denies|denying|mentions|mentioning|hints|speaks|speaking|talks (?:about|of)|talking (?:about|of)|mouths|mouthing|recalls|agrees|offers to|calls out|adds that|adding that|lets you know|points out)\b(?!\s*(?:[,.:;!?]|$|(?:as|and|while|with|without|before)\b(?![^.!?]*\b(?:that|about|how|whether|why|where|words? of)\b)))'
 asks:
   - "what the one who is gone was called"
   - "whether the stranger has somebody with them"
@@ -175,7 +183,7 @@ only: "ONLY what this person does. Nobody else, no sounds from outside."
 # what kind of thing they do, dealt for each passage: a row of `moves`, twice as often when it is there twice; moved_by: for each kind of line
 moves:
   taken: "it shows how they take what the stranger said: a nod, a laugh, a frown, a shake of the head, a step nearer or back, arms folded, a hand stopped halfway, a look at the stranger or away. Told plainly, as a thing done"
-  shown: "a gesture that goes with the words: they point, count on their fingers, shrug, hold their hands apart, tap or lift something to make it plain"
+  shown: "a gesture that goes with the words: they point at a thing that is there, shrug, tilt their head, tap or lift something to make it plain"
   work: "they go on with their work, one exact thing of it"
 moved_by:
   loss: [taken]
@@ -234,20 +242,23 @@ tag: '["”] ?(?:[\w''’-]+ ){1,4}?(?:says|adds|asks|calls|goes on)\b'
 swaps:
   - ['\b(leans?|leaning|shifts?|shifting) (?:his|her|their) (?:whole |full )?weight\b', '\1']
   - ['\bfrom (his|her|their) brow\b', 'from \1 forehead']
+  - ['\b(at|to|toward|towards|from|past|beside|near|behind|before|facing) the stranger[''’]s\b(?![^.!?]*\byou)', '\1 your']
+  - ['\b(at|to|toward|towards|from|past|beside|near|behind|before|facing) the stranger\b(?! (?:who|whom|that|beside|behind|by|in|with|and|or)\b)(?![^.!?]*\byou)', '\1 you']
 # dropped letters put back in what they say (the owner, 2026-12-25: no accent that misspeaks)
-unslur:
-  - ['\b(\w{2,}in)[''’](?=\W|$)', '\1g']
+unslur:                                # never inside a name or a text in single quotes ("the 'Griffin'")
+  - ['\b(?-i:(?!cabin|basin|cousin|coffin|robin|ruin|villain)((?:[a-z]|(?<!\w )(?<![,;:] )[A-Z])\w+in))[''’](?=\W|$)', '\1g']
   - ['(?<!\w)[''’]bout\b', 'about']
   - ['(?<!\w)[''’]round\b', 'round']
-  - ['\bya\b', 'you']
-  - ['\byer\b', 'your']
-  - ['\bo[''’](?=\s)', 'of']
-  - ['\bnary an?\b', 'a']
-  - ['\bthere be\b(?= \w+s\b)', 'there are']
+  - ['\b(?-i:ya)\b', 'you']
+  - ['\b(?-i:yer)\b', 'your']
+  - ['(?-i:\b([a-z]\w*) o[''’](?= [a-z])(?! ?clock| the wisp| lantern))', '\1 of']
+  - ['((?:n[''’]t|\bnot|\bnever) (?:\w+ )?)nary (an?)\b', '\1\2']      # said twice, meant once
+  - ['\bnary (an?)\b', 'not \1']
+  - ['(?<!\bwill )(?<!\bwould )(?<!\bcan )(?<!\bcould )(?<!\bmay )(?<!\bmight )(?<!\bmust )(?<!\bshould )(?<!\blet )\bthere be\b(?= \w+s\b)', 'there are']
 # spoken words said in full, as they are said aloud; inside quotation marks only, and never at a sentence's end
 loosen:
   - ['(?<!\bwhat )(?<!\bhow )(?<!\bwhere )(?<!\bwho )(?<!\bwhy )(?<!\bwhen )\b(I) am\b(?=\s+\w)', '\1''m']
-  - ['\b(I|you|we|they) have (?=(?:been|never|always|got|had|seen|heard|done)\b)(?=\s+\w)', '\1''ve ']
+  - ['\b(I|you|we|they) have (?=(?:been|never|always|got|had|seen|heard|done)\b)', '\1''ve ']
   - ['(?<!\bwhat )(?<!\bhow )(?<!\bwhere )(?<!\bwho )(?<!\bwhy )(?<!\bwhen )\b(you|we|they) are\b(?=\s+\w)', '\1''re']
   - ['(?<!\bwhat )(?<!\bhow )(?<!\bwhere )(?<!\bwho )(?<!\bwhy )(?<!\bwhen )\b(he|she|it|that|there|what|who|where) is\b(?! (?:it|he|she|that|this)\b[?.,])(?=\s+\w)', '\1''s']
   - ['\b(do|does|did|is|are|was|were|has|have|had|could|would|should) not\b(?=\s+\w)', '\1n''t']
