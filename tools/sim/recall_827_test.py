@@ -51,12 +51,12 @@ def check_that(n, fn, x=lambda: ""):
 
 
 def parent_memories(npc, now, last=12, keep=None, **_new):
-    """npc/prompts.py memories() as it stood at 5c89348, word for word; the keywords f827 adds are taken and not read."""
+    """npc/prompts.py memories() as it stood at 5c89348, word for word but for (f996) the memory's minute, passed on; the keywords f827 adds are taken and not read."""
     from engine import clock
     from engine import memory as _memory
     shared = [m for m in npc.memories if (keep(m) if keep is not None else m.kind != "own_life")]   # their own life is given separately (f478: by kind)
     shared = shared[-last:] if last > 0 else []
-    return "\n".join(f"  - {clock.ago_day(m.day, now, npc.id) if now is not None else f'day {m.day}'}: {_memory.render(m.text)}"   # (f477) from now, in words
+    return "\n".join(f"  - {clock.ago_day(m.day, now, npc.id, m.minute) if now is not None else f'day {m.day}'}: {_memory.render(m.text)}"   # (f477) from now, in words
                      for m in shared) or "  (none)"
 
 

@@ -422,7 +422,7 @@ def memories(npc, now: int | None, last: int = 12, keep=None, *, facing: str = "
     shared = [m for m in npc.memories if (keep(m) if keep is not None else m.kind != "own_life")]   # their own life is given separately (f478: by kind)
     shared = shared[-last:] if last > 0 else []
     held = _memory.attributed()
-    return "\n".join(f"  - {clock.ago_day(m.day, now, npc.id) if now is not None else f'day {m.day}'}"   # (f477) from now, in words
+    return "\n".join(f"  - {clock.ago_day(m.day, now, npc.id, m.minute) if now is not None else f'day {m.day}'}"   # (f477) from now, in words
                      + (f" ({_memory.lead(m, facing, source_name)})" if held else "")                   # (f827) the lead before the words, never in them
                      + f": {_memory.render(m.text)}" for m in shared) or "  (none)"
 
