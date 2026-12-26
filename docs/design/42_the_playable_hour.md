@@ -224,7 +224,7 @@ said back" are not built. `contradicts_nothing` and its fixed line ATTEMPT_ONLY 
   decide path's unbounded note (moot once that path is removed), and the question of what the pinned grammar test guards. It
   re-records stub_party and stub_short (their request's shape moves, no word of an answer may). It changes what the model is
   asked on every reply, so it ships behind a key in data, off, and is kept by its own pair in session 1 (see "Measured changes").
-  *Decided 2026-12-25 (f1029), for the owner to confirm:* the place for the note is there only when one is due, for every
+  *Decided 2026-12-25 (f1029), and confirmed by the owner that day:* the place for the note is there only when one is due, for every
   player; the system prompt's line about it stays; the key is gone. The run and the reason are under "Measured changes".
 - **1c. The decide path removed (doc 28's A6, decided closed 2026-11-22).** Once 1b has carried the conditional note across and
   been kept, the switched-off path, its contracts and `decide_then_speak` in data/rules/reply.yaml go. It is scheduled here, and
@@ -678,8 +678,8 @@ decisions are mechanical and only a borderline result comes to the owner.
 **1b, decided on 2026-12-25 (f1029): one half of it is kept.** A reply has a place for the note only when one is due; the prompt
 keeps its standing line about the note; the key is gone. The owner had approved the comparison with a rule: the key goes on if
 the runaway notes stop and a judge who doesn't know which is which finds the replies no worse, and otherwise it stays off and
-comes back to them with both sides. The whole key did not pass the second part; the half kept passes both. Keeping a half is mine
-all the same and not what the rule says, so the owner is asked for it by name before the branch is merged.
+comes back to them with both sides. The whole key did not pass the second part; the half kept passes both. Keeping a half was mine
+all the same and not what the rule says, so the owner was asked for it by name, and said yes to the merge with it.
 
 Played with the real model on the owner's card, 26 typed lines to three people at each of two seeds, 22 of them answered
 (outside git, `meravia-evidence/2026-12-25_codex_changes_build/live`; the runs are in its `results`). Main is the build before
