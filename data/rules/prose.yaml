@@ -22,7 +22,7 @@ can_be_plain:
   combat_narrate: Narration
   combat_aftermath: Narration
   npc_voice: NPCVoice
-stop: ["<|turn>", "<turn|>"]
+stop: ["<|turn>", "<turn|>", "<|channel>"]      # (f1033) the last opens a thought: a passage that opens one went round in it to its last token (12 s)
 json_lines:
   - 'Respond only with JSON matching the schema, with the prose in "text".'
 plain_line: "Write only the passage itself, as the player will read it."

@@ -81,6 +81,8 @@ Why this way:
   seconds (median of 15). The wait for a reply grew by more, from 4.0 to 6.5 seconds in the median and from 5.1 to 6.9 on average (13 spoken replies), since the first call's prompt is
   longer (some 600 tokens) and the two calls share one slot, so neither finds its prompt kept (0 tokens against 2,142 in half of the
   replies without voices). A third slot, or a prompt kept beside the reader's, would win back part of it: not built.
+- The repeat penalty is off by `repeat_last_n: 0` (REPEAT_ADD made a plain 1.0 into 1.1), and plain text stops where it opens a
+  thought (prose.yaml `stop`): without the penalty one answer in 42 had run round in one for 12 seconds.
 - On the RTX 3060 it is not measured. Reading and writing there are slower, so the wait grows by more than 2.5 seconds.
 
 ## 4. What has to change, by place

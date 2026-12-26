@@ -400,7 +400,8 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     from engine import crashlog
     from llm import backend
     embed.reset()                                                  # (f518) the embedder is the recording's (Replay's facts), from a fresh state
-    from npc import life
+    from npc import life, voiced
+    voices_before, voiced.V["enabled"] = voiced.V["enabled"], bool(rec["meta"].get("voices"))     # (f1033) replies as the recording wrote them
     life.FIRST_BATCH = rec["meta"].get("backfill", life.FIRST_BATCH)
 
     calls, inputs, turns = list(rec["calls"]), list(rec["inputs"]), list(rec["turns"])
@@ -521,6 +522,7 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     def settings_back() -> None:
         config.THINK_TASKS, config.THINK_ROOM = think_before
         config.SAMPLING_ARM = arm_before
+        voiced.V["enabled"] = voices_before
 
     def save_gone() -> None:
         saves.drop(name)                                    # (f743) last: a save that could not be cleared stops the run, all else put back

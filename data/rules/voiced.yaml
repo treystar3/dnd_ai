@@ -19,9 +19,8 @@ reads: |-
   {kinds}
     need: what would help the stranger, going by the line alone: {needs}, or none (feelings, family, everything else).
 speech: |-
-  what you say aloud, in plain words, the way people talk, with contractions. The answer comes first. Where the line gives you
-    room, go on with one small thing more about that same thing, so that they have something to go on with: true to what you are given
-    here, or a small thing of your own life. No images, no sayings, nothing that judges what they told you or says what they feel, and
+  what you say aloud, in plain words, the way people talk, with contractions. Where the line gives you room, go on with one small
+    thing more about that same thing: true to what you are given here, or, but where they tell you of their life, a small thing of your own. No images, no sayings, nothing that judges what they told you or says what they feel, and
     no question put on at the end unless the row below asks one. No narration inside it. By the kind of line (heard_as):
   {kinds}
 needs:
@@ -45,7 +44,7 @@ kinds:
     shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
   asks_them:
     reads: "a question about you: your work, how trade is, what you are making, feelings, past, family, beliefs, wishes, what you know or are not saying"
-    speech: "Answer the question with the true thing that fits it, then one small thing more about that same thing: how it came about, what it's like, or what you make of it. Leave everything else you know out. If nothing you are given fits, say something small and ordinary of your own days."
+    speech: "Answer the question with the true thing that fits it, then one small thing more about it: how it came about, what it's like, or what you make of it. Leave everything else you know out. If nothing you are given fits, say something small and ordinary of your own days."
     shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
   asks_place:
     reads: "a question about the town, its people, the woods, the roads, work, news"
@@ -53,34 +52,34 @@ kinds:
     shapes: [act_words, words_act_words, act_few, scenery]
   loss:
     reads: "the stranger states that somebody they loved is dead; never a question to you"
-    speech: "A plain word first ('I'm sorry', or only 'Oh'), then ask one thing about the one who is gone, whom you never met and who wasn't of this place: what they were like, what they were called, whether it was sudden. Never about the cause, and nothing about your own life."
+    speech: "A plain word first ('I'm sorry', or only 'Oh'), then ask one thing about the one who is gone, whom you never met: what they were like or called, whether it was sudden. Never about the cause."
     for: "Somebody the stranger loved is dead. A plain word first ('I'm sorry', or only 'Oh'), and something done that makes room for them. Then they ask {ask}. Never about the cause, and nothing about their own life."
     shapes: [act_words, words_act_words, act_few, scenery]
   quarrel:
     reads: "the stranger states that somebody living in the stranger's own life, a relative or a friend, has left them or doesn't speak to them; never a question to you, and never about you"
-    speech: "Take their side a little, or be plainly surprised, then ask one thing about it: what it was over, how long it has been, whether they've tried to mend it. Nothing about your own life."
+    speech: "Take their side a little, or be plainly surprised, then ask one thing about it."
     for: "Somebody living has fallen out with the stranger, or left. Be sorry, or plainly surprised, then ask one thing about it: what it was over, how long it has been, whether they've tried to mend it. Nothing about their own life."
     shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
   trouble:
     reads: "the stranger states that something is wrong in the stranger's own life, body or memory: hurt, ill, lost, alone, turned out, or not knowing who they are, where they come from or what became of them; never a question to you about yours"
-    speech: "A few words of surprise or concern, then help: name somebody they could go to, if you are given one, or ask one thing that would help you help. Nothing about your own life."
+    speech: "A few words of surprise or concern, then help: name somebody they could go to, if you are given one, or ask one thing that would help you help."
     for: "The stranger has a trouble of their own. React as a person would, in a few words of surprise or concern, then help: a seat, water or a light from what is around, or somebody they could go to that KNOW names, or ask one thing that would help them help. Nothing about their own life."
     helpers: true
     shapes: [act_words, words_act_words, act_few, scenery]
   good_news:
     reads: "the stranger states something happy or curious about the stranger's own life; never a question to you"
-    speech: "Be pleased or curious with them, in your own way, and ask one short thing that they could know already. Nothing about your own life."
+    speech: "Be pleased or curious with them, in your own way, and ask one short thing that they could know already."
     for: "The stranger has something happy or curious to tell. Be pleased or curious with them, in their own way, and ask one short thing that the stranger could know already. Nothing about their own life."
     says: ["(?:oh )?(?:i'm|i am) (?:so |very )?(?:glad|pleased)(?: (?:for|to hear) (?:you|it|that))?", "good(?: for you)?", "well done", "(?:oh )?that's (?:good|wonderful|lovely|grand|fine|a (?:good|fine|happy|lovely) thing(?: to hear)?)"]
     shapes: [act_words, words_act_words, act_few, scenery]
   danger:
     reads: "something threatening is near now, or the stranger thinks so: something followed them, watches them, or was heard outside"
-    speech: "Deal with it now: what to do, or ask what it was and where. No general talk."
+    speech: "Deal with it now: what to do, or ask what it was and where."
     for: "The stranger is afraid of something here and now. Deal with it now: look, listen, shut or move something, ask what and where. No general talk."
     shapes: [act_words, words_act_words, act_few, scenery]
   accuses:
     reads: "anything with \"you\" that blames, mocks or insults you, whether or not it is true"
-    speech: "Say whether it is true, going by what you are given. If it is not true, say so. If it is, own it. Then the one thing that would settle it."
+    speech: "Say whether it is true, going by what you are given, and own it if it is. Then the one thing that would settle it."
     shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
   kindness:
     reads: "thanks, praise, sorry"
@@ -90,13 +89,13 @@ kinds:
     shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
   leaving:
     reads: "goodbye, even with thanks"
-    speech: "Say goodbye, with one small practical thing about the way out or the weather or what is outside, out of what you are given."
+    speech: "Say goodbye, with one small practical thing about the way out, the weather or what is outside."
     for: "Say goodbye, and see them out. They may ask the stranger one thing, or tell them to mind the step."
     says: ["off you go", "go on(?: then)?", "see you (?:soon|again|tomorrow|then)", "come back(?: soon| any time| again)?"]
     shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
   other:
-    reads: "anything else, only when none of these fits"
-    speech: "Answer what was said, then one small thing more about that same thing."
+    reads: "only when none of these fits"
+    speech: "Answer what was said, then one small thing more about it."
     for: "The stranger has told something. A plain word, then ask one thing about it."
     shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
 # what words of their own finding may be (npc/voiced.py telling): each sentence, or each part of one between commas, is one of `whole`; a
