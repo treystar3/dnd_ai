@@ -13,7 +13,7 @@ import re
 import config
 import json
 import random
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager, nullcontext, suppress
 
 from character.kit import give_starting_kit
 from core.models import Companion
@@ -5792,7 +5792,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.player.prisoners[npc.id]["asked"] = self.player.prisoners[npc.id].get("asked", 0) + 1
         talk = self.talk_request(npc, self.acting, speech, convo=conversation, stance=getattr(self, "stance", ""), asks=asks, back=back,
                                  note=note, secret=secret_lines, pending_secret=pending_secret, check_note=check_note, said=said,
-                                 noted=note_due)                  # (f850) the request, drawn out: a remark is asked from the same
+                                 noted=note_due)
         view, decision = talk.view, talk.decision
         console.debug(f"truth view for {npc.name}: " + ", ".join(f"{h.split(' (')[0].lower()} {len(l)}" for h, l in view.sections()))
         from engine import reply as reply_rules
@@ -5940,36 +5940,47 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f1033) What this person's reply to the character `who` is written as a passage from (npc/voiced.py): who they are, what is
         in reach, and whom the town has for a need, taken while the parts are apart (`talk`, talk_request's). None for a reply that keeps today's path.
         What was asked of them, a shut secret, a motive, a clue or a matter's worry is in none of it."""
+        import dataclasses
         from npc import voiced
         if (not voiced.on() or answer_only or private or page_review or seller_publication or decision is not None or not said.strip()
                 or self.combat or authored.written_as(npc.id)[0] is not None or (npc.speech or {}).get("own_voice")
                 or npc.id in self.player_of(who).prisoners):
             return None
-        from engine import public_identity
-        T, args = voiced.V, talk.args
-        said = re.sub(r"\s*\(said in parting[^)]*\)", "", said)
-        view = regard.of(public_identity.conversation_view(npc, public_identity.state_for(self, who), who), who)
-        label, role = npc.label(who), npc.role.replace("_", " ")
-        town = self.world.places[pulse.town_of(self.world, npc.location)].name
-        stance = T["stances"].get(voice_rules.stance_kind(args["stance"] or ""), "")
-        head = f"{cap_first(label)}, a {npc.people.replace('_', '-')} {role} in {town}" + (f", {T['gender'][npc.gender]}." if npc.gender in T["gender"] else ".")
-        state = [stance, T["trust"]["high"]["line"] if view.trust >= T["trust"]["high"]["from"] else T["trust"]["low"]["line"] if view.trust < T["trust"]["low"]["below"] else "",
-                 T["called"].format(name=view.knows_as) if view.met and view.knows_as else "", f"{cap_first(self.time_label())}.",
-                 markup.hide_names(f"Just now: {npc.activity.rstrip('.')}.", [npc], who) if npc.activity else ""]
-        from engine import relevance
-        stems = lambda t: {relevance.stem(w) for w in re.findall(r"[a-z]{3,}", t.lower()) if w not in relevance.STOP}
-        driven = stems(npc.motive)
-        nature = " ".join(x for x in voiced.sentences(npc.personality) if not stems(x) & driven)      # what touches their motive stays out
+        args = talk.args
+        voice = self.voice_of(npc, who, args["stance"], args["convo"])
+        doing = markup.hide_names(f"Just now: {npc.activity.rstrip('.')}.", [npc], who) if npc.activity else ""
         others = [n for n in self.present if n.id != npc.id]
         sights = [" ".join(v.split()) for v in self.place.visible] + [markup.hide_names(f"{n.label(who)}: {n.activity}", others, who) for n in others if n.activity]
-        convo = args["convo"]
-        spoken = [(re.sub(r"\s*\[[^\]]*\]", "", convo[i][1]).strip(), convo[i + 1][1]) for i in range(len(convo) - 1)
-                  if convo[i][0] == "Stranger" and convo[i + 1][0] == npc.name]
-        return voiced.Voice(label=label, head=head, nature=markup.hide_names(nature, [npc], who), state=" ".join(x for x in state if x), said=said, calls=view.knows_as if view.met else "",
-                            around=self.reach_of(npc)[0], sights=sights,
-                            helpers=self.voice_helpers(npc, args["given_also"], [w for _, w in spoken]),
-                            decided=decided, things=[w.name for w in self.wares_of(npc)] + [re.split(r"[:(]", x)[0] for x in args["wares"] or () if not x.startswith("commissions:")],
-                            talk=spoken, shown=list(self.recent_narration), gift=self.voice_gift(npc))
+        return dataclasses.replace(voice, said=re.sub(r"\s*\(said in parting[^)]*\)", "", said), state=" ".join(x for x in (voice.state, doing) if x),
+                                   around=self.reach_of(npc)[0], sights=sights,
+                                   helpers=self.voice_helpers(npc, args["given_also"], [w for _, w in voice.talk]),
+                                   decided=decided, things=[w.name for w in self.wares_of(npc)] + [re.split(r"[:(]", x)[0] for x in args["wares"] or () if not x.startswith("commissions:")],
+                                   gift=self.voice_gift(npc))
+
+    def voice_of(self, npc, who: str, stance: str, convo):
+        """(f1054) What this person speaks to the character `who` from, in a reply (voice_for) or unasked (unasked_passage): who they are,
+        as they are written in data (npc/authored.py own_of) or as a townsperson is told, how they stand to that character, the hour, and
+        this talk so far, a line of theirs that answered nobody with "" before it. (f1033) What touches a motive of theirs stays out."""
+        from engine import entities, public_identity, relevance
+        from npc import unasked, voiced
+        T, label, own = voiced.V, npc.label(who), authored.own_of(npc.id)
+        view = regard.of(public_identity.conversation_view(npc, public_identity.state_for(self, who), who), who)
+        if own:
+            head, nature = unasked.fill(own["who"], {"who": label}), ""
+        else:
+            town = self.world.places[pulse.town_of(self.world, npc.location)].name
+            head = (f"{cap_first(label)}, a {npc.people.replace('_', '-')} {npc.role.replace('_', ' ')} in {town}"
+                    + (f", {T['gender'][npc.gender]}." if npc.gender in T["gender"] else "."))
+            stems = lambda t: {relevance.stem(w) for w in re.findall(r"[a-z]{3,}", t.lower()) if w not in relevance.STOP}
+            driven = stems(npc.motive)
+            nature = markup.hide_names(" ".join(x for x in voiced.sentences(npc.personality) if not stems(x) & driven), [npc], who)
+        state = [T["stances"].get(voice_rules.stance_kind(stance or ""), ""),
+                 T["trust"]["high"]["line"] if view.trust >= T["trust"]["high"]["from"] else T["trust"]["low"]["line"] if view.trust < T["trust"]["low"]["below"] else "",
+                 T["called"].format(name=view.knows_as) if view.met and view.knows_as else "", f"{cap_first(self.time_label())}."]
+        talk = [(re.sub(r"\s*\[[^\]]*\]", "", said).strip() if by == "Stranger" else "", theirs)
+                for (by, said), (whose, theirs) in zip([("", ""), *convo], convo) if whose == npc.name]
+        return voiced.Voice(label=label, head=head, nature=nature, state=" ".join(x for x in state if x), calls=view.knows_as if view.met else "",
+                            talk=talk, shown=list(self.recent_narration), pronoun=entities.GENDER.get(npc.gender, "they"), own=own)
 
     def voice_decided(self, npc, said: str, check_note: str, secret) -> bool:
         """(f1033) Whether the game decided anything of the reply asked for now: an outcome under THE GAME HAS DECIDED, a secret opened, a
@@ -6001,18 +6012,16 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         return out
 
     def talk_request(self, npc, who: str, speech: str, *, convo, stance, asks=(), back: str = "", note=(), secret=(), pending_secret=None,
-                     check_note: str = "", said: str | None = None, noted: bool = False, decide: bool = True, remark: bool = False):
-        """(f850) What a townsperson is asked to speak from, for the character `who`, drawn out of on_talk so a reply and a remark are
-        asked from one: what they know and how they stand (with `asks`, `back`, the `note` due and the `secret` lines the caller
-        made), what the turn has decided, the truth's view as `speech` asks it, how they talk. It only reads: it writes, shows and
-        draws nothing. Returns args (npc/life.py converse and remark take them, with this call's exemplars), the view, the engine's
-        decision when it decides first (`decide`), and the pool the exemplars are drawn from. (f861) remark: `speech` is what has just
-        happened, no line to answer."""
+                     check_note: str = "", said: str | None = None, noted: bool = False):
+        """(f850) What a townsperson is asked to speak from, for the character `who`: what they know and how they stand (with `asks`,
+        `back`, the `note` due and the `secret` lines the caller made), what the turn has decided, the truth's view as `speech` asks it,
+        how they talk. It only reads: it writes, shows and draws nothing. Returns args (npc/life.py converse takes them, with this call's
+        exemplars), the view, the engine's decision when it decides first, and the pool the exemplars are drawn from."""
         import types
-        from engine import brief, public_identity, truth, voices
+        from engine import brief, public_identity, truth
         from engine import reply as reply_rules
-        core, bears = self.npc_context_parts(npc, who, answering=None if remark else speech)
-        if config.SELLER_PRODUCT_FACTS and not remark and npc.location == self.player_of(who).location:
+        core, bears = self.npc_context_parts(npc, who, speech)
+        if config.SELLER_PRODUCT_FACTS and npc.location == self.player_of(who).location:
             from scenes import seller_product
             core = [*core, *seller_product.catalog_descriptions(self.wares_of(npc))]
         standing = self.combat.standing_by(npc.id, who).lines if self.combat else []   # (f863) the fight they stand by, as it is for `who`
@@ -6037,10 +6046,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             bearing, knows = bearing + ctx[-1:], knows + ctx[-1:]
         town = pulse.town_of(self.world, self.player.location)
         view = truth.scene_of(self).view(truth.viewer_for_npc(npc, self.world), "townsfolk").asking(speech)      # (f375) the streets when asked
-        town_lines = view.lines("town")                                 # (f486) the town's list and the board in full only when the line is
+        checks = self.speech_checks(npc, who, view)                     # (f486) the town's list and the board in full only when the line is
         view.drop |= {f for f in ("town", "board") if not brief.asked(f, speech, npc.role)}     # about them; the checks read the list always
         decision = None
-        if decide and reply_rules.on():                                 # (f724) what the engine settles before they are asked to speak
+        if reply_rules.on():                                            # (f724) what the engine settles before they are asked to speak
             opened = bool((pending_secret or {}).get("open"))
             decision = reply_rules.Decision(npc.id, who, stance=voice_rules.stance_kind(stance or ""),
                                             last=tuple(self.moves), forced=reply_rules.must_say([check_note, *ctx]), around=reply_rules.pieces(view, speech),
@@ -6049,9 +6058,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             view.hide |= {str(f.id) for part in decision.around for f in part       # (f726) a piece of the town's is told only as decided;
                           if reply_rules.kind_of(f) != "board"}                     # a posting hangs where anyone reads it
         args = dict(convo=convo, player_text=f"{speech} {check_note}".strip(), extra=ctx if decision is None else knows, truth_text=view.text(),
-                    known=view.scene.known_words(npc, who), stance=stance, rng=streams.keyed("voice", npc.id, f"{npc.id}", len(convo)),
-                    worn=self.worn_words("speech"), pronoun=brief.pronoun(self, who), given_also=town_lines,
-                    house=voices.house_phrases(self, town, npc.id),          # (f350) what everyone else here has been saying
+                    stance=stance, rng=streams.keyed("voice", npc.id, f"{npc.id}", len(convo)), pronoun=brief.pronoun(self, who), **checks,
                     wares=self.wares_said(npc), who=who,                     # (f418) at the prices the game charges; (f480) to whom
                     decision=decision, story=self.story_object, fair=fair_offer, noted=noted,   # (f808)
                     said=said)                                               # (f825) what a claim is read from
@@ -6061,26 +6068,32 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 if decision is None else None)                       # (f726) decided first, the pool waits for what is told
         return types.SimpleNamespace(args=args, view=view, decision=decision, pool=pool, town=town)
 
-    def remark_due(self, speaker: str, fact: str, *, of: str, gives_name: bool = False, fallback: str = "", also=()) -> None:
+    def speech_checks(self, npc, who: str, view) -> dict:
+        """(f1054) What the words of this person to the character `who` are held to, a reply's (talk_request) or what they say unasked: the
+        names they may say, the town's list, the words worn out, and what everyone else here has been saying (f350)."""
+        from engine import voices
+        return dict(known=view.scene.known_words(npc, who), given_also=view.lines("town"), worn=self.worn_words("speech"),
+                    house=voices.house_phrases(self, self.town_here(), npc.id))
+
+    def remark_due(self, speaker: str, moment, *, of: str, gives_name: bool = False, also=()) -> None:
         """(f850) A person present is to say something about what has just happened, last in the turn (say_remarks): `speaker` their
-        id, `fact` one or two plain sentences to them of what happened, `of` the id of the character it is said to, `gives_name` the
-        engine's decision that they give their name, `fallback` the caller's written words for a call dropped or failed, `also`
-        (f859) the ids of the others present it is said to as well: asked once, for `of`, and marked for each. The turn's own
-        (engine/actor.py `remarks`): an operation that notes one and does not stand takes it back."""
+        id, `moment` (f1054, npc/unasked.py Moment) what happened and what they are to tell and ask, `of` the id of the character it is
+        said to, `gives_name` the engine's decision that they give their name, `also` (f859) the ids of the others present it is said to
+        as well: asked once, for `of`, and marked for each. The turn's own (engine/actor.py `remarks`): an operation that notes one and
+        does not stand takes it back."""
         if not of:
             raise ValueError("a remark is said to a character: name them by id")
         mine = {c.id for c in self.characters()}
         if any(a not in mine for a in also):
             raise ValueError(f"a remark is said to the scene's characters: {[a for a in also if a not in mine]} are none of them")   # (f859)
-        self.remarks = list(self.remarks) + [{"speaker": speaker, "fact": str(fact), "of": of, "gives_name": bool(gives_name),
-                                              "fallback": str(fallback or ""), **({"also": [a for a in also if a and a != of]} if also else {})}]
+        self.remarks = list(self.remarks) + [{"speaker": speaker, "moment": moment, "of": of, "gives_name": bool(gives_name),
+                                              **({"also": [a for a in also if a and a != of]} if also else {})}]
 
-    def bring_over(self, npc_id: str, who: str, *, brief: str, fact: str, say: str, gives_name: bool = False, fallback: str = "",
-                   also=()) -> None:
+    def bring_over(self, npc_id: str, who: str, *, brief: str, moment, say: str, gives_name: bool = False, also=()) -> None:
         """(f859) A person comes over to the character `who` at the end of a turn, inside its operation: their record placed where that
         character stands and the people here read again, a row of the turn's record (`say`, its {label} as that character knows them,
-        told plainly if the passage is lost), one passage from `brief`, and one remark from `fact` (remark_due, with `gives_name`,
-        `fallback` and the `also` it is said to as well). Who may be approached, and when, is the caller's."""
+        told plainly if the passage is lost), one passage from `brief`, and what they say of the `moment` (remark_due, with `gives_name`
+        and the `also` it is said to as well). Who may be approached, and when, is the caller's."""
         npc = self.store.load_npc(npc_id)
         at = self.player_of(who).location
         if npc.location != at:
@@ -6089,7 +6102,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         label = npc.label(who)
         ledger.add("arrived", facts={"who": label}, say=say.format(label=cap_first(label)), of=who)
         self.narrate(brief)
-        self.remark_due(npc_id, fact, of=who, gives_name=gives_name, fallback=fallback, also=also)
+        self.remark_due(npc_id, moment, of=who, gives_name=gives_name, also=also)
 
     def say_remarks(self, text: str) -> None:
         """(f850) The remarks due, last in the input, in the order noted and no more than reply.yaml remark.per_turn (the rest are not
@@ -6100,62 +6113,69 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.asked_operation("remark", text, lambda op, r=r: self.remark(r, op), world=True)
             self.run_passages()
 
+    def unasked_passage(self, npc, who: str, moment, stance: str, convo) -> str:
+        """(f1054) What this person says to the character `who` of the moment, and does beside it (npc/unasked.py passage). Beside a fight they
+        have no part in they know that they only speak, and a moment with no shape of its own is of words alone (f863)."""
+        import dataclasses
+        from engine import truth
+        from npc import unasked
+        if self.combat and (part := self.combat.part_of(npc.id, npc.name)):
+            moment = dataclasses.replace(moment, shape=moment.shape or (unasked.ALONE,), know=(*moment.know, unasked.standing_by(part, npc.gender)))
+        view = truth.scene_of(self).view(truth.viewer_for_npc(npc, self.world), "townsfolk")
+        checks = {**self.speech_checks(npc, who, view), "recent": npc.said[-6:], "last": npc.said[-1] if npc.said else ""}
+        return unasked.passage(npc, moment, self.voice_of(npc, who, stance, convo), checks)
+
     def remark(self, r: dict, op) -> None:
-        """(f850) One remark, inside its operation: the speaker, if still here, asked from the request their reply would be asked from,
-        with what happened where the line would stand (npc/life.py remark). The words shown, the model's or the fallback's, are kept as
-        a reply's are: who spoke last and the conversation they begin, their said and heard, their meeting of `of` (and the name, when
-        given and said), their memory of saying it. No trust moves. Dropped or failed with no fallback: `op` is void and gives back what it wrote (the
-        profile among it), counted as no failure: the budget's row names a call it dropped."""
+        """(f850) One remark, inside its operation: what the speaker, if still here, says of the moment they were handed (f1054), or its
+        written lines when no call answers. The words said are kept as a reply's are: who spoke last and the conversation they begin,
+        their said and heard, their meeting of `of` (and the name, when given and said), their memory of saying it. No trust moves.
+        No answer, and nothing written: `op` is void and gives back what it wrote (the profile among it), counted as no failure."""
         import types
-        from engine import memory, partings, public_identity, recognition
+        from engine import memory, partings, public_identity, voices
         from engine import reply as reply_rules
         from llm.contracts import says_name
+        from npc import unasked, voiced
         npc = next((n for n in self.present if n.id == r["speaker"]), None)
         if npc is None:
             return
-        of = r["of"]
-        promote(npc, self.store, self.world, self.catalog)
+        of, moment = r["of"], r["moment"]
+        with suppress(LLMError):                                      # (f1054) no profile yet is no reason to lose what they were to tell
+            promote(npc, self.store, self.world, self.catalog)
         begun = not self.partner or self.partner.id != npc.id         # (f850) the request is built before anything is written (asked.py Drift)
         stance = (voice_rules.roll_stance(npc, self.minutes, streams.keyed("stance", npc.id, f"{npc.id}:{self.minutes}"), who=of)
                   if begun else getattr(self, "stance", ""))
-        convo = [] if begun else list(self.convo)
-        state = public_identity.state_for(self, of)
-        face = public_identity.visible_ref(state, of)
-        seen = regard.of(npc, face)
-        back = "" if not seen.met or convo else recognition.line(public_identity.conversation_view(npc, state, of), self.minutes, of)
-        talk = self.talk_request(npc, of, r["fact"], convo=convo, stance=stance, asks=self.talk_asks(npc, ""), back=back, said="", decide=False, remark=True)
         try:
-            got = life.remark(npc, self.store, self.world, self.catalog, gives_name=r["gives_name"],
-                              **dict(talk.args, exemplars=self.exemplars("speech", talk.pool)))
-            words, gesture = got.speech, got.gesture
+            passage = self.unasked_passage(npc, of, moment, stance, [] if begun else self.convo)
         except LLMError:
-            if not r["fallback"]:
+            if not (lines := unasked.lines_of(moment)):
                 op.void = op.given_back = True                         # (f850) nothing said: nothing kept, and no failure (an optional call)
                 return
-            words, gesture = r["fallback"], ""
-        shown = console.as_shown("npc_says", words)
+            passage = f'"{lines}"'
+        passage = console.as_shown("narrate", passage)
+        shown = voiced.words(passage)
         if begun:
             self.end_conversation()
             self.partner, self.stance = npc, stance
         self.last_spoken = npc.id
         self.convo = list(self.convo) + [(npc.name, shown)]
-        partings.remember(npc, r["fact"], shown)
-        from engine import voices
-        voices.heard(self, talk.town, npc.id, shown)                  # (f850) said aloud here: the town's way of talking hears it, as a reply's
+        partings.remember(npc, moment.happened, shown)
+        voices.heard(self, self.town_here(), npc.id, shown)           # (f850) said aloud here: the town's way of talking hears it, as a reply's
         for to in [of, *r.get("also", ())]:                           # (f859) one remark for the scene, marked for each it was said to
             presented = public_identity.visible_ref(public_identity.state_for(self, to), to)
             first = not regard.of(npc, presented).met
             mine = regard.meet(npc, presented, self.minutes)
             if first:
                 mine.met_by_remark = True                              # (f850) until their first reply to this character opens their trust
+            mine.told = list(dict.fromkeys([*mine.told, moment.id]))   # (f1054) once said, not picked again (npc/unasked.py pick)
             if r["gives_name"] and says_name(shown, npc.name):
                 regard.own(npc, to).name_known = True
         most = int(reply_rules.R["remark"]["memory_chars"])
         kept = shown if len(shown) <= most else shown[:most].rsplit(" ", 1)[0].rstrip(",;:") + "..."
-        memory.keep(npc, f'I said to {{them}}: "{kept}"', day=clock.day(self.minutes), turn=self.store.meta.turn, subject=face, minute=self.minutes)
+        memory.keep(npc, f'I said to {{them}}: "{kept}"', day=clock.day(self.minutes), turn=self.store.meta.turn,
+                    subject=public_identity.visible_ref(public_identity.state_for(self, of), of), minute=self.minutes)
         self.store.save_npc(npc)
         self.__dict__.setdefault("_framed_here", set()).add(npc.id)   # (f850) their first words here this visit are said
-        self.show_speech(npc.label(self.acting), types.SimpleNamespace(speech=words, gesture=gesture), npc)
+        self.show_passage(npc.label(self.acting), types.SimpleNamespace(passage=passage, speech=shown), npc)
 
     def unnamed(self, text: str, *extra) -> str:
         """The text with the real name of anyone the player has not been told hidden behind how the player knows them."""
@@ -6522,22 +6542,16 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.store.save_player(self.player)
         self.narrate(f"Outside of any fight, the player uses {ability.name}: " + (f"{ability.description} " if described else "") + result, text)
 
-    def npc_context(self, npc) -> list[str]:
-        """What a person should know right now beyond their own life - the guild, offers they've made."""
-        return self.npc_context_parts(npc)[0]
-
-    def npc_context_parts(self, npc, who: str | None = None, *, answering: str | None = None) -> tuple[list[str], list[str]]:
+    def npc_context_parts(self, npc, who: str, answering: str) -> tuple[list[str], list[str]]:
         """(f725) (every line, those of them that bear on what they do with a reply): how they stand with this character, what
         they want and have asked, how they have been. The rest is what they know, for the speech alone. (f861) A person written in
-        data is handed their own rows (npc/authored.py known_lines, those about the line `answering` among them) and, answering a
-        line, where they stand with the character `who` (the acting one when none); a remark (`answering` None) their rows without
-        `about` alone. What else is read here is still the scene's character's."""
+        data is handed their own rows (npc/authored.py known_lines, those about the line `answering` among them) and where they
+        stand with the character `who`. What else is read here is still the scene's character's."""
         lines, bears = [], []
         block, stands = authored.written_as(npc.id)
         if block is not None:
             lines += authored.known_lines(block, answering)
-            who = who or self.acting
-            where = stands(self.player_of(who), regard.of(npc, who)) if stands is not None and answering is not None else ""
+            where = stands(self.player_of(who), regard.of(npc, who)) if stands is not None else ""
             if where:
                 lines.append(where)
 

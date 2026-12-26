@@ -247,7 +247,7 @@ def rewrite(task: str, why: list[str], kept: str, cause: str = "") -> None:
 
 
 def voiced(**ended) -> None:
-    """(f1033) How one townsperson's passage ended: first, second or draft, and why (npc/voiced.py)."""
+    """(f1033) How one person's passage ended: first, second or draft, and why (npc/voiced.py); (f1054) or, said unasked, written."""
     playing = actor.registers().open_turn
     if playing is not None:
         playing["voiced"].append(ended)

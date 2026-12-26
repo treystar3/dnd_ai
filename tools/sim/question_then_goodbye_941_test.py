@@ -20,7 +20,7 @@ import simlib                                    # (f741) a test run by hand get
 from llm.contracts import ActionIntent as A
 
 NAME = "question_then_goodbye_941"
-PEOPLE = ("NPCReply", "NPCDecision", "NPCSpeech", "NPCRemark", "NPCReplyMany")
+PEOPLE = ("NPCReply", "NPCDecision", "NPCSpeech", "NPCVoice", "NPCReplyMany")
 
 bad = []
 def check(n, ok, x=""):

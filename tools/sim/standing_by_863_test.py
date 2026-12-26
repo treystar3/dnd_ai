@@ -15,14 +15,17 @@ kill. The words are data (data/rules/reply.yaml standing_by), checked at startup
    the troll fight);
 4. her, at `hunt`, the wolves: what mentor_fight_facts returns is the helper's, with the floor's line, under RIGHT NOW IN THE
    FIGHT in her request; the troll: how it stands and no "decided" line; her subjects and rules read as they read before;
-5. doc 45 rule 8: a fight with two characters' fighters, the second's hurt and the first's not: her answer to the second, a
-   remark said to the second, and a townsperson's request for the second carry the second's condition; the first's the first's;
+5. doc 45 rule 8: a fight with two characters' fighters, the second's hurt and the first's not: her answer to the second and a
+   townsperson's request for the second carry the second's condition, the first's the first's; (f1054) a remark said to the second
+   carries neither's;
    the first's fighter is named to the townsperson only as they know that character (knows_as), else as nameless;
    pinned, unchanged: the second's line to a townsperson through the turn falls to the fight's reader (on_talk takes no id);
 6. the fight saved and resumed: the holder comes back; an empty holder is not in the row; an older row with the floor and no
    holder is read as hers, by her record's id;
-7. a remark said by someone standing by a fight carries the telling for its `of`;
-8. a fight over, and no fight: no telling in a request;
+7. (f1054) a remark said by someone standing by a fight: what the game decided they do is among what they know, by their own part
+   (only speak, or hold the floor), and it is words alone, whatever comes back; a fighter of the fight is told neither; what it is told
+   of the fight otherwise is its moment's (npc/unasked.py);
+8. a fight over, and no fight: no telling in a request, and no part in a remark;
 9. the startup check refuses a missing line, a dash, an unknown place in a line, and a line that would read as forced.
 Run: python tools/sim/standing_by_863_test.py"""
 import json
@@ -39,6 +42,7 @@ stub.a_Narration = lambda u, k: {"text": "The fight goes on."}
 import config                                                                                        # noqa: E402
 from engine import combat, mentor, operation, regard, streams                                        # noqa: E402
 from engine import reply as reply_rules                                                              # noqa: E402
+from npc import unasked, voiced                                                                      # noqa: E402
 from npc.models import NPC                                                                           # noqa: E402
 from ui import console                                                                               # noqa: E402
 
@@ -79,7 +83,7 @@ ONLY = ("You are not fighting in it. What the game has decided you do in the fig
 FLOOR = ("You are not fighting in it. What the game has decided you do in the fight: you speak, and you catch a blow that would kill "
          "the one you are speaking with. You strike no one and lead no one away.")
 UNNAMED = "another traveller, whose name you do not know"
-TALKS = ("NPCReply", "NPCSpeech", "NPCDecision", "NPCRemark")
+TALKS = ("NPCReply", "NPCSpeech", "NPCDecision", "NPCVoice")
 HER = mentor.M["npc"]["id"]
 
 
@@ -229,13 +233,15 @@ f.fighters = [x for x in f.fighters if x.id != ally.id]
 floor(f, False, "")
 w.store.save_combat(w.combat.to_json())
 
-# ---- 7. a remark said by someone standing by, through the turn: its request carries the telling for its `of`
+# ---- 7. (f1054) a remark said by someone standing by, through the turn: words alone, whatever comes back, and what its moment tells
 real_take = w.take_line
+WOLF = unasked.Moment("m863", "A wolf has just come at the counter.", tells=(unasked.Tell("what they saw it do"),))
+stub.a_NPCVoice = lambda u, k: {"passage": '"It came straight at me!" Odo gets between you and the wolf.'}
 
 
 def take(text):
     out = real_take(text)
-    w.remark_due(odo.id, "A wolf has just come at the counter.", of=w.acting)
+    w.remark_due(odo.id, WOLF, of=w.acting)
     return out
 
 
@@ -246,9 +252,20 @@ n = len(ASKED)
 w.turn("I cut at wolf 1")
 w.take_line = real_take
 f = w.combat.fight
-rem = since(n, "NPCRemark")
-check("7. a remark from someone standing by: its request carries how it stands and only-speak", rem and ONLY in rem[0][2]
-      and ROUND.format(round=f.round) in rem[0][2] and them(combat.condition(f.player)) in rem[0][2], [a[:2] for a in ASKED[n:]])
+rem = since(n, "NPCVoice")
+check("7. a remark from someone standing by is asked for as words alone", len(rem) == 1 and rem[0][2].split("SHAPE: ")[-1].startswith(voiced.V["unasked"]["words"]),
+      [a[:2] for a in ASKED[n:]])
+check("...and they speak, and nothing else: what they would do in the fight is not shown", w.store.load_story()[1]["text"] == '"It came straight at me!"', w.store.load_story()[1])
+KNOWN = voiced.V["unasked"]["standing_by"]
+known = rem[0][2].split("KNOW: ")[-1].split("\n")[0] if rem else ""
+check("...with what the game decided he does in it: he only speaks", known == unasked.standing_by("only_speak", odo.gender) and "strike" in known, known)
+floor(f, True, odo.id)
+check("...by his own part: the floor's holder catches a blow and another only speaks, a fighter of it has none", KNOWN["floor"] != KNOWN["only_speak"]
+      and w.combat.part_of(odo.id, odo.name) == "floor" and w.combat.part_of(brin.id, brin.name) == "only_speak" and w.combat.part_of(w.acting, w.player.character.name) == "",
+      [w.combat.part_of(x.id, x.name) for x in (odo, brin)])
+floor(f, False, "")
+check("...what it is told of the fight otherwise is its moment's: no round, nobody's condition", rem and WOLF.happened in rem[0][2] and "A fight is going on" not in rem[0][2]
+      and them(combat.condition(f.player)) not in rem[0][2], rem and rem[0][2][-600:])
 
 # ---- 5. rule 8 (doc 45): a second character's fighter beside the first's, the second's hurt and the first's not
 import scenes.combat_scene as cs                                                                     # noqa: E402
@@ -288,12 +305,11 @@ x2 = " ".join(w.talk_request(odo, "second", "get behind the counter!", convo=[],
 check("...and by the name they were given, once given it, which is not the character's real one",
       "Fighting beside them: Arwen, " in x2 and UNNAMED not in x2 and w.player.character.name not in x2, x2)
 seen.knows_as = seen.knows_as_source = ""
-w.remark_due(odo.id, "A wolf has just come at the counter.", of="second")
+w.remark_due(odo.id, WOLF, of="second")
 n = len(ASKED)
 w.say_remarks("")
-rem = since(n, "NPCRemark")
-check("...a remark said to the second: its request carries the second's condition", rem and them(second_c) in rem[0][2] and them(first_c) not in rem[0][2],
-      [a[:2] for a in ASKED[n:]])
+rem = since(n, "NPCVoice")
+check("...a remark said to the second carries neither's condition", rem and them(second_c) not in rem[0][2] and them(first_c) not in rem[0][2], [a[:2] for a in ASKED[n:]])
 # the pinned debt stays: a second character's line to a townsperson is not taken by the talk road (on_talk takes no id)
 CHOICE[0] = {"kind": "attack", "target": "e1"}
 n = len(ASKED)
@@ -309,6 +325,7 @@ f = w.combat.fight
 f.over = "victory"
 t = w.talk_request(odo, w.acting, "get behind the counter!", convo=[], stance="")
 check("8. the fight over: no telling", not any("fight is going on" in x or "game has decided" in x for x in t.args["extra"]), t.args["extra"])
+check("...and no part in it for a remark", w.combat.part_of(odo.id, odo.name) == "")
 f.over = ""
 w.combat = None
 w.store.save_combat(None)

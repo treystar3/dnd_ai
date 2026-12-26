@@ -1,13 +1,15 @@
 """(f859) Her meeting is one approach, said at the end of the turn that first finds the character in Parth (docs/design/48 row M7, its
 first commit M7a; the owner's decisions in doc 48 "Her first interaction, beat by beat", beat 1, and "Where the lesson stands"). The
 class is a person who comes over to a character at the end of a turn (WorldScene.bring_over): placed where the character stands, a
-ledger row, one passage from a brief, one remark from a fact; who may be approached and when is the caller's (mentor_tick). Held,
+ledger row, one passage from a brief, one remark of a moment (f1054); who may be approached and when is the caller's (mentor_tick). Held,
 through turn() with the stub, in Parth:
 - a new character's first typed line is read and done as what it says, nothing taken and no question open; at its end one passage,
   her remark after it, stage `met`, her record where they stand and among the people here, "an armored woman" before her words and
   her name after them when they carry it; the next line is read as what it says; once, ever;
-- the fallback: the remark made to fail, F1 with the fee in words and her name known; for a character with a badge, nothing shown,
-  name not known, stage `board`, no fault; and none in the hall itself (F1 says the hall is up past the square);
+- (f1054) what she says is the first row of her day true of the moment (mentor.yaml day, engine/mentor.py moment_of): the remark made
+  to fail, its written lines with her name, which is then known, each true where it is said: in the street, armed or not, in a room,
+  in the hall itself (the clerk to see, no hall to go to), and to one with a badge (the hunt, stage `board`, no fault); each row
+  is marked on the record of everyone it was said to, and on nobody else's;
 - not approached: `never`, `skipped`, level 13, a contract handed in, another town, outside 8 to 22 (approached later inside them),
   in a fight, mid-talk (approached on the turn after the talk ends), a map arrival through the pane (approached at the end of the
   next typed line);
@@ -23,7 +25,7 @@ through turn() with the stub, in Parth:
   the pane before the tick;
 - migration 19 on a copied save (an old save whose lesson ended is marked as her moving on; one skipped is not); doc 45 rule 8's
   cases (f862: with the first at `board` she comes over to the second; at `hunt` the second sees none of her, KNOWN); an armed lead
-  with an empty-handed second is handed E1 without "armed";
+  with an empty-handed second is spoken to of no weapon;
 - one she has met: the acting character, a second by id, one with a badge (stage `board`); her leaving alive is the campaign's
   mark (mentor.moved_on), and a death is never it, even in the words data has for her leaving;
 - the desk rule read at `met`: the silver handed to the clerk joins; at '' with `never` it is talk; a second at `met` joins by their id.
@@ -41,6 +43,7 @@ import ui.console as uc                                                         
 uc.put("status_block", lambda *a, **k: None)
 uc.put("combat_state", lambda *a, **k: False)
 from engine import combat, entities, ledger, mentor, money, operation, pulse, quests, regard, retrieval, routines, truth   # noqa: E402
+from npc import unasked                                                                    # noqa: E402
 from npc.models import NPC                                                                 # noqa: E402
 from storage import migrations                                                             # noqa: E402
 from storage.campaign import CampaignStore                                                 # noqa: E402
@@ -58,8 +61,8 @@ M = mentor.M
 MEET = M.get("meeting") or {}
 SQUARE, PLOUGH, HALL = "trading_square", "tilted_plough", "guild_house"
 FEE = money.words(quests.G["joining_fee"])
-ORDER = []                                                   # what reached the page, in order: (kind, label, words)
-uc.put("narrate", lambda t, *a, **k: ORDER.append(("narrate", "", str(t))))
+ORDER = []                                                   # what reached the page, in order: (kind, label, words); "says" in someone's card
+uc.put("narrate", lambda t, speaker="", **k: ORDER.append(("says" if speaker else "narrate", speaker, str(t))))
 uc.put("npc_says", lambda label, speech, gesture="": ORDER.append(("npc_says", label, str(speech))))
 uc.put("say", lambda t, s="", *a, **k: ORDER.append(("say", s, str(t))))
 uc.put("dialogue", lambda b, s, t, a: ORDER.append(("say", s, str(t))))
@@ -93,8 +96,10 @@ def narration(u, k):
 
 
 stub.a_Narration = narration
-NAMED = {"speech": "I'm Maren Holt. You look new to Parth, and that sword has seen use."}
-stub.remark_extra = dict(NAMED)
+NAMED = ('"I took you for one of mine. They\'re late, and it\'s been turnips. I\'m Maren Holt." She lowers the hand. "The guild house is the old granary, the clerk there signs '
+         'you up, and there are wolves on the board."')          # each thing any row of her approach has her tell, so none is asked for again
+VOICE = [NAMED]
+stub.a_NPCVoice = lambda u, k: {"passage": VOICE[0]}
 
 
 def game(name, location=SQUARE, minutes=240, notes=False, **fields):          # (minute 0 is 08:00: noon, the clerk and the baker at work)
@@ -142,7 +147,26 @@ def passages(n):
 
 
 def remarks(n):
-    return [a for a in ASKED[n:] if a[0] == "NPCRemark"]
+    return [a for a in ASKED[n:] if a[0] == "NPCVoice"]
+
+
+def spoken(o):
+    return [x for x in ORDER[o:] if x[0] == "says"]
+
+
+ROW = {tuple(r["when"].get(k) for k in ("badge", "place", "armed")): r for r in M["day"] if r["when"]["event"] == "approach"}
+STREET, STREET_BARE, ROOM, IN_HALL, BADGED = ((False, "street", True), (False, "street", False), (False, "room", True), (False, "hall", None), (True, None, None))
+
+
+def meets(which, weapon="longsword"):
+    """The moment a row of her approach makes, for one who does not know her and holds a `weapon`."""
+    return unasked.moment(ROW[which], {"who": "an armored woman", "fee": FEE, "weapon": weapon, "weapon_a": f"a {weapon}"})
+
+
+def handed(a, which):
+    """Was what she was asked to say this row's: what had happened, what is around, and each thing to tell."""
+    m, asked = meets(which), remarks(a)[-1][1] if remarks(a) else ""
+    return f"WHAT HAS HAPPENED: {m.happened}" in asked and f"AROUND: {m.around}\n" in asked and "; ".join(t.tell for t in m.tells) in asked
 
 
 def heads_off():
@@ -153,21 +177,22 @@ def stage(ws, who=None):
     return mentor.stage(ws.player_of(who or ws.acting))
 
 
-check("the meeting's lines are in data: E1 and F1 word for word from doc 48, the arrival's line with its label",
-      MEET.get("fact") == "You have crossed over to an armed stranger who has just come into Parth. You have not met."
-      and str(MEET.get("fallback", "")).startswith("You carry that like you know how, and there's no badge on you.")
-      and "{fee}" in str(MEET.get("fallback", "")) and "I'm Maren Holt." in str(MEET.get("fallback", ""))
-      and str(MEET.get("arrived", "")) == "{label} comes over to you.", MEET)
+check("the meeting's words are in data: a row for each case of it, in which she took you for one of her own and says her name, the arrival's "
+      "line with its label", {STREET, STREET_BARE, ROOM, IN_HALL, BADGED} <= set(ROW) and all("She took you for one of her own party" in r["happened"]
+      and "Maren Holt." in [t["line"] for t in r["tells"]] for r in ROW.values()) and MEET == {"arrived": "{label} comes over to you."}, (list(ROW), MEET))
 check("the journal's three lines are in data, J1 to J3 word for word from doc 48", (M.get("journal") or {}).get("lesson", "").startswith(
       "A-rank adventurer out of the capital, waiting in Parth for a party that is late.") and (M.get("journal") or {}).get("known") ==
       "An adventurer out of the capital, waiting in Parth for a party that is late." and "fought a troll beside you in the Greywood"
       in (M.get("journal") or {}).get("after", ""), M.get("journal"))
 from engine import data_check                                                              # noqa: E402
-got = data_check.meeting_problems({"name": "Maren Holt", "meeting": {"fact": "x", "fallback": "I am here " + chr(0x2014) + " {fee}",
-                                                                      "arrived": "she comes"}, "journal": {"lesson": "a", "after": "b"}})
-check("the startup check refuses a dash, a fallback without her name, an arrival without its label, a journal line missing",
-      any("dash" in p for p in got) and any("first name" in p for p in got) and any("{label}" in p for p in got)
+got = data_check.meeting_problems({"name": "Maren Holt", "meeting": {"arrived": "she comes"}, "journal": {"lesson": "a " + chr(0x2014) + " b", "after": "b"}})
+check("the startup check refuses a dash, an arrival without its label, a journal line missing", any("dash" in p for p in got) and any("{label}" in p for p in got)
       and any("journal.known" in p for p in got) and data_check.meeting_problems() == [], got)
+nameless = [{**r, "tells": [t for t in r["tells"] if t["line"] != "Maren Holt."]} if r is ROW[STREET] else r for r in M["day"]]
+bare = [{**r, "around": "your {weapon}"} if r is ROW[STREET_BARE] else r for r in M["day"]]
+got = [data_check.day_problems({**M, "day": d}) for d in (nameless, bare, None)]
+check("...and an approach whose written lines do not give her name, a weapon spoken of to one with none, a day with no rows",
+      any("name" in p for p in got[0]) and any("{weapon}" in p for p in got[1]) and got[2] and data_check.day_problems() == [], got)
 from scenes.world import WorldScene                                                        # noqa: E402
 check("the approach's step is the scene's (bring_over), and her old door is out of the table",
       hasattr(WorldScene, "bring_over") and not any(i.name == "mentor_intercept" for i in WorldScene.INTERCEPT_TABLE))
@@ -186,10 +211,10 @@ check("1. the line is read and done as what it says: the look ran, nothing was t
 check("...at its end she has come over: stage met, her record where they stand and among the people here",
       stage(ws) == "met" and n is not None and n.location == SQUARE and present(ws) and "maren" in ws.store.load_place(SQUARE).residents,
       (stage(ws), n.location if n else None, [x.id for x in ws.present]))
-check("...one passage, from the brief that exists, and one remark, from E1", len(passages(a)) == 1 and len(remarks(a)) == 1
-      and MEET.get("fact", "?") in remarks(a)[0][1], (len(passages(a)), len(remarks(a))))
-told = [x for x in ORDER[o:] if x[0] in ("narrate", "npc_says")]
-first_words = next((i for i, x in enumerate(told) if x[0] == "npc_says"), -1)
+check("...one passage, from the brief that exists, and one remark, of her row for the street and one armed", len(passages(a)) == 1 and len(remarks(a)) == 1
+      and handed(a, STREET), (len(passages(a)), [r[1][-700:] for r in remarks(a)]))
+told = [x for x in ORDER[o:] if x[0] in ("narrate", "says")]
+first_words = next((i for i, x in enumerate(told) if x[0] == "says"), -1)
 check("...her words after the passage, under her name now that they carry it", first_words > 0 and told[first_words][1] == mentor.NAME
       and "Maren Holt" in told[first_words][2], told)
 arrived = [x for x in ROWS[r0:] if x["kind"] == "arrived"]
@@ -212,35 +237,30 @@ check("she stays while they stay: they walk to another part of Parth, and at tha
 check("...and no line says she heads off", not heads_off(), heads_off())
 g.close()
 
-# ---------------------------------------------------------------- 2. the fallback
-FAIL.add("NPCRemark")
-g, ws = game("approach_859_fall")
-o = len(ORDER)
-line(ws)
-words = [x for x in ORDER[o:] if x[0] == "npc_says"]
-check("2. the remark fails: F1 is shown, with the fee in words, and her name is known",
-      len(words) == 1 and words[0][2] == MEET.get("fallback", "").format(fee=FEE) and FEE in words[0][2]
-      and regard.of(rec(ws), ws.acting).name_known and stage(ws) == "met", words)
-g.close()
-g, ws = game("approach_859_fall_badge", guild_rank="F")
-o, fails = len(ORDER), ws.last_failure
-line(ws)
-check("...for a character with a badge: nothing shown, her name not known, stage board, the posting there, no fault",
-      not [x for x in ORDER[o:] if x[0] == "npc_says"] and not regard.of(rec(ws), ws.acting).name_known and stage(ws) == "board"
-      and ws.player.mentor.get("posting") and not ws.last_failure, (stage(ws), ws.last_failure))
-check("...one of her that turn: her record beside them and no old flow's her", present(ws) and not ws.mentor_with(ws.acting), hers(ws))
-line(ws, "I look at the well.")
-check("...and the next: (f862) her record still beside them at board, no old flow's her", present(ws) and not ws.mentor_with(ws.acting)
-      and rec(ws).location == SQUARE and hers(ws) == 1, (present(ws), rec(ws).location))
-check("...the board holds her one posting", len(ws.ensure_board()) == 1 and ws.ensure_board()[0].get("mentor"))
-g.close()
-g, ws = game("approach_859_fall_hall", location=HALL)
-o = len(ORDER)
-line(ws)
-check("...in the hall itself F1 is not true ('the guild hall's up past the square'): no fallback, nothing shown, she has come over",
-      stage(ws) == "met" and present(ws) and not [x for x in ORDER[o:] if x[0] == "npc_says"], ORDER[o:])
-g.close()
-FAIL.discard("NPCRemark")
+# ---------------------------------------------------------------- 2. (f1054) the remark fails: her row's written lines, each true where it is said
+FAIL.add("NPCVoice")
+for label, which, told, kw in (("in the street, to one armed", STREET, ["longsword", "granary", "cart"], {}),
+                               ("in a room, where there is no street and no cart", ROOM, ["longsword", "granary", "door"], {"location": PLOUGH}),
+                               ("in the hall itself, the clerk to see and no hall to go to", IN_HALL, ["clerk", "door"], {"location": HALL}),
+                               ("to one with a badge, the hunt", BADGED, ["wolf", "Greywood", "cart"], {"guild_rank": "F"})):
+    g, ws = game(f"approach_859_fall_{which[1] or 'badge'}", **kw)
+    o, a = len(ORDER), len(ASKED)
+    line(ws)
+    lines = unasked.lines_of(meets(which))
+    check(f"2. the remark fails: her written lines, {label}", [x[2] for x in spoken(o)] == [f'"{lines}"'] and all(w in lines for w in ["Maren Holt", *told])
+          and ("granary" in lines) == ("granary" in told), spoken(o))
+    check("...asked for with that row and nothing of another's", handed(a, which) and ("street" in remarks(a)[-1][1].split("AROUND:")[-1]) == (which == STREET), remarks(a)[-1][1][-700:])
+    check("...her name known, she has come over, no fault, and the row kept as told", regard.of(rec(ws), ws.acting).name_known and present(ws) and not ws.last_failure
+          and stage(ws) == ("board" if which == BADGED else "met") and regard.of(rec(ws), ws.acting).told == ["meet"], (stage(ws), ws.last_failure, rec(ws).regard))
+    if which == BADGED:
+        check("...with a badge: the posting there, one of her that turn, her record beside them and no old flow's her",
+              ws.player.mentor.get("posting") and present(ws) and not ws.mentor_with(ws.acting), hers(ws))
+        line(ws, "I look at the well.")
+        check("...and the next: (f862) her record still beside them at board, no old flow's her", present(ws) and not ws.mentor_with(ws.acting)
+              and rec(ws).location == SQUARE and hers(ws) == 1, (present(ws), rec(ws).location))
+        check("...the board holds her one posting", len(ws.ensure_board()) == 1 and ws.ensure_board()[0].get("mentor"))
+    g.close()
+FAIL.discard("NPCVoice")
 
 # ---------------------------------------------------------------- 3. not approached
 for label, kw in (("never", {"mentor": {"never": True}}), ("skipped (read first, whatever the stage)", {"mentor": {"skipped": True}}),
@@ -378,12 +398,14 @@ check("...after the old end (the troll fought): J2, one entry", len(e) == 1 and 
 check("...her leaving alive is the campaign's mark (mentor.moved_on), and the old flow's her stands for it",
       mentor.moved_on_at(ws.store) is not None and rec(ws).gone and ws.mentor_unplaced(), (mentor.moved_on_at(ws.store), rec(ws).gone))
 g.close()
-FAIL.add("NPCRemark")
 g, ws = game("approach_859_label", guild_rank="F")
 line(ws)
+with ws.operation("test", "a save from before f1054, whose remark gave no name"):
+    n = rec(ws)
+    regard.own(n, ws.acting).name_known = False
+    ws.store.save_npc(n)
 line(ws, "I look at the well.")
-FAIL.discard("NPCRemark")
-check("...a character at board whose remark gave no name: 'an armored woman' from entities.identity and mentor_label",
+check("...a character at board who was given no name: 'an armored woman' from entities.identity and mentor_label",
       stage(ws) == "board" and entities.identity(ws, "maren").name == "an armored woman"
       and ws.mentor_label(ws.acting).lower() == "an armored woman", (stage(ws), entities.identity(ws, "maren").name))
 check("...and no journal entry, as she gave them no name", not entries(ws), entries(ws))
@@ -400,20 +422,20 @@ r0, a = len(ROWS), len(ASKED)
 read = []
 _load = ws.store.load_npc
 ws.store.load_npc = lambda nid: (read.append(nid), _load(nid))[1]
-stub.remark_extra = {"speech": "You look like you could use some feverfew."}
+VOICE[0] = '"You look like you could use some feverfew."'
 with ws.operation("test", "she comes over"):
-    ws.bring_over("t859", ws.acting, brief="A woman with a basket crosses the square to the player.", fact="You have crossed to a stranger.",
-                  gives_name=False, fallback="Feverfew, love?", say="{label} crosses over to you.")
+    ws.bring_over("t859", ws.acting, brief="A woman with a basket crosses the square to the player.", say="{label} crosses over to you.",
+                  moment=unasked.Moment("t859", "The woman with the basket has crossed to you.", tells=(unasked.Tell("she has feverfew", ("feverfew",), "Feverfew, love?"),)))
 ws.run_passages()
 ws.say_remarks("")
 ws.store.load_npc = _load
-stub.remark_extra = dict(NAMED)
+VOICE[0] = NAMED
 row = [x for x in ROWS[r0:] if x["kind"] == "arrived"]
 check("6. a person of the test's own: placed where the character stands, among the people here",
       _load("t859").location == SQUARE and "t859" in [x.id for x in ws.present], _load("t859").location)
-check("...one passage from the brief, one remark from the fact, a ledger row with their label",
+check("...one passage from the brief, one remark of the moment, a ledger row with their label",
       len([x for x in ASKED[a:] if x[0] == "Narration" and "A woman with a basket" in x[1]]) == 1 and len(remarks(a)) == 1
-      and "You have crossed to a stranger." in remarks(a)[0][1] and len(row) == 1 and row[0]["say"] == "A woman with a basket crosses over to you.", row)
+      and "WHAT HAS HAPPENED: The woman with the basket has crossed to you." in remarks(a)[0][1] and len(row) == 1 and row[0]["say"] == "A woman with a basket crosses over to you.", row)
 check("...and nothing of Maren's is read", "maren" not in read, read)
 g.close()
 
@@ -520,10 +542,12 @@ for case in ("a", "b", "c", "d"):
         check("9a. the first carrying skipped: the second's stage moves to met, the first's does not; her regard met for the second only",
               stage(ws, "vessa") == "met" and stage(ws) == "done" and regard.of(n, "vessa").met and not regard.of(n, ws.acting).met,
               (stage(ws, "vessa"), stage(ws)))
+        check("...(f1054) her words are kept as told to the second alone", regard.of(n, "vessa").told == ["meet"] and not regard.of(n, ws.acting).told, n.regard)
     elif case == "b":
         check("9b. both new: one approach, one passage, one remark, each at met on their own record, both her regards met",
               len(passages(a)) == 1 and len(remarks(a)) == 1 and stage(ws) == "met" and stage(ws, "vessa") == "met"
               and regard.of(n, ws.acting).met and regard.of(n, "vessa").met, (len(passages(a)), len(remarks(a)), stage(ws, "vessa")))
+        check("...(f1054) and kept as told to each", regard.of(n, ws.acting).told == regard.of(n, "vessa").told == ["meet"], n.regard)
     elif case == "c":
         check("9c. (f862) one at board and the other at '' beside them: her record stands free at the hall, and she comes over to the "
               "second (badged, so at board on their own record); one of her for each, her record where both stand",
@@ -538,23 +562,23 @@ for case in ("a", "b", "c", "d"):
     del ws.player_of
     g.close()
 
-# ---------------------------------------------------------------- 10. the fact by what they carry (f385: nobody empty-handed is called armed)
-FAIL.add("NPCRemark")
+# ---------------------------------------------------------------- 10. the row by what they carry (f385: nobody empty-handed is told of a weapon)
+FAIL.add("NPCVoice")
 g, ws = game("approach_859_empty")
 ws.player.character.equipment.pop("main_hand", None)
 ws.store.save_player(ws.player)
 o, a = len(ORDER), len(ASKED)
 line(ws)
-check("10. an empty-handed character is handed E1 without 'armed', and no fallback (F1 says they carry it like they know how)",
-      stage(ws) == "met" and remarks(a) and MEET.get("fact_unarmed", "?") in remarks(a)[0][1] and "armed stranger" not in remarks(a)[0][1]
-      and not [x for x in ORDER[o:] if x[0] == "npc_says"], (stage(ws), [x for x in ORDER[o:] if x[0] == "npc_says"]))
+check("10. an empty-handed character is told of no weapon, in the asking or in her written lines",
+      stage(ws) == "met" and handed(a, STREET_BARE) and "your " not in remarks(a)[-1][1].split("AROUND:")[-1].split("\n")[0]
+      and [x[2] for x in spoken(o)] == [f'"{unasked.lines_of(meets(STREET_BARE))}"'] and "sword" not in spoken(o)[0][2], (stage(ws), spoken(o)))
 g.close()
-FAIL.discard("NPCRemark")
+FAIL.discard("NPCVoice")
 g, ws = game("approach_859_armed")
 a = len(ASKED)
 line(ws)
-check("...an armed one is handed E1 as doc 48 has it", mentor.empty_handed(ws.player.character) is False and remarks(a)
-      and MEET["fact"] in remarks(a)[0][1], mentor.empty_handed(ws.player.character))
+check("...an armed one is told of the weapon in their hand, by its kind", mentor.empty_handed(ws.player.character) is False and handed(a, STREET)
+      and mentor.weapon_in_hand(ws.player.character) == "longsword" and "paid work for that longsword" in remarks(a)[-1][1], mentor.weapon_in_hand(ws.player.character))
 g.close()
 g, ws = game("approach_859_armed_and_empty")
 two = simlib.stood_beside(ws, "vessa", mentor={})
@@ -562,10 +586,9 @@ two.character.equipment.pop("main_hand", None)
 ws.characters = lambda ws=ws, two=two: [ws.player.character, two.character]
 a = len(ASKED)
 line(ws)
-check("...an armed lead with an empty-handed second: the one remark said to both is E1 without 'armed', and no fallback",
-      mentor.empty_handed(ws.player.character) is False and mentor.empty_handed(two.character) and len(remarks(a)) == 1
-      and MEET.get("fact_unarmed", "?") in remarks(a)[0][1] and "armed stranger" not in remarks(a)[0][1]
-      and mentor.meeting_lines(ws.player, "square", [two]) == (MEET.get("fact_unarmed"), ""), [r[1][:200] for r in remarks(a)])
+check("...an armed lead with an empty-handed second: the one remark said to both speaks of no weapon",
+      mentor.empty_handed(ws.player.character) is False and mentor.empty_handed(two.character) and len(remarks(a)) == 1 and handed(a, STREET_BARE),
+      [r[1][-700:] for r in remarks(a)])
 del ws.player_of
 g.close()
 
@@ -644,7 +667,7 @@ g.close()
 # ---------------------------------------------------------------- 13. the remark's others; the journal of an old save at met
 g, ws = game("approach_859_also")
 try:
-    ws.remark_due("maren", "x", of=ws.acting, also=["nobody_here"])
+    ws.remark_due("maren", meets(STREET), of=ws.acting, also=["nobody_here"])
     raised = False
 except ValueError:
     raised = True

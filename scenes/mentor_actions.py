@@ -532,11 +532,18 @@ class MentorActions:
             return False                                   # (f859) met already: no stranger's approach (mentor_known)
         return self.mentor_in_town(who) and mentor.may_appear(me, self.minutes, me.location, p.parent if p else None)
 
+    def mentor_moment(self, event: str, ids):
+        """(f1054) What she says unasked at `event` to the characters `ids`, who stand together, or None (engine/mentor.py moment_of)."""
+        from engine import public_identity
+        them, npc = [self.player_of(cid) for cid in ids], self.store.load_npc(M["npc"]["id"])
+        seen = regard.of(npc, public_identity.visible_ref(public_identity.state_for(self, ids[0]), ids[0]))
+        return mentor.moment_of(event, npc.label(ids[0]), seen.told, self.world.places[them[0].location], *them)
+
     def mentor_comes_over(self, ids) -> list:
         """(f859) Her one approach (doc 48 beat 1), at the end of a typed line, while she is about and free and the one here is not in
-        the middle of a talk: she comes over once to every character standing together whom she may approach (bring_over), the remark
-        hers to write from E1 with her name; F1 only where its words are true (no badge on any of them, not in the hall). Each is at
-        `met` on their own record, or at `board` with a badge, the posting made as at the signing. The ids approached."""
+        the middle of a talk: she comes over once to every character standing together whom she may approach (bring_over), with what she
+        then says (f1054) and her name. Each is at `met` on their own record, or at `board` with a badge, the posting made as at the
+        signing. The ids approached."""
         nid = M["npc"]["id"]
         if self.combat or self.partner is not None or not self.store.npc_exists(nid):
             return []
@@ -548,9 +555,10 @@ class MentorActions:
             return []
         at = self.player_of(may[0]).location
         them = [cid for cid in may if self.player_of(cid).location == at]
-        fact, fallback = mentor.meeting_lines(self.player_of(them[0]), self.world.places[at].type, [self.player_of(c) for c in them[1:]])
-        self.bring_over(nid, them[0], brief=M["approach"]["look_event"], fact=fact, gives_name=True, fallback=fallback,
-                        say=M["meeting"]["arrived"], also=them[1:])
+        moment = self.mentor_moment("approach", them)
+        if moment is None:
+            return []
+        self.bring_over(nid, them[0], brief=M["approach"]["look_event"], moment=moment, gives_name=True, say=M["meeting"]["arrived"], also=them[1:])
         for cid in them:
             me = self.player_of(cid)
             if me.guild_rank:
@@ -574,17 +582,17 @@ class MentorActions:
 
     def mentor_signing(self, who: str) -> None:
         """(f862) The character `who` has signed the register (doc 48 beat 2): at `met`, the engine's half (mentor_signed) and, where her
-        record stands beside them, one remark noted for them from E2, F2 only while its words are true (mentor.signed_lines); said at the
-        end of the input that signed. With her away the stage moves all the same and nothing is said; signed outside her town, the
-        stage stays `met` and the tick's poll moves it, without words, once they are back in it."""
+        record stands beside them, what she says of it (f1054), at the end of the input that signed. With her away the stage moves all the
+        same and nothing is said; signed outside her town, the stage stays `met` and the tick's poll moves it, without words, once they
+        are back in it."""
         me = self.player_of(who)
         if mentor.stage(me) != "met" or mentor.has_contract(me) or not self.mentor_in_town(who):
             return                                                 # (f862) only where the poll at `met` would move them
         self.mentor_signed(who)
+        moment = self.mentor_moment("signed", [who]) if self.mentor_beside(who) else None
         self.mentor_save(who)
-        if self.mentor_beside(who):
-            fact, fallback = mentor.signed_lines(me)
-            self.remark_due(M["npc"]["id"], fact, of=who, fallback=fallback)
+        if moment:
+            self.remark_due(M["npc"]["id"], moment, of=who)
 
     def mentor_beside(self, who: str) -> bool:
         """(f862) Does her record stand where the character `who` stands, about and free (mentor.about_and_free), read from the records?"""

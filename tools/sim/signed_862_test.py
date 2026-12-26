@@ -1,27 +1,27 @@
 """(f862) She says something when the character signs the register (docs/design/48 row M9; the owner's decisions in doc 48 "Her first
 interaction, beat by beat", beat 2, and "Order"). The class is f850's remark at a beat (WorldScene.remark_due): the signing at `met`
 (on_join_guild, for the acting character by id) does the engine's half (her posting, stage `board`) and, where her record stands
-beside them, notes one remark from E2, F2 only while her posting stands untaken; it is said at the end of the input that signed,
+beside them, notes one remark, (f1054) of her day's row `signed` (mentor.yaml day); it is said at the end of the input that signed,
 typed or pane. `board` is no longer the old flow's: her record stays at the hall and leaves its place at the taking (mentor_taken).
 Held, through turn() with the stub, in Parth, counting her for each viewer at every step: her record standing where the viewer
 stands, plus the old flow's her (mentor_with, or a party row `story: maren` on the viewer's record), never two:
 - the approach, the walk to the hall, the signing by a typed line: stage `board`, her posting on the board, her record among the
-  people in the hall, ONE remark asked, its fact E2 with the fee in words, the stand-in's words shown; no line of the old board
+  people in the hall, ONE remark asked, of that row with the fee in words, the stand-in's words shown; no line of the old board
   speech, the hiring lesson or her reminder anywhere on the page;
 - a line to her at `board` is answered as anyone's (no mentor_chat task, no mentor_* handler) and carries L3; the hire list at
   `board` holds no one, hers or anyone's, and `#boardhire maren` says what a stale hire says;
 - the taking: her record out of its place in that tail, the old flow's her in the party, one of her; on to the Greywood, the wolves,
   the floor's first hold;
-- the call failing: F2 shown once, word for word, with the fee;
+- the call failing: the row's written lines shown once, word for word;
 - signed by the pane: the stage moves in that input and the remark is said at its end; the hunt taken by the pane in the next
-  input says nothing of E2 or F2; the next typed line takes her out at the taking;
+  input says nothing of the signing; the next typed line takes her out at the taking;
 - f850's remark of a speaker who is absent is dropped without a word or an error;
-- she has stepped away at the signing: stage `board`, the posting, no remark, no fallback; signed in another town's hall: the stage
+- she has stepped away at the signing: stage `board`, the posting, no remark, no written line; signed in another town's hall: the stage
   stays `met` there, and back in Parth the tick's poll moves it, nothing said either time;
 - a badge gained another way at `met` (the tick's poll): the engine's half, no remark; the hunt already held at `met`: the poll's
-  mentor_taken, one of her; a badge at the approach: no E2;
+  mentor_taken, one of her; a badge at the approach: no word of a signing;
 - KNOWN, owed to M10a: a viewer at `board` beside one at `hunt` sees none of her;
-- the startup check refuses a `signed` block without its fact, a fallback without {fee}, and a dash;
+- the startup check refuses a row `signed` with no word of what has happened, a tell without its line, and a dash;
 - migration 20 on copies of a save at version 19: at `board` her party row and the reminder's keys dropped, at `hunt` kept, two
   characters each by their own stage;
 - doc 45 rule 8 as it can be built (the turn cannot carry a second character yet, so the second's signing is driven by its engine
@@ -50,7 +50,7 @@ for key, fn in (("TURN_LOG_PATH", "turns.jsonl"), ("CRASH_LOG_PATH", "crash.log"
     setattr(config, key, str(LOGS / fn))
 from engine import data_check, mentor, money, pulse, quests, regard, routines              # noqa: E402
 from llm.contracts import ActionIntent                                                     # noqa: E402
-from npc import life                                                                       # noqa: E402
+from npc import life, unasked                                                              # noqa: E402
 from storage import migrations                                                             # noqa: E402
 from storage.campaign import CampaignStore                                                 # noqa: E402
 
@@ -66,17 +66,16 @@ def check(n, ok, x=""):
 M = mentor.M
 SQUARE, HALL = "trading_square", "guild_house"
 FEE = money.words(quests.G["joining_fee"])
-E2 = "They have just paid {fee} and signed the guild's register. They wear the badge now."
-F2 = ("Good. That badge is worth a lot more than {fee}. There's a wolf hunt on the board. Three of them, at the woodcutters' flocks on "
-      "the edge of the Greywood. Take it, and I'll come along.")
+HAPPENED = f"You have just paid {FEE} and signed the guild's register, and the tin badge is yours."                       # (f1054) the row's words
+WRITTEN = "There's a wolf hunt on that board. Three of them, out in the Greywood. It's the right first one. Take it, and I'll walk out there with you."
 L2, L3 = M["stands"]["met"], M["stands"]["board"]
 OLD = ("I'll sign for it with you", "Right, your first contract.", "Members can hire adventurers",                            # the board speech
        "I'll put myself up there today", "That's all hiring is", "Make sure you hire me",                                       # the hiring lesson
        "The hunt first. It's on the board.", "Get the wolf hunt off the board", "Saves me explaining it",                       # her reminder, `already`
        "joins your party. (Free: she is showing you how it works.)", "You hire ")                                              # the hire of her
 STALE = "That adventurer has moved on. The roster has changed."
-ORDER = []                                                   # what reached the page, in order: (kind, label, words)
-uc.put("narrate", lambda t, *a, **k: ORDER.append(("narrate", "", str(t))))
+ORDER = []                                                   # what reached the page, in order: (kind, label, words); "says" in someone's card
+uc.put("narrate", lambda t, speaker="", **k: ORDER.append(("says" if speaker else "narrate", speaker, str(t))))
 uc.put("npc_says", lambda label, speech, gesture="": ORDER.append(("npc_says", label, str(speech))))
 uc.put("say", lambda t, s="", *a, **k: ORDER.append(("say", s, str(t))))
 uc.put("dialogue", lambda b, s, t, a: ORDER.append(("say", s, str(t))))
@@ -105,9 +104,10 @@ def narration(u, k):
 
 
 stub.a_Narration = narration
-NAMED = {"speech": "I'm Maren Holt. You look new to Parth, and that sword has seen use."}
-SIGNED = {"speech": "So you went and signed. Good. Now the real work starts."}
-stub.remark_extra = dict(NAMED)
+NAMED = '"I took you for one of mine. They\'re late, and it\'s been turnips. I\'m Maren Holt." She lowers the hand. "The guild house is the old granary, off the square, and mind the wolves."'
+SIGNED = '"So you went and signed. Good. There are wolves on that board, and I\'ll walk out there with you." Maren taps the desk.'
+VOICE = [NAMED]                                              # each says all it is asked to, so none is asked for again
+stub.a_NPCVoice = lambda u, k: {"passage": VOICE[0]}
 
 
 def game(name, location=SQUARE, minutes=240, **fields):     # (minute 0 is 08:00: noon, the clerk at the desk)
@@ -154,11 +154,11 @@ def stage(ws, who=None):
 
 
 def remarks(n):
-    return [u for t, u in ASKED[n:] if t == "NPCRemark"]
+    return [u for t, u in ASKED[n:] if t == "NPCVoice"]
 
 
 def said(o):
-    return [x for x in ORDER[o:] if x[0] == "npc_says"]
+    return [x for x in ORDER[o:] if x[0] in ("says", "npc_says")]
 
 
 def page(o=0):
@@ -178,14 +178,16 @@ def to_hall(ws):
 SIGN = ("I pay the fee and sign the register.", [{"kind": "join_guild"}])
 
 # ---------------------------------------------------------------- 0. the data, and the startup check
-S = M.get("signed") or {}
-check("0. her `signed` block: E2 and F2 word for word from doc 48", S.get("fact") == E2 and S.get("fallback") == F2, S)
-check("...F2 is wording (data/rules/wording.yaml), as `meeting.*` is", "signed.*" in Path("data/rules/wording.yaml").read_text(encoding="utf-8"))
-check("...the startup check reads it and finds nothing", data_check.meeting_problems() == [], data_check.meeting_problems())
-for what, block, word in (("no fact", {"fallback": F2}, "signed.fact"), ("a fallback without {fee}", {"fact": E2, "fallback": "Good. Take it."}, "{fee}"),
-                          ("a dash", {"fact": E2, "fallback": "Good " + chr(0x2014) + " {fee}."}, "dash")):
-    got = data_check.meeting_problems({**M, "signed": block})
-    check(f"...refuses a `signed` block with {what}", any(word in p for p in got), got)
+S = next((r for r in M["day"] if r["id"] == "signed"), {})
+MOMENT = unasked.moment(S, {"fee": FEE}) if S else None
+check("0. her day's row `signed`: what has happened, with the fee in words, and her written lines, word for word",
+      S.get("when") == {"event": "signed"} and MOMENT.happened == HAPPENED and unasked.lines_of(MOMENT) == WRITTEN, MOMENT)
+check("...her written lines are wording (data/rules/wording.yaml), as `meeting.*` is", "day.*.tells.*.line" in Path("data/rules/wording.yaml").read_text(encoding="utf-8"))
+check("...the startup check reads it and finds nothing", data_check.day_problems() == [], data_check.day_problems())
+for what, change, word in (("no word of what has happened", {"happened": ""}, "happened"), ("a tell without its line", {"tells": [{"tell": "x", "says": "x"}]}, "line"),
+                           ("a dash", {"tells": [{"tell": "x", "line": "Good " + chr(0x2014) + " go."}]}, "dash")):
+    got = data_check.day_problems({**M, "day": [{**S, **change}]})
+    check(f"...refuses a row `signed` with {what}", any(word in p for p in got), got)
 check("...the old board speech, the hiring lesson and her reminder are gone from her data",
       "joined" not in M and not {"explain", "hired", "waiting", "remind_after", "already"} & set(M.get("board_step") or {}), sorted(M.get("board_step") or {}))
 
@@ -202,7 +204,7 @@ o0 = len(ORDER)
 line(ws); count("the approach")
 line(ws, "I go to the guild hall.", [{"kind": "move", "destination": HALL}]); count("the walk to the hall")
 check("1. (she went with them to the hall: her record there, beside them)", ws.player.location == HALL and rec(ws).location == HALL and present(ws))
-stub.remark_extra = dict(SIGNED)
+VOICE[0] = SIGNED
 o, a = len(ORDER), len(ASKED)
 line(ws, *SIGN); count("the signing")
 rem = remarks(a)
@@ -210,9 +212,10 @@ check("...signed by a typed line: badge, stage board, her record still among the
       ws.rank == "F" and stage(ws) == "board" and rec(ws).location == HALL and present(ws), (ws.rank, stage(ws), rec(ws).location))
 board = ws.ensure_board()
 check("...her posting on the board, the one posting", len(board) == 1 and board[0].get("mentor") and ws.player.mentor.get("posting"), board)
-check("...ONE remark asked, its fact E2 with the fee in words", len(rem) == 1 and E2.format(fee=FEE) in rem[0], [r[:300] for r in rem])
-check("...and the shown words the stand-in's, once", [x[2] for x in said(o)] == [SIGNED["speech"]], said(o))
-stub.remark_extra = None
+check("...ONE remark asked, of that row with the fee in words", len(rem) == 1 and f"WHAT HAS HAPPENED: {HAPPENED}" in rem[0]
+      and "; ".join(t.tell for t in MOMENT.tells) in rem[0], [r[-600:] for r in rem])
+check("...and the shown words the stand-in's, once, under her name", said(o) == [("says", mentor.NAME, SIGNED)], said(o))
+check("...(f1054) kept on her record as told to them, after her approach's", regard.of(rec(ws), ws.acting).told == ["meet", "signed"], rec(ws).regard)
 n, r0 = len(ASKED), len(turn_rows())
 line(ws, "What should I do now?", [{"kind": "talk", "target": "maren", "speech": "What should I do now?"}]); count("a line to her")
 req = [u for t, u in ASKED[n:] if t == "NPCReply"]
@@ -262,40 +265,40 @@ check("...and no line of the old board speech, the hiring lesson or her reminder
       [s for s in OLD if s in page(o0)])
 g.close()
 
-# ---------------------------------------------------------------- 2. the call failing: F2
+# ---------------------------------------------------------------- 2. the call failing: her written lines
+VOICE[0] = NAMED
 g, ws = game("signed_862_fail")
 to_hall(ws)
-FAIL.add("NPCRemark")
+FAIL.add("NPCVoice")
 o = len(ORDER)
 line(ws, *SIGN)
-FAIL.discard("NPCRemark")
-check("2. the remark fails: F2 shown once, word for word, with the fee", [x[2] for x in said(o)] == [F2.format(fee=FEE)] and stage(ws) == "board",
-      said(o))
+FAIL.discard("NPCVoice")
+check("2. the remark fails: her written lines shown once, word for word", [x[2] for x in said(o)] == [f'"{WRITTEN}"'] and stage(ws) == "board", said(o))
 g.close()
 
 # ---------------------------------------------------------------- 3. signed by the pane
 g, ws = game("signed_862_pane")
 to_hall(ws)
-stub.remark_extra = dict(SIGNED)
+VOICE[0] = SIGNED
 o, a = len(ORDER), len(ASKED)
 ws.play("#boardjoin")
 check("3. signed by the pane: badge, stage board in that input, her posting there", ws.rank == "F" and stage(ws) == "board"
       and ws.player.mentor.get("posting"), (ws.rank, stage(ws)))
 check("...the remark said at the end of that input (command_input says remarks at its end), once", len(remarks(a)) == 1
-      and [x[2] for x in said(o)] == [SIGNED["speech"]] and not ws.remarks, (len(remarks(a)), said(o)))
-stub.remark_extra = None
+      and [x[2] for x in said(o)] == [SIGNED] and not ws.remarks, (len(remarks(a)), said(o)))
+VOICE[0] = NAMED
 post = ws.ensure_board()
 o, a = len(ORDER), len(ASKED)
 ws.play(f"#boardaccept {post[0]['id']}" if post else "#boardaccept none")
-check("...the hunt taken by the pane in the next input: nothing of E2 or F2 said after the taking", mentor.has_contract(ws.player)
-      and not remarks(a) and F2.format(fee=FEE) not in page(o) and SIGNED["speech"] not in page(o), (remarks(a), page(o)[-200:]))
+check("...the hunt taken by the pane in the next input: nothing of the signing said after the taking", mentor.has_contract(ws.player)
+      and not remarks(a) and WRITTEN not in page(o) and SIGNED not in page(o), (remarks(a), page(o)[-200:]))
 count("the pane's taking", ws)
 line(ws, "I look at the board.")
 check("...the next typed line's tail: stage hunt through the taking, her record out of its place, in the party, one of her",
       stage(ws) == "hunt" and rec(ws).location == "" and ws.mentor_in_party() and hers(ws) == 1, (stage(ws), rec(ws).location, hers(ws)))
 check("...one of her at the pane's taking too", COUNTS[-1][1] == 1, COUNTS[-1])
 with ws.operation("test", "a remark of hers noted while she is nowhere here"):
-    ws.remark_due("maren", "Something has just happened.", of=ws.acting, fallback="Huh.")
+    ws.remark_due("maren", unasked.Moment("m862", "Something has just happened.", tells=(unasked.Tell("she saw it", (), "Huh."),)), of=ws.acting)
 pending = [dict(r) for r in ws.remarks]
 check("(a remark of hers is noted, she not among the people here)", len(pending) == 1 and pending[0]["speaker"] == "maren"
       and not present(ws), (pending, present(ws)))
@@ -319,7 +322,7 @@ with ws.operation("test", "she steps away"):
     ws.refresh_present()
 o, a = len(ORDER), len(ASKED)
 line(ws, *SIGN)
-check("4. she has stepped away at the signing: stage board, the posting, no remark, no fallback", stage(ws) == "board"
+check("4. she has stepped away at the signing: stage board, the posting, no remark, no written line", stage(ws) == "board"
       and ws.player.mentor.get("posting") and not remarks(a) and not said(o) and not present(ws), (stage(ws), remarks(a), said(o)))
 g.close()
 g, ws = game("signed_862_elsewhere")
@@ -366,8 +369,8 @@ g, ws = game("signed_862_badge", guild_rank="F")
 a = len(ASKED)
 line(ws)
 line(ws, "I go to the guild hall.", [{"kind": "move", "destination": HALL}])
-check("...a badge at the approach: stage board by the approach, and no remark of E2", stage(ws) == "board"
-      and not any(E2.format(fee=FEE) in r for r in remarks(a)), (stage(ws), [r[:200] for r in remarks(a)]))
+check("...a badge at the approach: stage board by the approach, and no word of a signing", stage(ws) == "board" and len(remarks(a)) == 1
+      and HAPPENED not in remarks(a)[0] and regard.of(rec(ws), ws.acting).told == ["meet"], (stage(ws), [r[-600:] for r in remarks(a)]))
 check("...her record stays beside them at board, one of her", hers(ws) == 1 and present(ws), (hers(ws), rec(ws).location))
 g.close()
 
@@ -454,8 +457,9 @@ if callable(sign):
     check("...the first in the square, the second in the hall with her record: the second at board, the first at met, untouched",
           stage(ws, "vessa") == "board" and two.mentor.get("posting") and stage(ws) == "met" and not ws.player.mentor.get("posting"),
           (stage(ws, "vessa"), stage(ws)))
-    check("...the remark noted for the second, and for nobody else, from E2", len(noted) == 1 and noted[0]["of"] == "vessa"
-          and not noted[0].get("also") and E2.format(fee=FEE) in noted[0]["fact"], noted)
+    check("...the remark noted for the second, and for nobody else, of that row; and only noted, not told yet", len(noted) == 1 and noted[0]["of"] == "vessa"
+          and not noted[0].get("also") and noted[0]["moment"] == MOMENT and "signed" not in regard.of(rec(ws), "vessa").told + regard.of(rec(ws), ws.acting).told,
+          (noted, rec(ws).regard))
     check("...one of her for the second, where she stands, and none for the first, in the square", hers(ws, "vessa") == 1 and hers(ws) == 0,
           (hers(ws), hers(ws, "vessa")))
     first, second = request_for(ws, ws.acting), request_for(ws, "vessa")

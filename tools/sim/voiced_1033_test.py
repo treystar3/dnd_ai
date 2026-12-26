@@ -454,7 +454,21 @@ PASSED = ["{n} leaves the key on the counter for you.", "{n} takes the sword fro
           "{n} slips something into your pocket.",
           "The key is yours now.",
           "{n} nods at the horse, which is for you.",
-          "The key goes into your hand."]
+          "The key goes into your hand.",
+          "{n} watches you pocket the key.",
+          "{n} hands you a short knife.",
+          "{n} hands you two brushes and a box of dry matches.",
+          "{n} hands you the folded notes.",
+          "{n} nudges a coin across the counter to you.",
+          "{n} pats a coin into your palm.",
+          "{n} takes two of your coins.",
+          "{n} pockets one of your knives.",
+          "{n} lets the ring fall into your palm.",
+          "{n} reaches over and drops the key in your palm.",
+          "With her eyes on yours {n} presses a coin into your palm.",
+          "{n} hands you a small, heavy key.",
+          "{n} puts the key down for a second, to make sure you take it.",
+          "{n} hands you a heavy wooden key."]
 SOUND = ["{n} pulls a stool out and sets it by the fire for you.", "{n} fills a cup with water from the jug and hands it to you.", "{n} pushes a bowl of broth across the table to you.", "{n} cuts a slice of bread and puts it in front of you.",
          "{n} lays a blanket over your knees.", "{n} hands you a clean cloth.", "{n} brings the lamp nearer to you.", "{n} moves a jar of mint to make space for you.", "{n} turns the ledger round so that you can read it.",
          "{n} holds up the iron bar for you to see, and sets it down on the slab.", "{n} coils the rope and looks at you over the top of it.", "{n} wipes the counter and nods at you.", "{n} puts the knife down and comes round the counter to you.",
@@ -466,7 +480,29 @@ SOUND = ["{n} pulls a stool out and sets it by the fire for you.", "{n} fills a 
           "{n} clears the plates off the table and sits across from you.",
           "{n} walks you to the door.",
           "{n} turns away from you and hangs the pan on its hook.",
-          "{n} moves the basket off the bench so there is room for you."]
+          "{n} moves the basket off the bench so there is room for you.",
+          "{n} stops just short of your shoulder.",
+          "{n} stops a few feet from you.",
+          "{n} halts a pace or two from you.",
+          "{n}'s hand stops an inch from your sleeve.",
+          "{n} keeps an arm's length from you.",
+          "{n} takes in your height and the set of your shoulders.",
+          "{n} watches you pull your knife from its sheath.",
+          "{n} reaches over and straightens the lamp.",
+          "{n} taps your badge with one finger.",
+          "{n} notices the sword at your hip.",
+          "{n} matches your pace, and puts herself between you and the road.",
+          "{n}'s holding the lamp for you, and she's halfway to you before she stops.",
+          "{n} stands watching you pull your knife.",
+          "Her fingers brush your sleeve, and {n} holds you steady.",
+          "{n} slices the bread and hands you the larger half.",
+          "The old baker notices the sword at your hip.",
+          "{n} takes hold of your elbow and waits for you to finish your work.",
+          "{n} takes your hand, her large hand steadying your own.",
+          "{n} takes a step back, and gives you a small, straight-faced nod.",
+          "{n} takes your hand, her fingers heavy on your palm.",
+          "Her hand stays there for a second to make sure you take it.",
+          "{n} gives your hand a final steadying press."]
 gives = lambda act: passing.refused(passing.passed(act.replace("{n}", "Kit")))
 missed = [a for a in PASSED if not gives(a)]
 check(f"{len(PASSED)} ways to give or take a thing are each seen, whatever the verb", missed == [], missed)
@@ -493,7 +529,7 @@ check("...as does whatever is said to a question of no kind", len(r.voices) == 1
 # ---- words of their own finding tell nothing, by what they may be and not by what they may not
 TELLS = ["There's a room upstairs.", "The bridge is out.", "The healer's dead.", "I'll fetch the guard.", "Your brother was here.", "Did the reeve hang him?", "Is she still hiding in the cellar?", "She's dead, isn't she?",
          "Did you know he was dead?", "There's a man on the stair.", "Go to the smith.", "Take it.", "Keep the blanket.", "Take the lamp.", "Do you want a pike?", "He did it?", "You may stay.", "No.", "Stay here tonight.", "Come back when he is dead.", "Tell him you did it.", "Did you know your father came here?", "I'm Kit.", "We had one like that.",
-         "The meal is on me tonight.", "Have it for nothing.", "Here's the key to the shed.", "It's yours.", "Take my coat.", "I'll pay you to sit with him.", "You can stay in a room for the night.", "Give me the sword."]
+         "Come and work for me.", "Have some work.", "Stay here and work.", "Have you any work?", "The meal is on me tonight.", "Have it for nothing.", "Here's the key to the shed.", "It's yours.", "Take my coat.", "I'll pay you to sit with him.", "You can stay in a room for the night.", "Give me the sword."]
 PLAIN = ["Good evening, stranger.", "Welcome, come in.", "Oh, no.", "I'm sorry, was it sudden?", "What was she like?", "What, today?", "Your own sister?", "Have you got somebody with you?", "Does it hurt, or is it only numb?",
          "Did he say why?", "Did he say where he was going?", "Whose fault was it?", "Sit down.", "Have some water.", "Sit by the fire a while.", "Come and sit here, and tell me.", "Take your time.", "Where was he standing?", "Did he see you come in?", "Was it the baker who told you?", "Goodbye, mind the step."]
 asks_ = lambda s, kind="loss", know=(): voiced.telling(s, kind, voiced.Voice(label="x", head="x", said="The baker told me my brother is dead.", things=["pike", "a room for the night"]), list(know))

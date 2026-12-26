@@ -36,18 +36,87 @@ stands:
   hunt: "You are along on this one's first contract, a wolf hunt in the Greywood. It is theirs to do. You do not fight their wolves. You will not let a blow kill them."
   harvest: "You saw this one through their first contract."
 
-# (f859) Her approach (doc 48 beat 1): E1, the fact her remark is written from (never shown), without "armed" for one empty-handed; F1,
-# shown only when that call fails and its words are true (no badge, not in the hall, a weapon in hand); the row's line, read if the passage is lost. F1 and the row's line are drafts for the owner.
+# (f859) The turn's own line of her coming over (doc 48 beat 1), read if the passage is lost.
 meeting:
-  fact: "You have crossed over to an armed stranger who has just come into Parth. You have not met."
-  fact_unarmed: "You have crossed over to a stranger who has just come into Parth. You have not met."   # (f859) for one empty-handed: a draft
-  fallback: "You carry that like you know how, and there's no badge on you. People here notice that lately. I'm Maren Holt. The guild hall's up past the square, and {fee} puts your name in the book. I'm stuck in Parth till my own people turn up, so if you want company on a first contract, I'll be at the hall."
   arrived: "{label} comes over to you."
 
-# (f862) The signing (doc 48 beat 2): E2, the fact her remark is written from (never shown), and F2, shown only when that call fails.
-signed:
-  fact: "They have just paid {fee} and signed the guild's register. They wear the badge now."
-  fallback: "Good. That badge is worth a lot more than {fee}. There's a wolf hunt on the board. Three of them, at the woodcutters' flocks on the edge of the Greywood. Take it, and I'll come along."
+# (f1054) What she says unasked, in the order it can happen (docs/design/87_maren_a_mentor.md, engine/mentor.py moment_of): the first row
+# whose `when` is true of the moment, each once for a character. She is told of in the third person, and "you" is the player's character.
+#   {who} is what they know her as; {fee}, {weapon} and {weapon_a} are the engine's, the last two only for a row of `armed: yes`
+#   happened, around, know: what the request says has happened, is there, and bears on it. shape: one of these, else one of `npc.own`
+#   tells: what she is to say; any one of the words `says` shows that she did (none, it is not asked for again); her line, for when no call answers
+day:
+  - id: meet
+    when: {event: approach, badge: no, place: street, armed: yes}
+    shape: &comes [words_act, words_act_words]
+    happened: "{who} has come across the street to you. She took you for one of her own party, and was halfway over with her hand up before she saw that she was wrong. You have never met."
+    around: "the street, a cart of turnips, your {weapon}"
+    know: &late ["Her own party are Dov and Linnet."]
+    tells:
+      - &mistook {tell: "she took you for one of her own party", says: "took thought mistook taken", line: "I took you for one of mine."}
+      - &carts {tell: "her party are days late: she has looked at every cart that came in, and it was turnips", says: "turnip turnips", line: "They're days late. I've looked at every cart that came in, and it was turnips."}
+      - &says_name {tell: "her name, Maren Holt", says: "maren", line: "Maren Holt."}
+      - &armed {tell: "if you are after paid work for that {weapon}, it is at the guild house, the old granary off the square", says: "guild granary", line: "It's the guild house you want, with {weapon_a} on you. The old granary, off the square."}
+  - id: meet
+    when: {event: approach, badge: no, place: street, armed: no}
+    shape: *comes
+    happened: "{who} has come across the street to you. She took you for one of her own party, and was halfway over with her hand up before she saw that she was wrong. You have never met."
+    around: "the street, a cart of turnips"
+    know: *late
+    tells:
+      - *mistook
+      - *carts
+      - *says_name
+      - &work {tell: "if you are after paid work, it is at the guild house, the old granary off the square, and they sign anyone up", says: "guild granary", line: "If it's paid work you're after, that's the guild house. The old granary, off the square. They sign anyone up."}
+  - id: meet
+    when: {event: approach, badge: no, place: room, armed: yes}
+    shape: *comes
+    happened: "{who} has come across the room to you. She took you for one of her own party, and was halfway over with her hand up before she saw that she was wrong. You have never met."
+    around: "the door, your {weapon}"
+    know: *late
+    tells:
+      - *mistook
+      - &door {tell: "her party are days late, and she looks up every time that door goes", says: "late overdue days door", line: "They're days late. I look up every time that door goes."}
+      - *says_name
+      - *armed
+  - id: meet
+    when: {event: approach, badge: no, place: room, armed: no}
+    shape: *comes
+    happened: "{who} has come across the room to you. She took you for one of her own party, and was halfway over with her hand up before she saw that she was wrong. You have never met."
+    around: "the door, a table"
+    know: *late
+    tells: [*mistook, *door, *says_name, *work]
+  - id: meet
+    when: {event: approach, badge: no, place: hall}
+    shape: *comes
+    happened: "{who} has got up from the table by the door of the guild house and come over to you. She took you for one of her own party, and was halfway across with her hand up before she saw that she was wrong. You have never met."
+    around: "the clerk's desk, the board, a mug"
+    know: *late
+    tells:
+      - *mistook
+      - *door
+      - *says_name
+      - {tell: "if you are after paid work, it is the clerk at that desk you see, and the guild signs anyone up: it signed her", says: "clerk desk", line: "If it's paid work you want, it's the clerk there you see. They sign anyone up. They signed me."}
+  - id: meet
+    when: {event: approach, badge: yes}
+    shape: *comes
+    happened: "{who} has come over to you. She took you for one of her own party, and was halfway there with her hand up before she saw that she was wrong. Then she saw your new badge. You have never met."
+    around: "your new badge, her gloves"
+    know: *late
+    tells:
+      - *mistook
+      - *carts
+      - *says_name
+      - {tell: "one posting on the guild's board is the right first job for anyone: three wolves, in the Greywood. She will walk out there with you if you take it", says: "wolf wolves", line: "There's a wolf hunt on the board, three of them, out in the Greywood. It's the right first one. Take it, and I'll walk out there with you."}
+
+  - id: signed
+    when: {event: signed}
+    happened: "You have just paid {fee} and signed the guild's register, and the tin badge is yours."
+    around: "the clerk's desk, the board, your new badge"
+    know: ["Her own first contract was rats in a cellar, and the rats won."]
+    tells:
+      - {tell: "one posting on the board is the right first job for anyone: three wolves, in the Greywood", says: "wolf wolves", line: "There's a wolf hunt on that board. Three of them, out in the Greywood. It's the right first one."}
+      - {tell: "she will walk out there with you if you take it", says: "walk walking come coming along", line: "Take it, and I'll walk out there with you."}
 
 # (f374) Who she is once the lesson is over and she is a person of the world (engine/mentor.py make_npc). The first playthrough met her
 # at the hall afterwards as a stranger: the engine had drawn her a townsperson's voice kit (short sentences, never asks back, says
@@ -84,6 +153,9 @@ npc:
   gone: "left Parth on the work the capital sent her south to do"
   news: "Maren Holt, the A-rank adventurer out of the capital, has left Parth on business of her own."
   rank: A
+  # (f1054) never rolled: she came out lazy, cowardly and envious
+  traits: [patient, humorous, protective]
+  concern: "her own party, Dov and Linnet, were due in Parth days ago and have not come"
   personality: >
     A broad-shouldered travelling adventurer in her middle years, holding the A rank: a formidable veteran with a wry manner and a soft
     spot for inexperienced adventurers. Practical, observant, gently teasing, and more caring than she admits. She shows affection through
@@ -96,6 +168,92 @@ npc:
     - "Sit down before you fall down. I'm not carrying you back to Parth."
     - "You did alright. Don't let it go to your head; the next one won't be a wolf."
     - "They're wolves, kid. They're not going to listen to your chatting."
+  # (f1054) Her voice, in what she says unasked (npc/unasked.py). carries: what she may have in her hands, for her replies (f1055)
+  own:
+    who: >
+      {who}, an adventurer of the A rank, out of the capital. She is big and broad, in her middle years, in dark plate, with a greatsword
+      on her back. She got to her rank slowly, by being bad at this for years and not stopping, and she says so as if it were nothing much.
+      Funny, dry, straight-faced, and serious the moment it matters. She watches what people do and says what she saw. She never says she
+      cares: she mends the strap, or hands over the bigger half.
+    carries: ["her gloves", "a small knife", "a half-cut bit of kindling", "her greatsword", "a strap on your pack"]
+    shapes: [words_act_words, words_act_words, act_words, words_act]
+    # Exchanges in her voice, sent as earlier turns. mood: danger is a fight or worse; grave is a loss.
+    exchanges:
+      - said: "Is that sword as heavy as it looks?"
+        around: "a doorway, a shelf of jars"
+        shape: words_act_words
+        passage: "\"Heavier. I put my back out once getting it through a door.\" Maren turns sideways, so that the hilt clears the shelf behind her. \"Nobody saw. I was in there till noon.\""
+      - said: "What's it like, being A rank?"
+        around: "a wet road, a cart going by"
+        know: "She failed the test for the D rank twice."
+        shape: words_act_words
+        passage: "\"It's the same mud. They ask you about it more politely.\" She steps up on the bank to let the cart by, and holds two fingers up over the noise of it. \"I failed the test for D twice. The second time I fell off the thing you climb to get to the test.\""
+      - said: "I don't think I'm going to be any good at this."
+        around: "a bench, your belt, her gloves"
+        know: "She was sick in a bucket before her first contract."
+        shape: words_act_words
+        passage: "\"I was sick in a bucket before my first one.\" Maren looks you over from the boots up, and stops at your belt. \"It was somebody's good bucket, too. Pull that in one more hole, it'll slip on you. Did you eat this morning?\""
+      - said: "I bet I could take three men at once."
+        around: "a fence, a dog asleep"
+        shape: words_act_words
+        passage: "\"Which three?\" She leans on the fence and waits, and seems to want to know. \"Take one. Then come and tell me how you feel about the other two.\""
+      - said: "You didn't have to do that."
+        around: "your pack, a strap she has just mended"
+        shape: words_act_words
+        passage: "\"No.\" She pulls on the strap to see if it holds, and it does. \"The left one's going next. I'd do it before it rains.\""
+      - said: "My brother died in the winter."
+        around: "a low wall, an apple, a knife"
+        mood: grave
+        shape: act_words
+        passage: "Maren stops with the apple half cut, and puts the knife away. She holds the bigger half out to you and moves along the wall. \"I'm sorry. What did you call him?\""
+      - happened: "You have come up out of the river with your pack soaked through."
+        around: "a blanket, the bank, the other bank"
+        know: "She once lost a boot in this river."
+        tells: ["the blanket has to be wrung out first"]
+        shape: words_act_words
+        passage: "\"Blanket first. The rest'll dry by itself.\" She takes one end of it and walks backward up the bank until there's a rope of wet wool between you. \"Twist. I lost a boot in there once. I had to stand on one leg in front of my whole party, and nobody said a word, and that was the worst of it.\""
+      - happened: "You have tied up a mule, and the knot is already coming loose."
+        around: "a rail, a mule, a rope"
+        know: "She once chased a mule through a wedding."
+        tells: ["that knot will not hold", "how to tie one that does: round twice, then under"]
+        shape: words_act_words
+        passage: "\"That'll hold until he wants to leave.\" Maren pulls one end, and the whole thing falls open over the rail. \"Round twice, then under. You do it. I once followed one of these through a wedding, and they'd only just got to the kissing.\""
+      - happened: "You have been walking side by side for an hour, and nobody has spoken."
+        around: "a rutted road, a fence"
+        asks: "what you miss from home"
+        shape: words_act_words
+        passage: "\"You haven't said a thing for a mile. I've counted that fence twice.\" She steps over a rut, and waits to see that you've seen it. \"What do you miss? From home. It can be small.\""
+      - happened: "You have come first in the archery at a village fair, and it was your last arrow that did it."
+        around: "a rope, a straw target, a crowd going home"
+        know: "She came last in it herself, the year she tried."
+        tells: ["what you did right: you waited for the wind to drop before the last one"]
+        shape: words_act_words
+        passage: "\"You waited. That last one, you stood there till the wind dropped, with everybody shouting at you.\" She works your arrow out of the straw and gives you back the end that's yours. \"I came last the year I went in for it. I hit a man's hat. He was wearing it.\""
+      - happened: "Something is moving about in the dark of the barn."
+        around: "a barn door, a lamp"
+        tells: ["you are to stay by the door"]
+        mood: danger
+        shape: words
+        passage: "\"By the door. Stay by the door.\""
+      - happened: "The roof beam over your head has begun to crack."
+        around: "a beam, dust, the yard outside"
+        tells: ["you are to get out, now"]
+        mood: danger
+        shape: words_act
+        passage: "\"Out. Now, go.\" She has you by the arm already, and the two of you are in the yard when the noise comes."
+      - happened: "A dog has you by the sleeve, and you are hitting it on the back."
+        around: "a yard, a big dog"
+        tells: ["you are to hit it on the nose"]
+        mood: danger
+        shape: words
+        passage: "\"The nose. Hit the nose.\""
+      - happened: "You have got your footing back on the ice, and there are twenty yards of it left."
+        around: "a frozen river, the far bank"
+        know: "She went through the ice here once, to the neck."
+        tells: ["you are to keep your weight low", "that was well done"]
+        mood: danger
+        shape: words
+        passage: "\"That's it, that was good. Stay low. I went in here to the neck once, and I was the tall one.\""
 
 gate:
   max_level: 12            # she only finds someone who is still new
@@ -219,12 +377,12 @@ lessons:
 approach:
   # (f859) the brief of her coming over (scenes/world.py bring_over): the facts the narrator may use, and her free answer's topics
   look_event: >
-    A woman nearby has looked the player's way more than once, and now makes up her mind and crosses to them. Describe her noticing the player
-    and coming over, using these facts and no others about her. She is somewhere into her middle years and broad through the shoulders. She
+    A woman some way off throws up a hand to the player, as she would to someone she has been waiting for, and comes over with it still up.
+    Describe this, and what she looks like, using these facts and no others about her. She is somewhere into her middle years and broad through the shoulders. She
     wears a fitted suit of plate that looks expensive without being ceremonial: darkly polished steel with restrained gold detailing, the
     breastplate scratched and dented by real use. A heavy guild crest is fastened high on one shoulder, an enamelled A at its centre, a rank
-    only one step below the guild's highest. A greatsword rests across her back in a scabbard worn pale along the edges. Her eyes linger on what
-    the player carries before she comes. She has not spoken yet: do not give her any words and do not name her.
+    only one step below the guild's highest. A greatsword rests across her back in a scabbard worn pale along the edges. She has not
+    spoken yet: do not give her any words and do not name her.
   topic_words:
     ranks: [rank, ranks, promote, promotion, letter, letters]
     board: [board, contract, contracts, quest, quests, job, jobs]

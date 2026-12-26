@@ -27,6 +27,7 @@ os.environ["MERAVIA_NO_SERVER"] = "1"
 sys.path.insert(0, str(Path.cwd()))
 import simlib                                    # (f741) a test run by hand gets saves and logs folders of its own
 from engine import inventory as inv, ledger, money, purse, quirks, streams, voice_rules
+from npc import unasked
 from storage.campaign import PlayerState
 
 NAME = "carried_fact_875"
@@ -36,7 +37,7 @@ HEARD = "SETTLED EARLIER (true. Say nothing against it): "
 DID = "WHAT THE GAME DID THIS TURN"
 DECIDED = "WHAT THE GAME HAS DECIDED THIS TURN"
 NARRATOR = ("Narration", "TradePassage")
-PEOPLE = ("NPCReply", "NPCDecision", "NPCSpeech", "NPCRemark", "NPCReplyMany")
+PEOPLE = ("NPCReply", "NPCDecision", "NPCSpeech", "NPCVoice", "NPCReplyMany")
 HAS_FIELD = "carried" in PlayerState.model_fields
 LOOK = [{"kind": "look"}]
 
@@ -439,18 +440,19 @@ try:
     comer = next(n for n in w.present if n.role == "farmer")
     notes = w.turn_notes
     w.turn_notes = lambda: (notes(), w.bring_over(comer.id, w.acting, brief="A farmer wanders over to see what the herbalist bought.",
-                                                  fact="The player has just sold something to the herbalist.",
-                                                  say="{label} has come over to the player.", fallback="Busy morning for you."))
+                                                  moment=unasked.Moment("m875", "You have just sold something to the herbalist.",
+                                                                        tells=(unasked.Tell("it is a busy morning", (), "Busy morning for you."),)),
+                                                  say="{label} has come over to the player."))
     stub.seen.clear()
     two = sell(w)
     del w.turn_notes
     reqs = list(stub.seen)
-    check("(the second click asked a passage and a remark)", {"Narration", "NPCRemark"} <= {t for t, _ in reqs}, [t for t, _ in reqs])
+    check("(the second click asked a passage and a remark)", {"Narration", "NPCVoice"} <= {t for t, _ in reqs}, [t for t, _ in reqs])
     check("[red] a click, then a second click ending in a passage and a remark: the first sale told once, under the earlier header only",
           where(reqs, one) == ["earlier"], where(reqs, one))
     check("[pinned] ...the second sale, the command's own, under WHAT THE GAME DID THIS TURN", where(reqs, two) == ["did"], where(reqs, two))
-    check("[pinned] ...the remark's request holds the first sale once, as decided, never again under the person's header",
-          each(reqs, one, ("NPCRemark",)) == [["decided"]], each(reqs, one, ("NPCRemark",)))
+    check("[pinned] ...the remark's request holds neither sale (f1054: what bears on it is its moment's to say), so never one told before",
+          each(reqs, one, ("NPCVoice",)) == each(reqs, two, ("NPCVoice",)) == [[]], (each(reqs, one, ("NPCVoice",)), each(reqs, two, ("NPCVoice",))))
 finally:
     g.close()
 
@@ -545,11 +547,12 @@ try:
     c1, c2 = simlib.two_characters(w)
     w.characters = lambda: [c1, c2]
     notes = w.turn_notes
-    w.turn_notes = lambda: (notes(), w.remark_due(herbalist(w).id, "A traveller has just come in out of the rain.", of=c2.id))
+    w.turn_notes = lambda: (notes(), w.remark_due(herbalist(w).id, unasked.Moment("m875", "A traveller has just come in out of the rain.",
+                                                                                  tells=(unasked.Tell("it is wet out"),)), of=c2.id))
     stub.seen.clear()
     w.play("#stats")
     del w.turn_notes, w.characters
-    said = [text for t, text in stub.seen if t == "NPCRemark"]
+    said = [text for t, text in stub.seen if t == "NPCVoice"]
     check("[pinned] rule 8: a remark said to a second character the scene holds no record for is asked, with no block of facts told "
           "earlier (the first character's are not theirs)", said and not any(HEARD in text for text in said), [t for t, _ in stub.seen])
 finally:

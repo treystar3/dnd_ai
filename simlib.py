@@ -282,8 +282,8 @@ class Stub:
         return {"speech": "Quiet enough, most days.", **planted, **((extra(u, k) if callable(extra) else extra) or {})}
 
     def a_NPCRemark(self, u, k):
-        """(f850) What a person present says of what has just happened: plain words, or what a test planted (remark_extra: the fields,
-        or a function of the request that gives them)."""
+        """(f850) What a companion is overheard saying in a camp (f1054): plain words, or what a test planted (remark_extra: the
+        fields, or a function of the request that gives them)."""
         extra = getattr(self, "remark_extra", None)
         return {"speech": "That is something to see.", **((extra(u, k) if callable(extra) else extra) or {})}
 

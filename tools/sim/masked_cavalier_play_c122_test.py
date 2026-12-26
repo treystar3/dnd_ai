@@ -261,7 +261,7 @@ def journal_conversations(name, hood):
         scene.present = list(witnesses.values())[:2]
 
         def attributed(npc):
-            talk = scene.talk_request(npc, actor, "Do you recognize me?", convo=[], stance="", decide=False)
+            talk = scene.talk_request(npc, actor, "Do you recognize me?", convo=[], stance="")
             with patch.object(life, "generate", wraps=life.generate) as asked:
                 life.converse(npc, game.store, game.world, scene.catalog, **talk.args)
             prompt = asked.call_args.args[2].render()

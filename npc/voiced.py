@@ -19,6 +19,7 @@ from core import yamlio
 
 V = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "voiced.yaml").read_text(encoding="utf-8"))
 CAPITAL = r"(?<=[\w,;:] )(?!I\b)[A-Z]"                # a name, where no sentence opens
+DASH = re.compile("[\u2014\u2013]| - ")
 
 
 def on() -> bool:
@@ -72,10 +73,10 @@ def named(passage: str, label: str, gender: str) -> str:
 
 @dataclass
 class Voice:
-    """What the scene hands over for one reply."""
+    """What the scene hands over for one reply, or (f1054) for something said unasked."""
     label: str                                       # the person, as the one they answer knows them
-    head: str                                        # who they are, their trade, their town
-    said: str                                        # what they answer: the words said aloud, nothing of what the game decided
+    head: str                                        # who they are, their trade, their town; (f1054) one written in data, their own `who`
+    said: str = ""                                   # what they answer: the words said aloud, nothing of what the game decided
     nature: str = ""                                 # what they are like, less what touches a motive of theirs
     state: str = ""                                  # how they stand to the one they answer, the hour, what they are at
     calls: str = ""                                  # the name they know the one they answer by
@@ -87,6 +88,8 @@ class Voice:
     talk: list[tuple[str, str]] = field(default_factory=list)        # this talk so far: what was said to them, what they said
     shown: list[str] = field(default_factory=list)   # the last passages on the page
     gift: Callable = lambda gives, intent: None      # the scene's rule of what may be given
+    pronoun: str = "they"
+    own: dict | None = None                          # (f1054) the shapes and the exchanges of one written in data (npc/authored.py own_of)
 
     def who(self, nature: bool = True) -> str:
         return " ".join(x for x in (self.head, self.nature if nature else "", self.state) if x)
@@ -205,9 +208,15 @@ def line_said(said: str) -> str:
     return V["said"].format(said=text.replace('"', "'"))
 
 
-def _asks(who: str, around: str, know: str, shape: str, said: str, for_: str, must: str = "", gift: str = "", more: str = "") -> str:
+def listed(know) -> str:
+    """What they know that bears on it, as the request puts it: nothing, the one thing, or a line for each."""
+    return V["nothing"] if not know else know[0] if len(know) == 1 else "\n- " + "\n- ".join(know)
+
+
+def laid_out(who: str, around: str, know: str, shape: str, said: str, for_: str, must: str = "", gift: str = "", more: str = "") -> str:
+    """One asking, a sample's or this one's: `shape` in words, and last what is answered."""
     return (f"WHO: {who}\nAROUND: {around}\nKNOW: {know}\n" + (f"MUST SAY: {V['must_say'].format(said=plain(must).replace(chr(34), chr(39)))}\n" if must else "")
-            + (f"MUST DO: {V['must_do'].format(gift=gift)}\n" if gift else "") + f"FOR: {for_}\n" + more + f"SHAPE: {V['shapes'][shape]['text']}\n\n{said}")
+            + (f"MUST DO: {V['must_do'].format(gift=gift)}\n" if gift else "") + f"FOR: {for_}\n" + more + f"SHAPE: {shape}\n\n{said}")
 
 
 def _form(passage: str) -> tuple[str, str]:
@@ -237,9 +246,10 @@ def turns_of(kind: str, voice: Voice, free: bool, dice) -> list[tuple[str, str]]
     for s in shown:
         what = (dict(know=s["know"], for_=_free_for(s["kind"], V["asks"][0])) if free
                 else dict(know=V["nothing"], for_=V["kept_for"], must=words(s["passage"])))
-        out.append((_asks(s["who"], s["around"], shape=s["shape"], said=line_said(s["said"]), **what), s["passage"]))
+        out.append((laid_out(s["who"], s["around"], shape=V["shapes"][s["shape"]]["text"], said=line_said(s["said"]), **what), s["passage"]))
     whole = {words(p): p for p in voice.shown}
-    return out + [(line_said(said), whole.get(theirs) or f'"{theirs}"') for said, theirs in voice.talk[-int(V["turns"]):] if said and theirs]
+    so_far = [(said, theirs) for said, theirs in voice.talk if said and theirs]
+    return out + [(line_said(said), whole.get(theirs) or f'"{theirs}"') for said, theirs in so_far[-int(V["turns"]):]]
 
 
 def known(reply, voice: Voice) -> list[str]:
@@ -262,10 +272,13 @@ def request(reply, voice: Voice, speech: str, free: bool, gift: str, dice) -> st
         more = ""
     more += f"WHAT THEY DO: {V['move'].format(move=V['moves'][dice.choice(V['moved_by'][reply.heard_as])])}\n"
     ask, know = dice.choice(V["asks"]), known(reply, voice) if free else []
-    listed = V["nothing"] if not know else know[0] if len(know) == 1 else "\n- " + "\n- ".join(know)
-    return _asks(voice.who(not (voice.decided or reply.intent in V["keeps_back"])), "; ".join(near) or V["nothing"], listed, shape, line_said(voice.said),
-                 _free_for(reply.heard_as, ask) if free else V["kept_for"], must="" if free else speech, gift=gift,
-                 more=more)
+    return laid_out(voice.who(not (voice.decided or reply.intent in V["keeps_back"])), "; ".join(near) or V["nothing"], listed(know), shapes[shape]["text"],
+                    line_said(voice.said), _free_for(reply.heard_as, ask) if free else V["kept_for"], must="" if free else speech, gift=gift, more=more)
+
+
+def held_to(first: str, voice: Voice) -> str:
+    """What the names in a passage are held to: the request, and this talk so far."""
+    return "\n".join([first, *(f"{a} {b}" for a, b in voice.talk)])
 
 
 # ---------- what comes back
@@ -338,8 +351,9 @@ def misses_shown(text: str, D: dict | None = None) -> list[str]:
     return [m[0] for m in re.finditer((D or V)["shown"], action(text), re.I) if not told((m[1] or m[2] or m[3]).lower())]
 
 
-def misses(npc, text: str, free: bool, gift: str, given: str, known_, tells: list[str]) -> list[str]:
-    """Why a passage will not do, beside its kept words, a line each as the next asking says it."""
+def misses(npc, text: str, free: bool, gift: str, given: str, known_, tells: list[str], hands=()) -> list[str]:
+    """Why a passage will not do, beside its kept words, a line each as the next asking says it. gift: what is to pass, and has to be shown;
+    hands (f1054): what has passed already, and may be."""
     from engine import phantoms, purse, truth
     from npc import passing
     A, done = V["again"], action(text)
@@ -349,7 +363,7 @@ def misses(npc, text: str, free: bool, gift: str, given: str, known_, tells: lis
     went = passing.passed(done, gift)
     if gift and passing.head(gift) not in went:
         out.append(A["gift"].format(gift=gift))
-    if wrong := passing.refused(went, gift):
+    if wrong := passing.refused(went, gift, *hands):
         out.append(A["handed"].format(what=", ".join(wrong)))
     if m := re.search(V["retells"], done, re.I):
         out.append(A["retells"].format(what=m[0]))
@@ -394,25 +408,29 @@ def passage(npc, reply, voice: Voice, context: dict) -> str:
     """The decided reply as a passage, "" when it stands as it is, less the judging sentences cut from it. context: the checks of the
     request it came of (npc/life.py reply_request). How it ended, and why, is kept with the turn's row (engine/turnlog.py voiced)."""
     if getattr(reply, "heard_as", "") not in V["kinds"] or not level(reply.speech):
-        _ended(npc, reply, "none", "draft", ["no kind of line was read, or the reply has no words"])
+        ended(npc, "none", "draft", getattr(reply, "heard_as", ""), reply.intent, ["no kind of line was read, or the reply has no words"])
         return ""
     reply.speech = unslurred(reply.speech)
     reply.speech, free = settled(reply, voice)
     text, came, why = _tried(npc, reply, voice, context, free)
-    _ended(npc, reply, "free" if free else "kept", came, why)
+    ended(npc, "free" if free else "kept", came, reply.heard_as, reply.intent, why)
     return text
 
 
-def _ended(npc, reply, how: str, came: str, why: list[str]) -> None:
-    """How it ended, written once an operation however often that runs again (engine/asked.py compute)."""
+def ended(npc, how: str, came: str, kind: str, intent: str, why: list[str]) -> None:
+    """How one ended, written once an operation however often that runs again (engine/asked.py compute)."""
     from engine import asked, turnlog
     from ui import console
-    kind = getattr(reply, "heard_as", "")
 
     def note():
-        turnlog.voiced(npc=npc.id, ended=came, words=how, kind=kind, intent=reply.intent, why=why)
-        console.debug(f"voiced: {npc.name}: {came}; words {how}; {kind}, {reply.intent}; {' | '.join(why) or 'nothing missed'}")
+        turnlog.voiced(npc=npc.id, ended=came, words=how, kind=kind, intent=intent, why=why)
+        console.debug(f"voiced: {npc.name}: {came}; words {how}; {kind}, {intent}; {' | '.join(why) or 'nothing missed'}")
     asked.compute("voice_ended", note)
+
+
+def nth(n: int) -> str:
+    """The name of a try, as the turn's row keeps it."""
+    return ("first", "second")[n] if n < 2 else f"try {n + 1}"
 
 
 def _tried(npc, reply, voice: Voice, context: dict, free: bool) -> tuple[str, str, list[str]]:
@@ -425,7 +443,7 @@ def _tried(npc, reply, voice: Voice, context: dict, free: bool) -> tuple[str, st
     gift, past, A = given_away.name if given_away is not None else "", mine(voice), V["again"]
     first = request(reply, voice, reply.speech, free, gift, dice)
     turns = turns_of(reply.heard_as, voice, free, dice)
-    given = "\n".join([first, *(f"{a} {b}" for a, b in voice.talk)])
+    given = held_to(first, voice)
     checks = {**{k: v for k, v in context.items() if k not in ("kit", "uncontracted_ok")}, "given_also": [*context.get("given_also", ()), given],      # (f1033) no kit is asked for
               "kept": not free}
     good, ask, more, reasons = [], first, [], []
@@ -460,7 +478,7 @@ def _tried(npc, reply, voice: Voice, context: dict, free: bool) -> tuple[str, st
     if not good:
         return "", "draft", reasons
     _, n, best = min(good, key=lambda x: x[:2])
-    return best, ("first", "second")[n] if n < 2 else f"try {n + 1}", reasons
+    return best, nth(n), reasons
 
 
 # ---------- the table
@@ -470,7 +488,7 @@ def problems(D: dict | None = None) -> list[str]:
     from typing import get_args
     from engine import truth
     from llm.contracts import NPCReply
-    from npc import passing, prompts
+    from npc import passing, prompts, unasked
     D = V if D is None else D
     out: list[str] = []
 
@@ -514,21 +532,28 @@ def problems(D: dict | None = None) -> list[str]:
             if s.get("kind") in free and not s.get("kept") and D["plain"] == V["plain"]:
                 tells = telling(words(says), s["kind"], Voice(label="", head="", said=s["said"]), [s["know"]] if s["know"] != D["nothing"] else [])
                 need(not tells, f"{where}: its words tell something ({' '.join(tells)})")
-        for where, line in _lines(D):
-            need(not re.search("[\u2014\u2013]| - ", line), f"{where}: a dash")
+        for where, line in strings(D):
+            need(not DASH.search(line), f"{where}: a dash")
         for k, slots in {"reads": ["kinds", "needs"], "speech": ["kinds"], "said": ["said"], "must_say": ["said"], "must_do": ["gift"], "move": ["move"], "system": [], "nothing": [], "only": [],
                          "kept_for": [], "free_for": [], "own_trade": ["role"], "called": ["name"]}.items():
             holds(k, D[k], *slots)
         for k, slots in {"kept": ["said"], "gift": ["gift"], "handed": ["what"], "tells": ["line"], "marks": [], "retells": ["what"], "judged": ["line"],
                          "empty": [], "unknown": ["name"], "stock": ["words"], "repeats": ["words"], "write": [], "only_do": [], "do": []}.items():
             holds(f"again.{k}", D["again"][k], *slots)
+        for k, slots in {"system": [], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
+                         "again": [], "words": [], "only": ["asks"]}.items():
+            holds(f"unasked.{k}", D["unasked"][k], *slots)
+        for k in ("only_speak", "floor"):
+            holds(f"unasked.standing_by.{k}", D["unasked"]["standing_by"][k])
+        need(D["unasked"]["moods"] and all(map(text, D["unasked"]["moods"])), "unasked.moods: words")
+        out += [f"voiced.yaml unasked.{x}" for x in unasked.problems(D["unasked"])]
         for k in ("around", "turns", "other_samples", "tries"):
             need(whole(D.get(k)), f"{k}: a whole number above 0")
         need(D["asks"] and all(map(text, D["asks"])), "asks: what is asked after, a line each")
         intents = set(get_args(NPCReply.model_fields["intent"].annotation))
         need({"withhold", "lie"} <= set(D["keeps_back"]) <= set(D["decides"]) <= intents, f"keeps_back: withhold and lie at least, each in decides, those some of {', '.join(sorted(intents))}")
         need(number(D["trust"]["high"].get("from")) and number(D["trust"]["low"].get("below")), "trust: high.from and low.below, numbers")
-        for k in ("on_the_spot", "idle", "aims", "shows", "lifts", "looks", "gets", "slides", "goes", "boards", "not_with", "packed", "bags"):
+        for k in ("on_the_spot", "measures", "idle", "aims", "stays", "touches", "shows", "lifts", "looks", "gets", "slides", "goes", "boards", "not_with", "packed", "bags"):
             need(D["passing"][k] and all(map(text, D["passing"][k])), f"passing.{k}: words (one that reads as yes, no, on or off in quotation marks)")
         for k in ("to", "sent_words", "words", "known_as"):
             need(D["plain"][k] and all(map(text, D["plain"][k])), f"plain.{k}: words (one that reads as yes, no, on or off in quotation marks)")
@@ -551,10 +576,10 @@ def problems(D: dict | None = None) -> list[str]:
     return out
 
 
-def _lines(value, path: str = "") -> list[tuple[str, str]]:
-    """Every string of the table with where it stands."""
+def strings(value, path: str = "") -> list[tuple[str, str]]:
+    """Every string of a table with where it stands."""
     if isinstance(value, dict):
-        return [x for k, v in value.items() for x in _lines(v, f"{path}.{k}".strip("."))]
+        return [x for k, v in value.items() for x in strings(v, f"{path}.{k}".strip("."))]
     if isinstance(value, list):
-        return [x for i, v in enumerate(value) for x in _lines(v, f"{path} {i + 1}")]
+        return [x for i, v in enumerate(value) for x in strings(v, f"{path} {i + 1}")]
     return [(path, value)] if isinstance(value, str) else []

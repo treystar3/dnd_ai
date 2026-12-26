@@ -1299,7 +1299,7 @@ class NPCSpeech(BaseModel):
 
 
 def says_name(text: str, name: str) -> bool:
-    """(f850) Whether words give this name: its first word, as a word, case not counting (the gateway's name check, and a remark's)."""
+    """(f850) Whether words give this name: its first word, as a word, case not counting."""
     first = (str(name or "").split() or [""])[0]
     return bool(first) and bool(re.search(rf"(?<![A-Za-z]){re.escape(first)}(?![A-Za-z])", str(text or ""), re.I))
 

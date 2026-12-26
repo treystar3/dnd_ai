@@ -191,7 +191,7 @@ LABELS = [
     (r"These are loose notes, not lines to quote - vary your own words", "a rule for the speaker (faith)"),
     (r"(It bears on|They are part of) THE MATTER nearby - ", "the road writer's rule, then the matter's title (engine/matters.py road_lines)"),
 ]
-# Known and open, named so it is seen: a line of what a speaker also knows right now (scenes/world.py npc_context), where the game's
+# Known and open, named so it is seen: a line of what a speaker also knows right now (scenes/world.py npc_context_parts), where the game's
 # own word for a town's regard ("unknown - just a stranger", shown as a label in the standing pane too) is handed over inside a fact.
 # Those lines mix rules and facts and were left as written by the plan; this one is for the owner to rule on.
 OPEN = [

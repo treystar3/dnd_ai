@@ -76,7 +76,7 @@ HINT = ["Type deal to settle, or no deal to walk away.", "Say deal to agree, or 
 FACT = "{Buyer} has been offered {goods} for {amount}. Nothing has changed hands. The player has not agreed yet."
 EVENT = "The player offers {goods} to {buyer}, who would pay {amount}. Nothing changes hands yet."
 NARRATOR = ("Narration", "TradePassage")
-PEOPLE = ("NPCReply", "NPCDecision", "NPCSpeech", "NPCRemark", "NPCReplyMany")
+PEOPLE = ("NPCReply", "NPCDecision", "NPCSpeech", "NPCVoice", "NPCReplyMany")
 SENT_BACK = "CONTRADICTED THE GAME RESULT"
 
 bad = []

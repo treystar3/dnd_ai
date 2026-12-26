@@ -1265,7 +1265,8 @@ def check() -> list[str]:
     bad += world_caps_problems()                                       # (f589) what the world's state keeps of each list
     bad += authored_problems()                                         # (f857) her record's block, made at a campaign's opening
     bad += hunt_lines_problems()                                       # (f847) her lines for the first hunt's rules
-    bad += meeting_problems()                                          # (f859) her approach's lines and her journal's
+    bad += meeting_problems()                                          # (f859) her approach's line and her journal's
+    bad += day_problems()                                              # (f1054) what she says unasked
     bad += stands_problems()                                           # (f861) where her lesson stands, a line by stage
     bad += creation_skip_problems()                                    # (f855) the choice to skip the first contract, on creation's last page
     bad += notes_problems()                                            # (f851) the first-time notes, held to their hangs and readings
@@ -1381,12 +1382,22 @@ def world_caps_problems(E: dict | None = None, P: dict | None = None, C: dict | 
     return bad
 
 
+def _held(where: str, check, *table) -> list[str]:
+    """(f1054) What a module's own check says of its table, each after `where`: a shape it cannot read is one thing wrong too."""
+    try:
+        return [f"{where}{x}" for x in check(*table)]
+    except (KeyError, TypeError, AttributeError) as e:
+        return [f"{where.rstrip(' .')}: its shape is broken ({type(e).__name__}: {e})"]
+
+
 def authored_problems(N: dict | None = None) -> list[str]:
     """(f857) The block a person written in data is made from (mentor.yaml npc, npc/authored.py): its id, a role and a people of the
     data, a gender and a tier of those allowed, an epithet and a description, no dash in any of its words, and each row of what they
-    know with an id and its text."""
+    know with an id and its text. (f1054) Its traits are of traits.yaml and go together, its concern has words, and its own voice is
+    sound (npc/unasked.py own_problems)."""
     from engine.entities import GENDER
     import typing
+    from npc import traits, unasked
     from npc.models import NPC
     N = (_load("data/world/mentor.yaml") or {}).get("npc") if N is None else N
     N = N if isinstance(N, dict) else {}
@@ -1414,7 +1425,14 @@ def authored_problems(N: dict | None = None) -> list[str]:
     if isinstance(rows, list) and any(isinstance(r_, dict) and "about" in r_ and not (isinstance(r_["about"], str) and r_["about"].strip())
                                       for r_ in rows):
         out.append(f"{at} knows: a row's `about` is what a line must be about for it to be handed, words, not empty")   # (f861)
-    words = [(k, N[k]) for k in ("name", "epithet", "description", "personality", "voice", "gone", "news") if isinstance(N.get(k), str)]
+    catalog, given = traits.load_traits(), N.get("traits") or []
+    out += [f"{at} traits: there is no '{t}' in traits.yaml" for t in given if t not in catalog.traits]
+    out += [f"{at} traits: '{t}' does not go with those before it" for i, t in enumerate(given) if not catalog.fits(t, given[:i])]
+    if "concern" in N and not str(N["concern"] or "").strip():
+        out.append(f"{at} concern: what weighs on them, words, not empty")
+    if "own" in N:
+        out += _held(f"{at} own.", unasked.own_problems, N["own"])
+    words = [(k, N[k]) for k in ("name", "epithet", "description", "personality", "voice", "gone", "news", "concern") if isinstance(N.get(k), str)]
     words += [(f"samples {i}", x) for i, x in enumerate(N.get("samples") or []) if isinstance(x, str)]
     words += [(f"knows {r_.get('id', i)}", r_.get("text")) for i, r_ in enumerate(rows if isinstance(rows, list) else [])
               if isinstance(r_, dict) and isinstance(r_.get("text"), str)]
@@ -1458,15 +1476,12 @@ def hunt_lines_problems(MT: dict | None = None) -> list[str]:
     return out
 
 
-MEETING_LINES = (("meeting", "fact"), ("meeting", "fact_unarmed"), ("meeting", "fallback"), ("meeting", "arrived"), ("journal", "lesson"), ("journal", "after"),
-                 ("journal", "known"), ("signed", "fact"), ("signed", "fallback"))
+MEETING_LINES = (("meeting", "arrived"), ("journal", "lesson"), ("journal", "after"), ("journal", "known"))
 
 
 def meeting_problems(MT: dict | None = None) -> list[str]:
-    """(f859) Her approach and her journal (mentor.yaml meeting, journal): each a line, none empty, none dashed; the fallback (F1) gives
-    her first name as a word and the fee's {fee}, and the arrival's line names the {label} she is known by. (f862) The signing's (signed):
-    its fact (E2) and fallback (F2) the same, each naming the fee as {fee}."""
-    import re
+    """(f859) Her approach and her journal (mentor.yaml meeting, journal): each a line, none empty, none dashed; the arrival's line names
+    the {label} she is known by."""
     MT = _load("data/world/mentor.yaml") if MT is None else MT
     out = []
     for block, k in MEETING_LINES:
@@ -1475,17 +1490,22 @@ def meeting_problems(MT: dict | None = None) -> list[str]:
             out.append(f"mentor.yaml {block}.{k}: needs its words, a line, not empty")
         elif DASHED.search(v):
             out.append(f"mentor.yaml {block}.{k}: a dash in words the player reads (owner's rule)")
-    first = str(MT.get("name") or "").split()[0] if str(MT.get("name") or "").split() else "-"
-    fb = str((MT.get("meeting") or {}).get("fallback") or "")
-    if fb and not (re.search(rf"\b{re.escape(first)}\b", fb) and "{fee}" in fb):
-        out.append(f"mentor.yaml meeting.fallback: needs her first name ({first}) as a word, so it gives her name, and the fee as {{fee}}")
-    if re.search(r"\barmed\b", str((MT.get("meeting") or {}).get("fact_unarmed") or "")):
-        out.append("mentor.yaml meeting.fact_unarmed: the fact for one empty-handed does not call them armed")
     if "{label}" not in str((MT.get("meeting") or {}).get("arrived") or "{label}"):
         out.append("mentor.yaml meeting.arrived: needs {label}, how the character knows the one who comes over")
-    out += [f"mentor.yaml signed.{k}: needs the fee as {{fee}}" for k in ("fact", "fallback")
-            if (MT.get("signed") or {}).get(k) and "{fee}" not in str((MT.get("signed") or {}).get(k))]
     return out
+
+
+def day_problems(MT: dict | None = None) -> list[str]:
+    """(f1054) What she says unasked (mentor.yaml day), held to the words and the slots engine/mentor.py gives it (npc/unasked.py
+    table_problems); her approach gives her name, so the written lines of its rows do."""
+    from engine import mentor
+    from llm.contracts import says_name
+    from npc import unasked
+    MT = _load("data/world/mentor.yaml") if MT is None else MT
+    out = _held("mentor.yaml day ", unasked.table_problems, MT.get("day"), mentor.SLOTS, mentor.WHEN)
+    meets = [] if out else [r for r in MT["day"] if (r.get("when") or {}).get("event") == "approach"]
+    return out + [f"mentor.yaml day {r['id']}: needs her name in a line, for when no call gives it" for r in meets
+                  if not says_name(" ".join(t["line"] for t in r.get("tells") or ()), MT["name"])]
 
 
 STANDS = ("", "met", "board", "hunt", "harvest")                      # (f861) her stages with a line of their own; `done` reads harvest's

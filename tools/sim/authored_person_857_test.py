@@ -3,8 +3,8 @@ decisions in "Who she is in the store"). The class is an authored person: a reco
 data/world/mentor.yaml) by one maker that knows nothing of her (npc/authored.py). Its other case is a person of the test's own, made by
 the same maker from a block the test writes. Held here:
 - a campaign whose character does not carry `never`, opened: one record "maren", of the visiting adventurer's role, "an armored woman",
-  in no place, not gone, with no regard, no memories, protected, with the guild's knowledge; opened again, still one; in no place's
-  residents; the save's own check reports nothing;
+  in no place, not gone, with no regard, no memories, protected, with the guild's knowledge, (f1054) her traits and what weighs on her
+  the block's; opened again, still one; in no place's residents; the save's own check reports nothing;
 - a campaign whose every character carries `never` has none; one with a character of each has her; a campaign with no character none;
 - a save made before this (a kept one, `never` cleared), opened, gets her; one whose lesson is over keeps its record untouched;
 - nothing finds her: a name typed, a reading aimed at her id (and at a townsperson of the test's own never met), the journal, the
@@ -92,9 +92,11 @@ check("1. opened, the campaign holds her record", rec is not None)
 if rec is not None:
     check("...one of her, of the visiting adventurer's role, 'an armored woman'", count_hers(store) == 1 and rec.role == VA
           and rec.epithet == "an armored woman" and rec.name == mentor.NAME, (count_hers(store), rec.role, rec.epithet))
-    check("...in no place, not gone, no regard, no memories, no mood, no concern, no motive", rec.location == "" and rec.gone == "" and rec.regard == {}
-          and rec.memories == [] and not simlib.remembered(store, "maren") and rec.mood == "" and rec.concern == "" and rec.motive == "",
-          rec.model_dump(include={"location", "gone", "regard", "mood", "concern", "motive"}))
+    check("...in no place, not gone, no regard, no memories, no mood, no motive", rec.location == "" and rec.gone == "" and rec.regard == {}
+          and rec.memories == [] and not simlib.remembered(store, "maren") and rec.mood == "" and rec.motive == "",
+          rec.model_dump(include={"location", "gone", "regard", "mood", "motive"}))
+    check("...(f1054) her traits and what weighs on her are the block's, never rolled", rec.traits == N["traits"] and rec.traits and rec.concern == N["concern"]
+          and rec.concern_from == "written", (rec.traits, rec.concern, rec.concern_from))
     check("...protected, with the guild's knowledge as a person the world makes has their role's", rec.protected
           and set(world.roles[VA].knowledge_groups) <= set(rec.knowledge_groups) and "everyone" in rec.knowledge_groups, rec.knowledge_groups)
     check("...her description and voice are the block's", rec.description == " ".join(N["description"].split()) and rec.voice == N["voice"]

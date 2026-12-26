@@ -29,7 +29,7 @@ def clear_mood(npc) -> None:
 
 
 def set_concern(npc, text: str, source: str) -> None:
-    """What is on their mind, from `source` (a matter's id, quest:<id>, motive, profile). Nothing at all is no worry, from nothing."""
+    """What is on their mind, from `source` (a matter's id, quest:<id>, motive, profile, written). Nothing at all is no worry, from nothing."""
     if not (text or "").strip():
         npc.concern, npc.concern_from, npc.concern_state = "", "", ""
         return

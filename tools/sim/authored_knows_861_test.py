@@ -7,7 +7,8 @@ embedder answers, so the gate falls back to shared words, and the checks on such
 alone is where her lesson stands with the character speaking (data/world/mentor.yaml `stands`, engine/mentor.py stands_line), read
 for the `who` of the request. Held, each through the game's own talk step (a typed line, turn()) unless said:
 - a person of the test's own with two rows always and one `about` row: a line to them carries the two; a line about the third's
-  subject carries it as well; a line not about it does not; a remark whose fact IS about that subject never carries it;
+  subject carries it as well; a line not about it does not; (f1054) something said unasked is told what its moment says bears on it, and
+  none of the three, though what has happened IS about that subject;
 - a person with no authored block: the request is the same byte for byte whether the list of authored blocks holds anything or not
   (and the three goldens' recorded requests replay unchanged: golden_replay_test);
 - her record at the hall, a character at `met`: K1 to K4 word for word and L2, not K5, no other L line; a line asking why she helps
@@ -16,7 +17,7 @@ for the `who` of the request. Held, each through the game's own talk step (a typ
 - an L line only where its words are true of the listener, else none: at `met` with the badge already on them, none; L2 only
   while she has spoken to them once (her remark, no reply since: regard's last_talk_at); `skipped`: none; `done` by walking off:
   none, after the troll (troll_done): L5; L1 only for one armed and with no rank; `harvest`, `hunt`, `board` by the function;
-- her remark at the approach (f859's): K1 to K4, no L line, no K5;
+- her remark at the approach (f859's): (f1054) what its moment says bears on it, her late party, and no K row, no L line;
 - the reader's request (the task that reads the typed line) lists her by her look with her record's id, and nowhere by her name,
   for a character not given it; by her name for one who was;
 - the startup check refuses a `stands` block with a stage missing, one with a stage it does not know, and one with a dash;
@@ -42,7 +43,7 @@ for key, fn in (("TURN_LOG_PATH", "turns.jsonl"), ("CRASH_LOG_PATH", "crash.log"
                 ("LOG_PATH", "llm_calls.jsonl"), ("SESSION_STATS_PATH", "sessions.jsonl"), ("REFUSALS_LOG_PATH", "refusals.jsonl")):
     setattr(config, key, str(LOGS / fn))
 from engine import data_check, mentor, pulse, regard, routines                             # noqa: E402
-from npc import authored, life                                                             # noqa: E402
+from npc import authored, life, unasked                                                    # noqa: E402
 
 bad = []
 
@@ -172,13 +173,15 @@ req = last(n, "NPCReply")
 check("...a line about the third's subject carries it as well, with the two", T3 in also_knows(req) and T1 in also_knows(req), also_knows(req)[:600])
 n, _ = say(ws, "Is the bread at the market fresh today?", own.id)
 check("...and the next line, not about it, does not", T3 not in last(n, "NPCReply") and T1 in last(n, "NPCReply"))
-ws.command = lambda text: ws.remark_due(own.id, "The stranger has just asked aloud about the old lighthouse on the coast, and the sea.", of=ws.acting)
+LAMP = unasked.Moment("m861", "The stranger has just asked aloud about the old lighthouse on the coast, and the sea.",
+                      know=("The lamp there has not been lit since spring.",), tells=(unasked.Tell("nobody keeps it now"),))
+ws.command = lambda text: ws.remark_due(own.id, LAMP, of=ws.acting)
 n = len(ASKED)
 ws.play("#remark861")
 del ws.command
-rem = last(n, "NPCRemark")
-check("...a remark whose fact is about the third's subject carries her two rows, and never the `about` row", bool(rem) and T1 in rem
-      and T2 in rem and T3 not in rem, rem[:600])
+rem = last(n, "NPCVoice")
+check("...something said unasked about the third's subject is told what its moment says bears on it, and none of her rows", "KNOW: " + LAMP.know[0] in rem
+      and not any(t in rem for t in (T1, T2, T3)), rem[-600:])
 
 # a person with no authored block: their request does not change by a byte
 clerk = next((p for p in ws.present if p.role == "guild_clerk"), None)
@@ -201,19 +204,18 @@ if _written is not None:
     authored.written = _written
 
 # ---------------------------------------------------------------- 2. her record at the hall, a character at `met`
-stub.remark_extra = {"speech": "I'm Maren Holt. You look new to Parth, and that sword has seen use."}
+stub.a_NPCVoice = lambda u, k: {"passage": '"I took you for one of mine. I\'m Maren Holt. The clerk there signs people up." She lowers the hand.'}
 g, ws = game("authored_knows_861_her", never=False)
 n = len(ASKED)
 stub.plan = [{"kind": "look"}]
 ws.play("I look around the hall.")
 stub.plan = None
-rem = last(n, "NPCRemark")
+rem = last(n, "NPCVoice")
 check("2. (her approach in the hall, f859: stage met, her record here)", mentor.stage(ws.player) == "met" and any(p.id == "maren" for p in ws.present),
       (mentor.stage(ws.player), [p.id for p in ws.present]))
-check("...her remark at the approach carries K1 to K4 word for word", bool(rem) and all(K[k] in rem for k in ("K1", "K2", "K3", "K4")), rem[:800])
-check("...and no line of where the lesson stands, and not K5", rem and not any(v in rem for v in L.values()) and K["K5"] not in rem,
-      [k for k, v in L.items() if v in rem])
-stub.remark_extra = None
+check("...her remark at the approach is told what bears on it, her late party, and none of the rows she answers from",
+      "KNOW: " + next(r for r in M["day"] if r["id"] == "meet")["know"][0] in rem and not any(v in rem for v in K.values()), rem[-800:])
+check("...and no line of where the lesson stands", rem and not any(v in rem for v in L.values()), [k for k, v in L.items() if v in rem])
 named = regard.of(ws.store.load_npc("maren"), ws.acting).name_known
 check("...(her name given)", named)
 n, rows = say(ws, "Hello again. What keeps you in Parth?", "maren")

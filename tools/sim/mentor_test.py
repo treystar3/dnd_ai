@@ -19,7 +19,7 @@ SAID, NOTES = [], []
 uc.put("say", lambda t, s="": SAID.append((s, t)))
 uc.put("dialogue", lambda b, s, t, a: SAID.append((s, t)))        # her words framed by the narrator (f274) count as said by her
 uc.put("npc_says", lambda s, t, g="": SAID.append((s, t)))        # ...and so do her words alone, once the moment has had its frame (f374)
-uc.put("narrate", lambda t: SAID.append(("narrate", t)))
+uc.put("narrate", lambda t, speaker="": SAID.append((speaker or "narrate", t)))      # (f1054) in her card, said by her
 uc.put("note", lambda m, *a, **k: NOTES.append(str(m)))
 def no_ask(*a, **k):
     raise AssertionError("the world asked in the middle of a turn (f460/f461: a question ends the turn; the next line answers it)")
@@ -72,7 +72,7 @@ store, ws = fresh("mentor_test")
 player = ws.player; c = player.character
 
 # ---- (f859) she comes over once, at the end of a turn in Parth, wherever in it they stand: nothing asked, her remark after it
-stub.remark_extra = {"speech": "I'm Maren Holt. You look new to Parth."}
+stub.a_NPCVoice = lambda u, k: {"passage": '"I took you for one of mine. I\'m Maren Holt." She lowers the hand. "The clerk at the guild house signs people up."'}
 for pid in ("parth", "tilted_plough", "guild_house", "parth_temple"):
     s9, w9 = fresh(f"mentor_where_{pid}", location=pid, live=True)
     SAID.clear()
@@ -83,7 +83,6 @@ for pid in ("parth", "tilted_plough", "guild_house", "parth_temple"):
           and not SAID, (mentor.stage(w9.player), n9.location, SAID))
     w9.say_remarks("I look around")
     check(f"...in {pid} her remark is said last, under her name once it gives it", any(sp == mentor.NAME and "Maren Holt" in t for sp, t in SAID), SAID)
-stub.remark_extra = None
 her_record(store, c.id)
 mentor.set_stage(player, "met")                                       # (f859) where the approach leaves them (above)
 rl = mentor.rank_lines()

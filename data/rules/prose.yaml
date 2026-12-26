@@ -17,7 +17,7 @@
 #                  open "Sure enough," or with speech, set a scene break of "* * *", and hold a colon anywhere
 #                  (tools/sim/plain_prose_793_test.py holds passages that must pass)
 #                  pattern's except: the tasks whose passage may well have that shape
-plain_text: [npc_voice]            # (f1033) a townsperson's passage (npc/voiced.py), behind its own switch (voiced.yaml enabled)
+plain_text: [npc_voice]            # (f1033) a townsperson's reply as a passage, behind its own switch (voiced.yaml enabled); (f1054) what anyone says unasked, always
 can_be_plain:
   narrate: Narration
   combat_opening: Narration

@@ -138,16 +138,21 @@ plain:
 # what may pass between them and "you" (npc/passing.py), in what they do and in words of their own finding: nothing but these
 passing:
   on_the_spot: [stool, chair, bench, seat, crate, cup, mug, tankard, bowl, ladle, jug, kettle, water, tea, broth, soup, stew, porridge, ale, beer, cider, wine, milk, plate, meal, food, meat, supper, dinner, breakfast, bread, piece, slice, blanket, cloth, towel, rag, sheet, basin, lamp, lantern, candle, light,       # used where they stand
-                hand, palm, arm, finger, thumb, elbow, shoulder, head, chin, back, face, eye, foot, end, side, corner, look, nod, smile, glance, wave, bow, laugh, shrug, frown, grin, stare, glare, sigh, gesture, expression, silence, attention, voice, heat, air, shimmer, smoke, steam, shadow, distance, moment, minute, time, breath, rest, step, care,          # nothing that can be kept
+                hand, palm, arm, finger, thumb, elbow, shoulder, head, chin, back, face, eye, foot, end, side, corner, look, nod, smile, glance, wave, bow, laugh, shrug, frown, grin, stare, glare, sigh, press, squeeze, tug, gesture, expression, silence, attention, voice, heat, air, shimmer, smoke, steam, shadow, distance, moment, second, minute, time, breath, rest, step, care, half,          # nothing that can be kept
                 table, counter, bar, floor, wall, door, bolt, latch, shutter, window, fire, hearth, stair, room, space, place, gap, way, path, dust, crumb]
-  idle: [well, now, then, here, close, closer, straight, once, twice, again, half, also, still, first, ago, very, too, more, just, please, quite, all, only]      # words that name no thing
-  aims: [points, pointing, waves, waving, shakes, shaking, nods, nodding, looks, looking, glances, watches, watching, studies, eyes, sees, notices, reads, meets, follows, smiles, grins, frowns, blinks, squints, jabs, wags]
+  measures: [short, feet, pace, stride, inch, yard, length, reach, height, hold, grip, work, line, sight, movement]      # nor is any of these a thing that passes: how near, how firmly, what somebody is at
+  idle: [well, now, then, here, close, closer, straight, steady, upright, halfway, got, once, twice, again, also, still, first, ago, very, too, more, just, please, quite, all, only, own]      # words that name no thing
+  like: [small, little, large, big, heavy, light, wooden, final, last, quick, slow, short, long, firm, hard, soft, brief, single, gentle, sharp, crooked, warm, cold, rough, calloused]      # what a thing or a hand is like names neither
+  aims: [points, pointing, waves, waving, shakes, shaking, nods, nodding, smiles, grins, frowns, blinks, squints, jabs, wags]
+  stays: [looks, looking, glances, watches, watching, studies, studying, eyes, sees, notices, noticing, notes, spots, reads, meets, follows, matches, checks, inspects,      # a thing looked at stays where it is
+          look, watch, study, notice, meet, follow, match]
+  touches: [taps, tapping, touches, touching, pats, patting, nudges, nudging, brushes, brushing, straightens, claps, tap, touch, pat, nudge, brush]      # and one touched, unless it is towards you
   shows: [turns, turning, tilts, tilting, angles, opens, opening, shows, showing, spreads]      # a thing turned to you is shown
   lifts: [holds, holding, lifts, lifting, raises, raising]                                     # and one held up is, when it is for you to look at
   looks: [see, look, read, smell, hear, feel, judge]
   gets: [take, pocket, catch, accept, get, keep, receive, find, pick, carry]
   slides: [slides, sliding, pushes, pushing, hands, handing, passes, passing, reaches, reaching, shoves, shoving]
-  goes: [goes, ends, falls, drops, slips, lies, lands, rests, rolls, waits]                          # a thing does these as well as a person
+  goes: [goes, go, ends, falls, fall, drops, drop, slips, slip, lies, lie, lands, rests, rolls, roll, waits]                          # a thing does these as well as a person
   boards: [counter, table, bar, bench, slab, desk, board, stall]
   not_with: [way]
   packed: [packs, packing, wraps, wrapping, bundles]      # then nothing is used on the spot: it is to take along
@@ -478,3 +483,60 @@ samples:
     shape: words_act_words
     said: "I've been counting the crows on that roof."
     passage: "\"Have you? What for?\" Alis pegs the last corner of the sheet, and leans out past it to look at the roof herself. \"How many did you get to?\""
+# (f1054) What a person present says unasked, of something that has just happened (npc/unasked.py), whether or not the replies are written
+# this way (enabled). Its sentences are told of "they", and turned to the person's own pronoun.
+#   words         the shape of words with nothing done beside them
+#   shapes        those dealt to a person with none of their own (npc/authored.py own_of)
+#   moods         what an exchange and a moment may be of, beside the everyday: the exchanges of the moment's own are sent nearest to it
+#   samples       exchanges of nobody's, for the same person
+unasked:
+  system: |-
+    You play one person at a time in a fantasy game, and write what they say and do with a stranger, "you". Present tense, third person, their words in double quotes. Plain, as in the passages below: ordinary words, and what they do told with a particular of it, something you could see, hear or smell there, when there is one worth telling. What they do answers you or is part of what they are at, and is never there to fill. A passage gives you something to go on with.
+
+    Each time you are told WHO they are, what is AROUND them, what they KNOW that touches the moment, what the passage is FOR, and its SHAPE. Then either what you say to them, or WHAT HAS HAPPENED, and then they speak of their own accord. Do what FOR says, all of it. Never make up a person, a place or an event that KNOW does not hold.
+
+    Never: comparisons, sayings, talk about life, fear, grief or people in general, a feeling named, a lesson drawn, a description of their voice or breath or of what their eyes or face are like. A nod, a laugh, a frown are things done, and may be told. Never use a dash.
+    What they do never tells what they say.
+  tells: "They tell you all of this, in their own words: {tells}."
+  asks: "they ask you {what}"
+  last: "Then, last, {asks}."
+  only: "What they say is this: {asks}."
+  answer: "Answer it."
+  happened: "WHAT HAS HAPPENED: {happened}"
+  left_out: "They leave out something you were told to have them say: {left}."
+  again: "Write it again, whole."
+  words: "words only; nothing is done or told beside them"
+  standing_by:                                                                  # beside a fight they are no fighter of (reply.yaml standing_by)
+    only_speak: "They are not fighting in it. They only speak: they strike no one, they shield no one, and they lead no one away."
+    floor: "They are not fighting in it. They speak, and they catch a blow that would kill you: they strike no one, and they lead no one away."
+  shapes: [words_act_words, words_act_words, act_words, words_act]
+  moods: [danger, grave]                                                        # a fight or worse; a loss
+  samples:
+    - who: "a thatcher, an old man, slow to speak"
+      gender: male
+      happened: "You are about to climb a ladder with a cracked rung."
+      around: "a ladder, a shed"
+      tells: ["the third rung is cracked", "there is another ladder behind the shed"]
+      shape: words_act_words
+      passage: "\"Not that one. Third rung's gone.\" He puts his boot to the foot of the ladder and leans, till you can hear it. \"There's another behind the shed. It's shorter, but it's all there.\""
+    - who: "a ferrywoman, broad, quick to answer"
+      gender: female
+      happened: "You have come down to the landing just as the rope is thrown off."
+      around: "a rope, a full boat, a bell"
+      tells: ["the boat is full", "the next one goes when the bell rings"]
+      shape: act_words
+      passage: "The ferrywoman stops with the rope over her arm and counts heads, then counts them again with a finger. \"Full. I'd have to put one of these in the water. The next goes when you hear the bell.\""
+    - who: "a potter, a young man, shy"
+      gender: male
+      happened: "You have picked up a bowl from his stall and turned it over."
+      around: "a stall, his apron, a crooked bowl"
+      asks: "what you would keep in it"
+      shape: words_act_words
+      passage: "\"That one came out crooked.\" He gets half a hand out to take it back, and puts the hand in his apron. \"What would you keep in it? If it was yours.\""
+    - who: "a mason, loud"
+      happened: "A stone has come loose at the top of the wall you are standing under."
+      around: "a wall, a stone"
+      tells: ["you are to get away from the wall"]
+      mood: danger
+      shape: words
+      passage: "\"Off the wall! Get off the wall!\""

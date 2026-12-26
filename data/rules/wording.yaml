@@ -29,4 +29,4 @@ wording:
   rules/features.yaml: [refused]       # (f812) why a part chosen by its id cannot be gone to (engine/features.py resolve)
   rules/notes.yaml: ["notes.*.text", "notes.*.text_terminal"]   # (f851) the first-time notes, shown once to each character (engine/notes.py)
   rules/look.yaml: ["skip_first.*"]    # (f855) the choice to skip the first contract, on creation's last page (scenes/goddess.py)
-  world/mentor.yaml: ["meeting.*", "journal.*", "signed.*"]   # (f859) her approach's fact, fallback and arrival, and her journal lines; (f862) the signing's
+  world/mentor.yaml: ["meeting.*", "journal.*", "day.*.tells.*.line"]   # (f859) her arrival's line and her journal's; (f1054) what she says unasked when no call has

@@ -508,7 +508,6 @@ TWO_LEAVE = {
 TWO_TO_MEND = {
     ("engine/events.py", "_leaders"): (1, f"{TF10}: narrow to LLMError"),
     ("engine/field.py", "classify"): (1, f"{TF10}: narrow to LLMError"),
-    ("engine/mentor.py", "empty_handed"): (1, f"{TF10}: narrow to KeyError"),
     ("engine/stakes.py", "_open_matter"): (1, f"{TF10}: narrow to the contract's ValidationError"),
     ("scenes/audit_actions.py", "AuditActions.ask_back"): (1, f"{TF10}: narrow to LLMError"),
     ("scenes/law_actions.py", "LawActions.create_object"): (1, f"{TF10}: narrow to LLMError"),

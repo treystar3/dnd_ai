@@ -958,9 +958,15 @@ class CombatScene:
         out = [S["yielded" if x.surrendered else "fled"].format(name=named(x)) for x in others if x.alive and x.fled and bf.hostile(me, x)]
         lines = [S["round"].format(round=f.round), S["them"].format(condition=how(me))]
         lines += [S[k].format(list="; ".join(v)) for k, v in (("beside", beside), ("against", against), ("out", out)) if v]
-        if not combat.fights_in(f, person, npc.name if npc is not None else ""):
-            lines.append(S["floor" if combat.holds_floor(f, person) else "only_speak"])
+        if part := self.part_of(person, npc.name if npc is not None else ""):
+            lines.append(S[part])
         return Standing(lines, "; ".join([how(me), *beside, *against, *out]))
+
+    def part_of(self, person: str, name: str) -> str:
+        """(f863) What somebody who is no fighter of this fight does in it, by its key: only speak, or hold the floor. "" for a fighter,
+        and once it is over."""
+        f = self.fight
+        return "" if f.over or combat.fights_in(f, person, name) else "floor" if combat.holds_floor(f, person) else "only_speak"
 
     def bystander_turn(self, text: str, who: str) -> bool:
         """(f847) A line every clause of which is said to one person here who is not fighting (bystanders), with nothing in it of the

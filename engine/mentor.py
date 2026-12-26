@@ -60,23 +60,26 @@ def about_and_free(npc, minutes: int, world) -> bool:
             and clock.in_hours(minutes, world.roles[npc.role].hours))
 
 
-def meeting_lines(player, place_type: str, others=()) -> tuple[str, str]:
-    """(f859) What her approach hands the remark for the character `player` (with `others`, the rest she comes over to): E1, or its
-    form without "armed" when any of them is empty-handed (one remark is said to all); and F1 with the fee, only where its words are
-    true for all of them (no badge, a weapon in hand, not in the hall), else no fallback."""
-    T = M["meeting"]
-    them = [player, *others]
-    fact = T["fact_unarmed"] if any(empty_handed(p.character) for p in them) else T["fact"]
-    true = place_type != "guild" and not any(p.guild_rank or empty_handed(p.character) for p in them)
-    return fact, (T["fallback"].format(fee=money.words(G["joining_fee"])) if true else "")
+WHEN = ("event", "badge", "place", "armed")                          # (f1054) the words of a moment of her day, for a row's `when`
+SLOTS = {"who": {}, "fee": {}, "weapon": {"armed": True}, "weapon_a": {"armed": True}}      # what its texts may name, and what the `when` must then say
 
 
-def signed_lines(player) -> tuple[str, str]:
-    """(f862) What the signing hands her remark for the character `player` (mentor.yaml signed): E2 with the fee, and F2 with it only
-    where its words are true at the moment it is noted, her posting standing on their board and not taken; else no fallback."""
-    T, fee = M["signed"], money.words(G["joining_fee"])
-    true = bool(player.mentor.get("posting")) and not has_contract(player)
-    return T["fact"].format(fee=fee), (T["fallback"].format(fee=fee) if true else "")
+def moment_of(event: str, who: str, told, place, *players):
+    """(f1054) What she says unasked at `event`, in `place`, to the characters `players` at once, the first of whom knows her as `who`: the
+    first row of mentor.yaml `day` that is true and not among those she has told that one (`told`), as a moment (npc/unasked.py), or None. The
+    badge and the weapon are the first one's, and the weapon is spoken of only when none of them is empty-handed (f859)."""
+    from npc import unasked
+    me = players[0]
+    now = {"event": event, "badge": bool(me.guild_rank), "place": _ground(place), "armed": not any(empty_handed(p.character) for p in players)}
+    row = unasked.pick(M["day"], now, told)
+    weapon = weapon_in_hand(me.character)
+    article = "" if weapon.endswith("s") else "an " if weapon[:1] in "aeiou" else "a "       # a spear, an arbalest, paired stilettos
+    return unasked.moment(row, {"who": who, "fee": money.words(G["joining_fee"]), "weapon": weapon, "weapon_a": article + weapon}) if row else None
+
+
+def _ground(place) -> str:
+    from engine import stay
+    return "hall" if place.type == "guild" else "room" if stay.indoors(place) else "street"
 
 
 def hall_of(world) -> str | None:
@@ -244,14 +247,21 @@ def build_of(character) -> str:
     return "melee"
 
 
-def empty_handed(character) -> bool:
-    """(f385) Nothing in their hands to draw: no weapon, or wraps on their fists."""
+def weapon_in_hand(character) -> str:
+    """(f1054) What they hold to draw, by the name of its kind ("spear"): "" for nothing, or for wraps on their fists."""
     from engine import items
     weapon = (character.equipment or {}).get("main_hand")
-    try:
-        return weapon is None or "unarmed" in (items.base_of(weapon).tags or [])
-    except Exception:
-        return weapon is None
+    if weapon is None:
+        return ""
+    base = items.CATALOG.get(weapon.base)
+    if base is None:
+        return weapon.name
+    return "" if "unarmed" in (base.tags or []) else base.name
+
+
+def empty_handed(character) -> bool:
+    """(f385) Nothing in their hands to draw: no weapon, or wraps on their fists."""
+    return not weapon_in_hand(character)
 
 
 def line(player, key: str, seed=0, minute: int | None = None) -> str:

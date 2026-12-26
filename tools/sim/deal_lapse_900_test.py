@@ -46,7 +46,7 @@ HEARD = "SETTLED EARLIER (true. Say nothing against it): "
 DID = "WHAT THE GAME DID THIS TURN"
 DECIDED = "WHAT THE GAME HAS DECIDED THIS TURN"
 NARRATOR = ("Narration", "TradePassage")
-PEOPLE = ("NPCReply", "NPCDecision", "NPCSpeech", "NPCRemark", "NPCReplyMany")
+PEOPLE = ("NPCReply", "NPCDecision", "NPCSpeech", "NPCVoice", "NPCReplyMany")
 LOOK = [{"kind": "look"}]
 
 bad = []
