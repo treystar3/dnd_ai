@@ -599,7 +599,8 @@ def timer(folder: Path, url: str, key: str = "", embed_url: str | None = None, e
                     from llm import contracts
                     schema = getattr(contracts, str(neutral.get("schema") or "")).model_json_schema()
                 sampling = {**BASE, **(neutral.get("sampling") or {})}
-                body = {"model": neutral.get("model"), "messages": neutral["messages"], "grammar": llama.grammar_of(schema),
+                from llm import plain                   # (f1033) a plain row is timed as the game asks for it
+                body = {"model": neutral.get("model"), "messages": neutral["messages"], "grammar": plain.RULES["grammar"] if neutral.get("plain") else llama.grammar_of(schema),
                         **{key_: sampling[key_] for key_ in llama.SAMPLER_KEYS if key_ in sampling},
                         "n_predict": int(neutral["max_tokens"]), "chat_template_kwargs": {"enable_thinking": bool(neutral.get("think"))},
                         "cache_prompt": True, "stream": False}

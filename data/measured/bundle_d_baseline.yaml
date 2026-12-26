@@ -55,16 +55,17 @@
 #                 today's prices: kept over the limit, plain inputs 28 (66.8 s), 35 (69.6 s), 36 (67.0 s), 37 (66.7 s)
 #                 (2026-11-26, tools/latency.py --rekeep 0.1) c111: carrying the wounded quarry's location and condition into the combat
 #                 narration. Set again at today's price: stub_short inputs 23
-#                 (2026-12-25, tools/latency.py --retold stub_party --from 3) f1033: from input 3 the farmer's replies are asked for and
-#                 written the new way. Input 3 was over the limit before and is 3.2 s dearer, once a session: the lines empty verdicts
-#                 are measured against are embedded there (31 texts); the owner approved the voices on 2026-12-25 and, told that a
-#                 typical reply waits about 2.5 s longer on the 4070 Ti Super and longer on a slower card, accepted it the same day
-#                 ('yes i'm okay with that'). Its 12 inputs from 3 on set to today's prices: kept over the limit, plain inputs 3 (67.8
-#                 s)
-#                 (2026-12-25, tools/latency.py --rekeep 0.5) f1033: a townsperson's reply is read and asked for by the kind of line, a
+#                 (2026-12-26, tools/latency.py --retold stub_party --from 3) f1033: from input 3 the farmer's replies are asked for and
+#                 written the new way. Input 3 was over the limit before and is 3.2 s dearer than its kept price, once a session: the
+#                 lines empty verdicts are measured against are embedded there (33 texts); the owner approved the voices on 2026-12-25
+#                 and, told that a typical reply waits about 2.5 s longer on the 4070 Ti Super and longer on a slower card, accepted it
+#                 the same day ('yes i'm okay with that'). The second call, which writes the words, is optional and in no estimate here.
+#                 Its 12 inputs from 3 on set to today's prices: kept over the limit, plain inputs 3 (67.8 s)
+#                 (2026-12-26, tools/latency.py --rekeep 0.5) f1033: a townsperson's reply is read and asked for by the kind of line, a
 #                 longer request; the owner approved the voices on 2026-12-25 and, told that a typical reply waits about 2.5 s longer on
-#                 the 4070 Ti Super and longer on a slower card, accepted it the same day ('yes i'm okay with that'). Set again at
-#                 today's price: stub_short inputs 2, 3, 30, 31
+#                 the 4070 Ti Super and longer on a slower card, accepted it the same day ('yes i'm okay with that'). The second call,
+#                 which writes the words, is optional and in no estimate here. Set again at today's price: stub_short inputs 2, 3, 30,
+#                 31
 #   priced_at:    (f527) the speeds every estimate above was priced at, read tps, write tps and the embedder's seconds a text: the gate
 #                 (tools/latency.py gate, over_limit) prices today's goldens at these, whatever card_profile.yaml says now
 night: 'pod night 20261103_0520 at ed8fdf4, partial: four runs of 10 hours planned; the summoner (89 turns) and priest (204) stopped on two game
@@ -327,7 +328,7 @@ estimates:
     10: 1.6
     11: 23.1
     12: 1.6
-    13: 39.7
+    13: 39.8
     14: 19.1
   stub_fight:
     0: 10.4

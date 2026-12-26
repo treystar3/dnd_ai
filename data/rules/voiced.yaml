@@ -20,7 +20,7 @@ reads: |-
     need: what would help the stranger, going by the line alone: {needs}, or none (feelings, family, everything else).
 speech: |-
   what you say aloud, in plain words, the way people talk, with contractions. Where the line gives you room, go on with one small
-    thing more about that same thing: true to what you are given here, or, but where they tell you of their life, a small thing of your own. No images, no sayings, nothing that judges what they told you or says what they feel, and
+    thing more about that same thing: true to what you are given here, or, except where they tell you of their life, a small thing of your own. No images, no sayings, nothing that judges what they told you or says what they feel, and
     no question put on at the end unless the row below asks one. No narration inside it. By the kind of line (heard_as):
   {kinds}
 needs:
@@ -52,7 +52,7 @@ kinds:
     shapes: [act_words, words_act_words, act_few, scenery]
   loss:
     reads: "the stranger states that somebody they loved is dead; never a question to you"
-    speech: "A plain word first ('I'm sorry', or only 'Oh'), then ask one thing about the one who is gone, whom you never met: what they were like or called, whether it was sudden. Never about the cause."
+    speech: "A plain word first ('I'm sorry', or only 'Oh'), then ask one thing about the one who is gone, never met, not from here: what they were like or called, whether it was sudden. Never about the cause."
     for: "Somebody the stranger loved is dead. A plain word first ('I'm sorry', or only 'Oh'), and something done that makes room for them. Then they ask {ask}. Never about the cause, and nothing about their own life."
     shapes: [act_words, words_act_words, act_few, scenery]
   quarrel:
@@ -74,7 +74,7 @@ kinds:
     shapes: [act_words, words_act_words, act_few, scenery]
   danger:
     reads: "something threatening is near now, or the stranger thinks so: something followed them, watches them, or was heard outside"
-    speech: "Deal with it now: what to do, or ask what it was and where."
+    speech: "Deal with it now: what to do, or ask what it was and where. No general talk."
     for: "The stranger is afraid of something here and now. Deal with it now: look, listen, shut or move something, ask what and where. No general talk."
     shapes: [act_words, words_act_words, act_few, scenery]
   accuses:
@@ -89,7 +89,7 @@ kinds:
     shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
   leaving:
     reads: "goodbye, even with thanks"
-    speech: "Say goodbye, with one small practical thing about the way out, the weather or what is outside."
+    speech: "Say goodbye, with one practical thing about the way out, the weather or outside."
     for: "Say goodbye, and see them out. They may ask the stranger one thing, or tell them to mind the step."
     says: ["off you go", "go on(?: then)?", "see you (?:soon|again|tomorrow|then)", "come back(?: soon| any time| again)?"]
     shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
@@ -229,10 +229,14 @@ again:                                 # what the second asking says
   write: "Write it again."
   only_do: "Write it again. Only what they do is yours to write."
   do: "Write it again. Say what they would do about it, or ask."          # for a judged sentence alone
-# what costs a sound passage a second asking: one of the stock words, or an action of which this share is the last one's
+# what costs a sound passage a second asking: one of the stock words, or a movement of which this share is one they made in one of their
+# last passages of this talk (`within`). `parts` parts what they do into movements; `no_part` are the words that tell none apart
 style:
   stock: '\b(?:like an?|as if|as though|knuckles?|jaw|brows?|breath|sighs?|gaze|expression|tighten\w*|soften\w*|(?:his|her|their) weight|a man who|flicker|trembl\w*|solemn\w*|genuine|(?:hard|heavy|terrible|rough|sad|cruel|strange) (?:thing|way|time)|sorry to hear|the stranger)\b'
-  repeats: 0.5
+  repeats: 0.6
+  within: 4
+  parts: '[.,;:!?]|\b(?:and|while|as|then|before|until)\b'
+  no_part: [his, her, their, she, they, him, them, you, your, out, its, stranger, look]
 # the one who speaks is named in what they do when their "He" or "She" opens it (f1034), unless one of these came before
 others: [man, men, woman, women, boy, girl, child, children, baby, lad, lass, son, daughter, brother, sister, mother, father, parents, aunt, uncle, cousin, niece, nephew, gran, grandmother, grandfather, wife, husband, friend, neighbour, customer, lord, lady, guard, priest, driver, carter, traveller, somebody, someone, people, folk, he, she, they, him, her, his, hers, their, them, dog, cat, horse, mare, stallion, foal, mule, donkey, ox, cow, goat, sheep, pig, hen, cockerel, goose, gull, bird, rat, mouse, hound, pup]
 # a bare tag after a quotation; what they say, broken inside a sentence, is put together again unless one stands there
@@ -241,14 +245,17 @@ tag: '["”] ?(?:[\w''’-]+ ){1,4}?(?:says|adds|asks|calls|goes on)\b'
 swaps:
   - ['\b(leans?|leaning|shifts?|shifting) (?:his|her|their) (?:whole |full )?weight\b', '\1']
   - ['\bfrom (his|her|their) brow\b', 'from \1 forehead']
-  - ['\b(at|to|toward|towards|from|past|beside|near|behind|before|facing) the stranger[''’]s\b(?![^.!?]*\byou)', '\1 your']
-  - ['\b(at|to|toward|towards|from|past|beside|near|behind|before|facing) the stranger\b(?! (?:who|whom|that|beside|behind|by|in|with|and|or)\b)(?![^.!?]*\byou)', '\1 you']
+  - ['\b(at|to|on|toward|towards|from|past|beside|near|behind|before|facing|watch|watches|studies|faces) the stranger[''’]s\b(?![^.!?]*\byou)', '\1 your']
+  - ['\b(at|to|on|toward|towards|from|past|beside|near|behind|before|facing|watch|watches|studies|faces) the stranger\b(?! (?:who|whom|that|beside|behind|by|in|with|and|or)\b)(?![^.!?]*\byou)', '\1 you']
 # dropped letters put back in what they say (the owner, 2026-12-25: no accent that misspeaks)
 unslur:                                # never inside a name or a text in single quotes ("the 'Griffin'")
   - ['\b(?-i:(?!cabin|basin|cousin|coffin|robin|ruin|villain)((?:[a-z]|(?<!\w )(?<![,;:] )[A-Z])\w+in))[''’](?=\W|$)', '\1g']
   - ['(?<!\w)[''’]bout\b', 'about']
   - ['(?<!\w)[''’]round\b', 'round']
   - ['\b(?-i:ya)\b', 'you']
+  - ['\b(n)[ou](?:ff|th)in[gk]?\b', '\1othing']
+  - ['\b(any|every|some)(?:ff?|th)in[gk]?\b', '\1thing']
+  - ['\b(w)iv\b', '\1ith']
   - ['\b(?-i:yer)\b', 'your']
   - ['(?-i:\b([a-z]\w*) o[''’](?= [a-z])(?! ?clock| the wisp| lantern))', '\1 of']
   - ['((?:n[''’]t|\bnot|\bnever) (?:\w+ )?)nary (an?)\b', '\1\2']      # said twice, meant once

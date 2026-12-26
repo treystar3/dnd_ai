@@ -610,6 +610,8 @@ check("a piece of a sentence is not set before the words", voiced.own_words('"I 
 MENDS = [("There's nary a guard on the gate at night.", "There's not a guard on the gate at night."), ("Nary a one has gone in.", "Not a one has gone in."),
          ("It is called 'The Griffin' here.",) * 2, ("The password is 'robin'.",) * 2, ("Ask at ‘The Old Cabin’, they're bakin' now.", "Ask at ‘The Old Cabin’, they're baking now."),
          ("Will there be guards at the gate?",) * 2, ("Three o' clock.",) * 2, ("A bit o' bread for ya.", "A bit of bread for you."), ("'Bout time, I was givin' up on 'em.", "About time, I was giving up on 'em.")]
+MENDS += [("Nuffink behind my back.", "Nothing behind my back."), ("I ain't got nuffin' to give, nor anyfink to say.", "I ain't got nothing to give, nor anything to say."),
+          ("Come wiv me, there's something within.", "Come with me, there's something within.")]
 wrong = [(a, voiced.unslurred(a)) for a, b in MENDS if voiced.unslurred(a) != b]
 check("...and no name, quoted text or negative is changed by it", wrong == [], wrong)
 _n = verdicts._scores
@@ -682,6 +684,16 @@ n = w2.present[0]
 r = say(n, "Is it always?", dict(speech="Most days."), [f'"Most days." {PUTS}'.replace("{n}", "Wat"), '"Most days." Wat shakes the net out over the side.'], scene=w2, fresh=False)
 check("...and one that does what the last did", len(r.voices) == 2 and "shakes the net" in shows(r) and "coils" in last(r.voices[1]), (last(r.voices[-1]), r.shown))
 check("a passage no better the second time is still shown: the first", voiced.faults('"Aye." He sighs.', [], False) and not voiced.faults('"Aye, with a sigh." He nods.', [], False))
+FOLDS = '"No." He folds his arms across his chest.'
+check("a movement made two passages ago is made again: it costs a second asking", any("folds, arms" in x for x in voiced.faults('"Aye." He sets the cup down and folds his arms over his chest.', [FOLDS, '"Well." She turns to the shelf.'], False)))
+check("...a new one beside the same thing does not", not voiced.faults('"Aye." He fills the cup to the brim.', ['"No." He sets the cup down.'], False))
+check("...nor one made longer ago than is looked at", not voiced.faults(FOLDS, [FOLDS] + ['"Well." She turns to the shelf.'] * voiced.V["style"]["within"], False))
+check("...nor what they are called by, nor a look", not voiced.faults('"Aye." The pale-faced healer looks at you and points north.', ['"No." The pale-faced healer looks at you and nods.'], False, "the pale-faced healer"))
+SEEN = [w for w in ("at", "on", "facing", "watches", "studies", "faces")]
+check("the stranger is you wherever a look falls on them, and what is theirs is yours",
+      [voiced.mended(f'"Aye." He turns, {w} the stranger. "No." He nods {w} the stranger\'s boots.') for w in SEEN]
+      == [f'"Aye." He turns, {w} you. "No." He nods {w} your boots.' for w in SEEN], [voiced.mended(f'He nods {w} the stranger\'s boots.') for w in SEEN])
+check("...and a single word done twice is the same", bool(voiced.faults('"Aye." He nods.', ['"No." He nods.'], False)))
 # a capital after a closed quotation
 CAP = '"It is." She sets the basket down on the boards by the wall, and then she wipes the slab until it is clean.'
 r = tries("Orla Roe", "Is it fresh?", dict(speech="It is."), CAP)

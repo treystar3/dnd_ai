@@ -365,14 +365,27 @@ def misses(npc, text: str, free: bool, gift: str, given: str, known_, tells: lis
     return out
 
 
-def faults(text: str, past: list[str], free: bool) -> list[str]:
-    """What costs a sound passage a second asking, a line each: a stock word, or doing most of what they did the last time. Nothing else
-    of its style does. Of kept words only what is done counts."""
+def moves(text: str, who: str = "") -> list[set[str]]:
+    """What is done in a passage, a set of its telling words for each movement ("He sets the file down and folds his arms" is two), less
+    those they are called by (`who`)."""
+    from engine import relevance
+    S = V["style"]
+    apart = relevance.STOP | set(S["no_part"]) | {relevance.stem(w) for w in re.findall(r"[a-z]{3,}", who.lower())}
+    return [bag for part in re.split(S["parts"], action(text).lower())
+            if (bag := {relevance.stem(w) for w in re.findall(r"[a-z]{3,}", part)} - apart)]
+
+
+def faults(text: str, past: list[str], free: bool, who: str = "") -> list[str]:
+    """What costs a sound passage a second asking, a line each: a stock word, or a movement they made in one of their last passages.
+    Nothing else of its style does. Of kept words only what is done counts."""
     S, A = V["style"], V["again"]
-    bag = lambda t: list(dict.fromkeys(re.findall(r"[a-z]{4,}", action(t).lower())))
-    new, old = bag(text), set(bag(past[-1])) if past else set()
+    old = [bag for p in past[-int(S["within"]):] for bag in moves(p, who)]
+    same = [bag for bag in moves(text, who) if any(bag == o or len(bag & o) >= 2 and len(bag & o) >= S["repeats"] * len(bag) for o in old)]
     out = list(dict.fromkeys(A["stock"].format(words=m[0]) for m in re.finditer(S["stock"], text if free else action(text), re.I)))
-    if new and len(again := [w for w in new if w in old]) >= S["repeats"] * len(new):
+    if same:
+        kept = set().union(*same)
+        from engine import relevance
+        again = dict.fromkeys(w for w in re.findall(r"[a-z]{3,}", action(text).lower()) if relevance.stem(w) in kept)
         out.append(A["repeats"].format(words=", ".join(again)))
     return out
 
@@ -435,7 +448,7 @@ def _tried(npc, reply, voice: Voice, context: dict, free: bool) -> tuple[str, st
         else:
             text = mended(own_words(raw, reply.speech))
             why = ([] if text else [A["kept"].format(said=plain(reply.speech).replace('"', "'"))]) + misses(npc, text or raw, free, gift, given, checks.get("known") or (), [])
-        style = [] if why else faults(text, past, free)          # what is missing first, and nothing beside it to answer
+        style = [] if why else faults(text, past, free, voice.label)          # what is missing first, and nothing beside it to answer
         if not why:
             good.append((len(style), n, text))
             if not style:
@@ -525,6 +538,7 @@ def problems(D: dict | None = None) -> list[str]:
         need(D["plain"]["not_asked"] and all(map(text, D["plain"]["not_asked"])), "plain.not_asked: words")
         need(D["others"] and all(map(text, D["others"])), "others: words")
         need(number(D["style"]["repeats"]) and 0 < D["style"]["repeats"] <= 1, "style.repeats: a share, above 0 and at most 1")
+        need(type(D["style"]["within"]) is int and D["style"]["within"] > 0, "style.within: a whole number, above 0")
         for where, pattern in [("plain", p) for p in (*D["plain"]["whole"], *(D["plain"][k].replace("{spot}", "x") for k in ("clause", "asked", "sent")), D["plain"]["no_question"].replace("{clause}", D["plain"]["clause"]), *(p for k in kinds.values() for p in k.get("says", ())))] \
                 + [("retells", D["retells"]), ("style.stock", D["style"]["stock"])] + [("plain.new", D["plain"]["new"]), ("tag", D["tag"]), ("shown", D["shown"]), ("plain.asserts", D["plain"]["asserts"]), ("plain.open", D["plain"]["open"].replace("{spot}", "x")), ("side_told", D["side_told"].replace("{side}", "left")), ("plain.never_asked", D["plain"]["never_asked"])] + [(t, p) for t in ("loosen", "swaps", "unslur") for p, _ in D[t]]:
             try:

@@ -55,9 +55,9 @@ for name, rec in recs.items():
     chat = [c for c in calls if c["kind"] == "chat"]
     emb = [c for c in calls if c["kind"] == "embed"]
     check(f"{name}: every chat row's request is the neutral form, its model the GGUF id, its fingerprint the request's, its title the schema's",
-          chat and all(set(c["request"]) - {"plain"} == NEUTRAL and c["request"]["model"] == config.MODEL and c["req"] == recording.request_hash(c["request"])
+          chat and all(set(c["request"]) == NEUTRAL | ({"plain"} if c["title"] == "NPCVoice" else set()) and c["request"]["model"] == config.MODEL and c["req"] == recording.request_hash(c["request"])
                        and c["title"] == c["request"]["schema"] and c["request"]["sampling"].keys() >= set(sampling.BASE) for c in chat),
-          [c["i"] for c in chat if set(c["request"]) - {"plain"} != NEUTRAL][:3])
+          [c["i"] for c in chat if set(c["request"]) != NEUTRAL | ({"plain"} if c["title"] == "NPCVoice" else set())][:3])
     check(f"{name}: every embed row is the embedding model's id and the texts, fingerprinted",
           all(set(c["request"]) == {"model", "input"} and c["request"]["model"] == config.EMBED_MODEL
               and c["req"] == recording.request_hash(c["request"]) for c in emb), len(emb))

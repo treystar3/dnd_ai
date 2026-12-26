@@ -1890,6 +1890,8 @@ def plain_problems(P: dict | None = None) -> list[str]:
             out.append(f"prose.yaml shapes: '{s.get('pattern')}' excepts a task that is not in can_be_plain")     # (f1033)
         if not s.get("reason"):
             out.append(f"prose.yaml shapes: '{s.get('pattern')}' has no reason to send back")
+    if not str(P.get("grammar") or "").startswith("root ::= "):
+        out.append("prose.yaml grammar: expected the grammar of a plain answer, from its root")                   # (f1033)
     if not P.get("plain_line") or not P.get("json_lines"):
         out.append("prose.yaml: needs json_lines and the plain_line that stands in their place")
     return out

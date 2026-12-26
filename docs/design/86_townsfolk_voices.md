@@ -81,8 +81,11 @@ Why this way:
   seconds (median of 15). The wait for a reply grew by more, from 4.0 to 6.5 seconds in the median and from 5.1 to 6.9 on average (13 spoken replies), since the first call's prompt is
   longer (some 600 tokens) and the two calls share one slot, so neither finds its prompt kept (0 tokens against 2,142 in half of the
   replies without voices). A third slot, or a prompt kept beside the reader's, would win back part of it: not built.
-- The repeat penalty is off by `repeat_last_n: 0` (REPEAT_ADD made a plain 1.0 into 1.1), and plain text stops where it opens a
-  thought (prose.yaml `stop`): without the penalty one answer in 42 had run round in one for 12 seconds.
+- The repeat penalty is off by `repeat_last_n: 0` (REPEAT_ADD made a plain 1.0 into 1.1). Without it the model opened an empty
+  thought at 7 of 19 second askings played again, and wrote nothing or ran on for 12 s: a plain answer may hold no "<" (prose.yaml
+  `grammar`), and all 19 then answered. A movement made in one of their last four passages costs a second asking (`style.within`):
+  a smith had folded his arms in most of his replies. That and the stock words
+  sent 8 of 43 replies back in the last three games; a second asking takes about as long as the first.
 - On the RTX 3060 it is not measured. Reading and writing there are slower, so the wait grows by more than 2.5 seconds.
 
 ## 4. What has to change, by place

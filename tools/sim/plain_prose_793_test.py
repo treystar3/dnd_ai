@@ -48,8 +48,9 @@ check("off, a request carries its grammar and no stop list, as before", "grammar
 check("...and its neutral form has no plain flag, so its fingerprint is what it was", "plain" not in backend.neutral_request(req))
 preq = backend.ChatRequest(messages=req.messages, schema=Narration, sampling=Sampling(temperature=0.7), max_tokens=300, plain="text")
 pbody = llama.llama_body(preq)
-check("a plain request has no grammar and has the stop list", "grammar" not in pbody and pbody.get("stop") == plain.RULES["stop"], sorted(pbody))
-check("...which ends an answer where it opens a thought (f1033)", "<|channel>" in pbody["stop"], pbody["stop"])
+check("a plain request has no JSON grammar and has the stop list", pbody["grammar"] == plain.RULES["grammar"] != body["grammar"] and pbody.get("stop") == plain.RULES["stop"], sorted(pbody))
+check("...and what it may hold keeps every mark of the template out, no other sign (f1033)", pbody["grammar"] == "root ::= [^<]+"
+      and all(m.startswith("<") for m in [*pbody["stop"], "<|channel>"]), pbody["grammar"])
 check("...the same room to write (no limit added)", pbody["n_predict"] == body["n_predict"], (pbody["n_predict"], body["n_predict"]))
 check("...and its neutral form says plain, so it is fingerprinted apart", backend.neutral_request(preq).get("plain") == "text")
 check("the stand-in's request says plain too", backend.legacy_kwargs(preq).get("plain") == "text" and "plain" not in backend.legacy_kwargs(req))
