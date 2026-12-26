@@ -142,6 +142,19 @@ def _without(text: str, cuts) -> str:
     return text
 
 
+def plainly(system: str, speech: str) -> str:
+    """(f1033) A reply's system prompt with no way of talking in it and no word on length, nor what says against `speech`, which describes
+    its words."""
+    return _without(system, (ON_ANSWERING_STYLE[1], " Then stop, or add the one thing that matters to you.",
+                             ("You may leave the rest,\nask them something back, or talk about your own trouble.", "You may leave the rest."),
+                             " unless your own way of speaking says otherwise",
+                             " Not 'It is a heavy thing, what you carry' but 'That's a lot to deal with', or less.",      # a judging line, held up as right
+                             ("unless you are asked or it changes something; and no images where a plain word does.", "unless you are asked, it changes something or they are leaving; and no images."),
+                             "images and comparisons, ", (_part("HOW YOU TALK, when it is given", "\nWhat you know:"), ""),
+                             ("personality, voice and concern", "personality and concern"),
+                             (_part("  speech: what you say aloud", "  gesture:"), f"  speech: {speech}\n")))
+
+
 ON_ANSWERING_KNOWLEDGE = (                         # (f850) cut from the voice and knowledge stretch (HOW YOU TALK to Your reply): nothing was said to a remark's speaker
     "\n  If asked about someone not given to you, you have not heard of them.",
     " (given when they ask about the town)",
@@ -310,16 +323,20 @@ def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[t
                         land: list[str] = (), buildings: list[str] = (), truth_text: str = "",
                         stance: str = "", voice_fact: str = "", voice_lines: list[str] = (), material: list[str] = (), unsaid: str = "",
                         worn: list[str] = (), now: int | None = None, *, who: str, work: dict | None = None, pronoun: str = "",
-                        promised: bool = False, exemplars: str = "", source_name=None, remark: bool = False, name_line: str = ""):
+                        promised: bool = False, exemplars: str = "", source_name=None, remark: bool = False, name_line: str = "", plain: bool = False):
     """(f347) The request in typed parts (engine/prompt.py), so the gateway can tell an instruction from a fact and send back a reply that
     lifts the instructions' wording. (f850) remark: `player_text` is what has just happened, standing where what they say stands;
     name_line, the engine's word that they give their name. stance: how they are for this conversation (engine/voice_rules.roll_stance); voice_fact and
     voice_lines: their people and tongue, and this reply's lines on how they talk (engine/voice_profile.resident_lines); material: a
     saying offered to be said as it is; unsaid: what they said lately, so they say something new. who (f480): the id of the character
     in front of them, whose view of them (engine/regard.py) the request reads. promised (f493): what was said may promise them
-    something, and the reply's contract asks what (PROMISE_ASK). source_name (f827): how they name whom a remembered thing came from."""
+    something, and the reply's contract asks what (PROMISE_ASK). source_name (f827): how they name whom a remembered thing came from.
+    plain (f1033): nothing of how they talk is told, for a reply whose words are written after (npc/voiced.py)."""
     from engine.prompt import Prompt
     p = Prompt()
+    if plain:
+        voice_fact, voice_lines, material = "", (), ()
+        npc = npc.model_copy(update={"voice": ""})
     p.fact(_identity(npc, place, trait_lines, time_label, nearby, here_with, people_known, buildings, truth_text, land))
     if stance:
         p.instruction(stance, "RIGHT NOW YOU ARE")

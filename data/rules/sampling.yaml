@@ -43,6 +43,7 @@ tasks:
   mentor_chat:      {temperature: 1.0, top_p: 0.95, top_k: 64, repeat_penalty: 1.12, repeat_last_n: 192}   # Maren answering the player
   exchange:         {temperature: 1.0, top_p: 0.95, top_k: 64, repeat_penalty: 1.12, repeat_last_n: 192}   # banter, and Maren with the clerk
   npc_conversation: {repeat_penalty: 1.12, repeat_last_n: 192}        # a townsperson answering the player (its temperature comes from the caller)
+  npc_voice:        {temperature: 0.8, repeat_penalty: 1.0}          # (f1033) a townsperson's passage: no repeat penalty (doc 86 section 2)
   narrate:          {repeat_penalty: 1.15, repeat_last_n: 256}        # the narrator
   dialogue_frame:   {repeat_penalty: 1.15, repeat_last_n: 256}        # the frames
   combat_narrate:   {repeat_penalty: 1.15, repeat_last_n: 256}        # the fight

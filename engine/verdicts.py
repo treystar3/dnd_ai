@@ -17,13 +17,13 @@ Embed = Callable[[list[str]], list[list[float]] | None]
 QUOTED = re.compile(r'"([^"]*)"|“([^“”]*)”')
 ENDS = re.compile(r"((?<=[.!?])(?<!\bMr\.)(?<!\bMrs\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bSt\.)\s+)")    # split keeps the gaps
 CLOSED = ('.', '!', '?', '…', '"', '”')
-FILLS = {"adj": "adjectives", "bare": "bare_adjectives", "noun": "nouns", "self": "judging_nouns"}
+FILLS = {"adj": "adjectives", "bare": "bare_adjectives", "noun": "nouns", "self": "judging_nouns", "run": "run", "odd": "pointed_at"}
 
 
 def patterns(table: dict) -> dict[str, re.Pattern]:
     """The table's patterns compiled, the words filled in (the start-up check builds them the same way)."""
     words = {k: "(?:" + "|".join(re.escape(w) for w in table[name]) + ")" for k, name in FILLS.items()}
-    words["tail"] = table["patterns"]["tail"]
+    words["tail"] = table["patterns"]["tail"].replace("{run}", words["run"])
     out = {}
     for k, p in table["patterns"].items():
         for slot, w in words.items():
@@ -67,12 +67,17 @@ def general_only(text: str) -> list[str]:
     return [s for s in _spoken(text) if _general(s)]
 
 
-def found(text: str, embed: Embed | None = None) -> list[str]:
-    """The judging sentences of a passage's spoken words, in order. embed: texts to unit vectors, or None (llm/embed.py's own)."""
+def found(text: str, embed: Embed | None = None, confided: bool | None = None) -> list[str]:
+    """The judging sentences of a passage's spoken words, in order. embed: texts to unit vectors, or None (llm/embed.py's own).
+    confided: whether they answer something told of the listener's own life. Then "That's a heavy thing ..." judges it, however it goes
+    on; False, they are an answer, and only their shape is asked: a near meaning would cost one."""
     said = _spoken(text)
-    rest = [s for s in said if not _shaped(s)]
+    shaped = [s for s in said if _shaped(s) or confided and _P["pointed"].search(_plain(s))]
+    if confided is False:
+        return shaped
+    rest = [s for s in said if s not in shaped]
     near = {s for s, (bad, fine) in zip(rest, _scores(rest, embed) or []) if bad >= V["near"] and bad > fine + V["margin"]}
-    return [s for s in said if s in near or _shaped(s)]
+    return [s for s in said if s in near or s in shaped]
 
 
 def _scores(said: list[str], embed: Embed | None) -> list[tuple[float, float]] | None:

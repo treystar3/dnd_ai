@@ -1,0 +1,463 @@
+# (f1033) THE TOWNSPEOPLE'S PASSAGES (npc/voiced.py, docs/design/86_townsfolk_voices.md section 3): a townsperson's reply is decided by
+# one call, plainly; a second writes what they do round its words, or, when it told and decided nothing, the words as well. The decided
+# reply is shown as before when the passage will not do. engine/data_check.py holds the table.
+#
+#   enabled       the switch. Off, every request is what it was
+#   reads         what the first call is told, so that it reads the line it answers; {kinds} and {needs} are filled from below
+#   speech        what it is told of its words, in place of a voice; {kinds} is each kind's own row
+#   needs         what would help the one who spoke, and the trades and buildings (truth.yaml's) that see to it
+#   kinds         reads: how the first call tells the kind; speech: what its words are to do; shapes: which are dealt, one twice as often
+#                 when it is there twice. A kind of `free` has also: for: what the passage is for ({ask}: one of asks); helpers: whom the
+#                 town has for the need is handed over; says: what more its words may be, beside `plain` below
+#   free          the kinds whose words the passage may find for itself, when the reply decided nothing (decides) and told nothing (plain),
+#                 or only judged (engine/verdicts.py)
+#   decides       with one of these intents the words stand as they are decided; keeps_back: nor is their nature told
+enabled: false
+reads: |-
+  Before you answer, read the line they said, and settle two things about it.
+    heard_as: what kind of line it was, one of:
+  {kinds}
+    need: what would help the stranger, going by the line alone: {needs}, or none (feelings, family, everything else).
+speech: |-
+  what you say aloud, in plain words, the way people talk, with contractions. The answer comes first. Where the line gives you
+    room, go on with one small thing more about that same thing, so that they have something to go on with: true to what you are given
+    here, or a small thing of your own life. No images, no sayings, nothing that judges what they told you or says what they feel, and
+    no question put on at the end unless the row below asks one. No narration inside it. By the kind of line (heard_as):
+  {kinds}
+needs:
+  body: [herbalist]
+  bed_or_food: [inn, innkeeper]
+  work_or_money: [guild, guild_clerk]
+  none: []
+need_words:
+  body: "hurt, ill, something wrong with memory or sleep"
+  bed_or_food: "hungry, cold, nowhere to stay"
+  work_or_money: "out of work, out of money"
+free: [greeting, loss, quarrel, trouble, good_news, danger, kindness, leaving, other]
+told: [loss, quarrel, trouble, good_news, danger, other]      # the kinds that answer something the stranger tells of themselves
+decides: [withhold, lie, bargain, help, refuse, threaten, leave]
+keeps_back: [withhold, lie, refuse, threaten]
+kinds:
+  greeting:
+    reads: "a hello, or a remark to open with"
+    speech: "Greet them back, and deal with why they might be here."
+    for: "Greet them back, and deal with why they might be here."
+    shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
+  asks_them:
+    reads: "a question about you: your work, how trade is, what you are making, feelings, past, family, beliefs, wishes, what you know or are not saying"
+    speech: "Answer the question with the true thing that fits it, then one small thing more about that same thing: how it came about, what it's like, or what you make of it. Leave everything else you know out. If nothing you are given fits, say something small and ordinary of your own days."
+    shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
+  asks_place:
+    reads: "a question about the town, its people, the woods, the roads, work, news"
+    speech: "Tell them what they asked, then one thing they can use, out of what you are given: a name, a spot, a time of day. If it isn't given, say you don't know, and who might, only if you are given them."
+    shapes: [act_words, words_act_words, act_few, scenery]
+  loss:
+    reads: "the stranger states that somebody they loved is dead; never a question to you"
+    speech: "A plain word first ('I'm sorry', or only 'Oh'), then ask one thing about the one who is gone. Never about the cause, and nothing about your own life."
+    for: "Somebody the stranger loved is dead. A plain word first ('I'm sorry', or only 'Oh'), and something done that makes room for them. Then they ask {ask}. Never about the cause, and nothing about their own life."
+    shapes: [act_words, words_act_words, act_few, scenery]
+  quarrel:
+    reads: "the stranger states that somebody living in the stranger's own life, a relative or a friend, has left them or doesn't speak to them; never a question to you, and never about you"
+    speech: "Take their side a little, or be plainly surprised, then ask one thing about it: what it was over, how long it has been, whether they've tried to mend it. Nothing about your own life."
+    for: "Somebody living has fallen out with the stranger, or left. Be sorry, or plainly surprised, then ask one thing about it: what it was over, how long it has been, whether they've tried to mend it. Nothing about their own life."
+    shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
+  trouble:
+    reads: "the stranger states that something is wrong in the stranger's own life, body or memory: hurt, ill, lost, alone, turned out, or not knowing who they are, where they come from or what became of them; never a question to you about yours"
+    speech: "A few words of surprise or concern, then help: name somebody they could go to, if you are given one, or ask one thing that would help you help. Nothing about your own life."
+    for: "The stranger has a trouble of their own. React as a person would, in a few words of surprise or concern, then help: a seat, water or a light from what is around, or somebody they could go to that KNOW names, or ask one thing that would help them help. Nothing about their own life."
+    helpers: true
+    shapes: [act_words, words_act_words, act_few, scenery]
+  good_news:
+    reads: "the stranger states something happy or curious about the stranger's own life; never a question to you"
+    speech: "Be pleased or curious with them, in your own way, and ask one short thing that they could know already. Nothing about your own life."
+    for: "The stranger has something happy or curious to tell. Be pleased or curious with them, in their own way, and ask one short thing that the stranger could know already. Nothing about their own life."
+    says: ["(?:oh )?(?:i'm|i am) (?:so |very )?(?:glad|pleased)(?: (?:for|to hear) (?:you|it|that))?", "good(?: for you)?", "well done", "(?:oh )?that's (?:good|wonderful|lovely|grand|fine|a (?:good|fine|happy|lovely) thing(?: to hear)?)"]
+    shapes: [act_words, words_act_words, act_few, scenery]
+  danger:
+    reads: "something threatening is near now, or the stranger thinks so: something followed them, watches them, or was heard outside"
+    speech: "Deal with it now: what to do, or ask what it was and where. No general talk."
+    for: "The stranger is afraid of something here and now. Deal with it now: look, listen, shut or move something, ask what and where. No general talk."
+    shapes: [act_words, words_act_words, act_few, scenery]
+  accuses:
+    reads: "anything with \"you\" that blames, mocks or insults you, whether or not it is true"
+    speech: "Say whether it is true, going by what you are given. If it is not true, say so. If it is, own it. Then the one thing that would settle it."
+    shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
+  kindness:
+    reads: "thanks, praise, sorry"
+    speech: "Take it simply. Let it go and get on."
+    for: "Take it simply, in a word or two, and get on with what they were at."
+    says: ["(?:that's|it's) (?:all right|alright|nothing)", "no (?:harm done|matter)", "never mind", "don't worry(?: about (?:it|that))?", "you're welcome", "any time"]
+    shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
+  leaving:
+    reads: "goodbye, even with thanks"
+    speech: "Say goodbye, with one small practical thing about the way out or the weather or what is outside, out of what you are given."
+    for: "Say goodbye, and see them out. They may ask the stranger one thing, or tell them to mind the step."
+    says: ["off you go", "go on(?: then)?", "see you (?:soon|again|tomorrow|then)", "come back(?: soon| any time| again)?"]
+    shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
+  other:
+    reads: "anything else, only when none of these fits"
+    speech: "Answer what was said, then one small thing more about that same thing."
+    for: "The stranger has told something. A plain word, then ask one thing about it."
+    shapes: [words_act, act_words, words_act_words, words_act_words, scenery]
+# what words of their own finding may be (npc/voiced.py telling): each sentence, or each part of one between commas, is one of `whole`; a
+# question; an asking to sit, have or show something; or, for a trouble, a sending to somebody KNOW names. All but the first hold no word
+# beside `words`, what is used on the spot (passing), and what the stranger said themselves: so it tells the stranger nothing. A draft
+# that is no more than this told nothing, and its words may be found again
+plain:
+  whole:
+    - "(?:(?:oh|ah|well|hey) )?(?:oh|ah|what|hello(?: there)?|hey|welcome|hush(?: now)?|goodness(?: me)?|dear me|there there|is that so)"
+    - "oh no"
+    - "oh dear|(?:you )?poor (?:man|woman|boy|girl|lad|lass|soul|thing|you)"
+    - "(?:hello )?good (?:morning|day|evening|afternoon|night)(?: to you)?"
+    - "morning|evening|(?:and|same) to you(?: too)?"
+    - "(?:oh )?i'm (?:so |very |truly )?sorry(?: (?:for|about) (?:your loss|your trouble|that|it))?(?: to hear (?:that|it|of it))?"
+    - "(?:thank you|thanks|you're welcome|take care|safe travels|safe roads?|go well|goodbye|bye(?: now)?|farewell|mind how you go|congratulations)(?: then)?"
+    - "(?:oh )?that's (?:good|wonderful|lovely|grand|fine|happy) news"
+  to: [stranger, friend, traveller, sir, miss]                  # and the name they know the one who spoke by
+  not_asked: [room, bed, work, job, pay, coin, coins, copper, silver, gold, price, buy, sell]      # a question with one of these offers or asks for what is dealt in
+  new: '\b(?:the|my|our) (\w+)'          # nor may a question hold a thing, so named, that is neither of `words` nor the stranger's
+  no_question: '^(?:(?:and|so|but|oh|well|no) )*(?:he|she|it|they|there|this|that|the)\b|\b(?:know|hear|heard|say|said|tell|told|think|see|saw|remember|that)\b.*(?:{clause})'      # it says a thing, whatever its mark
+  clause: '(?<!\bwhere )(?<!\bwhy )(?<!\bwho )(?<!\bhow )(?<!\bwhat )(?<!\bwhen )\b(?:he|she|it|they|you|there|(?:the|your|his|her|their) \w+) (?:is|was|were|has|had|did|are|can|could|went|came|left|died|took|told|said)\b'
+  asked: '^(?:(?:here|now|well|oh|please|just|then|no|come on|go on|and) )*(?!.*\btonight\b)(?:(?:sit|stand|stay|come|lie|rest|wait|warm|lean|breathe|hush|listen|look|go|show|tell|let me (?:see|look))\b|(?:have|drink|eat|mind)\b(?=.*\b(?:{spot})\b)|take (?:your time|(?:a|the) (?:seat|stool|chair|bench|breath|moment|minute))\b)'
+  sent: '^(?:(?:here|now|well|oh|please|just|then|no|and) )*(?:you (?:could|should|might|can|want to)|you''d better|go|ask|see|try|talk|speak|find|take|there''s|he''ll|she''ll|they''ll|he|she|they)\b'
+  sent_words: [go, and, see, ask, try, talk, speak, find, take, get, to, the, a, by, at, in, "on", him, her, them, "he'll", "she'll", "they'll", he, she, they, have, has, look, it, that, your, you, "you'd", could, should,
+               might, can, want, best, better, first, now, then, someone, somebody, "there's", who, with, after, about, for, of, help, know, knows, what, do, will, would, over, round, straight, here, just, well, oh, or]
+  words: [a, an, the, and, or, but, so, if, that, this, these, those, there, here, of, in, "on", at, to, for, from, with, by, near, about, out, up, down, "off", over, under, round, around, into, before, after, since, until, then, than, as, "no", not, oh, well,
+          is, are, was, were, be, been, do, does, did, done, doing, have, has, had, having, got, get, can, could, would, "don't", "didn't", "haven't", "aren't", "weren't", you, your, yours, yourself, he, she, it, they, him, her, his, hers, them, their, me,
+          what, who, whom, whose, when, where, which, why, how, "what's", "who's", "where's", "how's", go, going, gone, went, come, coming, came, leave, left, stay, stayed, staying, live, lived, stand, standing, stood, sit, sitting, sat, lie, lying,
+          sleep, slept, eat, eaten, drink, rest, feel, feeling, felt, hurt, hurts, like, liked, call, called, calling, look, looking, looked, see, seen, saw, say, said, tell, told, talk, talked, speak, spoke, ask, asked, want, wanted, need, needed,
+          take, took, taken, lose, lost, find, found, try, tried, mend, keep, make, made, happen, happened, start, started, stop, stopped, wait, waiting, know, hear, heard, remember, meet, met, follow, followed, following, move, close, touch, warm, walk,
+          name, today, tonight, now, yet, still, again, ever, always, often, while, ago, long, last, first, home, family, mother, father, brother, sister, son, daughter, child, children, wife, husband, friend, friends, anybody, anyone, somebody, someone,
+          somewhere, anywhere, anything, something, nothing, everything, person, people, man, woman, boy, girl, baby, thing, sudden, suddenly, quick, ill, sick, old, young, alone, own, all, right, better, worse, bad, good, big, small, much, many, more, both,
+          other, one, any, some, every, dead, alive, far, tired, hungry, cold, hot, dry, wet, thirsty, only, just, really, very, too, else, even, enough, together, numb, fist, real, mind, breathe, hush, listen, lean, show, let, please, slowly, careful, carefully, hold, bring, brought, send, sent, born, die, died, passed, grow, grew, fall, fell, broke, help, use, used, once, twice, whole,
+          part, sort, kind, such, sure, most, worked, working, road, street, house, town, outside, inside, behind, between, back, kin, folks, fault, write, writing, wrote, written]
+# what may pass between them and "you" (npc/passing.py), in what they do and in words of their own finding: nothing but these
+passing:
+  on_the_spot: [stool, chair, bench, seat, crate, cup, mug, tankard, bowl, ladle, jug, kettle, water, tea, broth, soup, stew, porridge, ale, beer, cider, wine, milk, plate, meal, food, meat, supper, dinner, breakfast, bread, piece, slice, blanket, cloth, towel, rag, sheet, basin, lamp, lantern, candle, light,       # used where they stand
+                hand, palm, arm, finger, thumb, elbow, shoulder, head, chin, back, face, eye, foot, end, side, corner, look, nod, smile, glance, wave, bow, moment, minute, time, breath, rest, step, care,          # nothing that can be kept
+                table, counter, bar, floor, wall, door, bolt, latch, shutter, window, fire, hearth, stair, room, space, place, gap, way, path, dust, crumb]
+  idle: [well, now, then, here, close, closer, straight, once, twice, again, half, also, still, first, ago, very, too, more, just, please, quite, all, only]      # words that name no thing
+  aims: [points, pointing, waves, waving, shakes, shaking, nods, nodding, looks, looking, glances, watches, watching, studies, eyes, sees, notices, reads, meets, follows, smiles, grins, frowns, blinks, squints, jabs, wags]
+  shows: [turns, turning, tilts, tilting, angles, opens, opening, shows, showing, spreads]      # a thing turned to you is shown
+  lifts: [holds, holding, lifts, lifting, raises, raising]                                     # and one held up is, when it is for you to look at
+  looks: [see, look, read, smell, hear, feel, judge]
+  gets: [take, pocket, catch, accept, get, keep, receive, find, pick, carry]
+  slides: [slides, sliding, pushes, pushing, hands, handing, passes, passing, reaches, reaching, shoves, shoving]
+  goes: [goes, ends, falls, drops, slips, lies, lands, rests, rolls, waits]                          # a thing does these as well as a person
+  boards: [counter, table, bar, bench, slab, desk, board, stall]
+  not_with: [way]
+  packed: [packs, packing, wraps, wrapping, bundles]      # then nothing is used on the spot: it is to take along
+  bags: [pocket, pack, bag, satchel, pouch, purse, basket, sack, belt, sleeve]      # nor is what goes into yours
+# what an action may not do beside the words: tell something in the teller's own voice. A bare tag ("she says,") is none
+retells: '\b(?:says|saying|tells|telling|asks|asking|mutters|muttering|whispers|whispering|murmurs|murmuring|explains|explaining|admits|admitting|announces|announcing|replies|answers|promises|promising|warns|warning|claims|claiming|insists|insisting|swears|swearing|confesses|denies|denying|mentions|mentioning|hints|speaks|speaking|talks (?:about|of)|talking (?:about|of)|mouths|mouthing|recalls|agrees|offers to|calls out|adds that|adding that|lets you know|points out)\b(?!\s*(?:[,.:;!?]|$))'
+asks:
+  - "what the one who is gone was called"
+  - "whether the stranger has somebody with them"
+  - "whether it was sudden"
+  - "whether the stranger has eaten or slept"
+  - "what the one who is gone was like"
+  - "whether the stranger wants to sit here a while"
+tries: 2                               # how often the passage is asked for before the decided words are shown (the temperature: sampling.yaml)
+# the trial's, without its two marks of length ("about as long", "two or three things said"): no length is asked of a speaker (GOALS.md f375)
+system: |-
+  You play one person at a time in a fantasy game, and write what they say and do in answer to a stranger, "you". Present tense, third
+  person, their words in double quotes. Plain, as in the passages below: ordinary words, and what they do told with a particular of it, something the stranger could see, hear or smell there, when there is one worth telling. What they do answers the stranger or is part of their work, and is never there to fill. A reply gives the stranger something to go on with.
+
+  Each time you are told WHO they are, what is AROUND them, what they KNOW that touches the line, what the answer is FOR, and the SHAPE of the passage. Do what FOR says. If
+  KNOW says nothing, they have nothing of their own to add: never make up a person, a place or an event.
+
+  Never: comparisons, sayings, talk about life, fear, grief or people in general, a feeling named, a description of their voice or breath or of what their eyes or face are like, or anything about
+  what you do or look like. A nod, a laugh, a frown are things done, and may be told. Never use a dash.
+  When MUST SAY is there, those are the words they say aloud, every one of them in that order and no others. What they do never tells what they say, or anything more.
+  They hand the stranger nothing to keep unless MUST DO says so.
+nothing: "nothing"
+only: "ONLY what this person does. Nobody else, no sounds from outside."
+# what kind of thing they do, dealt for each passage: a row of `moves`, twice as often when it is there twice; moved_by: for each kind of line
+moves:
+  taken: "it shows how they take what the stranger said: a nod, a laugh, a frown, a shake of the head, a step nearer or back, arms folded, a hand stopped halfway, a look at the stranger or away. Told plainly, as a thing done"
+  shown: "a gesture that goes with the words: they point, count on their fingers, shrug, hold their hands apart, tap or lift something to make it plain"
+  work: "they go on with their work, one exact thing of it"
+moved_by:
+  loss: [taken]
+  quarrel: [taken]
+  trouble: [taken]
+  danger: [taken]
+  good_news: [taken]
+  accuses: [taken]
+  kindness: [taken, taken, work]
+  leaving: [taken, shown, work]
+  greeting: [taken, taken, work]
+  asks_place: [shown, shown, taken, work]
+  asks_them: [taken, shown, work]
+  other: [taken, taken, shown, work]
+move: "{move}. Nobody wipes anything or sets anything down."
+# what the request says of the person, beside their trade, their place and their nature; {name} is what they call the one who spoke
+trust:
+  high: {from: 65, line: "They trust the stranger."}
+  low: {below: 30, line: "They distrust the stranger."}
+called: "They know the stranger as {name}."
+stances: {busy: "They are busy today.", wary: "They are wary of strangers today.", tired: "They are tired today."}
+gender: {male: a man, female: a woman}
+own_trade: "They are the {role} here themselves, and can see to it now."
+around: 3                              # things within reach the passage is offered
+turns: 4                               # exchanges of this talk sent before the request
+other_samples: 5                       # samples of other kinds, before those of the line's own
+said: 'You say: "{said}"'              # the line, as words said; or the deed, told of the player
+kept_for: "Only what they do while they say it. What they say is given under MUST SAY, and nothing is added to it."
+free_for: "They tell the stranger nothing: a plain word, something asked of the stranger, or a seat, a drink or a light offered."
+must_say: "exactly these words, all of them in this order and nothing more, whole or parted by what they do: {said}"
+must_do: "hand the stranger {gift}, to keep"
+again:                                 # what the second asking says
+  kept: "They say exactly these words, every one of them in this order and nothing else, parted only where a sentence or a comma ends: {said}"
+  gift: "In what they do they hand the stranger {gift}, and here they do not."
+  handed: "The stranger is given nothing to keep, nor is anything taken from them, and here it is: {what}."
+  tells: "They tell the stranger nothing, and here they do: \"{line}\". A plain word, something asked of the stranger, or a seat or a drink offered."
+  marks: "Quotation marks stand round what they say aloud, and nowhere else."
+  retells: "What they do tells nothing they said. Without this: \"{what}\"."
+  judged: "Not \"{line}\": that only judges it."
+  empty: "Nothing they said would do."
+  unknown: "Leave the name {name} out."
+  stock: "Without this: \"{words}\"."
+  repeats: "They did the same a moment ago ({words}). They do something else now."
+  write: "Write it again."
+  only_do: "Write it again. Only what they do is yours to write."
+  do: "Write it again. Say what they would do about it, or ask."          # for a judged sentence alone
+# what costs a sound passage a second asking: one of the stock words, or an action of which this share is the last one's
+style:
+  stock: '\b(?:like an?|as if|as though|knuckles?|jaw|brows?|breath|sighs?|gaze|expression|tighten\w*|soften\w*|(?:his|her|their) weight|a man who|flicker|trembl\w*|solemn\w*|genuine|(?:hard|heavy|terrible|rough|sad|cruel|strange) (?:thing|way|time)|sorry to hear|the stranger)\b'
+  repeats: 0.5
+# the one who speaks is named in what they do when their "He" or "She" opens it (f1034), unless one of these came before
+others: [man, men, woman, women, boy, girl, child, children, baby, lad, lass, son, daughter, brother, sister, mother, father, parents, aunt, uncle, cousin, niece, nephew, gran, grandmother, grandfather, wife, husband, friend, neighbour, customer, lord, lady, guard, priest, driver, carter, traveller, somebody, someone, people, folk, he, she, they, him, her, his, hers, their, them, dog, cat, horse, mare, stallion, foal, mule, donkey, ox, cow, goat, sheep, pig, hen, cockerel, goose, gull, bird, rat, mouse, hound, pup]
+# a bare tag after a quotation; what they say, broken inside a sentence, is put together again unless one stands there
+tag: '["”] ?(?:[\w''’-]+ ){1,4}?(?:says|adds|asks|calls|goes on)\b'
+# what is mended in what they do, in place of a second asking
+swaps:
+  - ['\b(leans?|leaning|shifts?|shifting) (?:his|her|their) (?:whole |full )?weight\b', '\1']
+  - ['\bfrom (his|her|their) brow\b', 'from \1 forehead']
+# dropped letters put back in what they say (the owner, 2026-12-25: no accent that misspeaks)
+unslur:
+  - ['\b(\w{2,}in)[''’](?=\W|$)', '\1g']
+  - ['(?<!\w)[''’]bout\b', 'about']
+  - ['(?<!\w)[''’]round\b', 'round']
+  - ['\bya\b', 'you']
+  - ['\byer\b', 'your']
+  - ['\bo[''’](?=\s)', 'of']
+  - ['\bnary an?\b', 'a']
+  - ['\bthere be\b(?= \w+s\b)', 'there are']
+# spoken words said in full, as they are said aloud; inside quotation marks only, and never at a sentence's end
+loosen:
+  - ['(?<!\bwhat )(?<!\bhow )(?<!\bwhere )(?<!\bwho )(?<!\bwhy )(?<!\bwhen )\b(I) am\b(?=\s+\w)', '\1''m']
+  - ['\b(I|you|we|they) have (?=(?:been|never|always|got|had|seen|heard|done)\b)(?=\s+\w)', '\1''ve ']
+  - ['(?<!\bwhat )(?<!\bhow )(?<!\bwhere )(?<!\bwho )(?<!\bwhy )(?<!\bwhen )\b(you|we|they) are\b(?=\s+\w)', '\1''re']
+  - ['(?<!\bwhat )(?<!\bhow )(?<!\bwhere )(?<!\bwho )(?<!\bwhy )(?<!\bwhen )\b(he|she|it|that|there|what|who|where) is\b(?! (?:it|he|she|that|this)\b[?.,])(?=\s+\w)', '\1''s']
+  - ['\b(do|does|did|is|are|was|were|has|have|had|could|would|should) not\b(?=\s+\w)', '\1n''t']
+  - ['\bcannot\b(?=\s+\w)', 'can''t']
+  - ['\bwill not\b(?=\s+\w)', 'won''t']
+  - ['\b(I|you|he|she|it|we|they) will\b(?=\s+\w)', '\1''ll']
+  - ['\b(I|you|he|she|we|they) would\b(?=\s+\w)', '\1''d']
+  - ['\blet us\b(?=\s+\w)', 'let''s']
+shapes:                                # opens, closes: whether the passage begins and ends on words said or on something done; both said takes two sentences
+  words_act: {text: "words, then what they do", opens: said, closes: done}
+  act_words: {text: "what they do, then words", opens: done, closes: said}
+  scenery: {text: "words, what they do and something seen or heard there, then words", opens: said, closes: said, scenery: true}
+  words_act_words: {text: "words, what they do, then words", opens: said, closes: said}
+  act_few: {text: "what they do is most of the answer, then a few words", opens: done, closes: said}
+# one exchange each, sent as an earlier turn: how it is done, never lines to say (kept: shown only round decided words). The trial's, no town and no person of the game in them
+samples:
+  - kind: greeting
+    who: "Hanne, a weaver in a hill village. Brisk."
+    around: "a loom, a cat on the sill, rain"
+    know: "nothing"
+    shape: scenery
+    said: "Good morning."
+    passage: "\"Morning.\" Hanne leans back from the loom to see who it is, and keeps one hand on the shuttle so the thread won't run. The rain is loud on the roof. \"Did you come in for something, or only to get dry?\""
+  - kind: asks_them
+    who: "Osk, a ferryman, old, slow to talk."
+    around: "the rope, brown water, a bench"
+    know: "He wanted to go to sea and went once, at sixteen. He was sick. Then his father's boat needed him."
+    shape: words_act_words
+    said: "Did you always want to do this?"
+    passage: "\"No. I wanted to go to sea.\" Osk leans on the rope, and the far bank starts to come slowly nearer. \"I went once, when I was sixteen. I was sick the whole way out and the whole way back, and then my father needed somebody for the boat.\""
+  - kind: asks_them
+    who: "Ysolde, a candle maker, sharp."
+    around: "hanging wicks, a vat of tallow"
+    know: "Her husband left her two winters ago and lives in Harrow."
+    shape: words_act_words
+    said: "Are you married?"
+    passage: "\"I was.\" She dips the rack and holds it over the vat until the last of the tallow stops dripping. \"He went to Harrow two winters ago and he's not been back. Why, who's been talking?\""
+  - kind: asks_them
+    who: "Dagna, a brewer, quick, honest."
+    around: "a paddle, steam, a row of casks"
+    know: "Her aunt had the brewery and taught her. She made her first batch at ten."
+    shape: words_act_words
+    said: "How did you learn to brew?"
+    passage: "\"My aunt had this place, and I used to come and stir for her.\" Dagna doesn't stop the paddle while she talks, and the steam keeps hiding her. \"She let me make a batch of my own when I was ten. Nobody could drink it.\""
+  - kind: asks_them
+    who: "Tolly, a fishmonger. Funny, loud, serious when it matters."
+    around: "eels in a tub, a wet slab, gulls"
+    know: "The eels came in this morning. The cod is old."
+    shape: words_act_words
+    said: "Is the fish fresh?"
+    passage: "\"The eels are. They came in this morning, and two of them have tried to leave.\" He turns the cod over so that its better side is up, and a smell comes off it. \"Don't ask about the cod.\""
+  - kind: asks_them
+    who: "Nell, an innkeeper. Funny, dry."
+    around: "a tap, a wet floor, a mop"
+    know: "She has run the inn for twenty years. She hates mornings."
+    shape: words_act_words
+    said: "Do you like running an inn?"
+    passage: "\"From about noon. Before that I'd sell it to you for a sandwich.\" She wrings the mop out, and grey water runs away under the tap. \"Twenty years, and nobody's once come in here with a sandwich.\""
+  - kind: asks_them
+    who: "Nell, an innkeeper. Funny, dry."
+    around: "a tap, a wet floor, a mop"
+    know: "She has two brothers. One owes her money."
+    shape: words_act_words
+    said: "Have you got any family?"
+    passage: "\"Two brothers. I like the one who doesn't owe me money.\" She starts to work out how much it is on her fingers, and gives up at the second hand. \"The other one's coming on Friday. If you hear shouting, that's us being pleased.\""
+  - kind: asks_place
+    who: "Wen, a potter's boy of fourteen, shy."
+    around: "clay, a shelf of bowls"
+    know: "There is a pond behind the mill, weedy by the wheel. The tannery stinks."
+    shape: words_act_words
+    said: "What's it like here?"
+    passage: "\"It's all right. It stinks when they're tanning, and that's most days.\" He scrapes the clay off his thumb with the edge of a broken bowl. \"There's a pond behind the mill if you want a swim. Go in from the far side, it's all weed by the wheel.\""
+  - kind: asks_place
+    who: "Bettany, a cheesemaker, a gossip."
+    around: "rounds on a shelf, a neighbour at the window"
+    know: "The old bridge fell in the autumn, at night. The miller Hob saw it go."
+    shape: scenery
+    said: "What happened to the bridge?"
+    passage: "\"It went in the autumn, in the night, with nobody on it, thank goodness.\" She cuts a bit of rind while she's talking and eats it off the knife. Somebody has stopped outside the window to listen. \"Ask Hob at the mill. He saw it go.\""
+  - kind: asks_place
+    who: "Tolly, a fishmonger. Funny, loud, serious when it matters."
+    around: "eels in a tub, a wet slab, gulls"
+    know: "There is a dance on the green on Fridays. The well water is bad."
+    shape: words_act_words
+    said: "What do people do here for fun?"
+    passage: "\"They come and watch me lift that tub.\" He gets his arms round it to show you, the eels all go over to one side, and he puts it down again. \"There's a dance on the green on Fridays. Don't drink the water, drink anything else.\""
+  - kind: loss
+    who: "Maud, a midwife, tired, warm."
+    around: "a basin, clean cloths, a chair, a fire"
+    know: "nothing"
+    shape: words_act_words
+    said: "My brother was hanged in the spring."
+    passage: "\"Oh, no.\" Maud moves the cloths off the chair so that it's free, and turns it round toward the fire. She doesn't go back to what she was doing. \"Have you got anybody with you, or did you come here on your own?\""
+  - kind: loss
+    who: "Corm, a woodcarver, jumpy."
+    around: "a half carved spoon, a stool, an open shutter"
+    know: "nothing"
+    shape: act_few
+    said: "My little girl died of the fever."
+    passage: "Corm puts the spoon down on the bench and doesn't pick it up again. Outside somebody goes by with a cart, and he waits until it has gone. \"I'm sorry. What was she called?\""
+  - kind: trouble
+    who: "Rafe, a groom, careful, a worrier."
+    around: "a saddle, a bay horse, a bucket"
+    know: "Old Pell in the next street sets bones."
+    shape: words_act_words
+    said: "I can't feel my hand since the fight."
+    passage: "\"Which one? Can you make a fist?\" He puts the saddle down in the straw, where it shouldn't go, and comes round the horse to look. \"Go and see Pell in the next street, he sets bones. Go now. Does it hurt, or is it only numb?\""
+  - kind: trouble
+    who: "Dagna, a brewer, quick, honest."
+    around: "a paddle, steam, a stool, the copper"
+    know: "nothing"
+    shape: words_act_words
+    said: "I've never been this far from home before."
+    passage: "\"Never?\" She hooks a stool out from under the bench with her foot and sets it by the copper, where it's warm. \"Sit there a minute. Have you got somewhere to sleep tonight?\""
+  - kind: trouble
+    who: "Bettany, a cheesemaker, a gossip."
+    around: "rounds on a shelf, a bowl of whey, a knife"
+    know: "The priest reads letters for people, after the noon bell."
+    shape: words_act_words
+    said: "I can't read this letter and I think it's bad news."
+    passage: "\"Oh, no.\" She moves the bowl of whey along the shelf, so that there's a dry place to lay the letter down. \"Take it to the priest, after the noon bell. He reads letters for people. Who's it from?\""
+  - kind: good_news
+    who: "Osk, a ferryman, old, slow to talk."
+    around: "the rope, brown water, a bench"
+    know: "nothing"
+    shape: words_act_words
+    said: "My sister's had a boy."
+    passage: "\"Has she? Both of them well?\" Osk lets the rope go slack, and the boat turns a little in the current before he remembers it. \"That's good. What are they calling him?\""
+  - kind: good_news
+    who: "Wen, a potter's boy of fourteen, shy."
+    around: "clay, a wheel, a shelf of bowls"
+    know: "nothing"
+    shape: words_act_words
+    said: "I saw the sea for the first time last month."
+    passage: "\"What, the real sea?\" He's stopped the wheel with his hand, and the bowl on it has gone lopsided. He leaves it. \"Is it as big as they say? Could you see the other side?\""
+  - kind: danger
+    who: "Isbet, a gravedigger, dry."
+    around: "a half dug grave, a spade, ivy, the chapel door"
+    know: "nothing"
+    shape: act_few
+    said: "There's somebody in the chapel."
+    passage: "Isbet climbs out of the hole with the spade still in her hand, and stops to listen. There's the wind in the ivy, and a door somewhere that isn't quite shut. \"Hush. Which window was it?\""
+  - kind: danger
+    who: "Corm, a woodcarver, jumpy."
+    around: "a half carved spoon, an open shutter, a lamp"
+    know: "nothing"
+    shape: act_words
+    said: "There's a man out there watching your house."
+    passage: "Corm gets up and closes the shutter, and turns the lamp down until you can only just see the bench. \"Where was he standing?\" He feels along the wall for the bolt and slides it across. \"Did he see you come in?\""
+  - kind: accuses
+    who: "Perrin, a clerk at a toll house, stiff."
+    around: "a ledger, ink, a queue"
+    know: "He has charged everyone the same this week."
+    shape: scenery
+    said: "You cheated my friend yesterday."
+    passage: "\"I didn't. It's the same for everybody, it's written up outside.\" He turns the ledger round so that you can read it, and holds the page flat with two fingers. The people behind you have gone quiet. \"What name was it? I'll find it.\""
+  - kind: accuses
+    who: "Alis, a laundress, blunt, kind."
+    around: "sheets on a line, a tub, a mangle"
+    know: "She tore a customer's shirt in the mangle this week."
+    shape: words_act_words
+    said: "You ruined my shirt."
+    passage: "\"I did tear one. It got caught in the mangle, and I should've stopped sooner.\" She dries her hand on her skirt and holds it out for the shirt. \"Is this the one? Show me where it went.\""
+  - kind: accuses
+    who: "Tolly, a fishmonger. Funny, loud, serious when it matters."
+    around: "eels in a tub, a wet slab"
+    know: "He sells no meat."
+    shape: words_act_words
+    said: "Your pies made my whole family ill."
+    passage: "\"Pies? I sell fish.\" He walks you along the whole length of the slab, and lifts up the cod to look underneath. \"No pies. If you got one out of me I'd like to know how, because I'd start charging for them.\""
+  - kind: kindness
+    who: "Garrick, a gate guard, bored, fair minded."
+    around: "a brazier, the road"
+    know: "nothing"
+    shape: words_act_words
+    said: "I shouldn't have shouted at you."
+    passage: "\"That's all right.\" He shifts along to make room at the brazier, and kicks a log in so that the sparks go up. \"Come and stand by the fire.\""
+  - kind: leaving
+    who: "Alis, a laundress, blunt, kind."
+    around: "sheets on a line, a muddy yard"
+    know: "nothing"
+    shape: act_words
+    said: "I'd better be off."
+    passage: "She holds a wet sheet out of your way with her arm, and the whole line swings. \"Go round by the wall. Mind how you go.\""
+  - kind: other
+    kept: true
+    who: "Dagna, a brewer, quick, honest."
+    around: "a paddle, steam, a slate of debts, a cask"
+    know: "The brewery roof leaks."
+    shape: words_act_words
+    said: "It looks like rain again."
+    passage: "\"It had better not. That roof leaks.\" She drags a cask a foot to the left, looks up at the beams, and drags it a little further. \"There. That's where it came in last time.\""
+  - kind: quarrel
+    who: "Tolly, a fishmonger. Funny, loud, serious when it matters."
+    around: "eels in a tub, a wet slab, a crate"
+    know: "nothing"
+    shape: act_few
+    said: "My wife left me in the winter."
+    passage: "Tolly turns the crate over and brushes the scales off it so that you can sit. \"Here, sit down.\" He puts the knife away and leaves the fish where they are. \"I'm sorry. Did she say why?\""
+  - kind: quarrel
+    who: "Alis, a laundress, blunt, kind."
+    around: "sheets on a line, a tub, a mangle"
+    know: "nothing"
+    shape: words_act_words
+    said: "My sister won't have me in the house."
+    passage: "\"Her own sister? What did you do, or was it her?\" Alis hands you the other end of a wet sheet without asking, and starts to fold toward you. \"Well, how long has it been?\""
+  - kind: other
+    who: "Alis, a laundress, blunt, kind."
+    around: "sheets on a line, a tub, a mangle"
+    know: "nothing"
+    shape: words_act_words
+    said: "I've been counting the crows on that roof."
+    passage: "\"Have you? What for?\" Alis pegs the last corner of the sheet, and leans out past it to look at the roof herself. \"How many did you get to?\""

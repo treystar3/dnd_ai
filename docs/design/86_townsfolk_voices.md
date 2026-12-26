@@ -27,39 +27,38 @@ Maren, banter, remarks (`npc_remark`), partings, two or more speakers at once (`
 | Sampling stays as it is (speech: repeat penalty 1.12 over 192) | GOALS.md, review Q37 | the new task runs with no repeat penalty; `npc_conversation` keeps its own |
 | What a person does with a line is not chosen by a second model call | GOALS.md, doc 28 A6 row | today's call still decides, and reads the line's kind in the same answer; a second call writes the words. An ordinary reply goes from one call to two |
 
-## 3. How: the reply is decided as today, then its words are written
+## 3. How: the words are decided once, then the movement is written around them
 
-The trial wrote the words first and had no prices, gifts or trust. The game needs those, so today's call stays and still decides them.
-Its `speech` becomes a draft. A second call writes the passage, and the draft stands whenever the passage is not good enough.
+Third form of this section (2026-12-25). The first two let the second call reword a decided reply and checked what came back against
+lists of names, ways, figures and reversals. Two reviews each found new ways through ("You may pass." shown as "You may not pass."). So
+the words are no longer reworded where they tell or decide anything.
 
 ```
-on_talk (scenes/world.py:5887):                            # it alone holds the facts apart, before talk_request joins them
-    groups = {own: the person's own life; place: truth view and picked lore; helpers: trades in WHAT THIS TOWN HAS}
-    # never in a group: asks/secret lines, a hidden motive, a lie's truth. The words after [THE GAME HAS DECIDED] go to MUST SAY.
-    converse(..., voice=groups if in_scope else None)
-    in_scope = switch on, one speaker, not answer_only, not private, no page_review, no seller_publication
+on_talk: in_scope = switch on, one speaker, a townsperson (not authored, not a companion), not answer_only, private, combat,
+                    a prisoner, a page review or a seller's page
 
-converse(...):                                             # npc/life.py:505
-    contract = NPCReplyHeard if voice else today's         # a subclass with heard_as (required): with the switch off, no request changes
-    reply = draft("")
-    if voice and (passage := voiced(npc, reply, voice)):
-        reply.passage = passage.text                       # declared on NPCReply as SkipJsonSchema, "" by default
-        reply.speech  = passage.words                      # the quoted parts, joined
-    ... everything below unchanged
+first call (npc_conversation), in scope:
+    no accent, habit or word lists of the speech kit; `heard_as` (what kind of line it was) and `need` are read first
+    `speech` is asked for plainly, by the kind of line: V.kinds[heard_as].speech   # "answer with the true thing, then one small
+                                                                                   #  thing more about that same thing"
+    everything it decides (intent, reveals, offers, gifts, trust, note) as today, checked as today
 
-voiced(npc, reply, groups):
-    know, must = groups[KINDS[reply.heard_as].uses], musts(reply)
-    shape, samples = streams.keyed("voice_shape", npc.id, ...)     # the same on a rerun, or it is a Drift
-    passage = generate("npc_voice", system, request, NPCVoice)     # plain text; one system and one user message
-    judged  = asked.compute("verdicts", lambda: verdicts.found(passage))    # the embedding model's answer, kept across reruns
-    cut the judged sentences; then check musts, kit-free speech checks, and the narrator's checks on the action
-    a fault: ask once more with the reason. Still a fault, or no time: None, and the draft is shown as today
+words(reply):
+    decided  = an intent of V.decides (withhold, lie, bargain, help, refuse, threaten, leave), a check, a secret, a clue, an offer,
+               a gift, a request, a fact revealed, a name told
+    free     = heard_as is one of V.free (greeting, loss, quarrel, trouble, good_news, danger, kindness, leaving)
+               and not decided and tells_nothing(reply.speech)
+    otherwise KEPT
 
-musts(reply): each checked in the QUOTED words, by the function that reads it later
-    price said -> the same figures; offers_work -> spoken_offer accepts it; reveals -> carries(); told_own_name -> says_name();
-    leave -> has_parting(); refuse/lie/withhold -> what the draft kept back is not in KNOW at all
-    gives -> the thing named, and handed over in the action
-    any place, person or fact not in KNOW, the draft or the scene -> a fault
+tells_nothing(speech): no name, figure or ware, no yes or no, and nothing the speaker says they will, can, did or did not do
+
+second call (npc_voice), samples as earlier turns:
+    KEPT: "They say exactly: ..." -> the quoted words must be those words, in order, nothing more; it writes the movement
+    FREE: it writes words and movement; the draft is not sent. Judging sentences are cut (engine/verdicts.py)
+    both: a thing that passes between them and "you" must be on V.on_the_spot (a stool, water, a light), or be the gift
+    FREE only: nothing they sell, no work, nothing "yours" or free of charge is spoken of
+    a miss: asked once more with the reason; then the draft is shown as today
+the passage names the speaker when its movement opens with a bare He or She of their gender (f1034)
 ```
 
 **The samples** go as real earlier turns: `generate` (llm/gateway.py:184) gains `turns`, a list of (what was asked, the passage), sent
@@ -71,10 +70,11 @@ people's hands, the funny one shouted nonsense, and 1.78 tries were needed again
 `journal_note` exists only when a note is due (f986, f1029), or the runaway notes return.
 
 Why this way:
-- Every rule that reads `reply.speech` keeps working: `carries` (a fact is learned only when said), `spoken_offer` and
-  `promises_pay` (work), `remember_spoken_price`, `voices.heard`, `hear_names`, `has_parting`.
-- A failure costs style, never a turn.
-- When a passage is shown the narrator's frame (`dialogue_frame`) is not asked, so a reply that had one makes as many calls as today.
+- A fact, a price, a way, a refusal or a lie is written once, by the call that holds every fact and is checked today. Nothing after it
+  can change it, so no list of words has to catch a change.
+- The trial's gain was mostly in three things: no accent, an answer fitted to the kind of line, movement. The first two now shape the
+  first call, the third is the second call's. Where people confide something, the trial's own way of writing stands whole.
+- A failure costs style, never a turn. When a passage is shown the narrator's frame is not asked.
 - **The cost:** every other reply gains a call. In the trial the passage took about 1.4 seconds on this PC (4070 Ti Super). Slower cards wait longer; not measured.
 
 ## 4. What has to change, by place
@@ -82,13 +82,18 @@ Why this way:
 | Place | Change |
 |---|---|
 | llm/contracts.py `NPCReply` | `NPCReplyHeard` (a subclass, `heard_as`); `passage` on `NPCReply`, never in the schema; the one-field contract `NPCVoice` with `PLAIN` |
-| npc/voiced.py (new) | the request, the musts, the pick of facts, the shape; pure except for its call and the kept check |
+| npc/voiced.py (new) | whether a reply's words are kept or free, the request, the shape, the second asking; kept words are put back letter for letter as the reply had them, free words are held to what they may be (`telling`); f1034's naming. Writes nothing |
+| npc/passing.py (new) | what an action puts with the player or takes from them, held to the table's list of things used on the spot, or the gift that was settled |
 | engine/verdicts.py (new) | the check for judging sentences: the shape rule, the two banks, the cut; uses llm/embed.py |
-| data/rules/voiced.yaml (new) | the kinds, what each is for, its fact group, the shapes, the samples, the banks, the switch |
+| data/rules/voiced.yaml (new) | the switch; the kinds, what the first call's words are to do for each and what a free passage is for; `plain`, what free words may be; `passing`, what may pass; the shapes, the samples, the stock words |
+| data/rules/verdicts.yaml (new) | the judging sentences: the patterns, the word lists, the two banks |
+| npc/prompts.py `plainly` | the first call's system prompt in scope: no way of talking, no length, and none of the shared lines that say against the words asked for by kind |
+| npc/life.py `converse`, `reply_request` | the passage asked for once the reply is decided; no kit of habits told or checked |
+| scenes/markup.py `told_deed` | a typed deed goes to them as what the player does; in doubt it is speech |
 | data/rules/prose.yaml | `npc_voice` may be plain and is; its shape rule must allow a passage of quoted words only, which today's refuses |
 | data/rules/budget.yaml | `npc_voice` under `asked_outside` (f470: asked before the transaction), optional, dropped when time is short |
 | data/rules/sampling.yaml, audit_log.yaml | its row: temperature 0.8, no repeat penalty; its name in the log |
-| scenes/world.py `on_talk`, `show_speech` | a passage is shown as one block; `_framed_here`, `_back` and the frame's reasons kept up as `narrate_dialogue` does; `unnamed` on the text (a person not yet introduced is not named); `shown["speech"]` kept for the worn-word watch; `#dialogue` off shows the words alone |
+| scenes/world.py `on_talk`, `voice_for`, `voice_decided`, `voice_gift`, `show_passage` | what is handed over, and whether the game decided the reply; a gift already held is not handed over again; a passage is shown as one block; `_framed_here`, `_back` and the frame's reasons kept up as `narrate_dialogue` does; `unnamed` on the text (a person not yet introduced is not named); `shown["speech"]` kept for the worn-word watch; `#dialogue` off shows the words alone |
 | ui/console.py and seven registers of shown items (BLIND_READ.md, D) | a new output `passage`, kind `speech`, stored with `text` so an old reader still shows it |
 | data/rules/hygiene.yaml | the passage's field under `prose_fields`; the narrator's checks (first person, a creature not here, coin that never moved) on its action |
 | engine/owned.py | the banks' vectors declared (owned_state_633) |
@@ -118,4 +123,5 @@ Why this way:
 - Q2. A few are funny: which residents, and is it a trait drawn when they are made?
 - Q3. How often the second call is dropped for time on a slower card (budget.yaml reserve).
 - Q4. The time on a 3060 is not known.
-- Q5. The trial never saw prices, offers or gifts. Section 3's musts are untested.
+- Q5. The trial never saw prices, offers or gifts. In the game's live runs of 2026-12-25 (round 3, 35 passages) prices, ways and facts came through exactly, since they are
+  kept words. No gift, offer of work, request or opened secret has come up in a live run yet: only the tests hold those.

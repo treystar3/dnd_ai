@@ -112,17 +112,18 @@ def _typed_parts(prompt) -> str:
     return "\n\n".join(out)
 
 
-def record(task: str, attempt: int, elapsed: float, messages: list[dict], raw: str, error: str | None, typed=None, model: str = "") -> None:
+def record(task: str, attempt: int, elapsed: float, messages: list[dict], raw: str, error: str | None, typed=None, model: str = "", turns: int = 0) -> None:
     """One attempt of one call. messages are the full messages sent (system, user, and on a retry the rejected answer and the complaint).
+    (f1033) turns: how many messages of earlier turns stand between the system's and the request.
     (f566) Never raises: the file that cannot be written (a full disk, a scanner holding it) must never fail the call it records, which
     the gateway files here right after the answer is accepted, outside the tries' own error handling. (f782) A write the system refuses
     is only counted; any other fault is written down once (crashlog.carried)."""
     from engine import crashlog
     with crashlog.carried(f"the audit log, a try's entry: {task}", quiet=(OSError,)):
-        _record(task, attempt, elapsed, messages, raw, error, typed, model)
+        _record(task, attempt, elapsed, messages, raw, error, typed, model, turns)
 
 
-def _record(task: str, attempt: int, elapsed: float, messages: list[dict], raw: str, error: str | None, typed=None, model: str = "") -> None:
+def _record(task: str, attempt: int, elapsed: float, messages: list[dict], raw: str, error: str | None, typed=None, model: str = "", turns: int = 0) -> None:
     global _count, _turn_written, _full
     if not enabled():
         return
@@ -160,7 +161,10 @@ def _record(task: str, attempt: int, elapsed: float, messages: list[dict], raw: 
             lines.append(f"**System prompt:** unchanged since #{seen[1]}.\n")
         else:
             lines.append("<details><summary><b>System prompt</b></summary>\n\n```text\n" + system.strip() + "\n```\n</details>\n")
-        user = next((m["content"] for m in messages if m["role"] == "user"), "")
+        if turns and attempt == 0:                           # (f1033)
+            lines.append("<details><summary><b>Earlier turns sent before the request</b></summary>\n\n```text\n"
+                         + "\n\n".join(f"[{m['role']}]\n{m['content'].strip()}" for m in messages[1:1 + turns]) + "\n```\n</details>\n")
+        user = next((m["content"] for m in messages[1 + turns if turns else 0:] if m["role"] == "user"), "")
         if attempt > 0 and task in _first_attempt:
             lines.append(f"**User prompt:** the same as #{_first_attempt[task]} (a retry sends the prompt again, with the complaint below).\n")
         elif typed is not None:
@@ -168,7 +172,7 @@ def _record(task: str, attempt: int, elapsed: float, messages: list[dict], raw: 
                          + _typed_parts(typed) + "\n```\n</details>\n")
         else:
             lines.append("<details open><summary><b>User prompt</b></summary>\n\n```text\n" + user.strip() + "\n```\n</details>\n")
-        complaint = [m["content"] for m in messages[2:] if m["role"] == "user"]
+        complaint = [m["content"] for m in messages[2 + turns:] if m["role"] == "user"]
         if complaint:
             lines.append("**Sent back with:** " + complaint[-1].strip() + "\n")
         shown = raw.strip() if raw else "(no answer)"

@@ -34,9 +34,11 @@ def system_for(system: str) -> str:
     return system
 
 
-def shape_problem(text: str) -> str:
-    """Why a plain answer is not a passage as the player will read it, '' when it is."""
+def shape_problem(text: str, task: str = "") -> str:
+    """Why a plain answer is not a passage as the player will read it, '' when it is. (f1033) task: a shape names those it is right for."""
     for s in RULES.get("shapes") or ():
+        if task in (s.get("except") or ()):
+            continue
         if re.search(s["pattern"], text or "", re.I | re.M):
             return s["reason"]
     return ""

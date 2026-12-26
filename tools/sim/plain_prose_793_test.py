@@ -30,8 +30,9 @@ from llm.sampling import Sampling                               # noqa: E402
 from scenes import world_prompts, combat_prompts                # noqa: E402
 
 JSON_LINE = 'Respond only with JSON matching the schema, with the prose in "text".'
-check("the switch ships off: no task is plain", plain.RULES["plain_text"] == [], plain.RULES["plain_text"])
-check("the narration tasks may be plain, each with its contract", {t: c for t, c in plain.RULES["can_be_plain"].items()}
+SHIPS = list(plain.RULES["plain_text"])
+check("the switch ships off: no narration task is plain (f1033: a townsperson's passage is)", SHIPS == ["npc_voice"], SHIPS)
+check("the narration tasks may be plain, each with its contract", {t: c for t, c in plain.RULES["can_be_plain"].items() if t != "npc_voice"}
       == {"narrate": "Narration", "combat_opening": "Narration", "combat_narrate": "Narration", "combat_aftermath": "Narration"},
       plain.RULES["can_be_plain"])
 check("...and the narration's contract names its one prose field", plain.field_of(Narration) == "text")

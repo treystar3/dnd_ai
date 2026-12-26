@@ -14,12 +14,14 @@
 #                  searched case blind with ^ and $ at line ends. Each names the wrapper, never a passage's own words: a passage may
 #                  open "Sure enough," or with speech, set a scene break of "* * *", and hold a colon anywhere
 #                  (tools/sim/plain_prose_793_test.py holds passages that must pass)
-plain_text: []
+#                  pattern's except: the tasks whose passage may well have that shape
+plain_text: [npc_voice]            # (f1033) a townsperson's passage (npc/voiced.py), behind its own switch (voiced.yaml enabled)
 can_be_plain:
   narrate: Narration
   combat_opening: Narration
   combat_narrate: Narration
   combat_aftermath: Narration
+  npc_voice: NPCVoice
 stop: ["<|turn>", "<turn|>"]
 json_lines:
   - 'Respond only with JSON matching the schema, with the prose in "text".'
@@ -30,7 +32,7 @@ shapes:
   - {pattern: '\A\s*```', reason: "it was set in a code block, not written as the passage"}
   - {pattern: '\A\s*((sure|certainly|okay|of course)[,.!]?\s+)?here(''s|’s| is)\s+(the|your|a)\s+(narration|passage|scene|story|response|answer|description)\b[^\n]{0,40}:', reason: "it opened with a label before the passage"}
   - {pattern: '\A\s*(narration|passage|scene|response|answer|description)\s*:', reason: "it opened with a label before the passage"}
-  - {pattern: '\A\s*["“][^"“”\n]*["”]\s*\Z', reason: "the whole passage was set in quotation marks"}
+  - {pattern: '\A\s*["“][^"“”\n]*["”]\s*\Z', reason: "the whole passage was set in quotation marks", except: [npc_voice]}
   - {pattern: '^\s*#{1,6}\s', reason: "it had a markdown heading"}
   - {pattern: '^\s*\*\*[^*\n]+\*\*\s*:?\s*$', reason: "it had a bold heading"}
   - {pattern: '^\s*([-•]\s+\S|\*\s+[^*\s])', reason: "it had markdown bullets"}

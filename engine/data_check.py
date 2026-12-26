@@ -484,7 +484,8 @@ def grammar_problems() -> list[str]:
     items = [(c.__name__, c) for c in classes] + [("NPCReplyMany(2)", contracts.many_reply(["a", "b"])),
                                                   ("NPCReplyMany(3, promised)", contracts.many_reply(["a", "b", "c"], promised=True)),
                                                   ("NPCReply(no note)", contracts.reply_contract(False, noted=False)),      # (f808)
-                                                  ("NPCReply(promised, no note)", contracts.reply_contract(True, noted=False))]
+                                                  ("NPCReply(promised, no note)", contracts.reply_contract(True, noted=False)),
+                                                  ("NPCReply(heard)", contracts.heard_contract(contracts.NPCReply, ("a", "b"), ("none",)))]     # (f1033)
     for name, cls in items:
         try:
             gbnf.grammar(cls.model_json_schema())
@@ -1269,6 +1270,7 @@ def check() -> list[str]:
     bad += holding.problems()                                          # (c269) a shown move must name the facts its route supplies
     bad += deal_problems()                                             # (f878) the deal card's words
     bad += verdicts_problems()                                         # (f1032) the judging-sentence banks and patterns
+    bad += voiced_problems()                                           # (f1033) the townspeople's passages
     from engine import inventory as _inventory
     bad += _inventory.word_problems()                                  # (f845) the gift words and the parting words
     from storage import statehash
@@ -1310,11 +1312,17 @@ def trial_problems(T: dict | None = None) -> list[str]:
     return []
 
 
+def voiced_problems(D: dict | None = None) -> list[str]:
+    """(f1033) voiced.yaml: npc/voiced.py's own check, on the table as this check read it."""
+    from npc import voiced
+    return voiced.problems((_load("data/rules/voiced.yaml") or {}) if D is None else D)
+
+
 def verdicts_problems(V: dict | None = None) -> list[str]:
     """(f1032) verdicts.yaml: two banks of lines, the word lists, two thresholds in range and the patterns, each compiling."""
     V = (_load("data/rules/verdicts.yaml") or {}) if V is None else V
     out = []
-    for k in ("bad", "fine", "nouns", "judging_nouns", "adjectives", "bare_adjectives"):
+    for k in ("bad", "fine", "nouns", "judging_nouns", "adjectives", "bare_adjectives", "run"):
         if not isinstance(V.get(k), list) or not V[k] or not all(isinstance(x, str) and x.strip() for x in V[k]):
             out.append(f"verdicts.yaml {k}: needs a list of words or lines")
     for k in ("near", "margin"):
@@ -1323,8 +1331,8 @@ def verdicts_problems(V: dict | None = None) -> list[str]:
     if not isinstance(V.get("min_words"), int) or V["min_words"] < 1:
         out.append("verdicts.yaml min_words: needs a whole number above 0")
     P = V.get("patterns")
-    if not isinstance(P, dict) or set(P) != {"tail", "about", "hard", "general", "particular", "clause"} or not all(isinstance(p, str) and p for p in P.values()):
-        return out + ["verdicts.yaml patterns: needs tail, about, hard, general, particular and clause"]
+    if not isinstance(P, dict) or set(P) != {"tail", "about", "pointed", "hard", "general", "particular", "clause"} or not all(isinstance(p, str) and p for p in P.values()):
+        return out + ["verdicts.yaml patterns: needs tail, about, pointed, hard, general, particular and clause"]
     if not out:
         from engine import verdicts
         try:
@@ -1867,6 +1875,8 @@ def plain_problems(P: dict | None = None) -> list[str]:
             re.compile(s.get("pattern", ""))
         except (re.error, TypeError) as e:
             out.append(f"prose.yaml shapes: '{s.get('pattern')}' is no pattern ({e})")
+        if set(s.get("except") or ()) - set(can):
+            out.append(f"prose.yaml shapes: '{s.get('pattern')}' excepts a task that is not in can_be_plain")     # (f1033)
         if not s.get("reason"):
             out.append(f"prose.yaml shapes: '{s.get('pattern')}' has no reason to send back")
     if not P.get("plain_line") or not P.get("json_lines"):

@@ -1,0 +1,146 @@
+"""(f1033) What passes between a person and "you" in a passage (npc/voiced.py): the things an action puts with you or takes from you.
+Each is given by the noun it is called by, and the passage's own list says which may (data/rules/voiced.yaml
+passing.on_the_spot): so a verb nobody thought of still names a thing that is not on it. Reads only the text; the lists are the table's."""
+from __future__ import annotations
+
+import re
+
+THINGS = {"a", "an", "the", "his", "her", "their", "its", "my", "your", "our", "some", "one", "two", "three", "another", "any", "this", "that", "these", "those", "both"}
+ALONE = {"this", "that", "these", "those", "some", "one", "both", "another", "two", "three"}      # these stand for a thing by themselves
+PLACES = {"in", "into", "on", "onto", "at", "by", "from", "under", "over", "behind", "beside", "near", "nearer", "for", "to", "toward", "towards", "off", "across", "along",
+          "above", "below", "beneath", "inside", "within", "round", "around", "against", "before", "past", "between", "through", "next", "like", "without", "until"}
+WITH_YOU = PLACES - {"behind", "like", "without", "past", "above", "until"} | {"of", "with"}
+OTHERS = {"he", "she", "they", "i", "we", "you", "him", "me", "us", "and", "or", "not", "to", "is", "are", "it", "them", "there", "there's", "i've", "i'll", "where", "what", "who",
+          "if", "as", "so", "when", "while", "than", "because", "but", "since", "can", "could", "may", "out", "up", "down", "back", "away", "aside"}
+_DOING = re.compile(r"\w{2}(?:(?<!th)(?<!str)ing|ed)$")      # "holding", "stopped": no thing, where "something" is one
+_A = "|".join(sorted(THINGS))
+_CLAUSE = re.compile(rf"\s*[,;:]\s*(?!(?:{_A})\b)(?:(?:and|but|then)\s+)*|\s+(?:and|but|or)\s+(?!(?:{_A})\b)(?:then\s+)?"
+                     rf"|\s+(?:then|while|as|before|after|until|so|because|which|when|who)\s+(?=\w+(?:'\w+)?\s+\w)"
+                     rf"|\s+to\s+(?!(?:{_A}|you|yours|him|them|it|me|us|where|one)\b)", re.I)
+
+
+def _T() -> dict:
+    from npc import voiced
+    return voiced.V["passing"]
+
+
+def one(word: str) -> str:
+    """A word as it counts: no possessive, the plural as the single thing."""
+    w = re.sub(r"'s?$", "", word.lower())
+    for end, single in (("ies", "y"), ("ves", "f"), ("ches", "ch"), ("shes", "sh"), ("xes", "x"), ("sses", "ss")):
+        if len(w) > 4 and w.endswith(end):
+            return w[:-len(end)] + single
+    return w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+
+
+def head(thing: str) -> str:
+    """The word a thing is called by: "a sack of flour" is a sack, "a room for the night" a room."""
+    said = re.split(r"\s+(?:of|for|from|with|to|on|in|at|by|under|that|which|who)\b", " ".join(thing.lower().split()).strip(" .,;"))[0].split()
+    return one(said[-1]) if said else ""
+
+
+def _tokens(clause: str) -> list[str]:
+    """The words in small letters, the proper names left out."""
+    known = THINGS | PLACES | OTHERS | {"your", "with", "of"}
+    return [w.lower() for w in re.findall(r"[A-Za-z]+(?:[-'][A-Za-z]+)*", clause) if not w[:1].isupper() or w.lower() in known]
+
+
+def _things(words: list[str]) -> tuple[list[str], list[str]]:
+    """(the things a clause takes hold of, those it only says a place by), each by its noun; "it" stays "it"."""
+    idle, held, placed = set(_T()["idle"]), [], []
+    ends = PLACES | THINGS | OTHERS | idle | {"of", "with"}
+    place = after_verb = by = False                             # by: the last thing only said a place
+    i = 0
+    while i < len(words):
+        w = words[i]
+        i += 1
+        if w in ("it", "them"):
+            (placed if place else held).append("it")
+            place = after_verb = False
+        elif w in ("of", "with"):
+            place, after_verb = w == "of" and by, True          # a bowl of what, a cup with what in it: the thing's own
+        elif w in PLACES and not (w in ("over", "across") and i > 1 and words[i - 2] in _T()["slides"]):      # "hands over the key"
+            place, after_verb = True, False
+        elif w in idle or w in OTHERS or w.endswith("ly"):
+            pass
+        elif w in THINGS or place or after_verb and not _DOING.search(w):
+            first, run = i == 1, [] if w in THINGS else [w]
+            while i < len(words) and words[i] not in ends and not words[i].endswith("ly") and not (run and _DOING.search(words[i])):
+                run.append(words[i])
+                i += 1
+                if first and len(run) > 1 and run[-1].endswith("s"):      # "the baker hands ...": who does it, and the verb
+                    break
+            if first and len(run) > 1 and run[-1].endswith("s"):
+                held += [one(run[-2])] if run[-1] in _T()["goes"] else []
+                after_verb = True
+                continue
+            if run or w in ALONE:
+                (placed if place else held).append(one(run[-1]) if run else w)
+            place, after_verb, by = False, False, place
+        else:
+            after_verb = True                                   # the verb: what follows bare is its object ("slides coins across")
+    return held, placed
+
+
+def _with_you(clause: str, sentence: str) -> list[str]:
+    """The things this clause puts with you, or takes of yours."""
+    T, w = _T(), _tokens(clause)
+    out, aims = [], bool(set(w) & set(T["aims"]))
+    looks = bool(re.search(rf"\byou (?:to|can|could|may) (?:{'|'.join(T['looks'])})\b", sentence, re.I))
+    showing = bool(set(w) & set(T["shows"])) or looks and bool(set(w) & set(T["lifts"]))
+    if "you" in w and set(w[w.index("you") + 1:]) & set(T["gets"]):
+        at = next(i for i, x in enumerate(w) if i > w.index("you") and x in T["gets"])
+        out += _things(w[at:])[0]
+    for i, x in enumerate(w):
+        before, after = w[i - 1] if i else "", w[i + 1:]
+        if x == "you" and i and before not in WITH_YOU | THINGS | OTHERS - {"back", "over", "out", "up"} and not showing and after:                   # "hands you the key"
+            out += _things([before, *after])[0]
+        elif x == "your" and before not in WITH_YOU | PLACES and not aims and (run := _things(w[i:])[0]):     # "takes your purse"
+            out.append(run[0])
+        elif x in ("you", "yours", "your") and before in WITH_YOU:
+            if x == "your" and after and after[0] in T["not_with"] or before == "at" and x == "you" and aims:
+                continue                                        # "out of your way"; "points the knife at you"
+            if showing and before in ("to", "toward", "towards", "for") and (i < 2 or w[i - 2] != "over"):
+                continue                                        # turned or held for a look
+            out += _things(w[:i - 1])[0] or (["it"] if i > 1 and set(w[:i - 1]) <= {"is", "are", "which", "that"} else [])      # "..., which is for you"
+        elif x == "yours":                                      # "the key is yours"
+            out += _things(w[:i])[0]
+    if not showing and not out and ({"hold", "holds", "holding"} & set(w) and re.search(r"\bout\b(?! of)", clause)
+                                    or re.search(rf"\b(?:{'|'.join(T['slides'])})\b(?:\s+(?:across|over)\b|.*\b(?:across|over)(?:\W*$|\s+(?:the|his|her|their) (?:\w+ )?(?:{'|'.join(T['boards'])})\b))", clause.lower())):
+        out += _things(w)[0][:1]                                # over the counter is to whoever stands there
+    return out
+
+
+def _clauses(text: str) -> list[tuple[str, str]]:
+    plain = " ".join((text or "").replace("’", "'").split())
+    return [(c, s) for s in re.split(r"(?<=[.!?])\s+", plain) for c in _CLAUSE.split(s) if c.strip()]
+
+
+def passed(action: str, gift: str = "") -> list[str]:
+    """Every thing that passes between them and you in what they do. "it" is the thing the clause before took hold of; else the gift;
+    else the nearest thing named before that; "it" when nothing says."""
+    out, rows, packed = [], _clauses(action), set(_T()["packed"])
+    for n, (clause, sentence) in enumerate(rows):
+        near = _with_you(clause, sentence)
+        for thing in near:
+            out += _meant([c for c, _ in rows[:n]], head(gift)) if thing == "it" else [thing]
+        wrapped = packed & set(_tokens(sentence if near or re.search(r"\bfor you\b", clause, re.I) else clause)) and re.search(r"\b(?:for|to|beside|with|under) you", clause, re.I)
+        if wrapped or re.search(rf"\b(?:in|into|under|through) your (?:\w+ )?(?:{'|'.join(_T()['bags'])})\b", clause, re.I):
+            out.append("something to take along")
+    return list(dict.fromkeys(out))
+
+
+def _meant(earlier: list[str], gift: str) -> list[str]:
+    for clause in reversed(earlier):
+        held, placed = _things(_tokens(clause))
+        if named := [x for x in (held or placed) if x != "it"]:
+            return named
+        if gift:
+            return [gift]
+    return [gift or "it"]
+
+
+def refused(things: list[str], gift: str = "") -> list[str]:
+    """Those that may not pass: neither used on the spot nor the gift that was settled."""
+    fine = {one(x) for x in _T()["on_the_spot"]} | ({head(gift)} if gift else set())
+    return [x for x in things if x not in fine]

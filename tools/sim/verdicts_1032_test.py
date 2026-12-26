@@ -119,7 +119,6 @@ OTHERS = ["That's a cruel thing to go through.",
     'Nobody should have to face that alone.',
     "You've had a rotten run of it."]
 MISSED = ['What a lonely way to live.',
-    "It's a shame, to be sure.",
     'Loss is the price of loving.',
     "That's a lot for one heart.",
     'Nobody should have to face that alone.',
@@ -129,6 +128,17 @@ check(f"none of {len(PLAIN)} plain lines is caught", caught == [], caught)
 missed = [s for s in OTHERS if verdicts.found(said(s)) != [s]]
 check(f"{len(OTHERS) - len(MISSED)} of {len(OTHERS)} judging lines are caught by shape, the rest as listed", missed == MISSED, missed)
 check('"Mr." does not end a sentence', verdicts.cut('"I saw Mr. Hale. That\'s a dreadful business."', ["That's a dreadful business."]) == '"I saw Mr. Hale."')
+
+# ---- what a verdict runs on to: a thing, a person, a number or a place told of makes it a fact
+RUNS_ON = ["That's a heavy thing to carry onto my doorstep.", "It's a cruel thing to live with every night.", "What a dreadful thing to say to anybody.", "That's a bit of a pity for ya.", "That's a lot for one person to carry around.",
+           "Oh, that's a cruel thing for any man to bear, especially one who looks out for his kin.", "That doesn't sound right at all.", "Most folks find their way by following what they know best."]
+missed = [s for s in RUNS_ON if verdicts.found(said(s)) != [s]]
+check("a verdict that runs on with nothing told is caught", missed == [], missed)
+TELLS = ["It's a shame to lose the north field.", "It's a terrible thing to say about the reeve.", "It's a terrible thing to say about Breth.", "It's a pity to lose two mules.", "It's a shame to lose 3 boats.",
+         "It's a hard thing to carry over there.", "It's a sorry thing to happen at market.", "That's a sad thing to hear about your mother.", "It's a sad thing to know he hanged himself.",
+         "It's a terrible thing to happen to a miller.", "It's a pity to lose our best hand.", "It's a shame she left.", "That's a lot of flour.", "That doesn't sound like the bell.", "Most folks here stay busy with the orchards."]
+caught = [s for s in TELLS if verdicts.found(said(s))]
+check("one that tells of a thing, a person, a number or a place is not", caught == [], caught)
 
 # ---- the general-truth pattern alone
 mixed = said("That's a dreadful business.", "Every man has a debt somewhere.", "Would we all lose something?")
@@ -231,6 +241,10 @@ def broke(change):
     return data_check.verdicts_problems(D)
 
 
+CONFIDED = ["Oh, that's a heavy thing to have seen happen.", "That's no small thing to be worrying about so late at night.", "That ain't a pleasant thought for any man, or elf, to carry around these parts."]
+check("told of the listener's own life, \"that\" with such a word judges it however it goes on; elsewhere it stands",
+      verdicts.found(said(*CONFIDED), embed=lambda t: None, confided=True) == CONFIDED and verdicts.found(said(*CONFIDED), embed=lambda t: None) == []
+      and verdicts.found(said("That's a good barrel.", "That's a hard road in winter, take the ferry."), embed=lambda t: None, confided=True) == [])
 check("an empty bank is refused", broke(lambda D: D.update(bad=[])))
 check("a threshold out of range is refused", broke(lambda D: D.update(near=1.5)) and broke(lambda D: D.update(margin="a bit")))
 check("a pattern that does not compile is refused", broke(lambda D: D["patterns"].update(hard="(")))
