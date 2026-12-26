@@ -1268,6 +1268,7 @@ def check() -> list[str]:
     bad += told.problems()                                             # (f661) what the engine decided, told to the player
     bad += holding.problems()                                          # (c269) a shown move must name the facts its route supplies
     bad += deal_problems()                                             # (f878) the deal card's words
+    bad += verdicts_problems()                                         # (f1032) the judging-sentence banks and patterns
     from engine import inventory as _inventory
     bad += _inventory.word_problems()                                  # (f845) the gift words and the parting words
     from storage import statehash
@@ -1307,6 +1308,30 @@ def trial_problems(T: dict | None = None) -> list[str]:
     if not T["summons"] and not (isinstance(line, str) and line.strip()):
         return ["guild.yaml trial.summons_refused: summons are kept out of a trial, so the line a summon cast in one is refused with is needed"]
     return []
+
+
+def verdicts_problems(V: dict | None = None) -> list[str]:
+    """(f1032) verdicts.yaml: two banks of lines, the word lists, two thresholds in range and the patterns, each compiling."""
+    V = (_load("data/rules/verdicts.yaml") or {}) if V is None else V
+    out = []
+    for k in ("bad", "fine", "nouns", "judging_nouns", "adjectives", "bare_adjectives"):
+        if not isinstance(V.get(k), list) or not V[k] or not all(isinstance(x, str) and x.strip() for x in V[k]):
+            out.append(f"verdicts.yaml {k}: needs a list of words or lines")
+    for k in ("near", "margin"):
+        if not isinstance(V.get(k), (int, float)) or isinstance(V.get(k), bool) or not 0 <= V[k] <= 1:
+            out.append(f"verdicts.yaml {k}: needs a number from 0 to 1")
+    if not isinstance(V.get("min_words"), int) or V["min_words"] < 1:
+        out.append("verdicts.yaml min_words: needs a whole number above 0")
+    P = V.get("patterns")
+    if not isinstance(P, dict) or set(P) != {"tail", "about", "hard", "general", "particular", "clause"} or not all(isinstance(p, str) and p for p in P.values()):
+        return out + ["verdicts.yaml patterns: needs tail, about, hard, general, particular and clause"]
+    if not out:
+        from engine import verdicts
+        try:
+            verdicts.patterns(V)
+        except re.error as e:
+            out.append(f"verdicts.yaml patterns: one is no pattern ({e})")
+    return out
 
 
 def endings_problems(D: dict | None = None) -> list[str]:
