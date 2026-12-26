@@ -199,6 +199,7 @@ OPENING: dict[str, Opening] = {
              "the place's people and streets, read from their rows by the opening's entry"),
     **_opens(REMADE, "first_arrival revisit", "the opening's restore, where the character stood before: no first arrival, and a return "
                                               "where the place's people are written (an arrival only where they never stood)"),
+    **_opens(REMADE, "_quirk_loc", "the opening: where the character stands, so the first walk after it is an arrival"),
     **_opens(REMADE, "_door_loc", "the opening's restore: where the character stands, so the next line's door reads no arrival"),
     **_opens(REMADE, "weight_hint", "the opening: none on a reload"),
     **_opens(REMADE, "recovered_at_load _recovered_unreported _recovered_told", "the opening's recovery of what stood and was never shown (recover_unshown)"),
@@ -224,7 +225,7 @@ OPENING: dict[str, Opening] = {
     **_opens(FORGOTTEN, "_coin_ceiling", "(f796) the coin handed over for one purchase: set and cleared around it"),
     **_opens(FORGOTTEN, "_purse_at", "(f806) how many rows of the record a line found: every line sets it afresh", lambda: None),
     # ---- forgotten: what only spaces out chatter inside one sitting, or what this visit has been shown
-    **_opens(FORGOTTEN, "_banter_due _banter_last _banter_loc _chimed _party_said _quirk_loc _habits_at _habits_due _remembered "
+    **_opens(FORGOTTEN, "_banter_due _banter_last _banter_loc _chimed _party_said _habits_at _habits_due _remembered "
                         "_last_claims _last_topic", "the party's chatter, spaced out inside one sitting"),
     **_opens(FORGOTTEN, "_framed_here _shown_here _crowd_told _happenings_seen _news_seen",
              "what this visit has been shown: a new sitting is told the place afresh"),

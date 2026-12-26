@@ -1340,6 +1340,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.restore(me.location)                                       # (f764) stood here before: put back, never arrived at again
         else:
             self.enter(me.location)                                         # a new game's first waking, or a save set down where never entered
+        self._quirk_loc = me.location                                       # (f1046) the first walk from here is an arrival like any other
         self.restore_quarry(self.acting)
         if not self.save_character(self.acting):                            # (f720) where the opening stands them is the save's, for a first operation that fails
             return
