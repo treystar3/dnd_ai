@@ -30,7 +30,7 @@ def check(n, ok, x=""):
         bad.append(n)
 
 
-SHOP, MINE, ORDER = "No more than it sells for.", "No more than went into it.", "No more than it cost to have made."
+SHOP, MINE, ORDER = "No more than it sells for.", "Priced by what went into it.", "No more than it cost to have made."
 OWN, MARK = "your own work", "made to order"
 g = simlib.campaign("sale_note_973", cls="warrior", seed=7, minutes=1500, location="parth")
 ws, store = g.scene, g.store

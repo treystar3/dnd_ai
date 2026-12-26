@@ -251,7 +251,7 @@ class ShopActions:
         return max(1, round(pays))
 
     NOTE_SOLD = "No more than it sells for."                 # (f973) the owner's words, as approved
-    NOTE_OWN = "No more than went into it."
+    NOTE_OWN = "Priced by what went into it."                # (f973) not "no more than": quality and perks lift the cap above the cost
     NOTE_ORDERED = "No more than it cost to have made."
 
     def sale_note(self, item, buyer, quantity: int | None = None) -> str:
