@@ -57,8 +57,6 @@ def follows(departure):
 def prepare(scene, declaration, plan, clauses, destinations):
     if [step.kind for step in plan] != ["wait", "move"] or [c.use for c in clauses] != ["wait", "travel"]:
         return None
-    if any(getattr(step, "_resumed_submission", None) is not None or getattr(step, "_compound", None) for step in plan):
-        return None
     pause, departure = clauses
     if not follows(departure.words):
         return None

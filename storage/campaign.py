@@ -896,7 +896,7 @@ class CampaignStore:
     @staticmethod
     def _question_owner(question):
         data = (question or {}).get("data", {})
-        return (data.get("compound") or {}).get("actor") or data.get("compound_restate") or (data.get("place_effect") or {}).get("actor")
+        return (data.get("place_effect") or {}).get("actor")
 
     def _first_question_actor(self):
         # (c181) An untagged question in an older save belongs to the character in its first slot.

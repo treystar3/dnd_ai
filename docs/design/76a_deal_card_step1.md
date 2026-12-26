@@ -270,7 +270,7 @@ whose fate is unruled. A `deal` family reuses the same store (engine/obligations
 ```text
 llm/contracts.py, ActionIntent: a declared private attribute _read_item, beside _named (492)
 scenes/plan_repairs.py, repair(), beside the `_named` copy (148): step._read_item = step.item
-    # (f878) what the reader said, before a repair rewrites it. Steps that never pass repair() (the compound path, the
+    # (f878) what the reader said, before a repair rewrites it. Steps that never pass repair() (the
     # agreement, support and material branches) have none, so their sales show a card: the safe side
 scenes/shop_actions.py:
     sale_is_simple(intent, bound) -> bool:
@@ -313,7 +313,7 @@ propose_sale(seller_id, intent, bound, text):        # (f878) refuses any seller
                say=the proposal fact)                                    # of: doc 45 rule 3
         # the narrator and the buyer both have it: the goods, the engine's total, nothing changed hands yet
     operation.not_done("waits on the player's choice"); operation.current().deed_effect = "clarification"
-        # the deed's fate is awaiting_choice (engine/deed_history.py:31, 70), as compound_turn.py:241 does
+        # the deed's fate is awaiting_choice (engine/deed_history.py outcomes), as a price question of purchase_declaration.py does
     console.action_result(the card's title, its rows and total, its hint)   # (f878) the engine states the proposal
         # before the prose, as GOALS.md:161 has it for trades: the phone and the terminal read it there too
     narrate(the proposal event, data/rules/deal.yaml; with the amount, so the buyer can name the real price)

@@ -272,7 +272,7 @@ class AuditActions:
         self.ask_back("inspection_subject", text, reason)
 
     def ask_back(self, kind: str, text: str, why: str, meaning: str = "", place: str = "", told: str = "", *, lodging=False,
-                 witness_words=None, compound_restate=False) -> None:
+                 witness_words=None) -> None:
         """(f321) A line that could not be read is answered with one question in character - from the one being spoken to, or a beat from
         the narrator - and the player's next line is read together with this one. Every one is logged as a refusal."""
         from engine import operation, refusals
@@ -293,8 +293,6 @@ class AuditActions:
                    f"PEOPLE HERE (id: name): {people}\nSPEAKING WITH: {partner or 'nobody'}\nPLACE: {self.place.name}")
             if witness_words is not None or kind == "material_scope":
                 labels = ", ".join(n.label(self.acting) for n in self.present if not n.gone)
-                if compound_restate:
-                    labels = ", ".join(filter(None, [labels, *(name for _, name, _, _ in self.hire_people())]))
                 req = f"WHY A QUESTION IS NEEDED: {why}\nVISIBLE PEOPLE: {labels}\nThe narrator asks. No one has spoken yet."
             r = generate("clarify", CLARIFY_SYSTEM, req, Clarify, temperature=0.4, retries=1, max_tokens=120,
                          outside=kind in {"inspection_subject", "material_scope"})
@@ -319,7 +317,6 @@ class AuditActions:
             self.pending_clarify = {"text": "" if kind == "material_scope" else own, "question": asked, **({"place": place} if place else {}),
                                     **({"inspection_actor": self.acting} if kind == "inspection_subject" else {}),
                                     **({"material_actor": self.acting} if kind == "material_scope" else {}),
-                                    **({"compound_restate": self.acting} if compound_restate else {}),
                                     **({"witness_actor": self.acting, "witness_words": witness_words} if witness_words is not None else {}),
                                     **({"lodging": True} if lodging else {})}
         self.clarify_commit(text, commit)

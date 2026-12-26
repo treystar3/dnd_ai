@@ -826,15 +826,13 @@ class GuildActions:
             coins, xp = self.handin_reward(q)
             purse.move(c, coins, "reward", say="", by=payer.id)
             if moved:
-                from engine import ledger, operation
+                from engine import ledger
                 what = self.counted(moved[0], q["count"])
                 fact = f"The player handed {what} to {payer.label(self.acting)} to complete '{q['title']}'."
                 if coins > 0:
                     fact += f" {payer.label(self.acting)} paid the player {money.words(coins)}."
                 ledger.add("given", of=self.acting, to=payer.id, item=moved[0].uid, count=q["count"],
                            lots=[i.uid for i in moved], contract=str(q["id"]), say=fact, told=True)
-                if op := operation.current():
-                    op.compound_effect = "handin"
             levels = leveling.gain_xp(c, xp)
             self.player.quests.remove(q)
             from engine import obligations                                  # (f481) kept: fulfilled at the hand-in

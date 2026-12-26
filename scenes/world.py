@@ -468,8 +468,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         name = name or ("general" if kind == "fight" else self.narration_pool() if kind == "narration" else "small_talk")
         held = self.__dict__.setdefault("_exemplars", {})
         key = f"{kind}:{name}"
-        if hearer := streams.current_hearer():
-            key = f"{hearer}:{key}"
         n = held.get(f"n:{key}", 0)
         picked = vr.draw(vr.pool(kind, name), streams.keyed("exemplars", kind, name, n), held.get(f"last:{key}", ()))
         held[f"n:{key}"], held[f"last:{key}"] = n + 1, picked
@@ -479,14 +477,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def worn_words(self, kind: str = "prose") -> list[str]:
         """The words to hand over as WORDS YOU HAVE WORN OUT, less the nouns of this scene (names, labels, the place)."""
         w = self.__dict__.get("_worn")
-        if hearer := streams.current_hearer():
-            from engine import worn
-            hire = self.hire_by_id(hearer)
-            npc = next((n for n in self.present if n.id == hearer), None)
-            watch = worn.Watch()
-            for line in hire.get("said", []) if hire else (npc.said if npc else []):
-                watch.add(line)
-            return watch.worn([self.place.name])
         if not w:
             return []
         keep = [self.place.name] + [l for l, _, _ in self.people_view()] + [m.get("name", "") for m in self.player.party]
@@ -2426,19 +2416,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             local_journey.bind_dispatch(self, i, plan, text)
             if getattr(plan[i], "_local_route_blocked", False):
                 return True
-        if getattr(plan[i], "_compound", None):
-            from scenes import compound_turn
-            if compound_turn.condition(self, plan[i]) != "ready":
-                return True
-            if plan[i].kind == "buy":
-                from scenes import typed_market
-                if inv.RULES.get("verify_purchase_authority"):
-                    self.flush_prepared_records()
-                plan[i]._compound_purchase = typed_market.prepare_purchase(self, plan[i])
-                if inv.RULES.get("verify_purchase_authority"):
-                    from scenes import purchase_declaration
-                    plan[i]._purchase_declaration = purchase_declaration.compound(self, plan[i], plan, text)
-                return True
         if getattr(plan[i], "_declaration_choice", None):
             return True
         if getattr(plan[i], "_support_choice", None) or material_declaration.blocked(self, plan[i]):
@@ -2474,11 +2451,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f485) Before the talk's own operation: the walk to someone of this town who is elsewhere (action:go) and the work handed in by
         speaking to who pays it (action:handin), each its own operation, so a reply that fails leaves them standing. The talk itself then
         finds them here, with what was handed in (on_talk)."""
-        if part := getattr(intent, "_compound", None):
-            if part.mode == "return":
-                from scenes import custody_return
-                intent._custody_return = custody_return.prepare(self, intent, text)
-            return
         if getattr(intent, "_private_delivery", None):
             return                                      # (c162) An addressed message cannot walk to a payer or hand in their work.
         from llm.observation_reading import unaddressed
@@ -3049,14 +3021,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         # (c273) A list of choices on the page can report the single unresolved action to the narrator.
         fact = narrator_reason or reason
         ledger.add("refused", step=kind, what=what, why=reason, after=self.after_of(st), of=actor_id,
-                   **({"visible_to": [f"character:{actor_id}"]} if private or getattr(st, "_compound", None) else {}),
+                   **({"visible_to": [f"character:{actor_id}"]} if private else {}),
                    say=(f"NOT DONE, never show it done: {what} ({fact})." if what else f"NOT DONE, never show it done: {fact}."))
         if shown:
             console.note(say)
             refusals.note("refused", self.last_text or "", f"{kind or 'outside a plan'}: {reason}", self.player_of(actor_id).location,
                           self.store.meta.turn)
         if needed_by_rest is None:
-            needed_by_rest = False if getattr(st, "_compound", None) else (actions.BY_KIND[kind].needed_by_rest if kind in actions.BY_KIND else True)
+            needed_by_rest = actions.BY_KIND[kind].needed_by_rest if kind in actions.BY_KIND else True
         plan = list(self.plan_now or ())
         after = plan[plan.index(st) + 1:] if st is not None and any(p is st for p in plan) else []
         if needed_by_rest and kind == "pick_up" and after and all(a.kind in self.WALKS for a in after):
@@ -3546,7 +3518,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         asked = self.store.load_question(self.acting)
         if self.let_go_unread(self.acting):                 # (f936) before any reader: gone with the line's operation, the line read as new
             touched, asked = True, None
-        from scenes import compound_turn
         if asked and (choice := asked.get("data", {}).get("purchase_choice")):
             from scenes import purchase_declaration
             answer = purchase_declaration.answer_to_choice(text, asked["data"])
@@ -3568,7 +3539,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 self.took(text, "answer:clarify")
                 return True
             self.let_go, touched, asked = "clarify", True, None
-        scoped_line = bool(compound_turn.pending(asked) or compound_turn.enrolled(self, asked))
         if asked and asked.get("kind") != "clarify":                   # (f460) the world asked something last turn: this line answers it, before anything else reads it
             self.store.clear_question(self.acting)
             claims = getattr(self, f"claims_{asked['kind']}", None)    # (f833) the kind's own claim on a line comes before the rule
@@ -3591,8 +3561,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         for ic in self.INTERCEPT_TABLE:                     # the intercepts, in their declared order (scenes/intercepts.py)
             if ic.name in aside:
                 continue
-            if scoped_line and (ic.name in {"party", "hire", "hire_late"} or compound_turn.pending(asked)):
-                continue
             if getattr(self, ic.method)(text, **dict(ic.kw)):
                 if ic.after:
                     getattr(self, ic.after)()
@@ -3609,7 +3577,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.dropped_steps = []
         self.line_text = ""
         self.line_read_steps = 0
-        from scenes import compound_turn
         question = self.store.load_question(self.acting)
         if (inv.RULES.get("verify_purchase_authority") and question and
                 (choice := question.get("data", {}).get("purchase_choice"))):
@@ -3620,8 +3587,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     fee = question["data"]["payment_focus"]["words"] if answer == "service" else ""
                     ref = question["data"].get("payment_focus", {}).get("offer_ref", "")
                     return purchase_declaration.selected_choice(self, choice, fee, ref)
-        if not self.let_go and (compound_turn.pending(question) or compound_turn.enrolled(self, question)):
-            return compound_turn.understand(self, text)
         asked = getattr(self, "pending_clarify", None)
         if asked and "declaration_actor" in asked:
             from scenes import declaration_question
@@ -3913,14 +3878,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             actor.turn_of(self).add("ran", intent.kind)
             return
         if getattr(intent, "_local_route_blocked", False):
-            from scenes import compound_turn
-            intent._source_clause = getattr(intent, "_source_clause", "") or text
-            compound_turn.withhold(self, intent, "The declaration did not establish that this character chose this journey.")
+            from scenes import local_journey
+            local_journey.withhold(self, intent, text)
             return
-        if getattr(intent, "_compound", None):
-            from scenes import compound_turn
-            if compound_turn.execute(self, i, plan, text):
-                return
         if held := getattr(intent, "_custody_return", None):
             from scenes import custody_return
             custody_return.execute(self, held)
@@ -5739,9 +5699,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         from engine import law
         private = getattr(intent, "_private_delivery", None)
-        part = getattr(intent, "_compound", None)
-        from scenes import custody_address, custody_return
-        restricted = bool(private or part and set(part.audience) != set(custody_address.visible_people(self, self.acting)))
         if private:
             from scenes import investigation
             if not investigation.private_here(self, self.acting, private):
@@ -5757,7 +5714,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 self.__dict__.pop("_conversation_origin", None)  # (c162) The shared audience is no single person's antecedent.
                 return
             intent.target, intent.speech, text = private.listener, private.speech, private.source
-        answer_only = answer_only or bool(private or part) or getattr(intent, "_market_question", False)
+        answer_only = answer_only or bool(private) or getattr(intent, "_market_question", False)
         if intent.target.startswith("fallen:"):
             from engine import mercy
             if intent.target[7:] in mercy.here(self, self.acting):
@@ -5765,39 +5722,24 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             else:
                 self.refuse("There is no unconscious creature here by that name.")
             return
-        arrived = False if part or private else self.bind_arrival_listener(self.acting, intent, text)
+        arrived = False if private else self.bind_arrival_listener(self.acting, intent, text)
         if intent.kind == "talk" and getattr(intent, "force", False) and law.assault_needs_effect() and (
                 not arrived or any(n.id == intent._named for n in self.present)):
             self.forced_talk(intent, text)                 # (f824) the deed ruled first; no conversation for a line that said nothing
             return
-        if part:
-            from engine import operation
-            said = operation.spoke(intent.speech)
-        else:
-            said = self.said_aloud(intent, text)
+        said = self.said_aloud(intent, text)
         words = said or text                               # (f824) what they are asked to answer: the line when nothing was said
-        custody_page = custody_return.CustodyPage.for_intent(intent, words, scene=self) if part else None
-        if not part and not private and (not arrived or intent.target == "maren") and self.mentor_wants_talk(intent, text):
+        if not private and (not arrived or intent.target == "maren") and self.mentor_wants_talk(intent, text):
             self.mentor_talk(words)
             return
         hire = self.hire_by_id(intent.target)
         if hire:                                           # (f840) the hire the reader names, with her beside the player too
-            if part and part.command == "tend":
-                custody_page = self.tend_for_reply(hire, words)
-            if part or private:
-                self.hire_talk(hire, words, audience=part.audience if part else (private.listener,),
-                               recipients=part.recipients if part else (private.listener,), page_review=custody_page)
+            if private:
+                self.hire_talk(hire, words, audience=(private.listener,), recipients=(private.listener,))
             else:
                 self.hire_talk(hire, words)
-            if part and len(part.audience) > 1 and not getattr(intent, "_compound_heard_without_reply", False):
-                from scenes import compound_turn
-                compound_turn.heard(self, part, intent.target, words)
             return
         target_id = intent.target if intent.target not in ("", "none", "null") else ""
-        if part and not any(n.id == target_id and not n.gone for n in self.present):
-            from engine import operation
-            operation.not_done("the addressed listener is no longer present")
-            return
         if target_id and not any(n.id == target_id for n in self.present) and not self.store.npc_exists(target_id):
             console.debug(f"'{target_id}' isn't a person - choosing someone present")
             target_id = ""
@@ -5896,8 +5838,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             from scenes import local_journey
             if route := local_journey.answer_brief(self, self.acting, npc, destination):
                 asks.append(route)
-        if custody_page:
-            asks.append(custody_page.brief)
         if getattr(intent, "_return_mentioned", False):
             asks.append("The speaker merely mentioned returning something. Nothing changes hands. Respond to the rest "
                         "of their words in character.")
@@ -5953,9 +5893,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         drawn = lambda d: self.exemplars("speech", self.speech_pool(npc, getattr(self, "stance", "") or "",      # (f726) drawn once decided:
                                                                     [c.text for c in d.candidates if c.kind == "news" and c.id in d.shares]))   # the sound of news only when it is told
         a = dict(talk.args)
-        page_review = custody_page
-        if custody_page:
-            a["page_review"] = custody_page
+        page_review = None
         if rulings or other_records:
             from scenes.witness_publication import WitnessPage
             character = self.player_of(self.acting).character
@@ -5969,7 +5907,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                       heard=said, other_records=other_records, turn_account=turn_account)
             a["page_review"] = page_review
         seller_publication = None
-        if inv.RULES.get("verify_purchase_authority") and not (restricted or keeper_reply or page_review):
+        if inv.RULES.get("verify_purchase_authority") and not (private or keeper_reply or page_review):
             from scenes import typed_market
             seller_publication = typed_market.SellerPublication(self, npc, said)
             a["seller_publication"] = seller_publication
@@ -5979,9 +5917,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 raise KeeperDraftsRejected("The question refers to the named entry, but its source selection is uncertain.")
             reply, revealed = converse(npc, self.store, self.world, self.catalog, a.pop("convo"), a.pop("player_text"), a.pop("extra"), **a,
                                        exemplars=drawn if decision is not None else self.exemplars("speech", talk.pool))
-        except custody_return.ScopedReplyRejected:
-            custody_return.unvoiced(self, intent, custody_page)
-            return
         except KeeperDraftsRejected:
             from engine import operation
             op = operation.current()
@@ -6003,7 +5938,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.moves = (self.moves + [decision.move])[-int(reply_rules.R["moves"]["running"]):]
             console.debug(f"{npc.name} decided: {decision.line()}")
         from engine import voices
-        if not restricted and not keeper_reply:
+        if not private and not keeper_reply:
             voices.heard(self, talk.town, npc.id, reply.speech)
             from engine import presence                                            # (f485) what was said aloud reaches those standing by
             claimed = (getattr(reply, "learned_player_name", "") or "").strip()
@@ -6024,7 +5959,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             seen.note_trust, seen.note_mem = seen.trust, npc.memory_total + sum(1 for m in npc.memories if m.id is None)
         self.orenna_named(said)                                              # (f825) her name said aloud
         self.hear_names(reply.speech)
-        if not part and not keeper_reply and not getattr(intent, "_agreement", None):
+        if not keeper_reply and not getattr(intent, "_agreement", None):
             if reply.offers_work and (offer := self.spoken_offer(reply.offers_work, reply.speech, said)):
                 self.record_work_offer(offer, npc, reply.speech)
             elif reply.offers_quest and reply.offers_quest.what.strip() and not self.request_of(npc):
@@ -6040,24 +5975,20 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             console.debug(f"ignored gift '{reply.gives.name}' - not a story object, or offered for sale")
         speaker = npc.label(self.acting) if reply.told_own_name else label_before
         self.flush(text)
-        if actor.prefs().dialogue and not restricted and not (seller_publication and seller_publication.decision):
+        if actor.prefs().dialogue and not private and not (seller_publication and seller_publication.decision):
             checked = {}
             if page_review:
-                delivered = (next((key.name for key in character.key_items if key.name.lower() not in before_items), None)
-                             if page_review is not custody_page else None)
+                delivered = next((key.name for key in character.key_items if key.name.lower() not in before_items), None)
                 checked = {"page_review": page_review, "new_item": delivered, "keeper_reply": keeper_reply}
             self.narrate_dialogue(npc, label_before, speaker, text if did is None else did, reply, first_time,   # (f824) a deed's words alone
                                   reasons=self.frame_reasons(npc, reply, revealed, check_note), **checked)     # (f347) the engine decides if there is a frame
         else:
             self.show_speech(speaker, reply, npc, keeper_reply=keeper_reply)
 
-        if not seller_publication and reply.speech and ((part and part.mode == "speech") or
-                             (inv.RULES.get("verify_purchase_authority") and not restricted and not keeper_reply)):
+        if (not seller_publication and reply.speech and inv.RULES.get("verify_purchase_authority")
+                and not private and not keeper_reply):
             from scenes import typed_market
             typed_market.remember_spoken_price(self, npc, said, reply.speech)
-        if part and len(part.audience) > 1:
-            from scenes import compound_turn
-            compound_turn.heard(self, part, npc.id, said, reply.speech)
 
         if reply.intent == "lie" and self.has("lie_sense") is not None:
             gift = next((i for i in self.player.character.equipment.values() if "lie_sense" in (i.trait or {}).get("world", {})), None)

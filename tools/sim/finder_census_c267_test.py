@@ -6,7 +6,7 @@ from pathlib import Path
 
 from game_files import ROOT, game_files
 
-CENSUS = 60        # (c273) Discard shares drop's choice, including the two loose-object lookups.
+CENSUS = 57        # (f1028) Three went with the compound-routing trial, their only caller.
 MODULE_FINDERS = {"engine.inventory": {"find", "take", "select_lot"},
                   "engine.equipment": {"find"}, "engine.objects": {"find"}}
 METHOD_FINDERS = {"find_key", "carried_named", "named_loose_lot", "ware_asked", "lot_for_action", "sale_selection", "handin_stock"}

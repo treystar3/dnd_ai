@@ -111,4 +111,3 @@ SAMPLING_ARM = __import__("os").environ.get("DND_SAMPLING_ARM", "").strip()
 SAMPLING_ARMS = {k: dict(v or {}) for k, v in (_SAMPLING_FILE.get("arms") or {}).items()}
 ARM_TASKS = frozenset(_SAMPLING_FILE.get("arm_tasks") or ())
 PROFANITY = "strong"        # how a companion who curses may curse: "off" (the world's own curses only), "mild" (damn, hell...), "strong"
-COMPOUND_ROUTING = __import__("os").environ.get("DND_COMPOUND_ROUTING", "") == "1"  # (c170) Enroll ordinary mixed-company input in the routing trial.

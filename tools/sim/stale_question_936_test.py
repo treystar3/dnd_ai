@@ -163,6 +163,15 @@ err, stood, where = walk(ws, home)
 check("(f983) an inspection trial's saved choice is read as a plain clarification: no inspection, nothing raises, spent by the answer",
       err is None and not ws.last_crash and stood is True and where == home and any("I lift the shutter" in u and "Which shutter?" in u for u in seen)
       and g.store.load_question(acting) is None, (err, stood, where, [u[:200] for u in seen]))
+whom = "Which of them do you mean?"
+routed = {"text": "", "question": whom, "material_actor": acting, "compound_restate": acting,
+          "compound": dict(actor=acting, place=ws.player.location, submission=1, choices=["keeper"], receipts={}, outstanding=[])}
+keep(g.store, acting, whom, routed)
+ws = g.reopen()
+err, stood, where = walk(ws, SQUARE)
+check("(f1028) a compound line's saved question is read as a plain one: nothing raises, no router reads the line, spent by the answer",
+      err is None and not ws.last_crash and stood is True and where == SQUARE and g.store.load_question(acting) is None,
+      (err, ws.last_failure, stood, where, g.store.load_question(acting)))
 keep(g.store, acting, "", {"text": "", "question": "", "material_actor": acting})
 check("ordinary: an ordinary question with empty words (a failed ask, a material scope) is never taken for an unreadable one",
       callable(getattr(ws, "unread_question", None)) and not ws.unread_question(g.store.load_question(acting)))

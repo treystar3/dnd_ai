@@ -191,7 +191,7 @@ def installed(ws, declaration, records, mode, *, recover_checkout=False, posted_
         condition, duration, record = wait_condition
         step = plan[0]
         if (step.kind != "wait" or step.wait_until or step.wait_minutes not in (0, duration)
-                or getattr(step, "_compound", None) or getattr(step, "_material_guard", None)):
+                or getattr(step, "_material_guard", None)):
             return None
         record["withheld_condition"] = condition
         return "Ask whether the player wants to wait now or only after the stated condition is met."

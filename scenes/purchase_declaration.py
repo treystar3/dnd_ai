@@ -507,7 +507,7 @@ def prepare(ws, intent, plan, original):
         return None
     terms, lot = listed_lot(source, enrolled, speaker)
     if not terms:
-        if len(plan) == 1 and not getattr(intent, "_compound", None):
+        if len(plan) == 1:
             other = [r for r in rows if r not in enrolled]
             named_service, _ = listed_lot(source, other, speaker)
             if not named_service and direct is None:
@@ -522,7 +522,7 @@ def prepare(ws, intent, plan, original):
         return decision("unsettled")
     if len(plan) > 1 and source == original:
         return decision("price", terms, {"basis": "unscoped_deed"})
-    if len(plan) == 1 and not getattr(intent, "_compound", None):
+    if len(plan) == 1:
         if proof := checkout_tender.proof(ws, source, enrolled, goods, speaker, terms):
             return decision("buy", terms, proof)
     from scenes import inference_trial
@@ -539,59 +539,10 @@ def prepare(ws, intent, plan, original):
     return decision("buy" if authorized else "disputed", terms, evidence, guards)
 
 
-def compound(ws, intent, plan, original):
-    proposal = intent._compound_purchase
-    part = intent._compound
-    pieces = [s._source_clause for s in plan]
-    rows, goods = typed_market.catalog(ws, ws.acting, refresh=False)
-    from scenes import custody_address
-    people = custody_address.visible_people(ws, ws.acting)
-    for context in getattr(intent, "_compound_context", ()):
-        if context.mode != "permission":
-            continue
-        match = re.fullmatch(r"(.+?) (?:can|may) [a-z]+ (.+?)[.!]?", context.source.strip(), re.I)
-        if match and custody_address.public_id(people, match[1]):
-            item = typed_trade.read_trade("buy " + match[2], rows, speaker=part.target)
-            if item.kind == "buy":
-                pieces.append(context.source)
-    outside = [t for t in part.terms if t not in part.source]
-    covers = material_declaration.complete_spans(original, sorted([*pieces, *outside], key=original.find),
-                                                separators=" \t\r\n,.!")
-    if isinstance(proposal, typed_market.SavedSelection):
-        if covers:
-            return None
-        return Prepared(ws.acting, original, part.source, ws.store.revision(), "price", proposal.terms,
-                        {"basis": "unscoped_deed"})
-    source = part.source
-    prerequisite = getattr(intent, "_compound_result", None)
-    if part.depends_on and prerequisite and getattr(intent, "_compound_prerequisite_met", False):
-        source = part.deed
-    verified = prepare(ws, intent, [intent], source)
-    if verified is None:
-        if proposal:
-            q, revision = proposal
-            item = goods.get((q.seller, q.kind, q.key))
-            if q.kind == "stock" or q.kind == "ware" and item and item[1].kind in {"item", "material"}:
-                return Prepared(ws.acting, original, part.source, revision, "unsettled", None, {"basis": "unbound_lot"})
-        return None
-    if verified.mode == "reference" and not proposal:
-        return replace(verified, declaration=original, mode="unsettled")
-    evidence = dict(verified.evidence)
-    if source != part.source:
-        evidence["prerequisite"] = {"source": part.guard, "operation": prerequisite["operation"]}
-    # (c182) A separate context or qualification cannot vanish between compound routing and payment.
-    permitted = covers and not outside and proposal and proposal[0] == verified.terms
-    mode = "price" if verified.mode == "buy" and not permitted else verified.mode
-    return replace(verified, declaration=original, source=part.source, evidence=evidence, mode=mode)
-
-
 def bind_prepared(ws, intent, plan):
     """Bind the submitted deed and its current terms before handing control to any action dispatcher."""
     prepared = getattr(intent, "_purchase_declaration", None)
     if not prepared:
-        saved = getattr(intent, "_compound_purchase", None)
-        if isinstance(saved, typed_market.SavedSelection):
-            typed_market.bind_offer_input(ws, intent, intent._compound.source, saved=saved)
         return
     op = operation.current()
     if op.actor != prepared.actor or ws.acting != prepared.actor or op.text != prepared.declaration:
