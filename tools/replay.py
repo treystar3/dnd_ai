@@ -87,7 +87,7 @@ def live(cases=None) -> None:
     """Ask the real model: read the text from scratch, then run the gate with real audit calls."""
     from scenes import world_prompts as wp
     from llm.gateway import generate
-    from llm.contracts import ActionPlan, AuditMeaning, AuditVerdict
+    from llm.contracts import ActionPlan, AuditMeaning, AuditVerdict, reader_contract
     from scenes import audit_actions as aa
     from engine import candidates
 
@@ -96,7 +96,7 @@ def live(cases=None) -> None:
         people = [(k, str(v), "") for k, v in (sc.get("present") or {}).items()]
         req = wp.interpret_request("Day 1 10:00", sc.get("place", "somewhere"), [(p, p) for p in sc.get("places", [])], people, [], None, None,
                                    text, sc.get("wares", []), sc.get("abilities", []), sc.get("pack", []), [], None, [], [], [], "", hint)
-        return generate("interpret_action", wp.interpret_system(), req, ActionPlan, temperature=0.2,     # (f886) as the game's reader is told
+        return generate("interpret_action", wp.interpret_system(), req, reader_contract(ActionPlan), temperature=0.2,     # (f886) as the game's reader is told
                         max_tokens=candidates.I["plan_answer_tokens"], validation_context={"player_line": text})
 
     right = audited = fixed = broke = 0

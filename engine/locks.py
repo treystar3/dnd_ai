@@ -43,6 +43,11 @@ def find(locks: list[dict], text: str, owner_id: str = "") -> dict | None:
     return closed[0] if len(closed) == 1 and not w else None
 
 
+def known(lock: dict, who: str) -> bool:
+    """(f1052) This character has been told of it: they reached for what it keeps, went to open it, or sensed its ward."""
+    return who in lock.get("known_to", ())
+
+
 def is_open(lock: dict) -> bool:
     return lock["state"] == "open"
 

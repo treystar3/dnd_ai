@@ -73,7 +73,7 @@ class PlaceState(BaseModel):
     board: list[dict] = []         # guild contracts posted here
     extra_roles: dict[str, int] = {}  # people the world has brought here (arrivals), generated on the next visit
     hidden: list[dict] = []        # story objects the player went looking for here: {"name", "description", "worth", "taken"}
-    locks: list[dict] = []         # locked rooms and containers here: {"id", "name", "quality", "owner", "state", "jam", "change_day"}
+    locks: list[dict] = []         # locked rooms and containers here: {"id", "name", "quality", "owner", "state", "jam", "change_day", "known_to"}
     bodies: list[dict] = []        # the fallen here, for Speak with a Corpse: {"creature", "name", "level", "category", "minute", "carried", "asked"}
     board_day: int = -1
     memory: list[dict] = []        # (f317) a town's memory of the matters that ended here: {"text", "minute"}; the truth layer gives it to every speaker

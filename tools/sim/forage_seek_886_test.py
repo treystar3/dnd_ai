@@ -43,6 +43,7 @@ def check(n, ok, x=""):
 
 KEY = "forage_seek_told"
 SHIPPED = candidates.I.get(KEY, "absent")
+candidates.I["look_names_sought"] = False                 # (f1052) the texts held here are those of before that key
 TODAY_LINE = "  forage - they gather, forage, pick or collect herbs or plants"
 ON_LINE = TODAY_LINE + ". Put what they gather in seek."
 TODAY_SEEK = "seek: for search, the creature kind named (e.g. wolves), otherwise empty."
@@ -222,13 +223,15 @@ if table:
         actions.FORAGE_SEEK = real
     check("data_check reports a field the reading lacks, told to the forage kind with the key on", any("no_such_field" in p for p in found),
           found[:3])
-    for attr, label in (("INTERPRET_SYSTEM", "off"), ("INTERPRET_SYSTEM_SEEK", "on")):
-        text = getattr(wp, attr)
+    told_text = wp.interpret_system
+    for on_, label in ((False, "off"), (True, "on")):         # (f1052) one function hands out every text: this one text spoiled in it
+        spoiled = lambda encounter=False, forage_seek=None, *more: "\n".join(
+            l for l in told_text(encounter, forage_seek, *more).splitlines() if forage_seek is not on_ or not l.startswith("  forage - "))
         try:
-            setattr(wp, attr, "\n".join(l for l in text.splitlines() if not l.startswith("  forage - ")))
+            wp.interpret_system = spoiled
             found = data_check.check()
         finally:
-            setattr(wp, attr, text)
+            wp.interpret_system = told_text
         check(f"...and a reader's text that leaves the forage kind out, with the key {label}",
               any("'forage' is not described" in p for p in found), found[:3])
 with keyed("yes"):

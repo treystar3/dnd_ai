@@ -6,6 +6,7 @@ Per-request rules (reserved names, companion classes) arrive through the
 validation context passed to llm.gateway.generate.
 """
 
+import functools
 import re
 from typing import ClassVar, Literal
 
@@ -466,7 +467,7 @@ def as_lists(*fields: str):
     return model_validator(mode="before")(classmethod(clean))
 
 
-from engine.actions import KINDS as _ACTION_KINDS, QUARRY_ACTIONS, QUARRY_STOPS  # noqa: E402
+from engine.actions import KINDS as _ACTION_KINDS, QUARRY_ACTIONS, QUARRY_STOPS, keys_told, table as _told_table  # noqa: E402
 
 class ActionIntent(BaseModel):
     """How the interpreter reads one free-form player input in the world."""
@@ -475,6 +476,7 @@ class ActionIntent(BaseModel):
     target: str = ""
     speech: str = ""
     seek: str = ""
+    looks_for: SkipJsonSchema[str] = ""                 # (f1052) what a look is for; asked for only by reader_contract
     ware: str = ""
     ability: str = ""
     item: str = ""
@@ -494,7 +496,7 @@ class ActionIntent(BaseModel):
     _read_item: str | None = PrivateAttr(default=None)  # (f878) the item as read, before a repair rewrote it: a sale's simple test
     _read_at: str | None = PrivateAttr(default="")      # (c103) a later talk's starting place, None once bound at its destination
 
-    _blank = blank_placeholders("destination", "target", "seek", "ware", "ability", "item", "mark")
+    _blank = blank_placeholders("destination", "target", "seek", "looks_for", "ware", "ability", "item", "mark")
 
 
 
@@ -771,6 +773,34 @@ class IndependentWait(ActionIntent, OtherSubject):
 
 class EncounterPlan(ActionPlan):
     actions: list[QuarryWatch | QuarryAction | IndependentWait | OtherWorldAction]
+
+
+# (f1052) A slot only a key of interpret.yaml asks for: the field it stands after in the schema, and its shape there
+KEYED_SLOTS = {"looks_for": ("seek", {"default": "", "title": "Looks For", "type": "string"})}
+
+
+def reader_contract(base):
+    """(f1052) A reader's plan as it is asked now: each keyed slot the table tells a kind to fill stands in the schema of every step
+    that can be of that kind, one class for one set of keys. With no such key on, `base` itself."""
+    asked = tuple((slot, a.kind) for a in _told_table(*keys_told()) for slot in a.fills if slot in KEYED_SLOTS)
+    return _asking(base, asked) if asked else base
+
+
+@functools.lru_cache(maxsize=None)
+def _asking(base, asked: tuple):
+    class Asked(base):
+        @classmethod
+        def model_json_schema(cls, *args, **kwargs):
+            shape = base.model_json_schema(*args, **kwargs)
+            for step in shape.get("$defs", {}).values():
+                fields = step.get("properties", {})
+                here = {KEYED_SLOTS[s][0]: s for s, kind in asked if kind in fields.get("kind", {}).get("enum", ())}
+                step["properties"] = {k: v for name, field in fields.items() for k, v in (
+                    (name, field), *([(here[name], dict(KEYED_SLOTS[here[name]][1]))] if name in here else ()))}
+            return shape
+
+    Asked.__name__ = base.__name__
+    return Asked
 
 
 class MomentDoing(BaseModel):

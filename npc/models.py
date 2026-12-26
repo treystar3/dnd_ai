@@ -64,6 +64,7 @@ class Regard(BaseModel):
     told: list[str] = []          # (f1054) what they have said to the character unasked, by the ids of their own rows (npc/unasked.py)
     asked: dict = Field(default_factory=dict, exclude_if=lambda it: not it)       # (f1055) the question of theirs still open to the character: {id, what, keeps, minute}
     answers: dict = Field(default_factory=dict, exclude_if=lambda it: not it)     # (f1055) what they were answered, by the question's id: {"words", "minute"}
+    overheard: dict = Field(default_factory=dict, exclude_if=lambda it: not it)   # (f1052) the name they overheard the character give: {"as", "by", "day", "source", "certainty"}. Never heard_of, which is what the character was told of them
 
     @model_serializer(mode="wrap")
     def _rows_as_before(self, handler):

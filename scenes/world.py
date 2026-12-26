@@ -74,7 +74,7 @@ from engine import inventory as inv
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 from engine import crafting
 from engine import clock, equipment, items, leveling, money, pools, voice_rules, weather
-from llm.contracts import ActionIntent, ActionPlan, DialogueFrame, EncounterPlan, Narration
+from llm.contracts import ActionIntent, ActionPlan, DialogueFrame, EncounterPlan, Narration, reader_contract
 from llm.gateway import LLMError, generate
 from npc import authored, backfill, life
 from npc.life import converse, has_parting, manner, populate_place, promote
@@ -4556,9 +4556,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         return f"{n.label(self.acting)}, {work}" if work else n.label(self.acting)
 
     def companions_in(self, event: str) -> list[str]:
-        """(f349) The hires the GAME EVENT names, so the narrator may show what one of them does; the rest go unmentioned."""
+        """(f349) The hires the GAME EVENT names, so the narrator may show what one of them does; the rest go unmentioned. (f1052) Only
+        one who is here: an event may name one left elsewhere, as a look for them does."""
+        from engine import presence
         low = (event or "").lower()
-        return [m["name"] for m in self.player.party if m.get("permanent") and m.get("name")
+        return [m["name"] for m in presence.hires(self, self.acting) if m.get("permanent") and m.get("name")
                 and re.search(rf"\b{re.escape(m['name'].split()[0].lower())}\b", low)]
 
     def opening_passage(self, event: str) -> None:
@@ -5012,13 +5014,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                for n in self.present if not n.gone):
             extra += "\nFor talk about returning a possession, including a reported or conditional return, copy the item as named."
         schema = EncounterPlan if species else ActionPlan
-        interpreter_system = wp.interpret_system(encounter=bool(species))     # (f886) chosen by forage_seek_told at request time
+        interpreter_system = wp.interpret_system(encounter=bool(species))     # (f886) chosen by its keys at request time
         from engine import observation_answers
         answer_questions = observation_answers.mode() in ("engine", "composed")
         if answer_questions:
             from llm import observation_reading
             schema = observation_reading.ObservedEncounterPlan if species else observation_reading.ObservedActionPlan
             interpreter_system += observation_reading.DIRECTIONS
+        schema = reader_contract(schema)                                      # (f1052) the slots its keys ask for
         if door_hint:
             extra += "\n" + door_hint
         from scenes import investigation
@@ -5551,6 +5554,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         if intent.seek and matters.try_find(self, text):          # (f317) looking for something, where a matter's find path points
             return
+        if self.look_for_person(intent, text):                    # (f1052)
+            return
         self._looking = True                                                     # (f380) a look sees the whole room, an arrival or not
         room = (" The player has rented a small room upstairs here; if their words take them to it, describe the "
                 "room - simple, private, theirs for the night. " if self.has_room() else "")
@@ -5558,8 +5563,32 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.narrate(arrival_people.for_look(self, self.acting,
             room + f"The player {within}looks closely, focusing on what their words ask about. Answer that directly first, from what "
             "can actually be seen: if they ask about the people, describe their peoples, looks and manner. Mention only "
-                "the people relevant to what they are looking at."), text)
+                "the people relevant to what they are looking at." + self.look_brief(intent)), text)
         self.show_exits()
+
+    @staticmethod
+    def looked_for(intent: ActionIntent) -> str:
+        """(f1052) The particular thing this look is for, while the reader is asked for it (interpret.yaml look_names_sought); "" else."""
+        from engine import actions
+        return intent.looks_for if intent.kind == "look" and "looks_for" in actions.told("look").fills else ""
+
+    def look_for_person(self, intent: ActionIntent, text: str) -> bool:
+        """(f1052) A look for a person by their name and nothing more, done as a search does it. True when that was the look."""
+        from engine import sought
+        thing = self.looked_for(intent)
+        who = sought.someone(self, self.acting, thing) if thing else ""
+        return bool(who) and self.seek_person(thing, text, looked=who)
+
+    def look_brief(self, intent: ActionIntent) -> str:
+        """(f1052) What a look's event gains when it is for a particular thing; "" for any other. The shelves are today's first, as
+        they are for the reader: a line may walk into a shop and look."""
+        from engine import sought
+        if not (thing := self.looked_for(intent)):
+            return ""
+        for n in self.present:
+            self.ensure_stock(n)
+        at = f" ({self.place.name})" if self.buffering else ""     # several steps in one passage: which place "here" is
+        return sought.brief(self, self.acting, thing, wp.LOOK_FOR, wp.LOOK_HELD, at)
 
     def said_aloud(self, intent, text: str) -> str:
         """(f825) The words said aloud in this step (markup.spoken, decided once), "" when none, kept on the step's operation for what
@@ -6718,12 +6747,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 and mapview.top_of(self.world, away.location) == mapview.top_of(self.world, at)
                 and not self.world.places[away.location].danger and away.away_until <= self.minutes)
 
-    def seek_person(self, seek: str, text: str) -> bool:
+    def seek_person(self, seek: str, text: str, looked: str = "") -> bool:
         """(f404) 'I look for Brokur Durdal': someone the player names is found, or said to be elsewhere. A night's play had the player
         look for the smith they had been told of, standing ten paces off as 'the soot-stained smith', and get a search for wild game
-        instead: the narrator, told there was none, described a woman scraping mud from a boot, and the player went to ask her."""
+        instead: the narrator, told there was none, described a woman scraping mud from a boot, and the player went to ask her.
+        (f1052) `looked`: the person a look has already found the name to be; the look keeps its own time, and stops nothing after it."""
         from engine import retrieval
-        rows = retrieval.named_in(self.store, seek)
+        rows = [r for r in retrieval.named_in(self.store, seek) if looked in ("", r.id)]
         if len(rows) != 1:
             return False
         here = next((n for n in self.present if n.id == rows[0].id), None)
@@ -6732,7 +6762,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if not regard.of(here, self.acting).name_known:
                 regard.own(here, self.acting).name_known = True   # asked after by name and pointed out: they are known by it now
                 self.store.save_npc(here)
-            self.advance(2)
+            if not looked:
+                self.advance(2)
             self.narrate(f"The player looks for {here.name} and finds them here: {look}"
                          + (f", {here.activity}" if here.activity else "") + f". That is {here.name}. Show the player picking "
                          f"{here.name} out (someone points, or a name called and answered); add no one else.", text)
@@ -6747,7 +6778,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             console.note(f"{o.name} isn't here. " + (f"You can find {o.name.split()[0]} at {self.where_name(o.location)}." if o.location
                                                       else "Nobody here knows where to find them."))
         self.failed(self.acting, after={"target": o.id}, why="not here")   # (f839) the one sought, not found
-        self.halted = True
+        self.halted = self.halted or not looked
         return True
 
     def on_search(self, intent: ActionIntent, text: str, on_sight=None) -> None:

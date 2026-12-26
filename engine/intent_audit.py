@@ -48,10 +48,14 @@ def taking(plan: list, sit=None) -> list[tuple]:
 
 
 def adds_only(plan: list, proposal: list) -> bool:
-    """(f845) The proposal is the plan's own steps, by _key, and more: what it adds is all it changes."""
-    from collections import Counter
-    mine, theirs = Counter(_key(s) for s in plan), Counter(_key(s) for s in proposal)
-    return not (mine - theirs) and bool(theirs - mine)
+    """(f845) The proposal is the plan's own steps, by alike, and more: what it adds is all it changes."""
+    rest = list(proposal)
+    for s in plan:
+        i = next((i for i, p in enumerate(rest) if alike(s, p)), None)
+        if i is None:
+            return False
+        rest.pop(i)
+    return bool(rest)
 
 
 def keeps_taking(plan: list, proposal: list, sit=None) -> bool:
@@ -113,12 +117,32 @@ def _key(step) -> tuple:
     """What makes two steps the same step. (f420) An improvised act is nothing but its summary, so for 'other' the summary counts:
     without it, the audit's own corrected reading ("attempts to grow wings and fly away") compared equal to the joke it replaced and
     was thrown away, and two improvised acts in one line were merged into one."""
-    d = step.model_dump(exclude={"summary", "mark", "checks"})
+    d = step.model_dump(exclude={"summary", "mark", "checks", "looks_for"})
     if getattr(step, "_speech_start", None) is not None:
         d["utterance_start"] = step._speech_start  # (c125) Two identical lines may belong to different occurrences.
     if step.kind == "other":
         d["summary"] = " ".join(re.sub(r"[^a-z0-9' ]+", " ", (step.summary or "").lower()).split())
     return tuple(sorted((k, str(v)) for k, v in d.items()))
+
+
+def _sought(step) -> str:
+    """(f1052) What a look is for. The slot on any other deed says nothing: no other deed reads it."""
+    return " ".join((getattr(step, "looks_for", "") or "").lower().split()) if step.kind == "look" else ""
+
+
+def alike(a, b) -> bool:
+    """(f1052) Two readings of one step: the same step, and for a look the same thing, one's words all among the other's ("the knife",
+    "my old knife"). An empty slot filled, or a thing with another word in its place ("the red door", "the red book"), is a correction."""
+    from engine.holding import words
+    if _key(a) != _key(b):
+        return False
+    mine, theirs = words(_sought(a)), words(_sought(b))
+    return _sought(a) == _sought(b) or bool(mine and theirs) and (mine <= theirs or theirs <= mine)
+
+
+def same(plan: list, proposal: list) -> bool:
+    """(f1052) A second reading that is the first again, step by step."""
+    return len(plan) == len(proposal) and all(map(alike, plan, proposal))
 
 
 def problems(plan: list, sit: Situation) -> list[str]:
@@ -152,7 +176,7 @@ def surplus(plan: list, proposal: list) -> list:
     step, else one of its kind, else the next left in order; what is left over was added."""
     left, extra = list(range(len(plan))), []
     rest = list(proposal)
-    for match in (lambda p, f: _key(p) == _key(f), lambda p, f: p.kind == f.kind, lambda p, f: True):
+    for match in (alike, lambda p, f: p.kind == f.kind, lambda p, f: True):
         for p in list(rest):
             i = next((i for i in left if match(p, plan[i])), None)
             if i is not None:
@@ -166,7 +190,8 @@ def unasked(text: str, plan: list, proposal: list, sit: Situation) -> list[tuple
     the step names nothing of the line at all (f707: the audit's own, dropped; one that names the line is asked back). An added step stands when
     it is of a kind the first reading holds and names a word of the line no other step claims ("the bear hunt" beside the wolf's and the
     boar's), or is one the action table lets the audit add (a wait), asked for by that action's own words in the line and the only one
-    of its kind. Never a new kind of deed, never the same deed again on a word already used."""
+    of its kind. Never a new kind of deed, never the same deed again on a word already used. (f1052) What a look is for is a word of its
+    own against the other looks alone: to look for a thing and then use it is two deeds."""
     from engine.actions import BY_KIND
     kinds, said, low = {s.kind for s in plan}, _content(text), (text or "").lower()
     out = []
@@ -174,7 +199,8 @@ def unasked(text: str, plan: list, proposal: list, sit: Situation) -> list[tuple
         what = s.summary or s.kind
         act = BY_KIND.get(s.kind)
         claimed = set().union(*(_own(p, sit) for p in proposal if p is not s))
-        invented = not ((_own(s, sit) - claimed) & said)
+        looked = _content(_sought(s)).difference(*(_content(_sought(p)) for p in proposal if p is not s))
+        invented = not (((_own(s, sit) - claimed) | looked) & said)
         if s.kind not in kinds:
             asked = act is not None and act.audit_adds and any(re.search(rf"\b{re.escape(w)}\w*\b", low) for w in act.verbs + act.words)
             if not asked or sum(1 for p in proposal if p.kind == s.kind) > 1:
@@ -194,14 +220,14 @@ def fix(plan: list, *, scoped_repeats=()) -> list:
     as a pray)."""
     seen, out = set(), []
     for s in plan:
-        k = _key(s)
+        k = (_key(s), _sought(s))                          # (f1052) two things looked for are two looks
         if k in seen and s.kind not in scoped_repeats:
             continue
         seen.add(k)
         out.append(s)
     said = {re.sub(r"\W+", " ", s.summary.lower()).strip() for s in out if s.kind != "other" and s.summary.strip()}
     kept = [s for s in out if not (s.kind == "other" and re.sub(r"\W+", " ", s.summary.lower()).strip() in said)]
-    bare = lambda s: not any(getattr(s, f, "") for f in ("destination", "target", "speech", "seek", "ware", "ability", "item"))
+    bare = lambda s: not any(getattr(s, f, "") for f in ("destination", "target", "speech", "seek", "ware", "ability", "item")) and not _sought(s)
     told, final = set(), []
     for s in kept:
         summary = re.sub(r"\W+", " ", s.summary.lower()).strip()
@@ -380,12 +406,12 @@ def audit(text: str, plan: list, sit: Situation, ask: AuditAsk, *, scoped_repeat
                         kept = keeps_taking(plan, proposal, sit)
                         res.status, res.reason = "failed", (
                             f"{NO_STANDS}: the compare said no and the second reading kept what the plan takes ({kinds})"
-                            + (f"; {REPEATED}" if [_key(s) for s in proposal] == [_key(s) for s in plan] else "") if kept
+                            + (f"; {REPEATED}" if same(plan, proposal) else "") if kept
                             else f"{NO_STANDS}: the compare said no, with no reason, on a plan that takes ({kinds})")
                         return res
                     res.status, res.plan = "changed", proposal
                     return res
-                if [_key(s) for s in proposal] == [_key(s) for s in plan]:
+                if same(plan, proposal):
                     if not bad:                                  # (f845) the compare said no: never recorded as agreeing
                         res.status, res.reason = "repeated", f"the compare said no and {REPEATED}; it runs"
                     return res

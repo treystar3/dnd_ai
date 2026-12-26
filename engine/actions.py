@@ -205,20 +205,27 @@ ACTION_WORDS: frozenset[str] = frozenset(w for _a in ACTIONS for w in _a.verbs +
 FORAGE_SEEK = dataclasses.replace(BY_KIND["forage"], fills=("seek",), prompt=BY_KIND["forage"].prompt + ". Put what they gather in seek.")
 
 
-def table(forage_seek: bool) -> tuple[Action, ...]:
-    """(f886) The table the reader is told: as declared, or with the forage row that asks for seek (interpret.yaml forage_seek_told)."""
-    return tuple(FORAGE_SEEK if a.kind == "forage" else a for a in ACTIONS) if forage_seek else ACTIONS
+# (f1052) the look row with look_names_sought on: a slot of its own, never seek, which a look rolls a matter's find for. Its entry alone tells it: said on
+# the kind's own line too, it drew searches to look
+LOOK_SOUGHT = dataclasses.replace(BY_KIND["look"], fills=("looks_for",))
+READER_KEYS = ("forage_seek_told", "look_names_sought")      # the keys of interpret.yaml that change what the reader is told, in table()'s order
 
 
-def forage_seek_told() -> bool:
-    """(f886) interpret.yaml forage_seek_told as it is now: which table, and which text, the reader is told."""
+def table(forage_seek: bool = False, look_sought: bool = False) -> tuple[Action, ...]:
+    """(f886, f1052) The table the reader is told: as declared, or with the row of each of READER_KEYS that is on."""
+    rows = {r.kind: r for on, r in ((forage_seek, FORAGE_SEEK), (look_sought, LOOK_SOUGHT)) if on}
+    return tuple(rows.get(a.kind, a) for a in ACTIONS) if rows else ACTIONS
+
+
+def keys_told() -> tuple[bool, ...]:
+    """(f886, f1052) READER_KEYS as interpret.yaml has them now: which table, which text and which slots the reader is given."""
     from engine import candidates
-    return candidates.I.get("forage_seek_told") is True
+    return tuple(candidates.I.get(k) is True for k in READER_KEYS)
 
 
 def told(kind: str) -> Action:
     """(f886) A kind's row in the table the reader is told now, so what is read of a step is what it was asked to fill."""
-    return {a.kind: a for a in table(forage_seek_told())}[kind]
+    return {a.kind: a for a in table(*keys_told())}[kind]
 
 
 STATIVE = ("am", "'m", "was", "were", "do", "don't", "did", "didn't", "have", "'ve", "had", "haven't", "hadn't", "will", "'ll", "won't", "would", "wouldn't",

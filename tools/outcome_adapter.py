@@ -92,7 +92,7 @@ def lower(ws, reading, refs):
 @contextmanager
 def installed(ws, declaration, records, mode, *, recover_checkout=False, posted_checkout=False):
     from llm import outcome_reader
-    from llm.contracts import ActionPlan
+    from llm.contracts import ActionPlan, reader_contract
     from llm.gateway import LLMError
     from scenes import inference_frame, inference_trial, world
 
@@ -124,7 +124,7 @@ def installed(ws, declaration, records, mode, *, recover_checkout=False, posted_
         record = {"candidate": mode, "origin": "ordinary_fallback", "outcome": None, "lowered": [], "reason": ""}
         records.append(record)
         try:
-            if contract is not ActionPlan:
+            if contract is not reader_contract(ActionPlan):          # (f1052) the reader's own, with the slots its keys ask for
                 raise ValueError("the game's specialized primary contract still owns this input")
             frame = inference_frame.build(ws)
             reader = candidate

@@ -37,6 +37,11 @@ def active_effects(ws, state, actor_id):
             yield "the servant beside you" if key == "box" else "you"
 
 
+def sensed(state, place) -> list[dict]:
+    """The warded locks this character can sense from where they stand."""
+    return [lock for lock in place.locks if locks.warded(lock) and lock.get("spot", "") == state.spot]
+
+
 def sources(ws, actor_id: str) -> list[str]:
     state = ws.player_of(actor_id)
     sheet, now = state.character, ws.minutes
@@ -53,9 +58,7 @@ def sources(ws, actor_id: str) -> list[str]:
     if not state.delve and not state.road:
         found.extend(invitations.magic_sources(ws, actor_id))
         place = ws.store.load_place(state.location)
-        for lock in place.locks:
-            if locks.warded(lock) and lock.get("spot", "") == state.spot:
-                found.append(lock["name"])
+        found.extend(lock["name"] for lock in sensed(state, place))
         for item in inventory.ground_items(place, now):
             if carries_magic(item):
                 found.append(f"the {item.name} on the ground")
