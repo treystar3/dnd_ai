@@ -312,7 +312,7 @@ def copied(plan, history, current):
     current = _words(current)
     past = [_words(text) for turn in history for text in [turn["submitted"], *(s["text"] for s in turn["shown"])]]
     for step in plan.actions:
-        for words in (getattr(step, "source", ""), step.summary, step.speech if step.kind == "talk" else ""):
+        for words in (step.summary, step.speech if step.kind == "talk" else ""):
             phrase = _words(words)
             if not phrase.strip() or phrase in current:
                 continue
@@ -372,10 +372,9 @@ def bind_references(contextual, check, current, history, available):
         if ref.step > len(check.actions) or sum((r.step, r.slot) == (ref.step, ref.slot) for r in references) != 1:
             continue
         step, first = check.actions[ref.step - 1], contextual.actions[ref.step - 1]
-        clause = getattr(step, "source", "") or current
         value = getattr(first, ref.slot)
         present = getattr(step, ref.slot)
-        if (ref.words.strip() and _words(ref.words) in _words(clause) and (not present or _words(present) == _words(ref.words))
+        if (ref.words.strip() and _words(ref.words) in _words(current) and (not present or _words(present) == _words(ref.words))
                 and value and any(_words(value) in source for source in [offered, *prior])):
             setattr(step, ref.slot, value)
             bound.append({**ref.model_dump(), "value": value})
