@@ -1252,6 +1252,7 @@ class NPCReply(BaseModel):
     offers_quest: QuestOffer | None = None
     journal_note: str = ""
     they_promised: SkipJsonSchema[str] = ""     # (f486, G4) a promise the one in front of you made you; (f493) asked for only in NPCReplyPromised
+    passage: SkipJsonSchema[str] = ""           # (f1033) the words and what they do as one passage (npc/voiced.py), never asked for here
 
     _blank = blank_placeholders("gesture", "remember", "learned_player_name", "journal_note", "they_promised")
     _promise = promise_field()
@@ -2484,6 +2485,65 @@ def reply_contract(promised: bool = False, noted: bool = True):
     if noted:
         return base
     return create_model(base.__name__, __base__=base, journal_note=(SkipJsonSchema[str], ""), ASKS_NOTE=(ClassVar[bool], False))
+
+
+class _HeardFirst(BaseModel):
+    @classmethod
+    def __get_pydantic_json_schema__(cls, core_schema, handler):
+        out = handler(core_schema)
+        made = handler.resolve_ref_schema(out)
+        props = made.get("properties") or {}
+        first = [k for k in ("heard_as", "need") if k in props]              # (f1033) the line is read before it is answered
+        made["properties"] = {k: props[k] for k in [*first, *(k for k in props if k not in first)]}
+        return out
+
+
+def heard_contract(base, kinds, needs):
+    """(f1033) A reply's contract (reply_contract) that also reads the line answered: what kind it was and what would help the one who
+    said it (data/rules/voiced.yaml kinds, needs). Made for the call under the base's own name and title, as reply_contract's are."""
+    from pydantic import create_model
+    title = base.model_config.get("title") or base.__name__
+    made = create_model(base.__name__, __base__=(_HeardFirst, base), heard_as=(Literal[tuple(kinds)], ...), need=(Literal[tuple(needs)], ...))
+    made.model_config["title"] = title
+    made.model_rebuild(force=True)
+    return made
+
+
+def quoted_words(passage: str) -> str:
+    """(f1033) The words said aloud in a passage: its quoted parts, joined."""
+    from engine import verdicts
+    return " ".join(w for q in verdicts.QUOTED.finditer(passage or "") if (w := (q[1] if q[1] is not None else q[2]).strip()))
+
+
+def unquoted(passage: str) -> str:
+    """(f1033) A passage without its quoted parts: each leaves the mark it ended on, so what follows still opens a sentence."""
+    from engine import verdicts
+    return verdicts.QUOTED.sub(lambda m: f"{m[0][-2:-1] if m[0][-2:-1] in '.!?,;:' else ''} ", passage or "")
+
+
+class NPCVoice(BaseModel):
+    """(f1033) A townsperson's reply as one passage: the words said aloud in double quotes, and what they do. Held to the checks a
+    reply's speech is, on its quoted words, but for the person's kit of habits (none is asked for here)."""
+    PLAIN: ClassVar[str] = "passage"
+    passage: str
+
+    def spoken(self):
+        return [("", quoted_words(self.passage))]
+
+    def told(self) -> str:
+        """What the narrator's checks read: what they do, without the words said aloud."""
+        return unquoted(self.passage)
+
+    @model_validator(mode="after")
+    def said_aloud(self, info: ValidationInfo):
+        words = self.spoken()[0][1]
+        if NO_WORDS.fullmatch(words) or self.passage.count('"') % 2:
+            raise ValueError("put the words they say aloud in double quotes, each opened and closed")
+        if not _ctx(info).get("kept"):                        # the decided words themselves: checked when they were decided
+            from engine import verdicts                       # each quotation ends as a sentence does: the next one's capital is no name
+            said = [(q[1] if q[1] is not None else q[2]).strip() for q in verdicts.QUOTED.finditer(self.passage)]
+            _speech_checks(" ".join(w if w[-1:] in ".!?" else w.rstrip(",;:") + "." for w in said if w), "", info)
+        return self
 
 
 class NPCReplyManyBase(BaseModel):

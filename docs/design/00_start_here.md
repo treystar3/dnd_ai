@@ -199,10 +199,11 @@ no branch.
 | 76 | The deal card: a typed trade settles on a card in the shop pane | part built | The direction and its section 9 decided by the owner on 2026-12-06; built step by step, each step planned first. Step 1 (doc 76a) built | T |
 | 76a | The deal card, step 1: f875 to f879, f900 and f901 | built | Approved 2026-12-06 after three plan reviews and four fact checks; amendment A1 approved 2026-12-07; f875 to f879, f900, f901 built on claude/sale-fixes and merged into main on 2026-12-08 | T |
 | 77 | Fixing the engine faults the correct-input test found (c248) | part built | One section per fault, each approved by the owner before its build. On main: f880 to f882, f885 and f887; and f884, f886 and f889 to f893, carried over in step 9 of the build roadmap (the owner, 2026-12-24). f881, f884 and f886 ship behind keys that are off. f888 waits for the owner on its own branch; f894 to f897 were left out. Next: a torch that gives light (Q28), then fault 7 | T |
-| 85 | Fourteen changes from the review of Codex's two versions (Expedition and Traveler) | built | Approved by the owner on 2026-12-25, as one branch: f986 to f999, and f1029 for doc 42's row 1b, on claude/project-thread-8xkg8q. The owner is asked again before the merge into main | T |
+| 85 | Fourteen changes from the review of Codex's two versions (Expedition and Traveler) | built | Approved by the owner on 2026-12-25, as one branch: f986 to f999, and f1029 for doc 42's row 1b; merged into main the same day, on the owner's yes | T |
 | README | Index of the first eleven documents | report | Stale: it lists 11 of the 75 on this branch | W |
 | ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
 | meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |
+| 86 | The townspeople's voices: today's call decides a reply, a second call writes its words and movement | built | Approved by the owner on 2026-12-25, with three rules changed for townspeople: no written accent, no repeat penalty, a second call. f1032 to f1035, on; the switch is data/rules/voiced.yaml `enabled`. More feedback is to come from the owner; a reply waits about 2.5 seconds longer | T |
 
 What each row rests on (the line quoted from the document, what later documents say, the commits found) is in
 `docs/design/00_start_here/D1.md`, `D2.md` and `D3.md`. The page was then checked once against the documents

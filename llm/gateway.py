@@ -138,7 +138,12 @@ def _chars(system: str, user) -> int:
     return len(system or "") + len(user.render() if isinstance(user, Prompt) else str(user or ""))
 
 
-def shape(system: str, typed, user_text) -> dict:
+def _earlier(turns) -> str:
+    """(f1033) The earlier turns of a call as one text: what is counted, and what its key holds."""
+    return "\x1e".join(x for pair in turns or () for x in pair)
+
+
+def shape(system: str, typed, user_text, turns=()) -> dict:
     """(f475) A call's shape, logged beside it and outside its request's hash: what it reads in characters, where they go (the system
     prompt, then each typed part), the tail that changes from call to call (engine/prompt.py tail), and its prompt version, a hash of
     the system text and the layout (version.layout): new wording keeps the layout's half, a reordering moves it."""
@@ -149,7 +154,9 @@ def shape(system: str, typed, user_text) -> dict:
     else:
         parts, tail, skel = [], len(str(user_text or "")), ""
     version = hashlib.sha256(system.encode("utf-8")).hexdigest()[:8] + "." + hashlib.sha256(skel.encode("utf-8")).hexdigest()[:6]
-    return {"chars": len(system) + len(str(user_text or "")), "sizes": [["system", "", len(system)]] + [[k, l, n] for k, l, n in parts],
+    before = sum(len(x) for pair in turns or () for x in pair)                # (f1033)
+    return {"chars": len(system) + before + len(str(user_text or "")),
+            "sizes": [["system", "", len(system)]] + ([["turns", "", before]] if before else []) + [[k, l, n] for k, l, n in parts],
             "tail_chars": tail, "prompt_version": version}
 
 
@@ -194,27 +201,31 @@ def generate(
     _quiet: bool = False,
     *,
     outside: bool = False,
+    turns: list[tuple[str, str]] = (),
 ) -> T:
     """`user` is a string, or an engine.prompt.Prompt of typed parts; with a Prompt, any speech in the answer (a schema's spoken()) is checked
     for words lifted from the instructions. With relaxed_context, a call that fails every try is made once more under those looser checks
     (the repetition guard off, say) before giving up: the fallback ladder every speaker shares.
     (f468) The turn's budget is asked first (engine/budget.py allow): a call it does not allow raises its own error, a kind of LLMError
-    so the site's fallback stands, that is no failure of the model's (no fallback counted, no refusal filed, no tally)."""
+    so the site's fallback stands, that is no failure of the model's (no fallback counted, no refusal filed, no tally).
+    (f1033) turns: earlier (asked, answered) pairs sent between the system message and the request; none, the messages are as ever."""
     from engine import asked, budget, operation
     if asked.wanted(task):                          # (f485) an operation needs it: asked outside its transaction, and the operation run again
         from engine.prompt import Prompt
-        k = asked.key(task, system, user.render() if isinstance(user, Prompt) else str(user), getattr(schema, "__name__", ""))
+        read = user.render() if isinstance(user, Prompt) else str(user)
+        k = asked.key(task, system, f"{_earlier(turns)}\x1e{read}" if turns else read, getattr(schema, "__name__", ""))      # (f1033)
         from engine import hygiene, purse
         seen = purse.reading() if task in hygiene.NARRATOR else None   # (f806) what its operation moved, before the stand-down takes it back
         return asked.call(task, k, lambda: purse.held(seen, lambda: generate(task, system, user, schema, temperature, retries,
-                                                                             validation_context, max_tokens, relaxed_context, _quiet)),
+                                                                             validation_context, max_tokens, relaxed_context, _quiet,
+                                                                             turns=turns)),
                           outside=outside)  # (c158) A checked page may need the ordinary narrator before its action can be committed.
-    budget.allow(task, _chars(system, user))
+    budget.allow(task, _chars(system, user) + len(_earlier(turns)))
     operation.note_legacy(task)                     # (f470) made inside an operation's transaction: the ratchet's residue
     from llm import backend
     try:
         with backend.task(task):                    # (f536) the source may place the call by its task (the understanding's own slot)
-            return _generate(task, system, user, schema, temperature, retries, validation_context, max_tokens)
+            return _generate(task, system, user, schema, temperature, retries, validation_context, max_tokens, turns)
     except LLMError as e:
         again = (getattr(e, "failure", "") in ("unreachable", "loading", "thought_out") or getattr(e, "transport", False)
                  or (getattr(e, "failure", "") in REFUSED and getattr(e, "whole", True)))
@@ -225,7 +236,7 @@ def generate(
                 if "given_also" in (validation_context or {}) and "given_also" not in relaxed_context:
                     relaxed_context = {**relaxed_context, "given_also": validation_context["given_also"]}   # (f940) looser, never told less
                 with backend.task(task), tagged(relaxed=True):    # (f587) logged as the relaxed try it is: never a first try
-                    return _generate(task, system, user, schema, temperature, 1, relaxed_context, max_tokens)
+                    return _generate(task, system, user, schema, temperature, 1, relaxed_context, max_tokens, turns)
             except LLMError:
                 pass
         if not _quiet:
@@ -244,7 +255,7 @@ def generate(
         raise
 
 
-def _generate(task, system, user, schema, temperature, retries, validation_context, max_tokens):
+def _generate(task, system, user, schema, temperature, retries, validation_context, max_tokens, turns=()):
     from engine.prompt import Prompt, copied
     from llm import audit
     from llm import plain as _plain
@@ -254,10 +265,13 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
         system = _plain.system_for(system)
     messages = [
         {"role": "system", "content": system},
+        *({"role": role, "content": text} for pair in turns or () for role, text in zip(("user", "assistant"), pair)),     # (f1033)
         {"role": "user", "content": typed.render() if typed else user},
     ]
+    first, request = len(messages), messages[-1]["content"]                # (f1033) the request as first made, and what it asks
+    earlier = {"turns": first - 2} if first > 2 else {}
     last_error: Exception | None = None
-    _TASK.shape = form = shape(system, typed, messages[1]["content"])      # (f475) logged with every attempt; the recorder keeps it too
+    _TASK.shape = form = shape(system, typed, request, turns)      # (f475) logged with every attempt; the recorder keeps it too
 
     from llm import backend, sampling
     plan = sampling.resolve(task, temperature)                  # (f515) the task's sampling, its ceiling and its shifts, once
@@ -300,8 +314,8 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                 budget.charge(task, chars)                          # (f468) a try that failed cost what it would have written
             last_error = e.__cause__ if isinstance(e, Failure) and e.legacy and e.__cause__ is not None else e   # the client's own error kept
             transport = transport or failure not in REFUSED
-            _log(task, attempt, time.perf_counter() - start, messages, "", what, shape=form)
-            audit.record(task, attempt, time.perf_counter() - start, messages, "", what, typed, config.MODEL)
+            _log(task, attempt, time.perf_counter() - start, messages, "", what, shape=form, **earlier)
+            audit.record(task, attempt, time.perf_counter() - start, messages, "", what, typed, config.MODEL, **earlier)
             _debug(f"{task} (attempt {attempt + 1}): {what}")
             if failure in ENDS:
                 break
@@ -323,8 +337,8 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             failure = "too_big"
             last_error = Failure("too_big", "the request and its answer filled the model's context")
             what = "the request was too big: it and its answer filled the model's context"
-            _log(task, attempt, elapsed, messages, _cut_answer(raw), what, usage, shape=form)
-            audit.record(task, attempt, elapsed, messages, raw, what, typed, config.MODEL)
+            _log(task, attempt, elapsed, messages, _cut_answer(raw), what, usage, shape=form, **earlier)
+            audit.record(task, attempt, elapsed, messages, raw, what, typed, config.MODEL, **earlier)
             break
         if reply.finish == "length" and thinking and not raw.strip():
             # (f533) the thinking used all the room before the answer began. Telling it to shorten its fields would not reach the
@@ -332,25 +346,25 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             failure = "thought_out"                                     # read by generate(): no relaxed retry, which would think as long
             last_error = LLMError("the thinking used all the room before the answer began")
             what = "the thinking used all its room before the answer began"
-            _log(task, attempt, elapsed, messages, "", what, usage, shape=form)
-            audit.record(task, attempt, elapsed, messages, "", what, typed, config.MODEL)
+            _log(task, attempt, elapsed, messages, "", what, usage, shape=form, **earlier)
+            audit.record(task, attempt, elapsed, messages, "", what, typed, config.MODEL, **earlier)
             break
         if reply.finish == "length":
             last_error = LLMError("cut off at the length limit")
             reason = cut_off_reason(task, schema, max_tokens)
-            _log(task, attempt, elapsed, messages, _cut_answer(raw), reason, usage, shape=form)
-            audit.record(task, attempt, elapsed, messages, raw, reason, typed, config.MODEL)
+            _log(task, attempt, elapsed, messages, _cut_answer(raw), reason, usage, shape=form, **earlier)
+            audit.record(task, attempt, elapsed, messages, raw, reason, typed, config.MODEL, **earlier)
             if said and said[-1] == reason:
                 break
             said.append(reason)
             again = _plain.CUT if pf else "Respond again with the complete JSON."          # (f793) a plain passage is asked for as one
-            messages = messages[:2] + [{"role": "user", "content": f"Your last answer was rejected: {reason} {again}"}]
+            messages = messages[:first] + [{"role": "user", "content": f"Your last answer was rejected: {reason} {again}"}]
             continue
 
         passage_rows = []
         try:
             if pf:                                                              # (f793) a passage in its shape, wrapped into its contract
-                misshapen = _plain.shape_problem(raw)
+                misshapen = _plain.shape_problem(raw, task)
                 if misshapen:
                     raise _plain.Shape(misshapen)
                 result = _plain.wrap(schema, pf, raw, validation_context)
@@ -363,7 +377,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             reason = ""
             if hasattr(result, "spoken"):
                 from engine import truth
-                given = system + "\n" + messages[1]["content"] + "".join("\n" + str(x) for x in (validation_context or {}).get("given_also", ()))   # (f486)
+                given = system + "\n" + request + "".join("\n" + str(x) for x in (validation_context or {}).get("given_also", ()))   # (f486)
                 known = (validation_context or {}).get("known", ())
                 from engine import quirks
                 from llm.contracts import bracket_reason
@@ -384,7 +398,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             if not reason:                                                       # (f364) the content guard: the line the game draws
                 from engine import guard
                 if guard.guarded(task):
-                    alien = guard.foreign(guard.strings_of(result), system + "\n" + str(messages[1]["content"]))   # (f390) another alphabet
+                    alien = guard.foreign(guard.strings_of(result), system + "\n" + str(request))   # (f390) another alphabet
                     cat, hit = ("script", alien) if alien else guard.check(guard.strings_of(result))
                     if not cat:                                                  # (f391) the machinery in the prose: JSON, codes, 'the player'
                         from engine import hygiene
@@ -395,7 +409,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                             from engine import phantoms
                             if task in hygiene.NARRATOR:
                                 _count("told", counted)
-                            ghost = phantoms.found(task, " ".join(hygiene.prose_of(result)), str(messages[1]["content"]))
+                            ghost = phantoms.found(task, _told(result), str(request))
                             if ghost:
                                 reason, phantom_sent = phantoms.reason(ghost), True
                                 _count("phantom", counted)
@@ -408,7 +422,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                             pass
             if not reason and not purse_sent and attempt < retries:              # (f797) coin told moving that the purse did not
                 from engine import hygiene, purse
-                miss = purse.found(task, " ".join(hygiene.prose_of(result)))
+                miss = purse.found(task, _told(result))
                 if miss:
                     reason, purse_sent = miss, True
                     _count("purse", counted)
@@ -439,16 +453,16 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                 if passage_rows:
                     extra["passage_checks"] = passage_rows
                 with tagged(**extra) if extra else contextlib.nullcontext():
-                    _log(task, attempt, elapsed, messages, raw, None, usage, shape=form)
-                audit.record(task, attempt, elapsed, messages, raw, None, typed, config.MODEL)
+                    _log(task, attempt, elapsed, messages, raw, None, usage, shape=form, **earlier)
+                audit.record(task, attempt, elapsed, messages, raw, None, typed, config.MODEL, **earlier)
                 from engine import guard, hygiene, names
                 if as_written is not result:                             # (f837) the escapes counted on an answer taken, as dashes are
                     hygiene.REPAIRS["backslash"] += sum(a != b for a, b in zip(hygiene.prose_of(as_written), hygiene.prose_of(result)))
                 result = _mended(task, result, "dashes", lambda r: hygiene.undash_answer(task, r))   # (f396, f403) no dashes in the story
                 try:
                     if guard.guarded(task):                              # (f412) a name it was told, written wrong ('Zorra' for Zurra)
-                        request = system + "\n" + str(messages[1]["content"])
-                        result = _mended(task, result, "names", lambda r: names.mend_answer(r, request))
+                        named_in = system + "\n" + str(request)
+                        result = _mended(task, result, "names", lambda r: names.mend_answer(r, named_in))
                 finally:
                     if _mends() > mended:                                # (f782) the names the mend found, whether or not it ran through
                         names.BY_TASK[task] += _mends() - mended         # (f587) per task, for A1
@@ -465,13 +479,13 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             if BRACKETED in reason:
                 _count("bracketed", counted)            # (f848) a contract's own refusal of a paragraph wholly in brackets
         with tagged(passage_checks=passage_rows) if passage_rows else contextlib.nullcontext():
-            _log(task, attempt, elapsed, messages, raw, reason, usage, shape=form)
-        audit.record(task, attempt, elapsed, messages, raw, reason, typed, config.MODEL)
+            _log(task, attempt, elapsed, messages, raw, reason, usage, shape=form, **earlier)
+        audit.record(task, attempt, elapsed, messages, raw, reason, typed, config.MODEL, **earlier)
         _debug(f"rejected {task} (attempt {attempt + 1}): {reason[:200]}")
         if said and said[-1] == reason:         # (f447) told the same thing twice and it answered the same way: a third try is wasted time
             break
         said.append(reason)
-        messages = messages[:2] + [
+        messages = messages[:first] + [
             {"role": "assistant", "content": raw},
             {"role": "user", "content": f"That answer was rejected: {reason}\n{_plain.AGAIN if pf else 'Fix this and respond again with the complete JSON.'}"},
         ]
@@ -480,7 +494,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
     err = LLMError(f"{task}: no valid response after {attempt + 1} attempts")
     err.transport = transport                   # (f449) read by generate(): a server down is not the same refusal as every answer refused
     err.failure = failure                       # (f516) ...and a request refused before it was read is neither
-    err.whole = len(messages) == 2              # (f516) whether that last try was the request as first made, or a retry carrying its draft
+    err.whole = len(messages) == first              # (f516) whether that last try was the request as first made, or a retry carrying its draft
     err.speech = bool(getattr(schema, "REPLY", False))      # (f644) the words that did not come were someone's reply to the player
     raise err from last_error
 
@@ -506,16 +520,22 @@ def _summarize(e: ValidationError) -> str:
     return "; ".join(parts)[:1500]
 
 
-def _compact(messages: list[dict]) -> list[dict]:
+def _told(result) -> str:
+    """The prose the narrator's checks read: (f1033) of a passage with words said aloud in it, what is told around them (its told())."""
+    from engine import hygiene
+    return result.told() if hasattr(result, "told") else " ".join(hygiene.prose_of(result))
+
+
+def _compact(messages: list[dict], turns: int = 0) -> list[dict]:
     """Shorten system prompts for the log; they are the same on every call and make up most of its size. Kept whole under
     config.LOG_FULL_PROMPTS or config.KEEP_FULL_LOGS (f907)."""
     if config.LOG_FULL_PROMPTS or config.KEEP_FULL_LOGS:
         return messages
     out = []
-    for m in messages:
+    for i, m in enumerate(messages):
         if m["role"] == "system" and len(m["content"]) > SYSTEM_PREVIEW:
             out.append({"role": "system", "content": m["content"][:SYSTEM_PREVIEW] + " [...shortened in log]"})
-        elif m["role"] == "assistant":
+        elif m["role"] == "assistant" and i > turns:                # (f1033) an earlier turn's answer was sent, and stands nowhere before
             out.append({"role": "assistant", "content": "[previous answer - see the entry before this one]"})
         else:
             out.append(m)
@@ -583,7 +603,7 @@ def tagged(**fields):
         _tag.fields = before
 
 
-def _log(task, attempt, elapsed, messages, raw, error, usage=None, shape=None):
+def _log(task, attempt, elapsed, messages, raw, error, usage=None, shape=None, turns=0):
     """One try's row in the call log (config.LOG_PATH). (f566) Never fails the call it records: (f782) a write the system refuses is
     only counted, any other fault is written down once (crashlog.carried), and a character the file cannot hold (half a surrogate pair)
     is written as its escape."""
@@ -601,7 +621,7 @@ def _log(task, attempt, elapsed, messages, raw, error, usage=None, shape=None):
             "model": config.MODEL,
             "attempt": attempt,
             "seconds": round(elapsed, 2),
-            "messages": _compact(messages),
+            "messages": _compact(messages, turns) if turns else _compact(messages),
             "raw": raw,
             "error": error,
         }

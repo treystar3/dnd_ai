@@ -400,7 +400,8 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     from engine import crashlog
     from llm import backend
     embed.reset()                                                  # (f518) the embedder is the recording's (Replay's facts), from a fresh state
-    from npc import life
+    from npc import life, voiced
+    voices_before, voiced.V["enabled"] = voiced.V["enabled"], bool(rec["meta"].get("voices"))     # (f1033) replies as the recording wrote them
     life.FIRST_BATCH = rec["meta"].get("backfill", life.FIRST_BATCH)
 
     calls, inputs, turns = list(rec["calls"]), list(rec["inputs"]), list(rec["turns"])
@@ -521,6 +522,7 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     def settings_back() -> None:
         config.THINK_TASKS, config.THINK_ROOM = think_before
         config.SAMPLING_ARM = arm_before
+        voiced.V["enabled"] = voices_before
 
     def save_gone() -> None:
         saves.drop(name)                                    # (f743) last: a save that could not be cleared stops the run, all else put back
@@ -597,7 +599,8 @@ def timer(folder: Path, url: str, key: str = "", embed_url: str | None = None, e
                     from llm import contracts
                     schema = getattr(contracts, str(neutral.get("schema") or "")).model_json_schema()
                 sampling = {**BASE, **(neutral.get("sampling") or {})}
-                body = {"model": neutral.get("model"), "messages": neutral["messages"], "grammar": llama.grammar_of(schema),
+                from llm import plain                   # (f1033) a plain row is timed as the game asks for it
+                body = {"model": neutral.get("model"), "messages": neutral["messages"], "grammar": plain.RULES["grammar"] if neutral.get("plain") else llama.grammar_of(schema),
                         **{key_: sampling[key_] for key_ in llama.SAMPLER_KEYS if key_ in sampling},
                         "n_predict": int(neutral["max_tokens"]), "chat_template_kwargs": {"enable_thinking": bool(neutral.get("think"))},
                         "cache_prompt": True, "stream": False}
@@ -625,7 +628,7 @@ def make_stub_recording(folder: Path, n: int = 40, seed: int = 39, persona: str 
     import random
     import simlib
     stub = simlib.Stub("warrior", seed)
-    held = simlib.install(stub)
+    held = simlib.install(stub, shipped=True)
     from engine import recording
     from engine.session import CampaignSession
     from npc.traits import load_traits

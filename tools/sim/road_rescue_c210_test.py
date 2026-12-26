@@ -335,7 +335,7 @@ def verify_profile():
     off = {"inventory": ["bind_typed_trades", "bind_shop_clicks", "verify_purchase_authority"],
            "objects": ["marker_relations"], "routines": ["arrival_visits.enabled"],
            "reply": ["decide_then_speak"], "memory": ["recall.attributed"],
-           "combat": ["move_names_zone"], "prose": ["plain_text"]}
+           "combat": ["move_names_zone"]}
     for name, settings in off.items():
         rules = yamlio.safe_load(Path(f"data/rules/{name}.yaml").read_text(encoding="utf-8"))
         for path in settings:

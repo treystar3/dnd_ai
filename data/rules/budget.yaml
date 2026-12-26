@@ -35,6 +35,7 @@ asked_outside: [npc_conversation, npc_decide, npc_profile, work_offer_read, work
                 situation_parts, situation_agree,                                                            # (f546) a situation's parts, at its birth
                 act_ruling,                                                                                  # (f594) an act's ruling
                 event_judge,                                                                                 # (f597) a situation's ruling
+                npc_voice,                                                                                   # (f1033) a reply's words as a passage
                 npc_remark, read_trade_passage,                                                              # (c128) the reading of a proposed trade passage
                 relief_check]                                                                                # (c210) whether a line could relieve a road need
 asked_max: 48                 # (f489) the most calls one operation may ask outside it (each one runs the operation again from its start)
@@ -84,6 +85,7 @@ tasks:
   persona_details:          {need: optional, later: deferred, answer_tokens: 350}
   moment:                   {need: optional, later: dropped, answer_tokens: 200}
   npc_parting:              {need: optional, later: dropped, answer_tokens: 120}
+  npc_voice:                {need: optional, later: dropped, answer_tokens: 90}      # (f1033) dropped, the draft is shown
   npc_remark:               {need: optional, later: dropped, answer_tokens: 120}     # (f850) a moment passed is worse than none: never put off
   arc_story:                {need: optional, later: deferred, answer_tokens: 1200}
   event_judge:              {need: optional, later: dropped, answer_tokens: 350}     # (f547) with a situation's changes, part by part

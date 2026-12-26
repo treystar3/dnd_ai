@@ -941,7 +941,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.first_arrival:
             self.player.visited.append(place_id)
             p = self.world.places[place_id]
-            if p.type in ("city", "town", "village") or not p.parent:    # (f347) a town or the open country earns a first sight; a shop inside a town does not
+            from engine import first_sight
+            if first_sight.earned(p):                                    # (f347) a town or the open country earns a first sight; a shop inside a town does not
                 self.weight_hint = "major" if p.type == "city" else "rich"
         elif self.revisit:
             self.weight_hint = "brief"                                   # (f347) seen before: what has changed
@@ -5876,6 +5877,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             from scenes import typed_market
             seller_publication = typed_market.SellerPublication(self, npc, said)
             a["seller_publication"] = seller_publication
+        a["voice"] = self.voice_for(npc, self.acting, talk, said, answer_only=answer_only, private=private, page_review=page_review,      # (f1033)
+                                    seller_publication=seller_publication, decision=decision,
+                                    decided=self.voice_decided(npc, said, check_note, pending_secret))
         from scenes.witness_publication import KeeperDraftsRejected
         try:
             if journal_only:
@@ -5990,6 +5994,71 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         return (matters.talk_lines(self, npc)
                 + court.keeper_lines(self, npc, said) + court.gated_lines(self, npc)    # (f320) the door, and what is behind it; (f825) asked in words
                 + stakes.talk_lines(self, npc))                                         # (f322) the job they put on the board
+
+    def voice_for(self, npc, who: str, talk, said: str, *, answer_only, private, page_review, seller_publication, decision,
+                  decided: bool = False):
+        """(f1033) What this person's reply to the character `who` is written as a passage from (npc/voiced.py): who they are, what is
+        in reach, and whom the town has for a need, taken while the parts are apart (`talk`, talk_request's). None for a reply that keeps today's path.
+        What was asked of them, a shut secret, a motive, a clue or a matter's worry is in none of it."""
+        from npc import voiced
+        if (not voiced.on() or answer_only or private or page_review or seller_publication or decision is not None or not said.strip()
+                or self.combat or authored.written_as(npc.id)[0] is not None or (npc.speech or {}).get("own_voice")
+                or npc.id in self.player_of(who).prisoners):
+            return None
+        from engine import public_identity
+        T, args = voiced.V, talk.args
+        said = re.sub(r"\s*\(said in parting[^)]*\)", "", said)
+        view = regard.of(public_identity.conversation_view(npc, public_identity.state_for(self, who), who), who)
+        label, role = npc.label(who), npc.role.replace("_", " ")
+        town = self.world.places[pulse.town_of(self.world, npc.location)].name
+        stance = T["stances"].get(voice_rules.stance_kind(args["stance"] or ""), "")
+        head = f"{cap_first(label)}, a {npc.people.replace('_', '-')} {role} in {town}" + (f", {T['gender'][npc.gender]}." if npc.gender in T["gender"] else ".")
+        state = [stance, T["trust"]["high"]["line"] if view.trust >= T["trust"]["high"]["from"] else T["trust"]["low"]["line"] if view.trust < T["trust"]["low"]["below"] else "",
+                 T["called"].format(name=view.knows_as) if view.met and view.knows_as else "", f"{cap_first(self.time_label())}.",
+                 markup.hide_names(f"Just now: {npc.activity.rstrip('.')}.", [npc], who) if npc.activity else ""]
+        from engine import relevance
+        stems = lambda t: {relevance.stem(w) for w in re.findall(r"[a-z]{3,}", t.lower()) if w not in relevance.STOP}
+        driven = stems(npc.motive)
+        nature = " ".join(x for x in voiced.sentences(npc.personality) if not stems(x) & driven)      # what touches their motive stays out
+        others = [n for n in self.present if n.id != npc.id]
+        sights = [" ".join(v.split()) for v in self.place.visible] + [markup.hide_names(f"{n.label(who)}: {n.activity}", others, who) for n in others if n.activity]
+        convo = args["convo"]
+        spoken = [(re.sub(r"\s*\[[^\]]*\]", "", convo[i][1]).strip(), convo[i + 1][1]) for i in range(len(convo) - 1)
+                  if convo[i][0] == "Stranger" and convo[i + 1][0] == npc.name]
+        return voiced.Voice(label=label, head=head, nature=markup.hide_names(nature, [npc], who), state=" ".join(x for x in state if x), said=said, calls=view.knows_as if view.met else "",
+                            around=self.reach_of(npc)[0], sights=sights,
+                            helpers=self.voice_helpers(npc, args["given_also"], [w for _, w in spoken]),
+                            decided=decided, things=[w.name for w in self.wares_of(npc)] + [re.split(r"[:(]", x)[0] for x in args["wares"] or () if not x.startswith("commissions:")],
+                            talk=spoken, shown=list(self.recent_narration), gift=self.voice_gift(npc))
+
+    def voice_decided(self, npc, said: str, check_note: str, secret) -> bool:
+        """(f1033) Whether the game decided anything of the reply asked for now: an outcome under THE GAME HAS DECIDED, a secret opened, a
+        clue they came to say, an audience answered. A standing line of theirs (a job they posted) decides no answer."""
+        from engine import court, matters
+        return bool(check_note or (secret or {}).get("open") or matters.talk_lines(self, npc)
+                    or court.is_keeper(self.world, npc) and court.asks_audience(said))
+
+    def voice_gift(self, npc):
+        """(f1033) What of a reply's gift is handed over: the one rule of what may be given, less what the acting character holds already."""
+        from engine import reply as reply_rules
+
+        def gift(gives, intent):
+            it = reply_rules.gift(gives, intent, self.story_object)
+            return it if it is not None and self.offered_key_item(self.acting, it, npc) else None
+        return gift
+
+    def voice_helpers(self, npc, town_lines, told) -> dict[str, list[str]]:
+        """(f1033) Who this town has for each need (voiced.yaml needs), from its own list, less one they have named in this talk."""
+        from npc import voiced
+        out, said = {}, " ".join(told)
+        for need, trades in voiced.V["needs"].items():
+            heads = {t.replace("_", " ") for t in trades}
+            if npc.role in trades:
+                out[need] = [voiced.V["own_trade"].format(role=npc.role.replace("_", " "))]
+                continue
+            rows = [x.replace(", not yet met", "").split(": ", 1) for x in town_lines if x.split(": ", 1)[0] in heads]
+            out[need] = [": ".join(r) for r in rows if len(r) == 2 and r[1].split(" (")[0] not in said]
+        return out
 
     def talk_request(self, npc, who: str, speech: str, *, convo, stance, asks=(), back: str = "", note=(), secret=(), pending_secret=None,
                      check_note: str = "", said: str | None = None, noted: bool = False, decide: bool = True, remark: bool = False):
@@ -6218,6 +6287,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return gesture.strip()
         return voice_rules.short_gesture(quirks.bare_gesture(gesture, npc.name))
 
+    def show_passage(self, speaker: str, reply, npc) -> None:
+        """(f1033) A reply written as a passage, shown as one block and kept with its words, so the page, a reload and an old reader show
+        it as they do any passage. What they do names nobody the player has not been told of; what they say is theirs to say."""
+        from npc import voiced
+        text = voiced.named(voiced.around_words(reply.passage, lambda t: self.unnamed(t, npc)), speaker, npc.gender)
+        console.narrate(text)
+        self.note_shown(voiced.action(text), described_place=False)
+        self.remember_narration(text, {"type": "narration", "text": text, "speaker": speaker, "speech": reply.speech})
+
     def show_speech(self, speaker: str, reply, npc, stood_in: bool = False, *, keeper_reply=None) -> None:
         """(f347) The words alone, with the person's own gesture when it is short enough to read as one (voice_rules.short_gesture).
         (f485) `stood_in`: the narrator's frame was dropped or failed: with no gesture of their own, one from data (voice.yaml
@@ -6252,6 +6330,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if reasons is None:
             reasons = self.frame_reasons(npc, reply)
         self.__dict__.setdefault("_framed_here", set()).add(npc.id)
+        if getattr(reply, "passage", ""):                               # (f1033) words and movement are one already: no frame is asked
+            self.show_passage(speaker, reply, npc)
+            return
         if not reasons:
             self.show_speech(speaker, reply, npc, keeper_reply=keeper_reply)
             return

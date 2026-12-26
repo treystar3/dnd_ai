@@ -122,7 +122,8 @@ def llama_body(req, machine: dict | None = None) -> dict:
     body = {"model": config.MODEL, "messages": req.messages}
     if getattr(req, "plain", ""):
         from llm import plain
-        body["stop"] = list(plain.RULES.get("stop") or ())             # (f793) a plain-text answer: no grammar, the stop list
+        body["stop"] = list(plain.RULES.get("stop") or ())             # (f793) a plain-text answer: the stop list
+        body["grammar"] = plain.RULES["grammar"]                        # (f1033) and no mark of the template's: it opens no thought
     else:
         body["grammar"] = grammar_of(schema)                            # (f527) the grammar itself, no fence
     body.update({k: resolved[k] for k in SAMPLER_KEYS})                 # every sampler, in one fixed order

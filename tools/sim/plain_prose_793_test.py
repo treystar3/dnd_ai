@@ -30,8 +30,9 @@ from llm.sampling import Sampling                               # noqa: E402
 from scenes import world_prompts, combat_prompts                # noqa: E402
 
 JSON_LINE = 'Respond only with JSON matching the schema, with the prose in "text".'
-check("the switch ships off: no task is plain", plain.RULES["plain_text"] == [], plain.RULES["plain_text"])
-check("the narration tasks may be plain, each with its contract", {t: c for t, c in plain.RULES["can_be_plain"].items()}
+SHIPS = list(plain.RULES["plain_text"])
+check("the switch ships off: no narration task is plain (f1033: a townsperson's passage is)", SHIPS == ["npc_voice"], SHIPS)
+check("the narration tasks may be plain, each with its contract", {t: c for t, c in plain.RULES["can_be_plain"].items() if t != "npc_voice"}
       == {"narrate": "Narration", "combat_opening": "Narration", "combat_narrate": "Narration", "combat_aftermath": "Narration"},
       plain.RULES["can_be_plain"])
 check("...and the narration's contract names its one prose field", plain.field_of(Narration) == "text")
@@ -47,7 +48,9 @@ check("off, a request carries its grammar and no stop list, as before", "grammar
 check("...and its neutral form has no plain flag, so its fingerprint is what it was", "plain" not in backend.neutral_request(req))
 preq = backend.ChatRequest(messages=req.messages, schema=Narration, sampling=Sampling(temperature=0.7), max_tokens=300, plain="text")
 pbody = llama.llama_body(preq)
-check("a plain request has no grammar and has the stop list", "grammar" not in pbody and pbody.get("stop") == plain.RULES["stop"], sorted(pbody))
+check("a plain request has no JSON grammar and has the stop list", pbody["grammar"] == plain.RULES["grammar"] != body["grammar"] and pbody.get("stop") == plain.RULES["stop"], sorted(pbody))
+check("...and what it may hold keeps every mark of the template out, no other sign (f1033)", pbody["grammar"] == "root ::= [^<]+"
+      and all(m.startswith("<") for m in [*pbody["stop"], "<|channel>"]), pbody["grammar"])
 check("...the same room to write (no limit added)", pbody["n_predict"] == body["n_predict"], (pbody["n_predict"], body["n_predict"]))
 check("...and its neutral form says plain, so it is fingerprinted apart", backend.neutral_request(preq).get("plain") == "text")
 check("the stand-in's request says plain too", backend.legacy_kwargs(preq).get("plain") == "text" and "plain" not in backend.legacy_kwargs(req))

@@ -139,7 +139,7 @@ saves.scratch(NAME)                                   # (f743) only a tool's own
 session = CampaignSession.open(NAME)                 # (f457) the campaign's session, as main.py opens it
 store = session.store
 store.meta.seed = 11; store.meta.turn = 1; store.meta.minutes = 1800; store.save_meta()
-unstub = simlib.install(simlib.Stub("warrior", 3))     # the test character is built the same way every time, without the model under test
+unstub = simlib.install(simlib.Stub("warrior", 3), shipped=True)     # the test character is built the same way every time, without the model under test
 ch, _ = simlib.make_character("warrior", random.Random(2))
 unstub()                                              # (f518) the stub taken away again: everything after this is the real model's
 untime = backend.wrap(timed)                          # (f518) timed from here on, so the stub's calls while the character was made are not

@@ -64,6 +64,25 @@ def spoken(intent, text: str) -> str:
     return "" if forced else (text or "")
 
 
+_SAYS = r"(?:ask|tell|say|greet|thank|address|answer|call to|speak to|talk to|introduce)"
+_TOLD_DEED = re.compile(rf"i\s+(?:{_SAYS}|[a-z]+\b.*?(?:,|\band\b|\bthen\b)\s*(?:then\s+)?(?:i\s+)?{_SAYS})\s+"
+                        r"(?:the (?!gods?\b|heavens?\b|lord\b|truth\b|day\b)|him\b|her\b|them\b|his\b|their\b|what\b|how\b|if\b|whether\b|where\b|hello\b|good (?:day|morning|evening)\b|[\"“])", re.I)
+
+
+def told_deed(line: str) -> str:
+    """(f1033) A line that tells what the character does to the one they speak to ("I go up to the cook and ask their name"), told of "you"; ""
+    for words said aloud, and wherever there is a doubt: it opens on "I", does a thing (engine/actions.py) and asks or tells somebody."""
+    from engine import actions
+    low = (line or "").replace("’", "'").strip()
+    if (not _TOLD_DEED.match(low) or re.search(r"\byou(?:r|rs|rself|'\w+)?\b", re.sub(r"[\"“].*", "", low), re.I)
+            or not actions.first_person_action(low, True) and not re.match(rf"i\s+{_SAYS}\b", low, re.I)):
+        return ""
+    own = {"i": "you", "me": "you", "my": "your", "mine": "yours", "myself": "yourself", "i'm": "you're", "i've": "you've", "i'll": "you'll"}
+    head, quote, rest = re.match(r"([^\"“]*)([\"“]?)(.*)", low, re.S).groups()
+    told = re.sub(r"\b(?:i'(?:m|ve|ll)|i|me|my|mine|myself)\b", lambda m: own[m[0].lower()], head, flags=re.I)
+    return told[:1].upper() + told[1:] + quote + rest
+
+
 _NAME_SKIP = {"the", "of", "von", "van", "de", "del", "la", "le", "and"}
 
 

@@ -1,7 +1,8 @@
 # 85. Fourteen changes from the review of Codex's two versions
 
-**Status (2026-12-25): built on `claude/project-thread-8xkg8q` as f986 to f999 and f1029, one commit each but f992, which has two. Not on main: the owner
-is asked before the merge.** The owner, 2026-12-25: "Go ahead and bring all the recommended changes from expedition and traveler as one branch."
+**Status (2026-12-25): built as f986 to f999 and f1029, one commit each but f992, which has two, and merged into main that day.** The owner,
+2026-12-25 13:59: "Go ahead and bring all the recommended changes from expedition and traveler as one branch." And at 22:24, asked for the merge with
+half of the journal switch on and the roads shown to the model for a line with a road in quotes: "yes merge the branch."
 
 The review read Codex's Expedition (c968 to c995) and its phone game Traveler (c993) and brought neither over. It proposed fourteen small changes
 instead, written new in main's own code: ten ideas Codex had first, and four faults that both of its versions have too. The whole review, with the
@@ -13,13 +14,14 @@ Marks: `[owner]` the owner's words, `[mine]` my choice where the owner had not c
 
 ## 1. What was decided
 
-- One branch, all fourteen `[owner]`. The merge into main is a question of its own.
+- One branch, all fourteen `[owner]`. The merge into main was a question of its own, and the owner said yes to it `[owner]`.
 - **The journal switch** (`note_when_due` in `data/rules/reply.yaml`, f808, row 1b of doc 42). The rule the owner approved: it is played off and on, and
   goes on if the runaway notes stop and a judge who doesn't know which is which finds the replies no worse; otherwise it stays off and both sides go
   to the owner. Played, it met doc 42's bar and the notes stopped, but the judges leaned to it off, 17 lines to 14. Of its two halves the prompt's
   line can change any speech, and the note's place leaves the speech of a first try as it was. So the place goes for every player, the line stays,
   and the key is taken out (f1029) `[mine]`. That half passes the rule: two judges put it level with the key off, 6 lines to 7, with 29 of 46 answers
-  word for word the same. The rule spoke of the whole key, so the owner is asked for the half by name before the merge.
+  word for word the same. The rule spoke of the whole key, so the owner was asked for the half by name, and the merge has it
+  `[owner]`.
 - **Where the guild explains itself:** the first time a character stands in a guild hall, in the words Codex wrote for it `[mine]`. The review's reason:
   on main the board opens from anywhere in town, so "the first board you can reach" would again be the first walk into town.
 - **The cook's phrase** (f999) is the last of the fourteen, so that it can be dropped alone if the accents go. On 2026-12-25 the owner approved new voices
@@ -118,7 +120,7 @@ any other line: as before
 at a fork the shortcut takes a road only when the player's own words and the whole line name the same one; otherwise the fork is asked about
 ```
 
-All of it has a key of its own, `quoted_ways_to_reader` in `data/rules/interpret.yaml`, and ships on `[mine]`; off, the shortcut takes the quoted words
+All of it has a key of its own, `quoted_ways_to_reader` in `data/rules/interpret.yaml`, and ships on `[owner]`; off, the shortcut takes the quoted words
 for the player's own, as it did. At a road's stop and at a dungeon's mouth the shortcut leaves such a line too, but no way out is shown to the reader
 there, so a way named in quotes and meant is refused, at no cost in time.
 

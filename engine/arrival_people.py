@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import random
 import re
 
-from engine import clock, moments, routines
+from engine import clock, first_sight, moments, routines
 
 
 LEGACY = "Give the place and one person doing one thing; the rest waits until they look."
@@ -37,7 +37,7 @@ class Arrival:
 def resolve(ws, actor_id: str, *, allow_visit=True) -> Arrival:
     rules = routines.R["arrival_visits"]
     if not rules["enabled"]:
-        return Arrival(LEGACY)
+        return Arrival(first_sight.directive(ws, actor_id) or LEGACY)      # (f1035) a place new to them is told whole
     place = ws.world.places[ws.player_of(actor_id).location]
     visitors = [n for n in ws.present if n.activity]
     key = f"arrival:{place.id}"
@@ -66,7 +66,7 @@ def resolve(ws, actor_id: str, *, allow_visit=True) -> Arrival:
 
 
 def bind(event, arrival: Arrival):
-    if arrival.directive == LEGACY:
+    if not arrival.individuals:                                            # (f1035) nobody to check for, whatever the words
         return event
     from engine import passage_facts
     return passage_facts.bind(event, arrival.check)
