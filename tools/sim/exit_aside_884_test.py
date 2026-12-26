@@ -7,7 +7,7 @@ shortcut did. With data/rules/interpret.yaml exit_shortcut_aside on, the exit ro
 f841's forms, the owner's Q13) take no line; Maren's rows stay (the owner, 2026-12-06: no model read added for each line typed while she
 is beside the player, the decision of 2026-11-24); exit_request itself, and the pane's #goroad, are untouched.
 Held here, the class away from the found towns first (Riverhaven, Redstone, Frostholm), the found lines of Parth and the Greywood last:
-the key ships off and with it off the shortcut takes what it took; with it on no intercept takes a leaving line, a stubbed reading of
+the key ships on (f1048); with it off the shortcut takes what it took; with it on no intercept takes a leaving line, a stubbed reading of
 each line of several acts runs its steps in order and leaves last (a second character standing beside the first, untouched), "take
 the north rd" read as the North Road leaves south, "Thanks Bram, off to the north gate" read as a word then a move does the word first,
 then the move; Maren's rows still take a line said to her while she walks with them (the leaving in it lost, the cost the owner
@@ -42,8 +42,8 @@ ra.R["chance_per_leg"] = 0                            # no road events: where a 
 KEY, WAYS = "exit_shortcut_aside", "ways_out_shown"
 SHIPPED = candidates.I.get(KEY, "absent")
 WAYS_SHIPPED = candidates.I.get(WAYS, "absent")                # f881's own key, as data ships it: read, never assumed
-check("the key ships off, in the data file", SHIPPED is False
-      and "\nexit_shortcut_aside: false" in Path("data/rules/interpret.yaml").read_text(encoding="utf-8"), SHIPPED)
+check("the key ships on, in the data file", SHIPPED is True and WAYS_SHIPPED is True
+      and "\nexit_shortcut_aside: true" in Path("data/rules/interpret.yaml").read_text(encoding="utf-8"), SHIPPED)
 
 
 def keyed(aside, ways=None):
@@ -126,13 +126,13 @@ def leaves_last(label: str, r: dict, steps: list, way: tuple) -> None:
 
 # ---- with the key off, nothing changes: the shortcut takes the line whole, as before (today's stage, not right)
 r = played("riverhaven", "sell the pelts to the hunter and head out on the river road",
-           [{"kind": "sell", "item": "dire wolf pelt"}, {"kind": "move", "destination": "river_road"}], None, "exit_aside_884_off_river")
+           [{"kind": "sell", "item": "dire wolf pelt"}, {"kind": "move", "destination": "river_road"}], False, "exit_aside_884_off_river")
 check("key off, Riverhaven: the shortcut takes 'sell the pelts ... and head out on the river road' whole and leaves west; the sale never runs",
       r["took"] == ["exit"] and r["order"] == [("leave", "west", "willowmead")] and r["loc"] == "willowmead", r)
-r = played("frostholm", "take the north rd", [{"kind": "move", "destination": "north_road"}], None, "exit_aside_884_off_frost")
+r = played("frostholm", "take the north rd", [{"kind": "move", "destination": "north_road"}], False, "exit_aside_884_off_frost")
 check("key off, Frostholm: 'take the north rd' is the shortcut's, north by the Cloud Stair (today's stage)",
       r["took"] == ["exit"] and r["order"] == [("leave", "north", "hrimgard")], r)
-r = played("trading_square", "Thanks Bram, that was close", [{"kind": "look"}], None, "exit_aside_884_off_late", hire=True)
+r = played("trading_square", "Thanks Bram, that was close", [{"kind": "look"}], False, "exit_aside_884_off_late", hire=True)
 check("key off: a thanks to a hire by f841's forms alone is the late row's (hire_late)", r["took"] == ["hire_late"], r)
 
 # ---- with the key on: Riverhaven, Redstone and Frostholm
@@ -178,7 +178,7 @@ r = played("trading_square", "Thanks Maren, off to the north gate",
            "exit_aside_884_maren_leave", maren=True)
 check("key on, Maren walking with them: 'Thanks Maren, off to the north gate' is her late row's talk and the leaving is lost (the cost "
       "the owner accepted)", r["took"] == ["mentor_named_late"] and r["order"] == [("talk", "Maren")] and not r["asked"], r)
-r = played("trading_square", "Thanks Maren, off to the north gate", [], None, "exit_aside_884_maren_leave_off", maren=True)
+r = played("trading_square", "Thanks Maren, off to the north gate", [], False, "exit_aside_884_maren_leave_off", maren=True)
 check("...with the key off the shortcut takes it and leaves, as before", r["took"] == ["exit"] and r["order"] == [("leave", "north", None)], r)
 
 # ---- exit_request itself and the pane's button are untouched
@@ -207,7 +207,7 @@ def button(aside, name):
     out = (ws.player.location, ws.minutes - m0)
     g.close()
     return out
-off_, on_ = button(None, "exit_aside_884_button_off"), button(True, "exit_aside_884_button_on")
+off_, on_ = button(False, "exit_aside_884_button_off"), button(True, "exit_aside_884_button_on")
 check("#goroad west ends where it did, in the same minutes, with the key on", off_ == on_ and off_[0] == "parth", (off_, on_))
 
 # ---- the startup check
@@ -248,7 +248,7 @@ check("...and both things are in the pack when it leaves", {"rope", "shortsword"
 r = played("greywood", "Take both things lying there and leave for the southeast", PLAN, True, "exit_aside_884_grey_unnamed", ground=("shortsword", "rope"))
 check("...the found line names neither thing, so B3's words rule (c307) takes none and the leaving waits with it",
       r["took"] == [] and r["order"] == [("pick_up", "shortsword")] and r["loc"] == "greywood" and not r["pack"], r)
-r = played("greywood", "Take both things lying there and leave for the southeast", [], None, "exit_aside_884_grey_off", ground=("shortsword", "rope"))
+r = played("greywood", "Take both things lying there and leave for the southeast", [], False, "exit_aside_884_grey_off", ground=("shortsword", "rope"))
 check("key off, the Greywood: the shortcut leaves at once and nothing is picked up (today's stage)",
       r["took"] == ["exit"] and r["order"] == [("leave", "southeast", "parth")], r)
 
@@ -324,9 +324,8 @@ check("--exit-aside off: the rest as today, right; the four judged on today's st
 check("...each listed with what the shortcut did, so a measure counts it in both arms",
       all(held[n]["handled_by"] == "exit" and held[n]["moves"] == today and held[n]["kinds"] == []
           for n, (_, _, _, _, today) in NEW.items() if n in held), held)
-check("unset, offline: as data has it, but a case right only with the key on is read with it on (as the fight's zone key, f819): all "
-      "counted, all right", unset["wrong"] == [] and unset["cases"] == len(TIED) and not unset.get("shortcut_took")
-      and {n for n, a, _ in outs[None][1] if a} == set(NEW), (unset.get("wrong"), outs[None][1]))
+check("unset, offline: as data has it, on, a case right only with the key on among them: all counted, all right", unset["wrong"] == [] and unset["cases"] == len(TIED) and not unset.get("shortcut_took")
+      and {n for n, a, _ in outs[None][1] if a} == {c["name"] for c in TIED}, (unset.get("wrong"), outs[None][1]))
 check("...and both keys are as data has them after", candidates.I.get(KEY) is SHIPPED and candidates.I.get(WAYS) is WAYS_SHIPPED,
       (candidates.I.get(KEY), candidates.I.get(WAYS), WAYS_SHIPPED))
 ran = subprocess.run([sys.executable, "tools/interp_eval.py", "--exit-aside", "on", "--only", ",".join(c["name"] for c in TIED)],

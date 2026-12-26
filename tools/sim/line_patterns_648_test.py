@@ -32,6 +32,8 @@ simlib.install(simlib.Stub("warrior", 1))
 simlib.quiet_console()
 from tools import interp_eval, line_census
 
+from engine import candidates
+candidates.I.update(exit_shortcut_aside=False, ways_out_shown=False)          # (f1048) the shortcut's own rules are held here with it on duty
 bad = []
 def check(n, ok, x=""):
     print(("ok   " if ok else "FAIL ") + n, "" if ok else x, file=sys.__stdout__)

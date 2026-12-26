@@ -143,6 +143,19 @@ check("the source of a reading is named from what took the line, by the game's o
       and hour_run.reading_source("trial", True, True) == "intercept" and hour_run.reading_source("exit", False, False) == "intercept"
       and hour_run.reading_source("answer:fork", True, True) == "answer" and hour_run.reading_source("nothing", True, True) == "none", "")
 # (f859) her questions are gone: the way out east of Parth forks and asks which road; seed 722 walks to the fork with nothing on the road
+SHORTCUT = """import runpy, sys
+sys.path[:0] = [".", "tools"]
+from engine import candidates
+candidates.I.update(exit_shortcut_aside=False, ways_out_shown=False)
+sys.argv = ["tools/hour_run.py", *sys.argv[1:]]
+runpy.run_path("tools/hour_run.py", run_name="__main__")"""
+
+
+def with_shortcut(*a):
+    """(f1048) The runner in a game whose exit shortcut is on duty: the one intercept that takes a line and asks on."""
+    return subprocess.run([sys.executable, "-c", SHORTCUT, *a], capture_output=True, text=True, encoding="utf-8", timeout=600)
+
+
 FORK_START = {"seed": 722, "tutorial": False, "facts": {"level": 1, "place": "south_fields"}}
 FORK_LINE = "I head out of town to the east."
 FORK_HINT = "(no fork asked? seed 722 may have met a road event before the fork: the walk out rolls them)"
@@ -151,7 +164,7 @@ mixed = {"segments": [{"id": "mix", "start": FORK_START, "lines": [
     {"say": FORK_LINE, "expect": {"handled_by": "interpret", "kinds": ["look"]}, "answers": ["I turn back."]}]}]}
 p = WORK / "mixed.yaml"
 p.write_text(yaml.safe_dump(mixed), encoding="utf-8")
-ran = tool(str(p), "--out", str(WORK / "mixed_out"), "--kept", str(KEPT))
+ran = with_shortcut(str(p), "--out", str(WORK / "mixed_out"), "--kept", str(KEPT))
 mrows = rows_of(WORK / "mixed_out", "mix")
 ml = [r for r in mrows if r["row"] == "line"]
 msummary = json.loads((WORK / "mixed_out" / "summary.json").read_text(encoding="utf-8"))
@@ -174,7 +187,7 @@ unans = {"segments": [{"id": "una", "start": FORK_START, "lines": [
     {"say": "I look around.", "expect": {"handled_by": "interpret", "kinds": ["look"]}}]}]}
 p = WORK / "unanswered.yaml"
 p.write_text(yaml.safe_dump(unans), encoding="utf-8")
-tool(str(p), "--out", str(WORK / "una_out"), "--kept", str(KEPT))
+with_shortcut(str(p), "--out", str(WORK / "una_out"), "--kept", str(KEPT))
 usummary = json.loads((WORK / "una_out" / "summary.json").read_text(encoding="utf-8"))
 ut = usummary["runs"][0]["thrown_out"] or {}
 ul = [r for r in rows_of(WORK / "una_out", "una") if r["row"] == "line"]

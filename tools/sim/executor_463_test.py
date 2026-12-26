@@ -15,7 +15,7 @@ simlib.install(stub)
 import config
 from core import paths                     # (f779) a log read back where the game wrote it
 import ui.console as uc
-from engine import failures, ledger
+from engine import candidates, failures, ledger
 from llm.gateway import LLMError
 from storage import statehash
 bad = []
@@ -143,7 +143,10 @@ check("the write fence is armed while the line runs, and off after it", armed.ge
 
 # ---- an intercepted line is one operation and the tail; a pane command is an operation of its own
 stub.plan = [{"kind": "look"}]
+keys = dict(candidates.I)
+candidates.I.update(exit_shortcut_aside=False, ways_out_shown=False)          # (f1048) the exit rule on duty for this line: an intercept's
 stood = ws.turn("I head out the south gate")
+candidates.I.update(keys)
 kinds = [o["kind"] for o in ops_of_input()]
 check("an intercepted line is the first operation whole, its passage, then the tail", stood is True and kinds == ["line", "passage", "tail"] and ws.player.location == "south_fields",
       (stood, kinds, ws.player.location))
