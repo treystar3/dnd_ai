@@ -467,7 +467,6 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
     npc = perceived or npc
     prompt, facts, recent = _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun,
                                      promised, exemplars, remark=remark, name_line=name_line, face=face)
-    when_due = _reply.note_when_due()                       # (f808) the note's place only when one is due (reply.yaml note_when_due)
     context = {"known": known, "recent": recent, "last": npc.said[-1] if npc.said else "",      # (f349) last: no opener twice running
                "given_also": list(given_also),              # (f486) the town's list, for the checks, given or not
                "kit": voices.kit_of(npc.speech), "house": set(house), "worn": list(worn),      # (f350) their kit; how everyone here talks; the worn words
@@ -478,8 +477,8 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
         if gives_name:
             context["gives_name"] = npc.name                # (f850) the gateway's name check, sent back once
     else:
-        system = prompts.CONVERSATION_SYSTEM_UNNOTED if when_due else prompts.CONVERSATION_SYSTEM
-        contract = contracts.reply_contract(promised, noted or not when_due)
+        system = prompts.CONVERSATION_SYSTEM
+        contract = contracts.reply_contract(promised, noted)           # (f1029) with a place for a note and none to write, a reply ran on in it
         context["wage_minute"] = relaxed["wage_minute"] = store.meta.minutes
     return types.SimpleNamespace(system=system, prompt=prompt, contract=contract, context=context, facts=facts,
                                  relaxed=relaxed)

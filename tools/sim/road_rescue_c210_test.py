@@ -334,7 +334,7 @@ def verify_profile():
     assert not config.DECLARATION_READING and not config.SUPPORT_READING
     off = {"inventory": ["bind_typed_trades", "bind_shop_clicks", "verify_purchase_authority"],
            "objects": ["marker_relations"], "routines": ["arrival_visits.enabled"],
-           "reply": ["decide_then_speak", "note_when_due"], "memory": ["recall.attributed"],
+           "reply": ["decide_then_speak"], "memory": ["recall.attributed"],
            "combat": ["move_names_zone"], "prose": ["plain_text"]}
     for name, settings in off.items():
         rules = yamlio.safe_load(Path(f"data/rules/{name}.yaml").read_text(encoding="utf-8"))

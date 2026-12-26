@@ -3,11 +3,10 @@ note written after that, on the copy in memory alone: the save never held it, so
 asked for it again. Kept, a note stays on the page, so it is the one line that was asked for: what a model writes under it is left out.
 Held here with the real note_due (scenes/world.py) and read from the save: the note, the trust it was written at and the memories they
 held then, the talk's own among them; nothing the reply had saved is lost by it; the journal shows it, after a close too; the next
-reply is not asked for one, and with reply.yaml note_when_due on it has no place for one either; what they come to feel or remember
-since makes it due again, and the new note takes the old one's place; someone who ends the talk; the decide-then-speak path; a reply
-whose turn did not stand leaves none; a note is the acting character's and no other's. Second cases: the guild master, traders in the
-square, a second character in a scene of their own; and Maren, whose journal lines are written for her (doc 48): she is asked for none,
-and one of hers in the save is passed over.
+reply is not asked for one and has no place for one (f1029); what they come to feel or remember since makes it due again, and the new
+note takes the old one's place; someone who ends the talk; the decide-then-speak path; a reply whose turn did not stand leaves none; a
+note is the acting character's and no other's. Second cases: the guild master, traders in the square, a second character in a scene of
+their own; and Maren, whose journal lines are written for her (doc 48): she is asked for none, and one of hers in the save is passed over.
 Run: python tools/sim/note_kept_986_test.py"""
 import sys
 sys.path.insert(0, ".")
@@ -125,21 +124,17 @@ check("the journal shows the note", journal(person) == [NOTE], journal(person))
 check("by the real rule it is not due again, for the person here and the one in the save",
       not ws.note_due(now) and not any(ws.note_due(n) for n in ws.present if n.id == person.id))
 
-# ---- the next reply is not asked, and with the key on it has no place for one
-check("the next reply is not asked for a note", free(say(person, "What do you do all day?")))
-reply.R["note_when_due"] = True
-try:
-    asked = say(person, "Has it been a quiet week?")
-    check("...and with note_when_due on it has no place for one", free(asked) and "journal_note" not in asked[1], (due(asked), "journal_note" in asked[1]))
-    SIGNS = f"{master.name}, who runs the guild house and signs off its contracts."
-    named(master)
-    asked = say(master, "Who signs off the contracts here?", journal_note=SIGNS)
-    check("a second person, the key still on: asked, given a place for it, and it is in the save",
-          due(asked) and "journal_note" in asked[1] and view(master).journal_note == SIGNS, (due(asked), repr(view(master).journal_note)))
-    asked = say(master, "Is there much work about?")
-    check("...and then neither asked nor given a place", free(asked) and "journal_note" not in asked[1], (due(asked), "journal_note" in asked[1]))
-finally:
-    reply.R["note_when_due"] = False
+# ---- the next reply is not asked, and has no place for one
+asked = say(person, "What do you do all day?")
+check("the next reply is not asked for a note and has no place for one", free(asked) and "journal_note" not in asked[1],
+      (due(asked), "journal_note" in asked[1]))
+SIGNS = f"{master.name}, who runs the guild house and signs off its contracts."
+named(master)
+asked = say(master, "Who signs off the contracts here?", journal_note=SIGNS)
+check("a second person: asked, given a place for it, and it is in the save",
+      due(asked) and "journal_note" in asked[1] and view(master).journal_note == SIGNS, (due(asked), repr(view(master).journal_note)))
+asked = say(master, "Is there much work about?")
+check("...and then neither asked nor given a place", free(asked) and "journal_note" not in asked[1], (due(asked), "journal_note" in asked[1]))
 
 # ---- due again when something has changed, and brought up to date over the old one
 was = view(master)

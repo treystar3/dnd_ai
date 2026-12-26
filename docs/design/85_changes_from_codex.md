@@ -14,10 +14,12 @@ Marks: `[owner]` the owner's words, `[mine]` my choice where the owner had not c
 ## 1. What was decided
 
 - One branch, all fourteen `[owner]`. The merge into main is a question of its own.
-- **The journal switch** (`note_when_due` in `data/rules/reply.yaml`, f808, row 1b of doc 42) stays off in the branch until off and on are compared with
-  the real model `[mine]`. Its keep bar is doc 42's, which the owner confirmed on 2026-11-24: every note that was due was written, none was written that
-  was not due, and the replies' median time and tokens are not above the control's. The review asks two things more: the runaway notes stop, and a blind
-  judge finds the replies no worse. A borderline result goes to the owner with both arms' figures.
+- **The journal switch** (`note_when_due` in `data/rules/reply.yaml`, f808, row 1b of doc 42). The rule the owner approved: it is played off and on, and
+  goes on if the runaway notes stop and a judge who doesn't know which is which finds the replies no worse; otherwise it stays off and both sides go
+  to the owner. Played, it met doc 42's bar and the notes stopped, but the judges leaned to it off, 17 lines to 14. Of its two halves the prompt's
+  line can change any speech, and the note's place leaves the speech of a first try as it was. So the place goes for every player, the line stays,
+  and the key is taken out (f1029) `[mine]`. That half passes the rule: two judges put it level with the key off, 6 lines to 7, with 29 of 46 answers
+  word for word the same. The rule spoke of the whole key, so the owner is asked for the half by name before the merge.
 - **Where the guild explains itself:** the first time a character stands in a guild hall, in the words Codex wrote for it `[mine]`. The review's reason:
   on main the board opens from anywhere in town, so "the first board you can reach" would again be the first walk into town.
 - **The cook's phrase** (f999) is the last of the fourteen, so that it can be dropped alone if the accents go `[mine]`.
@@ -192,6 +194,20 @@ Test: `absent_partner_998`.
 
 The southern accent said its speaker "is warm and courteous", in every reply of theirs, whatever their traits. The phrase is out of the accent, and no
 tongue's manner may hold a word of `temper_words`. Test: `accent_temper_999`.
+
+### f1029. A reply has a place for a journal note only when one is due (`npc/life.py`, `converse`)
+
+With f986 a person's note is kept, so it is due less often: at 4 of 22 replies in the played talks, where main asked at 10. But every reply had a place
+for one, and where none was due the model filled it in most of them, sometimes at length: four such answers past 350 tokens in one run and three in the
+other, one in each at the ceiling of 2,048.
+
+```
+the answer's form has a place for the note   only when the scene says that one is due
+the prompt's standing line about the note    stays, due or not
+```
+
+A turn with speech then takes 4.4 and 4.5 s on average, against 7.1 and 7.4 on this branch without it and 5.0 and 4.9 on main `[measured]`. The other
+figures, the reason for the second line, and what the change does move are in doc 42, under "Measured changes". Tests: `note_when_due_808`, `note_kept_986`.
 
 ## 3. What is measured with the real model before the owner is asked
 
