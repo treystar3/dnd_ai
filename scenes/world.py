@@ -153,6 +153,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.crash_after_commit = ""  # (f467) the suite's injection (simlib.Game.crash_after_commit): the game stops right after this kind's commit
         self.last_budget: dict = {}   # (f468) the last input's budget, closed: what it estimated, deferred, dropped, stood in for (the turn log's)
         self.recovered_at_load = 0    # (f471) outcomes told at this load (recover_unshown): the first row after it says so, the night tool too
+        self._recovered_told = False  # (f1043) whether any of it was told in words: a passage or a line said, more than a note or a roll
         self.combat: CombatScene | None = None
         self.wildlife = None
         self.wildlife_at = None                # (f700) the minute it was seen
@@ -1216,16 +1217,25 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return names.mend_pronouns(x) if isinstance(x, str) else x
 
         told = {i for e in pending.values() for c in (e.get("calls") or []) if c[0] == "waited" for i in c[1]}   # (f722) told by a telling that stood
-        with actor.input_origin(actor.actor_of(self), None if any(shared(i) for i in ids) else ""):
-            console.narrate(failures.shown_later(self.rng))
+        headed = self._recovered_told = False
+
+        def head():                                                        # (f1043) said before the first thing shown, never over nothing
+            nonlocal headed
+            if not headed:
+                headed = True
+                with actor.input_origin(actor.actor_of(self), None if any(shared(i) for i in ids) else ""):
+                    console.narrate(failures.shown_later(self.rng))
+
         for op_id in ids:
             with actor.input_origin(actor.actor_of(self), None if shared(op_id) else ""):
                 entry = pending[op_id]
                 excerpts = []
 
                 def publish(name, *args, **kwargs):
+                    head()
                     fn = getattr(console, name)
                     if name in {"narrate", "say", "npc_says", "dialogue", "ledger"}:
+                        self._recovered_told |= name != "ledger"
                         from engine import interpreter_context
                         with interpreter_context.published_output(name) as delivered:
                             fn(*args, **kwargs)
@@ -1268,8 +1278,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                         publish("narrate", mended(line))
                 self.store.mark_shown(op_id, recovered_excerpts=excerpts)
             _op.present(op_id, "recovered")
-        self.recovered_at_load = len(ids)
-        self.__dict__["_recovered_unreported"] = len(ids)
+        self.recovered_at_load = self.__dict__["_recovered_unreported"] = len(ids)
         return True
 
     @actor.bound
@@ -1323,8 +1332,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def _open_character(self) -> None:
         moved = self.open_world()                                           # (f736) and the lines that tell who it stood elsewhere
         recovered = self.recover_unshown()                                  # (f467) first: what stood before the game last closed, never shown
+        told = recovered and self._recovered_told
         # (f949) a first line recovered at this open: no waking written over it; (f1042) nor over a game played by its panes, whose steps no turn counts
-        first_time = self.store.meta.turn == 0 and self.store.meta.steps == 0 and not recovered
+        first_time = self.store.meta.turn == 0 and self.store.meta.steps == 0 and not told
         me = self.player_of(self.acting)
         if me.location in me.visited:
             self.restore(me.location)                                       # (f764) stood here before: put back, never arrived at again
@@ -1354,22 +1364,22 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             saved, shown = self.store.load_story()
             if shown:
                 self.recent_narration = saved[-6:]
-                if recovered:
-                    pass                                                   # (f467) the remembered passage is of before what was just told: not shown again (owner question 12)
-                elif shown.get("type") == "dialogue":
-                    console.dialogue(shown.get("before", ""), shown.get("speaker", ""), shown.get("speech", ""), shown.get("after", ""))
-                elif shown.get("type") == "says":
-                    console.npc_says(shown.get("speaker", ""), shown.get("speech", ""), shown.get("gesture", ""))
-                elif shown.get("type") == "note":
-                    console.note(shown["text"])
-                elif shown.get("type") == "ledger":
-                    console.ledger(shown["text"])
-                else:
-                    console.narrate(shown.get("text", ""))
-            elif not recovered:
+            if told or recovered and self.store.load_combat():             # (f1043) a fight goes on: its own lines come next, never a calm scene
+                pass                                                       # (f467) the remembered passage is of before what was just told: not shown again (owner question 12)
+            elif not shown or recovered:                                   # (f1043) what stood had no words of its own: the scene is told as it now is
                 from engine import stay
                 self.opening_passage(f"The player is {stay.inside(self) or 'here'}, picking up where they left off. Describe the scene, "   # (f995)
                                      "mentioning at most two of the people present.")            # (f413) no length (f375)
+            elif shown.get("type") == "dialogue":
+                console.dialogue(shown.get("before", ""), shown.get("speaker", ""), shown.get("speech", ""), shown.get("after", ""))
+            elif shown.get("type") == "says":
+                console.npc_says(shown.get("speaker", ""), shown.get("speech", ""), shown.get("gesture", ""))
+            elif shown.get("type") == "note":
+                console.note(shown["text"])
+            elif shown.get("type") == "ledger":
+                console.ledger(shown["text"])
+            else:
+                console.narrate(shown.get("text", ""))
             if kit_text:
                 c = self.player.character
                 held = [i.name for i in [*c.equipment.values(), *c.inventory]] + [f"{m.name} ({m.description})" for m in c.companions]

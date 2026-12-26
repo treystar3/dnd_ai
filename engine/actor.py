@@ -201,7 +201,7 @@ OPENING: dict[str, Opening] = {
                                               "where the place's people are written (an arrival only where they never stood)"),
     **_opens(REMADE, "_door_loc", "the opening's restore: where the character stands, so the next line's door reads no arrival"),
     **_opens(REMADE, "weight_hint", "the opening: none on a reload"),
-    **_opens(REMADE, "recovered_at_load _recovered_unreported", "the opening's recovery of what stood and was never shown (recover_unshown)"),
+    **_opens(REMADE, "recovered_at_load _recovered_unreported _recovered_told", "the opening's recovery of what stood and was never shown (recover_unshown)"),
     **_opens(REMADE, "_people_missing", "the opening's entry, when the place's people could not be written"),
     **_opens(REMADE, "_talk_saved", "the talk row, read as the scene is made, with the place it was opened at: it waits there, across lines, "
                                     "for its speaker (restore_talk)"),
