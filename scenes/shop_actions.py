@@ -7,7 +7,7 @@ Mixed into WorldScene. A button click runs quietly: one line in the log, no narr
 from engine import clock, crafting, inventory as inv, items, money, needs, pools, property as property_rules, pulse, quests
 from engine import regard                                   # (f480)
 from engine.names import cap_first
-from scenes.inventory_actions import quality_name
+from scenes.inventory_actions import MADE_TO_ORDER, quality_name
 from core import yamlio
 from pathlib import Path
 from typing import NamedTuple
@@ -205,10 +205,16 @@ class ShopActions:
     def least_cost(self, item) -> int | None:
         """(f970) The least the acting character would be quoted for one of these today, a barter and a won haggle left out (counting them
         would make a sale with a barter running pay less); for a piece of one's own making no trade sells, what went into it by its quality
-        (f971), the same for every character (f975); None for anything else."""
+        (f971), the same for every character (f975); for a piece made to order, what the order would cost (f972); None for anything else."""
         quotes = [self.quote_sum(price, rid, kind, good, deals=False) for kind, price, rid, good in self.fixed_prices(item)]
         if quotes:
             return min(quotes)
+        if item.source == MADE_TO_ORDER:     # (f972) whose material it was is not kept: the lower of the two orders, at today's standing quotes
+            raw = crafting.unworked(item)
+            quoted = self.least_cost(raw)    # an order is a purchase: discounts count, where one's own work takes the plain price (material_cost)
+            unit = inv.unit_value(raw) if quoted is None else quoted
+            return min(self.order_price(self.acting, item, False),
+                       self.order_price(self.acting, item, True) + crafting.units_for(items.base_of(item)) * unit)
         return crafting.work_cost(item, self.material_cost(item), self.least_fee(item)) if crafting.capped_work(item) else None
 
     def material_cost(self, item) -> int:

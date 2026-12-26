@@ -17,6 +17,7 @@ from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 
 R = inv.RULES
+MADE_TO_ORDER = "made to order"                            # (f972) the source of a piece a crafter made for the player: never "your own work"
 
 
 STEP_BREAK = re.compile(r"\s*(?:[,:;.!?]+\s*(?:(?:and\s+)?then\s+|(?:and|so|but)\s+)?|"
@@ -1811,6 +1812,15 @@ class InventoryActions:
         self.narrate(f"The player spends a couple of hours {'with their tools, no workshop needed,' if practiced else 'at the ' + station.replace('_', ' ')} and makes "
                      f"{item.name} from {items.MATERIALS[material].name} - {item.rarity} work.", text)
 
+    def order_price(self, actor_id: str, item, own_material: bool) -> int:
+        """(f972) What a crafter asks this character for making this piece, from the character's material or the crafter's: one sum for
+        the charge (on_commission) and for the most the piece sells for (least_cost), so the two cannot drift apart."""
+        c = self.player_of(actor_id).character
+        common_value = items.price(item.model_copy(update={"rarity": "common"}))
+        materials_cost = 0 if own_material else crafting.units_for(items.base_of(item)) * items.price(crafting.unworked(item))
+        haggle = 1 - (crafting.mechanic(c, "haggler") + crafting.mechanic(c, "commission_broker")) / 100
+        return round((common_value * crafting.RULES["commission_labor"] + materials_cost) * haggle)
+
     def on_commission(self, intent, text: str) -> None:
         c = self.player.character
         words = f"{intent.item} {text}"
@@ -1831,10 +1841,8 @@ class InventoryActions:
         role = self.world.roles[crafter.role]
         rng = self.rng
         item = crafting.make_gear(base, material, role.craft_skill, rng, cap=None if use_own else level_cap)
-        common_value = items.price(items.make(base.id, "common", item.item_level, material=material))
-        materials_cost = 0 if use_own else need * items.price(items.make_raw(material))
-        haggle = 1 - (crafting.mechanic(c, "haggler") + crafting.mechanic(c, "commission_broker")) / 100
-        price = round((common_value * crafting.RULES["commission_labor"] + materials_cost) * haggle)
+        item.source = MADE_TO_ORDER
+        price = self.order_price(self.acting, item, bool(use_own))
         if c.coins < price:
             self.refuse(f"{crafter.label(self.acting)} would want {money.words(price)} for {base.name} in "
                          f"{items.MATERIALS[material].name}; you have {money.words(c.coins)}.")
