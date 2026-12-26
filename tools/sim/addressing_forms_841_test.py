@@ -25,6 +25,7 @@ from engine import addressing, candidates, combat, exits, party
 from npc.models import NPC
 from scenes.combat_scene import CombatScene
 
+candidates.I.update(exit_shortcut_aside=False, ways_out_shown=False)          # (f1048) the shortcut's own rules are held here with it on duty
 bad = []
 def check(n, ok, x=""):
     print(("ok   " if ok else "FAIL ") + n, "" if ok else x, file=sys.__stdout__)

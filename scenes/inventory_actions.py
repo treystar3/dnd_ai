@@ -119,6 +119,13 @@ class InventoryActions:
     def lot_clause(self, intent, text: str, *, with_recipient=False, stock=None) -> str:
         return self.step_words(intent, text, with_recipient=with_recipient, stock=stock).text
 
+    def lot_words(self, intent, text: str, *, with_recipient=False, stock=None) -> str:
+        """(f1045) The words that tell one lot from another: the step's own clause, or, where the line tells none apart as its own, the
+        deed's object words when the thing the reader named is among them (as holding.bind reads them)."""
+        said = self.step_words(intent, text, with_recipient=with_recipient, stock=stock)
+        named = said.how == "none" and holding.shared_words(holding.words(intent.item), holding.words(said.line))
+        return said.text or (said.line if named else "")
+
     def step_words(self, intent, text: str, *, with_recipient=False, stock=None) -> holding.Said:
         """(c307) Keep B3's clause text and distinguish missing words from a withheld deed."""
         from engine import actions, hygiene
@@ -405,7 +412,7 @@ class InventoryActions:
         return re.sub(pattern, omit, clause, flags=re.I), addressed
 
     def lot_for_action(self, bag, intent, text, *, unambiguous=False):
-        return inv.select_lot(bag, intent.item, clause=self.lot_clause(intent, text),
+        return inv.select_lot(bag, intent.item, clause=self.lot_words(intent, text),
                               world=self.world, unambiguous=unambiguous)
 
     def lot_recipient(self, intent, text, to):
@@ -700,7 +707,7 @@ class InventoryActions:
         else:
             if not item_words and self.held_off(intent, text):
                 return
-            text = text if item_words else self.lot_clause(intent, text, with_recipient=True)
+            text = text if item_words else self.lot_words(intent, text, with_recipient=True)
             clause = text if item_words else self.lot_address(intent, text)[0]
             name, candidates = intent.item, pack
             bare_food = UNSPECIFIED_FOOD.fullmatch(clause)
@@ -898,7 +905,7 @@ class InventoryActions:
         if self.held_off(intent, text):
             return
         player = self.player_of(self.acting)
-        clause = self.lot_clause(intent, text)
+        clause = self.lot_words(intent, text)
         if not clause:
             self.refuse(missing)
             return
@@ -942,7 +949,7 @@ class InventoryActions:
         ground = inv.ground_items(state, self.minutes)
         if self.held_off(intent, text, stock=ground):
             return
-        clause = self.lot_clause(intent, text, stock=ground)
+        clause = self.lot_words(intent, text, stock=ground)
         if not clause:
             self.refuse("I'm not sure what you meant. Could you say it another way?")
             return
@@ -1590,7 +1597,7 @@ class InventoryActions:
             return
         player = self.player_of(self.acting)
         pack = player.character.inventory
-        clause = self.lot_clause(intent, text)
+        clause = self.lot_words(intent, text)
         choice = inv.select_lot(pack, intent.item, clause=clause, world=self.world)
         if not choice.item and not choice.refusal and self.refuse_key(intent.item or clause, "store"):
             return
@@ -1621,7 +1628,7 @@ class InventoryActions:
         if self.held_off(intent, text):
             return
         player = self.player_of(self.acting)
-        clause = self.lot_clause(intent, text)
+        clause = self.lot_words(intent, text)
         choice = inv.select_lot(player.stash, intent.item, clause=clause, world=self.world, holder=inv.STASH_NAMES)
         held = inv.select_lot(player.character.inventory, intent.item, clause=clause, world=self.world).item if intent.item else None
         if held is not None and not choice.item and not choice.refusal:
@@ -1968,7 +1975,7 @@ class InventoryActions:
             return
         if self.held_off(intent, text):
             return
-        clause = self.lot_clause(intent, text)
+        clause = self.lot_words(intent, text)
         choice = self.sale_selection(self.acting, intent.item, clause=clause)
         if choice.refusal:
             self.refuse_lot_choice(choice.refusal)

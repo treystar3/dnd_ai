@@ -21,7 +21,7 @@ def known(store, who):
 
 
 def run():
-    with patch.object(config, "SHARED_CONSEQUENCES", True), patch.object(config, "SUPPORT_READING", ""), closing(
+    with patch.object(config, "SHARED_CONSEQUENCES", True), closing(
             simlib.campaign("support_publication_c199", location="parth", seed=199)) as game:
         worker = game.scene
         worker.open_world()
