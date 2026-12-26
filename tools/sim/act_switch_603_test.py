@@ -33,7 +33,7 @@ check("the old path and its switch are retired: no ruling.run, no world_improv.r
 
 spied = []
 real = act.act
-act.act = lambda ws_, who, words, text: spied.append((who, text))
+act.act = lambda ws_, who, words, text, **kw: spied.append((who, text))
 with ws.operation("action:other", "I wave at the gulls"):
     ws.on_other(types.SimpleNamespace(kind="other", summary="wave at the gulls"), "I wave at the gulls.")
 act.act = real
@@ -138,7 +138,7 @@ attempt("I bar the north gate with a cart.", "bar the north gate with a cart", r
                "changes": [{"n": 1, "target": road.code, "becomes": "access", "state": "closed"}]})
 check("a partial whose closing of a way was refused leaves the way unbarred: no closure, no mark, nothing told of it",
       len(store.load_world_state()["effects"]) == n_fx and not any("bar the north gate" in m for m in store.load_place("trading_square").marks)
-      and "barred for a while" not in told[-1], told[-1][-300:])
+      and "barred for a while" not in told[-1] and "barred the way through" not in told[-1], told[-1][-300:])
 attempt("I ring the alarm bell again.", "ring the alarm bell again", selected=("signal", bell))
 check("what an act makes true besides its own changes is told to the narrator", told and "word of it will go round" in told[-1],
       told[-1][-300:] if told else "")

@@ -42,6 +42,18 @@ def _cap(s: str) -> str:
     return s[:1].upper() + s[1:]
 
 
+def indoors(place) -> bool:
+    """(f994) Whether this place is a room: of a kind that is one (stay.yaml indoors), and not marked open_air."""
+    return place.type in S.get("indoors", []) and not place.open_air
+
+
+def inside(ws) -> str:
+    """(f995) "inside the Tilted Plough", for an event that shows the place: a building of a town, or a house of their own, that the acting
+    character stands in. "" under the sky, in the wild, and at a part of the building (its yard, its cellar), which is told as the part."""
+    from engine import features
+    return f"inside {ws.place.name}" if indoors(ws.place) and ws.place.parent and features.spot_of(ws) is None else ""
+
+
 def tick(ws, narrated: bool = False, rng: random.Random | None = None) -> str:
     """The one change worth a line since the last turn here, or ''. `narrated`: the narrator wrote this turn (its passage is the update)."""
     prev = ws.__dict__.get("_stay")
@@ -51,7 +63,7 @@ def tick(ws, narrated: bool = False, rng: random.Random | None = None) -> str:
         return ""
     rng = rng or streams.get("scene")
     L = S["lines"]
-    inside = ws.place.type in S.get("indoors", [])
+    inside = indoors(ws.place)
     turn = ws.store.meta.turn
     last_people = ws.__dict__.get("_stay_people_turn", -99)
     gap_ok = turn - last_people >= int(S.get("gap_turns", 3))

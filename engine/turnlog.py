@@ -104,7 +104,7 @@ def begin(taps: bool = False) -> None:
     mine = actor.registers()
     mine.first_result = None                                   # (f821) each input stamps its own
     mine.open_turn = {"started": datetime.now(timezone.utc).isoformat(timespec="seconds"), "t0": time.perf_counter(), "rows": [],
-                      "shown": [], "rewrites": []}
+                      "shown": [], "rewrites": [], "voiced": []}
 
 
 def end(rolled_back: bool = False, command: dict | None = None, failure: str = "", crash: str = "", stood: str = "", stand_in: bool = False,
@@ -141,6 +141,8 @@ def end(rolled_back: bool = False, command: dict | None = None, failure: str = "
                     **({"deeds": deeds} if deeds else {}))
     if t["rewrites"]:
         rows[-1]["rewrites"] = t["rewrites"]
+    if t.get("voiced"):
+        rows[-1]["voiced"] = t["voiced"]                       # (f1033) how each townsperson's passage ended
     if t.get("observations"):
         rows[-1]["observations"] = t["observations"]
     if stood:
@@ -242,6 +244,13 @@ def rewrite(task: str, why: list[str], kept: str, cause: str = "") -> None:
     playing = actor.registers().open_turn
     if playing is not None:
         playing["rewrites"].append({"task": task, "why": why, "shown": kept, **({"cause": cause} if cause else {})})   # (f807) 'failed': the call failed
+
+
+def voiced(**ended) -> None:
+    """(f1033) How one townsperson's passage ended: first, second or draft, and why (npc/voiced.py)."""
+    playing = actor.registers().open_turn
+    if playing is not None:
+        playing["voiced"].append(ended)
 
 
 def tap() -> None:

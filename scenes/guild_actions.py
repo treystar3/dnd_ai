@@ -3,7 +3,6 @@ and personal requests from the people of the world."""
 
 import random
 import re
-import config
 
 from core.models import Item, KeyItem
 from engine import public_identity, regard
@@ -87,7 +86,7 @@ class GuildActions:
 
     def hall_here(self) -> str | None:
         """The guild hall whose board is in reach: the one you stand in, or the one in this town. None on the road or in a town without one."""
-        return quests.hall_in(self.world, self.player.location)      # (f854) by place, so a note reads it for any character
+        return quests.hall_in(self.world, self.player.location)      # (f854) by place alone
 
     def ensure_board(self) -> list[dict]:
         gid = self.hall_here()
@@ -113,6 +112,8 @@ class GuildActions:
         tier = quests.hall_tier(self.world, gid)
         size = G["board_size"] + self.guild_perks()["board"] + tier["size"]
         rng = random.Random(f"{self.store.meta.seed}:board:{gid}:{day}")
+        world_state = self.store.load_world_state() or {}
+        live = {th["id"] for th in world_state.get("threads", []) if th["status"] == "active"}
         kept = []
         if state.board_day >= 0:
             passes = min(3, max(1, (day - state.board_day) // max(1, G["board_refresh_days"])))
@@ -120,10 +121,13 @@ class GuildActions:
             for q in state.board:
                 if q.get("dungeon") and q["dungeon"] not in dungeons:
                     continue
-                if q.get("thread") or rng.random() < G["board_keep"] ** passes:
+                if q["thread"] in live if q.get("thread") else rng.random() < G["board_keep"] ** passes:
                     kept.append(q)
+        ordinary = [q["id"] for q in kept if not q.get("thread")]
+        cut = set(ordinary[max(0, size - (len(kept) - len(ordinary))):])   # (f977) never a live situation's posting
+        kept = [q for q in kept if q["id"] not in cut]
         state.board = quests.post_board(self.world, self.store, self.minutes, size, rng, self.rank or "F", gid,
-                                        existing=kept[:size])
+                                        existing=kept)
         kept_ids = {q["id"] for q in kept}
         from engine import stakes as _stakes
         _stakes.plan(self, gid, [q for q in state.board if q["id"] not in kept_ids], ask=stakes)   # (f322) who asked, and why
@@ -210,13 +214,8 @@ class GuildActions:
     def show_board(self) -> None:
         self.first_outing(self.acting)
         data = self.board_data()
-        if config.PREPARED_OFFER_TRIAL:
-            from scenes import offer_controls
-            offer_controls.add_to_panel(self, data)
         if console.panel("board", data):                   # the window draws this one with Accept buttons
             return
-        if config.PREPARED_OFFER_TRIAL:
-            offer_controls.terminal_hint(data)
         if not data["hall"]:
             console.note("There is no guild hall here. Each hall keeps its own contract board.")
             return
@@ -367,22 +366,11 @@ class GuildActions:
                           {"label": f"{need['completed']} contracts at {self.rank}+", "now": counted, "top": need["completed"]}]}
 
     def show_quests(self) -> None:
-        import config
         data = {"rows": self.quest_rows(), "rank": self.rank_data()}
-        if config.PREPARED_OFFER_TRIAL:
-            from scenes import offer_controls
-            offer_controls.add_to_panel(self, data)
-        if config.LODGING_AGREEMENTS:
-            from scenes import lodging_agreement
-            data["agreements"] = lodging_agreement.journal(self, self.acting)
         if console.panel("quests", data):
             return
-        if config.PREPARED_OFFER_TRIAL:
-            offer_controls.terminal_hint(data)
-        if not self.player.quests and not data.get("agreements"):
+        if not self.player.quests:
             console.note("You have no contracts or requests in hand.")
-        for line in data.get("agreements", []):
-            console.note(line)
         for q in self.player.quests:
             console.note(self.arc_lines(q) or quests.progress_line(q, self.pack, self.minutes, self.player_of(self.acting).quests)
                          + (f"  ({': '.join(x for x in (self.payer_words(q), q['reason']) if x)})" if q.get("reason") else ""))
@@ -567,8 +555,8 @@ class GuildActions:
                           key=str(q["id"]))
         self.store.save_player(self.player)
         from engine import ledger                                           # (f416) and the turn's record: a contract taken by a line the
-        ledger.add("took", quest=str(q["id"]), passage_only=True,           # clerk never answered was told 'Nothing comes of that here'
-                   say=f"The player has taken the contract '{q['title']}' at the board; the clerk records it. It is theirs now.")
+        ledger.add("took", quest=str(q["id"]), passage_only=True, of=self.acting,   # clerk never answered was told 'Nothing comes of that here'
+                   say=f"The player has taken the contract '{q['title']}' at the board; the clerk records it.")
         from engine import stakes                                           # (f326) no ledger line: the board pane and the clerk's own words carry it
         stakes.taken(self, q)                                               # (f322) the issuer hears who took it
         from engine.domain_events import ContractTaken
@@ -771,25 +759,16 @@ class GuildActions:
             return self.turn_in(payer, clause=clause, work_only=True)
         return self.turn_in(payer, clause=clause)
 
-    def turn_in(self, to: str | None = None, *, delivery=None, selection=None, clause=None, work_only=False) -> list[str]:
+    def turn_in(self, to: str | None = None, *, delivery=None, clause=None, work_only=False) -> list[str]:
         """Pay out finished contracts to the clerk (a guild contract) or the one who asked (a personal request). (f378) `to` is the person
         the player is speaking to or handing the work to, and only what they pay for is handed in: walking into the hall no longer does
         it. None pays everything whose payer is present (tests and tools). Returns what was handed in, for the payer's reply."""
-        from scenes import quest_handover
-        if config.deed_rules_enabled() or selection is not None:
-            if not config.deed_rules_enabled() or not isinstance(selection, quest_handover.Selection) or not selection.authorizes(self, to):
-                return []
-            delivery = selection.choice
         clerk = self.clerk_here()
         present = {n.id: n for n in self.present}
         player = self.player_of(self.acting)
         c = player.character
         jobs = [q for q in player.quests if not work_only or q["kind"] not in ("gather", "materials")]
-        if selection is not None:
-            jobs = [q for q in jobs if str(q["id"]) == delivery.contract]
-            if len(jobs) != 1:
-                return []
-        elif delivery is not None:
+        if delivery is not None:
             held = next((i for i in c.inventory if i.uid == delivery.uid), None)
             job = self.surrender_job(to, held, delivery.count) if held else None
             if (job is None or str(job["id"]) != delivery.contract or
@@ -839,18 +818,15 @@ class GuildActions:
                 if not moved:
                     continue
             coins, xp = self.handin_reward(q)
-            contract = {"contract": str(q["id"]), "offer_op": selection.offer_op} if selection is not None else {}
-            purse.move(c, coins, "reward", say="", by=payer.id, **contract)
+            purse.move(c, coins, "reward", say="", by=payer.id)
             if moved:
-                from engine import ledger, operation
+                from engine import ledger
                 what = self.counted(moved[0], q["count"])
                 fact = f"The player handed {what} to {payer.label(self.acting)} to complete '{q['title']}'."
                 if coins > 0:
                     fact += f" {payer.label(self.acting)} paid the player {money.words(coins)}."
                 ledger.add("given", of=self.acting, to=payer.id, item=moved[0].uid, count=q["count"],
                            lots=[i.uid for i in moved], contract=str(q["id"]), say=fact, told=True)
-                if op := operation.current():
-                    op.compound_effect = "handin"
             levels = leveling.gain_xp(c, xp)
             self.player.quests.remove(q)
             from engine import obligations                                  # (f481) kept: fulfilled at the hand-in
@@ -962,7 +938,7 @@ class GuildActions:
         self.player.quests.append(q)
         self.store.save_player(self.player)
         from engine import ledger
-        ledger.add("took", quest=str(q["id"]), say=f"The player has taken on {npc.label(self.acting)}'s request, '{q['title']}'. It is theirs now.")  # (f416)
+        ledger.add("took", quest=str(q["id"]), of=self.acting, say=f"The player has taken on {npc.label(self.acting)}'s request, '{q['title']}'.")  # (f416)
         console.ledger(f"Request taken: [{q['letter']}] {q['title']} (for {npc.name}).")
 
     def ask_which_offer(self, requests, text: str) -> None:

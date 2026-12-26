@@ -601,11 +601,11 @@ def trial_config():
     """(B7) The config conditions of require_trial_config, each with its own message, and verify_prepared checks the pin first."""
     import config
     from tools import relief_game_check as tool
-    manifest = dict(disabled_switches=["PHYSICAL_PLACEMENT"])
+    manifest = dict(disabled_switches=["SHARED_CONSEQUENCES"])
     switches, sampling = "Unexpected active trial switches", "Trial requires the pin's default sampling and thinking settings"
     check(live.require_trial_config(manifest) is None, "config: the trial's own settings pass")
     for name, value, said in (("AUDIT_ENABLED", False, switches), ("DECLARATION_READING", True, switches), ("SUPPORT_READING", True, switches),
-                              ("PHYSICAL_PLACEMENT", True, switches), ("SAMPLING_ARM", "x", sampling), ("THINK_TASKS", {"relief_check"}, sampling),
+                              ("SHARED_CONSEQUENCES", True, switches), ("SAMPLING_ARM", "x", sampling), ("THINK_TASKS", {"relief_check"}, sampling),
                               ("THINK", True, sampling), ("TEMP_ADD", 0.3, sampling), ("REPEAT_ADD", 0.2, sampling)):
         with patch.object(config, name, value):
             try:

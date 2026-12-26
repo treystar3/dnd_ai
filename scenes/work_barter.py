@@ -280,16 +280,13 @@ def prepare(ws, actor, text, plan):
             and not re.search(r"\b(?:job|work|wage)\b", words(st.speech))]
 
 
-def show(ws, npc, item, kind, public, stock_ids=(), *, room_until=None, keep_receipt=False):
+def show(ws, npc, item, kind, public, stock_ids=(), *, room_until=None):
     seller = npc.label(ws.acting) if npc else ""
     prefix = public
     if room_until is not None:
         public += " " + trade_narration.room_receipt(room_until, ws.minutes)
     outcome = trade_narration.ActionOutcome(public, public=public, kind=kind, seller=seller, item=item, stock_ids=stock_ids,
                                            room_until=room_until, shown_at=ws.minutes, before_room=prefix)
-    if keep_receipt:
-        # (c154) A crash before the passage leaves the same receipt the outstanding operation will show.
-        ws.store.save_story(ws.recent_narration, {"type": "receipt", "receipt": trade_narration.recovery_receipt(outcome)})
     ws.narrate(outcome)
 
 
@@ -305,7 +302,7 @@ def duration(ws, minutes):
 
 
 def perform_shift(ws, actor, minutes):
-    """(c154) A paid shift costs the same time and exertion under either kind of agreement."""
+    """(c154) A paid shift's time and exertion."""
     elapsed = duration(ws, minutes)
     ws.advance(elapsed, exert=True)
     if not ws.owns("tireless_tending"):
@@ -322,7 +319,7 @@ def can_finish(ws, npc, minutes):
 
 
 def terms_line(ws, npc, terms):
-    how_long = clock.describe_duration(terms["duration"] if "duration" in terms else duration(ws, terms["minutes"]))
+    how_long = clock.describe_duration(duration(ws, terms["minutes"]))
     seller = cap_first(npc.label(ws.acting))
     template = RECEIPTS["counter" if immediate_start(terms) else "offer"]
     return template.format(seller=seller, reward=terms.get("reward_name") or money.words(terms["pay"]),

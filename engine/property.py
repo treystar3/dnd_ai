@@ -44,6 +44,7 @@ def register(world, player) -> None:
         world.add_place(Place(                                    # (f451) rebuilt from the deed each time: through the campaign's world
             id=pid, name=f"your {'ruined ' if ruined else ''}house in {t.name}", type="home", region=t.region, parent=town,
             exterior_wall=not ruined,
+            open_air=bool(ruined),                                # (f994) its roof has fallen
             visible=visible,
             storage=True, biome=t.biome, trade_level=t.trade_level, stations=stations, locals_group=t.locals_group), replace=True)
 

@@ -96,7 +96,7 @@ def live(cases=None) -> None:
         people = [(k, str(v), "") for k, v in (sc.get("present") or {}).items()]
         req = wp.interpret_request("Day 1 10:00", sc.get("place", "somewhere"), [(p, p) for p in sc.get("places", [])], people, [], None, None,
                                    text, sc.get("wares", []), sc.get("abilities", []), sc.get("pack", []), [], None, [], [], [], "", hint)
-        return generate("interpret_action", wp.INTERPRET_SYSTEM, req, ActionPlan, temperature=0.2,
+        return generate("interpret_action", wp.interpret_system(), req, ActionPlan, temperature=0.2,     # (f886) as the game's reader is told
                         max_tokens=candidates.I["plan_answer_tokens"], validation_context={"player_line": text})
 
     right = audited = fixed = broke = 0

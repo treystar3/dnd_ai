@@ -79,7 +79,8 @@ def _filled(key: str, lines_: list[str], facts: dict, rng: random.Random | None)
     if not fit:
         return "", False
     template = _pick_from(key, fit, rng)
-    return template.format_map(facts), bool(_placeholders(template))
+    line = template.format_map(facts)
+    return line[:1].upper() + line[1:], bool(_placeholders(template))      # (f892) a line may open on a lower-case {who} ("a messenger from Varn")
 
 
 def _fill(key: str, lines_: list[str], facts: dict, rng: random.Random | None) -> str:

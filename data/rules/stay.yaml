@@ -7,7 +7,7 @@
 # goes and who has moved on to something else wait gap_turns after the last such line.
 
 gap_turns: 3                 # after a line about people, no other about people for this many turns
-indoors: [inn, shop, smithy, workshop, temple, guild, guardpost, palace, hut, cabin, house]
+indoors: [inn, shop, smithy, workshop, temple, guild, guardpost, palace, hut, cabin, house, home]   # (f994) home: a house a character owns
 
 lines:                       # {label} is the person as the player knows them; {doing} what they are doing now
   arrive_in:

@@ -17,6 +17,58 @@
 # by_person (f380): a person the world was written around keeps doings of their own, ahead of their role's: Maren carries a greatsword
 # and waits on her own party, and the contractors' list had her counting a handful of arrows. Keyed by the person's id.
 
+# partners (f998): who a doing needs in the room, so that nobody is busy with someone who isn't there. A trade: someone of that
+# trade. other: anybody else at all. nobody: someone the game has no person for (a child, a carter, a drover), so the doing is not handed
+# out where the engine knows who is there. A doing with no row can be done alone: left without one on purpose is what a
+# person can do whoever is there ("calling to the kitchen", "selling bread"). A row names a doing here or in rules/routines.yaml.
+partners:
+  "talking with a neighbour": nobody
+  "arguing with the miller's boy": nobody
+  "haggling over a pelt": other
+  "arguing with a farmer": farmer
+  "shooing a child away": nobody
+  "talking about the road": other
+  "inspecting the watch": guard
+  "hearing a complaint": other
+  "posting the night watch": guard
+  "haggling with a carter": nobody
+  "listening to someone's trouble": other
+  "blessing a child": nobody
+  "talking quietly with someone": other
+  "drilling a recruit": nobody
+  "correcting someone's footwork": nobody
+  "boasting about a wolf": other
+  "asking the clerk for news": guild_clerk
+  "lining up at the shaft": other
+  "taking fares at the landing": other
+  "debating a date": other
+  "settling an argument": nobody
+  "telling children a story": nobody
+  "arguing over a tally": other
+  "haggling with a farmer": farmer
+  "showing a bolt of cloth": other
+  "paying a carter": nobody
+  "being fitted for a coat": nobody
+  "giving orders": other
+  "laughing politely": other
+  "waiting to be noticed": other
+  "changing the watch": royal_guard
+  "hearing a petition": other
+  "turning someone away": other
+  "sending a page off": nobody
+  "showing a door": other
+  "passing a cap round": other
+  "telling a story": other
+  "talking shop with a contractor": guild_contractor
+  # a visitor's (data/rules/routines.yaml, doings)
+  "arguing about prices": other
+  "talking with the innkeeper": innkeeper
+  "playing dice by the hearth": other
+  "haggling over a basket": other
+  "minding a child": nobody
+  "talking with the priest": priest
+  "talking about the weather": other
+
 anyone:                       # for a role with no list of its own, and when a role's list is spent
   - "talking with a neighbour"
   - "carrying a basket"
@@ -99,15 +151,15 @@ by_role:
     - {text: "posting the night watch", when: [evening]}
     - "watching the street"
   guard:
-    - {text: "checking a carter's papers", when: [morning, midday, afternoon]}
+    - {text: "reading the day's orders", when: [morning, midday, afternoon]}
     - "watching the road"
     - {text: "eating bread on the step", when: [midday]}
     - {text: "patrolling with a lantern", when: [evening, night, deep night, before dawn]}
-    - "arguing with a drover"
+    - "walking up and down"
     - {text: "stamping to keep warm", when: [before dawn, dawn, night, deep night]}
-    - "telling off a child"
+    - "leaning on a spear"
     - {text: "sharpening a spear", weight: 0.4}
-    - "helping lift a crate"
+    - "filling a lantern with oil"
   guild_clerk:
     - "writing in the ledger"
     - "pinning up a contract"

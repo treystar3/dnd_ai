@@ -7,7 +7,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path.cwd()))
 import simlib
 from core.interrupts import Interrupt
-from engine import actor, folio_seal, holding, inventory, objects, operation, physical_placement
+from engine import actor, folio_seal, holding, inventory, objects, operation
 from llm.gateway import LLMError
 from ui import console
 
@@ -100,14 +100,13 @@ def stale(game):
         return objects.make(ws.store, PLACE, "spindle", minute=ws.minutes)
     def folio():
         return folio_seal.enroll(ws.store, PLACE)
-    def mounted():
-        key = "object:c269:peg"
-        physical_placement.enroll_fixture(ws.store, PLACE, holder=ws.acting, closure_ref="feature:c269:gate",
-            closure_name="gate", moving_name="latch", frame_name="post", support_ref="feature:c269:shelf",
-            support_name="shelf", item_ref=key, item_name="peg")
-        return ws.store.load_entity(key)
+    def held():
+        e = objects.make(ws.store, PLACE, "peg", minute=ws.minutes)
+        e.data["incarnation"] = e.data.pop("instance")
+        assert not objects.take(ws.store, e, ws.acting, ws.minutes)
+        return e
     for make, store, to, field in ((ordinary, "lying", "hand", "instance"), (folio, "lying", "hand", "incarnation"),
-                                   (mounted, "hand", "lying", "incarnation")):
+                                   (held, "hand", "lying", "incarnation")):
         old = make()
         ref = selected(ws, store, old.ref)
         ws.store.delete_entity(old.ref)

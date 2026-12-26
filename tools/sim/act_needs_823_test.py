@@ -115,7 +115,7 @@ with ws.operation("test", "a situation") as op:
     situation_parts.register(store, world, st, th, acc, ws.minutes, catalog=ws.catalog, ways=False)
     for a in th["parts"]:
         if a.get("kind") == "person" and a.get("who") == folk[0].id:
-            a.setdefault("willing", {})[ws.acting] = "committed"
+            a.setdefault("willing", {})[ws.acting] = "firmly_opposed"
     store.save_world_state(st)
 check("a situation is set", op.state == "committed")
 T = table()

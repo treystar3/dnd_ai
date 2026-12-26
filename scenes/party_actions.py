@@ -798,7 +798,25 @@ class PartyActions:
             out.append(mentor.NAME)
         return out
 
-    def hire_talk(self, m: dict, text: str, *, audience=None, recipients=(), page_review=None) -> None:
+    def hearers(self, but=None, audience=None) -> list[dict]:
+        """(f991) The companions here and awake, all but `but`; only those `audience` names (hire:<id>), when it is given."""
+        from engine import presence
+        return [o for o in presence.hires(self) if o is not but and o.get("permanent") and not o.get("story")
+                and (audience is None or f"hire:{o['id']}" in audience)]
+
+    def overheard(self, lines, *, audience=None, to=None) -> None:
+        """(f991) What companions said, as the page showed it ([(who, line)]), is in the short log of each who heard it, their own words
+        too: the next thing said to one of them has it to follow on from. A line of "Player" is what the player said to `to`, one of them."""
+        from engine import brief, quirks, severity
+        said = [[who.split()[0], words[:300]] for who, line in lines if who == "Player" or not severity.is_silent(line)
+                for words, _gesture, _named in [quirks.said_with(line)] if words.strip()]
+        for m in self.hearers(audience=audience) if said else ():
+            log = m.setdefault("talk", [])
+            to_them = to is None or m["id"] == to["id"]         # (f991) by id: `to` may be held from before the party was read again
+            log += [[who if to_them or who != "Player" else f"Player (to {to['name'].split()[0]})", words] for who, words in said]
+            brief.page(log, least=len(said))                    # the same trimming every talk already has, never of what was just said
+
+    def hire_talk(self, m: dict, text: str, *, audience=None, recipients=()) -> None:
         """What the player says to a hire: the model answers as them from who they are, how they are with the player, what presses now
         and what they remember. Anything worth keeping from the exchange is kept, on the same call."""
         from engine import banter
@@ -817,8 +835,6 @@ class PartyActions:
         from engine import canon, context, convo
         before = convo.find(m, text)
         now = self.hire_now(m, text)
-        if page_review:
-            now.append(page_review.brief)
         day = self.minutes // 1440
         fix = ""
         from engine import voice_profile
@@ -836,7 +852,7 @@ class PartyActions:
         view = self.hire_view(m, text, brief_of=True)
         from engine import brief
         for attempt in range(2):
-            heard = [t for who, t in recent[-6:] if who not in ("Player", m["name"].split()[0])]           # (f382) what the others just said
+            heard = [t for who, t in recent[-6:] if not who.startswith("Player") and who != m["name"].split()[0]]   # (f382) what the others just said; (f991) the player's words to one of them are not theirs
             ctx = {"recent": convo.others_lately(m.get("said", []), before), "member": m, "player": player, "heard": heard,
                    "others": self.fellow_names(m), "said": text,                                                   # (f385)
                    "gesture_state": dict(quirks.gesture_state(m, self.gesturers(m)), **({"gesture_now": True} if move and reply_rules.wordless(move) else {})),   # (f728) a look may be the reply
@@ -858,19 +874,8 @@ class PartyActions:
                              CompanionReply, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, retries=1, validation_context=ctx,
                              relaxed_context=dict(ctx, recent=[] if before else m.get("said", [])[-1:], answer_to=None, kit=False, worn=[]))
             except LLMError:
-                if page_review:
-                    raise
                 reply = P["temperaments"][(m.get("temper") or ["dry"])[0]].get("quip", "")
                 break
-            if page_review and not page_review.accepts(r.speech, gesture=r.gesture,
-                                                       writing=dict(remember=r.remember, impression=r.impression,
-                                                                    they_promised=r.they_promised)):
-                if attempt:
-                    from scenes import custody_return
-                    custody_return.unvoiced(self, self.step, page_review)
-                    return
-                fix = page_review.fact
-                continue
             fix = canon.settle(canon.read(m, m["name"], r.speech, text, day), attempt)
             if fix:                                             # it contradicted what is true of them: once more, told what is true; nothing kept
                 continue
@@ -902,10 +907,7 @@ class PartyActions:
         recent += said
         brief.page(recent)                                  # (f488) cut only when full: a page turned, never slid each reply
         from engine import presence                         # (f290) the others here heard it: 'what about you?' has something to follow on from;
-        for o in presence.hires(self):                      # (f485) those here and awake (engine/presence.py), never one downed, fallen or away
-            if (o is m or not o.get("permanent") or o.get("story")
-                    or (audience is not None and f"hire:{o['id']}" not in audience)):
-                continue
+        for o in self.hearers(m, audience):                 # (f485) those here and awake (engine/presence.py), never one downed, fallen or away
             log = o.setdefault("talk", [])
             sender = "Player" if f"hire:{o['id']}" in recipients else f"Player (to {m['name'].split()[0]})"
             log += [[sender, text[:250]]] + said[1:]
@@ -914,7 +916,7 @@ class PartyActions:
             if audience is None:
                 self.chime_in(m, text, reply)
             elif any(f"hire:{o['id']}" in audience for o in presence.hires(self) if o is not m):
-                self.chime_in(m, text, reply, audience=audience, page_review=page_review)
+                self.chime_in(m, text, reply, audience=audience)
         day = self.minutes // 1440
         if m.get("talked_day") != day:
             m["talked_day"] = day
@@ -1069,37 +1071,6 @@ class PartyActions:
         self.party_service.set_mode("with")
         console.note("Your party moves up beside you. As a group, you're a lot louder.")
 
-    def party_scoped_order(self, command, recipients, audience, words) -> bool:
-        from engine import brief, presence
-        me = self.player_of(self.acting)
-        here = {f"hire:{m['id']}": m for m in presence.hires(self) if m.get("permanent") and not m.get("story")
-                and not m.get("tutorial") and m.get("held_at") in (None, "", me.location)}
-        if (command not in ("hold", "follow") or not recipients or len(set(recipients)) != len(recipients)
-                or not set(recipients) <= here.keys() or not set(recipients) <= set(audience)):
-            return False
-        meant = [here[who] for who in recipients]
-        if command == "hold":
-            self.hold_members(me, meant)
-        elif len(meant) == len(me.party):
-            self.party_with("", "", [])
-        else:
-            if me.party_mode == "hold":
-                # (c170) Only named followers rejoin; the remaining members keep their current position.
-                for member in me.party:
-                    if member not in meant:
-                        member.setdefault("held_at", me.party_hold_at)
-                self.party_service.set_mode("with")
-            for member in meant:
-                member.pop("held_at", None)
-            self.show_fall_in(meant)
-        for who in audience:
-            if who in here and words:
-                talk = here[who].setdefault("talk", [])
-                talk.append(["Player", words[:250]])
-                brief.page(talk)
-        self.store.save_player(me)
-        return True
-
     @staticmethod
     def show_fall_in(members):
         console.note(f"{' and '.join(m['name'].split()[0] for m in members)} {'falls' if len(members) == 1 else 'fall'} in beside you again.")
@@ -1189,8 +1160,9 @@ class PartyActions:
         first = healer["name"].split()[0]
         console.note(f"{first} sees to the wounds after the fight" + (f": +{gained} health" if gained else "")
                      + (f", and tends {', '.join(n.split()[0] for n in tended)}" if tended else "") + ".")
-        ledger.add("tended", name=healer["name"], say=f"After the fight, {healer['name']} tended the player's wounds"
-                   + (f" and {', '.join(tended)}'s" if tended else "") + ".")
+        hires = " and ".join(f"{n}'s" for n in tended)              # (f889) each hire's own possessive: "Bryn's and Cara's"
+        whose = ("the player's wounds" + (f" and {hires}" if tended else "")) if gained > 0 else f"{hires} wounds"   # (f889) only who was tended
+        ledger.add("tended", name=healer["name"], say=f"After the fight, {healer['name']} tended {whose}.")
         self.store.save_player(self.player)
         return True
 
@@ -1203,12 +1175,7 @@ class PartyActions:
             return False
         return bool(self.tend_member(m))
 
-    def tend_for_reply(self, m: dict, words: str):
-        from scenes.custody_return import CustodyPage
-        fact = self.tend_member(m, scoped=True) or "You could not provide this treatment. No treatment took place."
-        return CustodyPage(words, fact, treatment=True).for_speaker(self, f"hire:{m['id']}")
-
-    def tend_member(self, m: dict, *, scoped=False) -> str:
+    def tend_member(self, m: dict) -> str:
         from engine import pools, techniques
         if not techniques.healing(m.get("role", "")):
             return ""
@@ -1216,19 +1183,18 @@ class PartyActions:
         player = self.player_of(self.acting)
         c = player.character
         first = m["name"].split()[0]
-        if pools.current(c, "health") >= pools.maximum(c, "health") * 0.98:
+        pct = techniques.tend_pct(m, "asked")
+        if pools.current(c, "health") >= pools.maximum(c, "health") * 0.98 or techniques.tend_gain(c, pct) < 1:   # (f890) no whole point to give
             console.note(f"{first} looks you over. Nothing needs tending.")
             return "The player needed no treatment. You looked them over. No health was restored."
         if self.minutes - m.get("tended_at", -10 ** 9) < T["asked_every"]:
             console.note(f"{first} can't do more for now. What's left will take rest and time.")
             return "It was too soon for further treatment. No health was restored. What remains needs rest and time."
         self.advance(T["minutes"])
-        gained, tended = techniques.tend(c, player.party, techniques.tend_pct(m, "asked"), self.minutes, m)
+        gained, tended = techniques.tend(c, player.party, pct, self.minutes, m)
         m["tended_at"] = self.minutes
         console.note(f"{first} sees to your wounds: +{gained} health" + (f", and tends {', '.join(n.split()[0] for n in tended)}" if tended else "") + ".")
-        receipt = dict(healer=f"hire:{m['id']}", of=self.acting) if scoped else {}
-        ledger.add("tended", name=m["name"], **receipt,
-                   say=f"{m['name']} has just tended the player's wounds; they feel better for it.")
+        ledger.add("tended", name=m["name"], say=f"{m['name']} tended the player's wounds.")
         self.store.save_player(player)
         return (f"You spent {T['minutes']} minutes tending the player and restored {gained} health."
                 + (f" You also tended {', '.join(tended)}." if tended else ""))

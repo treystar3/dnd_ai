@@ -105,17 +105,20 @@ refused:
 # (f395) What an attempt may make of a part of the place (engine/ruling.py: the ruling's `changes`), kept on the part. hours: how long it
 # lasts (0: until something undoes it); shows: how it is told beside the part's name (empty: it only undoes others); shuts: the way to the
 # part is closed while it lasts; undoes: the states it ends. A partial result lasts half as long.
+# said (f891): the turn's record of the change, in the past ({name}: the part), for the narrator and the reader's history.
 becomes:
-  lit:       {hours: 8,  shows: "lit",       undoes: [dark]}
-  dark:      {hours: 0,  shows: "dark",      undoes: [lit]}
-  blocked:   {hours: 24, shows: "blocked",   shuts: true, undoes: []}
-  barred:    {hours: 0,  shows: "barred",    shuts: true, undoes: []}
-  opened:    {hours: 0,  shows: "",          undoes: [blocked, barred, collapsed]}
-  cleared:   {hours: 0,  shows: "",          undoes: [blocked, collapsed, flooded, fouled]}
-  flooded:   {hours: 6,  shows: "flooded",   shuts: true, undoes: []}
-  collapsed: {hours: 0,  shows: "collapsed", shuts: true, undoes: [lit]}
-  fouled:    {hours: 12, shows: "fouled",    undoes: []}
-  marked:    {hours: 0,  shows: "marked",    undoes: []}
+  lit:       {hours: 8,  shows: "lit",       undoes: [dark],                        said: "{name} was lit"}
+  dark:      {hours: 0,  shows: "dark",      undoes: [lit],                         said: "{name} went dark"}
+  blocked:   {hours: 24, shows: "blocked",   shuts: true, undoes: [],               said: "{name} was blocked"}
+  barred:    {hours: 0,  shows: "barred",    shuts: true, undoes: [],               said: "{name} was barred"}
+  opened:    {hours: 0,  shows: "",          undoes: [blocked, barred, collapsed],  said: "{name} was opened"}
+  cleared:   {hours: 0,  shows: "",          undoes: [blocked, collapsed, flooded, fouled], said: "{name} was cleared"}
+  flooded:   {hours: 6,  shows: "flooded",   shuts: true, undoes: [],               said: "{name} was flooded"}
+  collapsed: {hours: 0,  shows: "collapsed", shuts: true, undoes: [lit],            said: "{name} collapsed"}
+  fouled:    {hours: 12, shows: "fouled",    undoes: [],                            said: "{name} was fouled"}
+  marked:    {hours: 0,  shows: "marked",    undoes: [],                            said: "{name} was marked"}
+# (f891) Closing an operable part (a door, a lid), which is no state above: its record's words, in the past.
+closing: {said: "{name} was closed"}
 
 # The tide, for parts open only at low water (places.yaml: open: low_tide). A tide turns every 745 minutes (12 h 25 min); the first high
 # water of the world is at minute 360 (dawn on the first day). Low water is the 300 minutes around the middle of each turn.

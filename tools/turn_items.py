@@ -1,7 +1,7 @@
 """Check the saved physical holders after a test input (c306)."""
 import json
 
-from engine import clock, inventory, markers
+from engine import clock, inventory
 
 
 def _characters(store, live_player):
@@ -108,19 +108,9 @@ def item_problems(store, *, live_player=None, duplicate_ids=None) -> list[str]:
                     problems.append(f"{ref} is carried without a holder")
                 elif owner not in actors and not store.npc_exists(owner):
                     problems.append(f"{ref} is carried by missing holder {owner!r}")
-                pos = data.get("physical_item", {})
-                anchor = pos.get("support") or data.get("placement", {}).get("anchor")
-                if anchor or pos and pos.get("relation") != "hand":
-                    problems.append(f"{ref} is carried by {owner!r} and placed at {anchor or pos.get('relation')!r}")
-            elif state in {"here", "hidden", "broken"}:
-                if not place:
-                    problems.append(f"{ref} is {state} without a place")
-                pos = data.get("physical_item", {})
-                if pos.get("relation") == "hand":
-                    problems.append(f"{ref} lies at {place!r} and is marked in hand")
-                support = pos.get("support")
-                marker = data.get("placement", {}).get("anchor")
-                if support and marker and support != marker and markers.visible(store, store.load_entity(ref), now):
-                    problems.append(f"{ref} is placed at both {support!r} and {marker!r}")
+                if anchor := data.get("placement", {}).get("anchor"):
+                    problems.append(f"{ref} is carried by {owner!r} and placed at {anchor!r}")
+            elif state in {"here", "hidden", "broken"} and not place:
+                problems.append(f"{ref} is {state} without a place")
     duplicates(item_locations)
     return problems

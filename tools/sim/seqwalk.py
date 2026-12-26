@@ -562,7 +562,7 @@ def _carry(t, who, act, det, before, pack, g, origin):
     if first is None:
         return after
     held, k, count = sum(i.quantity for i in cls), lot_key(first), det["count"]
-    if act == "drop":                                       # (f934) on_drop: take_item, the count asked up to what the class holds
+    if act == "drop":                                       # (f934) on_drop: take_pieces, the count asked up to what the class holds
         n = min(count, held)
         me["goods"][k] -= n
         after["places"][me["place"]]["goods"][k] += n
@@ -892,17 +892,17 @@ def _unreceipted():
 def _other_beast():
     """A drop debits the other beast's lot: the lot the words chose is swapped for one of the same good from another origin."""
     from engine import inventory as inv
-    real = inv.take_item
+    real = inv.take_pieces
 
     def fake(bag, first, count=1, **k):
         if sys._getframe(1).f_code.co_name == "on_drop" and first.good:
             first = next((i for i in bag if i.good == first.good and i.origin != first.origin), first)
         return real(bag, first, count, **k)
-    inv.take_item = fake
+    inv.take_pieces = fake
     try:
         yield
     finally:
-        inv.take_item = real
+        inv.take_pieces = real
 
 
 # (f934) name, the rule that must find it, the fault: each through the engine's own function, in this process, no file changed

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from string import Formatter
 
 import yaml
 from core import yamlio
@@ -151,6 +152,17 @@ def problems() -> list[str]:
             for f in need[kind]:
                 if f not in ch:
                     bad.append(f"improv.yaml {name}: a {kind} change needs {f}")
+    lines = [(f"effects.{k}", e.get("mark"), e.get("said")) for k, e in (W.get("effects") or {}).items()]
+    lines += [(f"told.{k}", line, (W.get("said") or {}).get(k)) for k, line in (W.get("told") or {}).items()]
+    for where, line, said in lines:                      # (f891) each line with text has its record's words, past, its placeholders kept
+        if not str(line or "").strip():
+            continue
+        if not isinstance(said, str) or not said.strip():
+            bad.append(f"improv.yaml {where}: needs a said, its words in the past")
+            continue
+        has, says = (set(f for _, f, _, _ in Formatter().parse(t) if f is not None) for t in (line, said))
+        if not has <= says or not says <= has | {"place"}:
+            bad.append(f"improv.yaml {where}: its said holds {sorted(says)}, but must hold {sorted(has)} and may add only {{place}}")
     return bad
 
 
@@ -169,18 +181,25 @@ def what_of(words: str) -> str:
 
 def land(ws, words: str, degree: str, refused: set[str] = frozenset(), *, effect: str, subject=None) -> list[str]:
     """Apply an already authorized local effect at the rolled degree and return what actually changed."""
+    return landed(ws, words, degree, refused, effect=effect, subject=subject)[0]
+
+
+def landed(ws, words: str, degree: str, refused: set[str] = frozenset(), *, effect: str, subject=None) -> tuple[list[str], list[str]]:
+    """land, with what changed twice: as told now (the mark and the told lines, also the place's mark and the act's brief), and as the
+    turn's record says it, in the past (f891)."""
     if degree not in ("success", "strong success", "partial"):
-        return []
+        return [], []
     if effect == "pose" or effect not in W["effects"]:
-        return []
+        return [], []
     if set(W["effects"][effect].get("stands_for") or []) & set(refused):
-        return []
+        return [], []
     if effect == "block":
         from engine import features
         if subject is None or subject.kind != "feature" or not features.open_now(subject, ws.minutes)[0]:
-            return []
+            return [], []
         duration = next(ch["minutes"] for ch in W["effects"]["block"]["changes"] if ch["kind"] == "closed")
-        return [features.change(ws, subject, "blocked", degree, minutes=duration)]
+        told = features.change(ws, subject, "blocked", degree, minutes=duration)
+        return [told], [features.change_said(subject, "blocked", bool(duration))] if told else []
     e, what = W["effects"][effect], what_of(words)
     if subject is not None and effect != "climb":
         what = subject.name
@@ -191,7 +210,18 @@ def land(ws, words: str, degree: str, refused: set[str] = frozenset(), *, effect
     changed = apply_changes(ws, effect, what, degree)
     if changed:
         console.debug(f"improvised ({effect}): made true - {', '.join(changed)}")
-    return ([mark] if mark else []) + [W["told"][c.split()[0]].format(names=c.split(" ", 1)[-1]) for c in changed]
+    here = ws.player_of(ws.acting).location
+    place = ws.world.places.get(here)
+    return (([mark] if mark else []) + [W["told"][c.split()[0]].format(names=c.split(" ", 1)[-1]) for c in changed],
+            said_lines(effect, what, degree, changed, place.name if place else "this place"))   # (f891) a name, never an id
+
+
+def said_lines(effect: str, what: str, degree: str, changed: list[str], place: str) -> list[str]:
+    """(f891) What land made true as the turn's record says it, in the past (improv.yaml said): a mark's, 'roughly, ' before it on a
+    partial as before the mark, and each told line's. {place}: the place's name, where the mark and the told line say "here"."""
+    e = W["effects"][effect]
+    said = ([("roughly, " if degree == "partial" else "") + e["said"].format(what=what, place=place)] if e.get("mark") and what else [])
+    return said + [W["said"][c.split()[0]].format(names=c.split(" ", 1)[-1], place=place) for c in changed]
 
 
 def _subject_in(source, subject):
@@ -323,13 +353,13 @@ def answer_effect(ws, actor_id, selection, text):
             or (entity is None and ref != "character:" + actor_id)):
         console.note(questions.dropped(ws.rng))
         return True
-    landed = land(ws, selection["source"] if entity else me.character.name, selection["degree"], effect=effect, subject=entity)
-    if landed:
+    told, said = landed(ws, selection["source"] if entity else me.character.name, selection["degree"], effect=effect, subject=entity)
+    if told:
         from engine.domain_events import Acted
-        fact = " ".join(landed)
+        fact = " ".join(told)
         ws.notice(Acted(minute=ws.minutes, place=me.location, what=fact, degree=selection["degree"], by=actor_id))
         ledger.add("changed", place_effect=effect, ref=ref, actor=actor_id, source=selection["source"],
-                   selected=text, origin=selection["origin"], say=fact)
+                   selected=text, origin=selection["origin"], say=" ".join(said))     # (f891) the record's words, past
         console.ledger(fact)
-        ws.narrate("WHAT IS DIFFERENT NOW: " + " ".join(landed), selection["source"])
+        ws.narrate("WHAT IS DIFFERENT NOW: " + " ".join(told), selection["source"])
     return True

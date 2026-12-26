@@ -196,7 +196,7 @@ def hall_wilds(world, hall: str | None) -> list:
 
 def hall_in(world, place_id: str) -> str | None:
     """(f854) The guild hall whose board is in reach from this place: the hall itself, or the one in its town; None on the road, in a
-    town without one, or for a place the world does not hold (scenes/guild_actions.py hall_here, and the first-time notes, by id)."""
+    town without one, or for a place the world does not hold (scenes/guild_actions.py hall_here)."""
     from engine import mapview
     p = world.places.get(place_id)
     if p is None:

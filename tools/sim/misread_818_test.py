@@ -1,7 +1,7 @@
 """(f818) The misread mark, the live tally of known misreads, the plan-stage feed, and the staging of a fight's line (docs/design/42 row 3a).
 
 A `misread` is what the MODEL returned and nothing else (the owner's row: a misread is the reader's). A case carries it only where the
-record shows the model's own reading: turn_row (the logged reading, compared exactly) or account (a play says in words that the model
+record shows the model's own reading: turn_row (the logged reading, compared exactly) or account (a play or a live run says that the model
 returned it: the same steps in number and kind, each field named present). Never owed (line_patterns_648_test pins owed at none).
 - the field is checked when the corpus is loaded: a misread equal to the plan, on an owed case, with no record or no reading, is refused;
 - live (tools/interp_eval.py --live) the marked cases are counted on the model's RAW reading, before the plan's repairs: still misread
@@ -86,9 +86,11 @@ LIVE = ("turning_away_narrated_as_speech_with_a_look_added", "an_attack_added_af
         "cutting_the_bonds_beside_the_release_is_dropped", "the_material_used_twice_beside_the_craft_is_dropped",
         "a_wait_for_the_mark_beside_the_theft_is_dropped", "a_greeting_beside_the_theft_is_dropped",
         "coins_handed_over_are_coins_not_the_silverleaf")                     # (f887) and the night's silverleaf, from the acceptance scene
-check("the marked cases of the corpus are the two from the playtest's turn rows, each with the reading as logged, and the road line's, the live runs' and a night's accounts",
-      sorted(c["name"] for c in misread) == sorted(CODEX + (ROAD,) + LIVE) and all(c["misread"]["record"] == "turn_row" and c["misread"]["reading"] for c in misread if c["name"] in CODEX)
-      and all(by_name[n]["misread"]["record"] == "account" for n in (ROAD,) + LIVE), [c["name"] for c in misread])
+# (f992) a way named in quotes and not taken, which the reader, shown the ways out, still walks
+QUOTED = ("a_road_said_before_walking_on_is_talk", "a_look_down_a_road_named_in_quotes_is_a_look", "a_side_of_the_square_in_quotes_is_no_way_out")
+check("the marked cases of the corpus are the two from the playtest's turn rows, each with the reading as logged, and the road line's, the live runs', a night's and the quoted ways' accounts",
+      sorted(c["name"] for c in misread) == sorted(CODEX + (ROAD,) + LIVE + QUOTED) and all(c["misread"]["record"] == "turn_row" and c["misread"]["reading"] for c in misread if c["name"] in CODEX)
+      and all(by_name[n]["misread"]["record"] == "account" for n in (ROAD,) + LIVE + QUOTED), [c["name"] for c in misread])
 check("no case in the corpus is owed", not [c["name"] for c in cases if c.get("owed")])
 check("the corpus holds the plays' 11 fight lines, read by the fight's own reader (f834)", len([c for c in cases if interp_eval.fight_case(c)]) == 11)
 out = interp_eval.evaluate(cases, quiet=True, save="misread_818")
@@ -249,7 +251,7 @@ check("...offline no misread is counted and every case is read", gate_off["known
 # ---- a recorded misread fed through the engine: only what is checked is claimed
 KNOWN = {"wedging_a_bench_across_a_passage_is_one_act_no_force"}         # the known harms: this set changes only by an edit someone sees
 h = interp_eval.harmless(cases, save="misread_818")
-check("only the marked cases that carry a harmless spec are checked", sorted(h["checked"]) == sorted(CODEX) and set(h["unchecked"]) == {ROAD, *LIVE} and h["unchecked"][ROAD] == ["on_talk"], (h["checked"], h["unchecked"]))     # (f834) the road line is marked, with no harmless spec
+check("only the marked cases that carry a harmless spec are checked", sorted(h["checked"]) == sorted(CODEX) and set(h["unchecked"]) == {ROAD, *LIVE, *QUOTED} and h["unchecked"][ROAD] == ["on_talk"], (h["checked"], h["unchecked"]))     # (f834) the road line is marked, with no harmless spec
 check("...none of the fed readings is a fault, and none fails unknown", h["faults"] == {} and h["failed"] == {}, (h["faults"], h["failed"]))
 check("...the known harms are exactly one: the wedge's unasked move (key moves), held in the case's data with what happens",
       {n: set(k) for n, k in h["known"].items()} == {n: {"moves"} for n in KNOWN}

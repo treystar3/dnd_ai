@@ -35,6 +35,22 @@ frame_when:
   feeling: "they are {feeling} right now, and it shows"
   back: "they know the player and have not seen them for a while: show them knowing who it is"      # (f382)
 
+# (f1035) What the narrator is asked for when a walk ends at a town or in open country the character has not stood in before
+# (engine/first_sight.py), so the player can picture it. No other way of coming to a place reads this. enabled: false, and the end of the
+# walk is asked for the place and one person, as at any other place; so it is where the place has no lines in VISIBLE.
+first_sight:
+  enabled: true
+  order_least: 3              # with fewer lines of its own than this, a place is given no order to be told in: there is nothing to fill it
+  first: "The player has not stopped in {place} before, and has only these words to see it by."      # true of a town once walked through, too
+  # ...in place of it for one who has been inside: walked straight to its inn, and now steps out
+  inside: "The player has been inside {place} but has not been shown what it looks like, and has only these words to see it by."
+  build: "Build the place from what VISIBLE gives, and add no building, road or landmark that VISIBLE does not give."
+  # the order: a town's from its road, and open country's (and a town's for one coming out of its inn)
+  town: "Tell it in the order the eye meets it, from the road inward and then what lies beyond."
+  open: "Tell it in the order the eye meets it: what stands out first, then what is near, then what lies farther off."
+  # added when somebody of the place is there to see; {who} is never one who came with the player
+  person: "Then the first person the eye falls on, {who}, at what they are doing."
+
 # (f349) The worn-word watch (engine/worn.py): the last `keep` passages are kept; a seed word or a suffixed manner word that appears in at
 # least `least` of them is worn, and the `top` most worn are handed to the narrator, the frames, the fight and everyone who speaks as
 # WORDS YOU HAVE WORN OUT, and checked after (f584). Found, never banned: the list is whatever the writing has actually leaned on lately.

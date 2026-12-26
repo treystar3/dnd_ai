@@ -566,8 +566,7 @@ import subprocess                                                               
 old_src = subprocess.run(["git", "show", "HEAD:npc/prompts.py"], capture_output=True, text=True, encoding="utf-8").stdout
 old_ns = {"__name__": "npc_prompts_head"}
 exec(compile(old_src, "HEAD:npc/prompts.py", "exec"), old_ns)
-check("...and a reply's whole prompt is byte for byte HEAD's", old_src and old_ns["CONVERSATION_SYSTEM"] == C
-      and old_ns["CONVERSATION_SYSTEM_UNNOTED"] == prompts.CONVERSATION_SYSTEM_UNNOTED)
+check("...and a reply's whole prompt is byte for byte HEAD's", old_src and old_ns["CONVERSATION_SYSTEM"] == C)
 try:
     prompts._without("one two", ["three"])
     cut_missing = None

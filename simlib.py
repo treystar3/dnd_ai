@@ -99,6 +99,8 @@ class Stub:
         if fn is None and t in ("ObservedActionPlan", "ObservedEncounterPlan", "ObservedCampIntent"):
             fn = getattr(self, f"a_{t.removeprefix('Observed')}")
         out = fn(u, k) if fn else _fill(k["format"], k["format"])
+        if t == "NPCReply" and "heard_as" in k["format"].get("properties", {}) and isinstance(out, dict):      # (f1033) the kind of line it answers
+            out = {"heard_as": "other", "need": "none", **out}
         if k.get("plain"):                          # (f793) a plain-text request: the passage alone
             return types.SimpleNamespace(done_reason="stop", message=types.SimpleNamespace(
                 content=str(out.get(k["plain"], "")) if isinstance(out, dict) else str(out)))
@@ -258,6 +260,13 @@ class Stub:
             elif r < 0.8:
                 out["offers_quest"] = {"kind": "hunt", "what": self.rng.choice(["wolves", "boars", "goblins", "bandits"]), "count": 3}
         return out
+
+    def a_NPCVoice(self, u, k):
+        """(f1033) A decided reply's words with a nod after them; a word of its own where it is asked to find some."""
+        from npc import voiced
+        before = "MUST SAY: " + voiced.V["must_say"].split("{said}")[0]
+        said = u.split(before)[1].split("\n")[0] if before in u else "Oh."
+        return {"passage": f'"{said}" They nod.'}
 
     def a_NPCDecision(self, u, k):
         """(f725) What a townsperson does with a line: ordinary talk, or what a test planted (decide_extra: the fields, or a
@@ -661,9 +670,9 @@ def stand_in(chat=KEEP, embed=KEEP, facts: dict | None = None, name: str = "stan
                                 below=below))
 
 
-def install(stub: Stub) -> Held:
+def install(stub: Stub, shipped: bool = False) -> Held:
     """The stub as the model's source (f518: a StandIn through llm/backend.py, no longer a patch on the client), with the suite's
-    settings. Returns the Held: call it to take the stub away again."""
+    settings; shipped, for a recording, keeps replies as the game writes them. Returns the Held: call it to take the stub away again."""
     from llm import backend
     held = Held(backend.StandIn(chat=stub.chat, name="stub"))
     import config
@@ -675,6 +684,9 @@ def install(stub: Stub) -> Held:
     _c.put("ledger", lambda m: _c.note(m))     # (f325) under the stub, a ledger line is a note: the tests that watch notes see it
     from npc import life
     life.FIRST_BATCH = None          # tests see a place's whole population at once unless they turn the split on
+    if not shipped:
+        from npc import voiced
+        voiced.V["enabled"] = False   # (f1033) and a reply as its own words, unless they turn the passages on
     return held
 
 

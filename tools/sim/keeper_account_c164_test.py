@@ -27,13 +27,6 @@ class Keeper(simlib.Stub):
     def a_ActionPlan(self, prompt, request):
         return {"actions": self.plan}
 
-    def a_MaterialCoverage(self, prompt, request):
-        return {"clauses": [dict(kind="private_message", source=self.raw, recipients=self.recipients, speech=QUESTION)]}
-
-    def a_PrivateVoice(self, prompt, request):
-        return {"delivery": "speaks", "called": " and ".join(self.recipients),
-                "private": True, "recipients": self.recipients}
-
     def a_KeeperInquiry(self, prompt, request):
         data = json.loads(prompt)
         self.routes.append(data)
@@ -107,10 +100,10 @@ def exercise(game):
     other_actor = simlib.copy_for_guest(scene.player_of(who), "rowan")
     store.save_player(other_actor, "rowan")
 
-    def question(*listeners, private=True, alone=False, eligible=False, separate_wait=False, double=False, words=QUESTION):
+    def question(*listeners, alone=False, eligible=False, separate_wait=False, double=False, words=QUESTION):
         stub.writers, stub.checks, stub.routes = [], [], []
         stub.recipients = [person.label(scene.acting) for person in listeners]
-        stub.raw = ('I whisper to ' if private else 'I tell ') + ' and '.join(stub.recipients) + f', "{words}"'
+        stub.raw = 'I tell ' + ' and '.join(stub.recipients) + f', "{words}"'
         stub.plan = [dict(kind="talk", target=listeners[0].id, speech=words)]
         stub.keep, stub.offer = words == MEMORY, words == WORK
         stub.double = double
@@ -145,13 +138,13 @@ def exercise(game):
             assert ANSWER not in saved.said and ENTRY not in str(store.npc_memories(keeper.id))
             assert ENTRY not in str(saved.regard)
         else:
-            if private and (len(listeners) > 1 or listeners[0].id != keeper.id or scene.acting != who):
+            if alone and words == QUESTION and (listeners[0].id != keeper.id or scene.acting != who):
                 assert not stub.routes
             assert all(secret not in str((stub.writers, stub.checks, shown)) for secret in (ENTRY, ANSWER))
             assert (OFFER if stub.offer else ORDINARY) in shown
         assert features.observation(store.load_entity(source.ref), who).get("record_access") == previous_grant
 
-    question(keeper)
+    question(keeper, alone=True)
     scene.player_of(who).spot = book.ref
     stub.plan = [dict(kind="search", seek=book.name)]
     scene.play("I read the receipt roll.")
@@ -161,45 +154,44 @@ def exercise(game):
     store.save_entity(book)
     scene = game.reopen()
     store = game.store
-    question(keeper, other)
-    question(other)
-    question(keeper, private=False)
+    question(other, alone=True)
+    question(keeper)
     with store.character_rows("rowan") as ok:
         assert ok
         scene.player = store.load_player()
-        question(keeper)
+        question(keeper, alone=True)
         assert "rowan" not in store.load_entity(book.ref).data["readings"]
     scene.player = store.load_player()
     scene.end_conversation()
-    question(keeper, eligible=True)
+    question(keeper, alone=True, eligible=True)
     shown.clear()
     scene = game.reopen()
     store = game.store
     assert ANSWER in shown
     assert not scene.convo
     pending = obligations.open_(store, "request", keeper.id, who, "return the empty sack", scene.minutes - 1)
-    question(keeper, eligible=True)
+    question(keeper, alone=True, eligible=True)
     assert obligations.current(store, "request", keeper.id, who).ref == pending.ref
     assert ANSWER in stub.writers[0]
-    question(keeper, private=False)
+    question(keeper)
     with store.character_rows("rowan") as ok:
         assert ok
         scene.player = store.load_player()
         assert ANSWER not in str(store.load_story())
-        question(keeper)
+        question(keeper, alone=True)
     scene.player = store.load_player()
-    question(other)
-    question(keeper, private=False, alone=True, words=MEMORY)
+    question(other, alone=True)
+    question(keeper, alone=True, words=MEMORY)
     assert any(m.text == MEMORY and m.source == who for m in store.npc_memories(keeper.id))
-    question(keeper, private=False, alone=True, words="I love a green wrapper. Where is the mill?")
-    question(keeper, private=False, alone=True, words="Could you give me the green wrapper?")
-    question(keeper, private=False, alone=True, words="Which wrapper did you use? Give me the parcel.")
-    question(keeper, private=False, alone=True, words="Where can I buy green paint?")
-    question(keeper, private=False, alone=True, words=WORK)
+    question(keeper, alone=True, words="I love a green wrapper. Where is the mill?")
+    question(keeper, alone=True, words="Could you give me the green wrapper?")
+    question(keeper, alone=True, words="Which wrapper did you use? Give me the parcel.")
+    question(keeper, alone=True, words="Where can I buy green paint?")
+    question(keeper, alone=True, words=WORK)
     from scenes.work_actions import offer_open
     assert offer_open(store, keeper, who)["task"] == "sort wrappers"
     before = store.load_entity(book.ref).data["readings"].copy()
-    question(keeper, double=True)
+    question(keeper, alone=True, double=True)
     shown.clear()
     scene = game.reopen()
     store = game.store
@@ -208,7 +200,7 @@ def exercise(game):
     with store.character_rows("rowan") as ok:
         assert ok and ENTRY not in str(store.load_story()) and ENTRY not in str(store.recent_inputs("rowan", None))
     config.INVESTIGATION_EVIDENCE = False
-    question(keeper, private=False, alone=True, eligible=True, separate_wait=True)
+    question(keeper, alone=True, eligible=True, separate_wait=True)
     assert any(op["kind"] == "action:wait" for op in store.load_operations()["ops"])
     gesture = "points to the green wrapper"
     receipt = dict(reader=who, holder=keeper.id, words=QUESTION, record=book.ref)
@@ -218,10 +210,10 @@ def exercise(game):
     source = store.load_entity(source.ref)
     features.observation(source, who).pop("record_access")
     store.save_entity(source)
-    question(keeper, private=False, alone=True)
+    question(keeper, alone=True)
     assert store.load_entity(book.ref).data["readings"][who]["text"] == ENTRY
     print("PASS the same saved entry and its limits ground an eligible keeper and checker, after reading and reload.")
-    print("PASS permission alone, a second actor, other holders, a public room and a shared whisper receive no entry.")
+    print("PASS permission alone, a second actor, other holders and a public room receive no entry.")
     print("PASS unrelated memories and job offers, separate deeds, flag-off grants and a wordless private receipt.")
     print("PASS a continuing keeper retains the prior request. After two rejected drafts the original reader alone sees the saved journal entry.")
 

@@ -52,7 +52,7 @@ def board_only(intent, text):                              # a contract taken, t
 
 
 def request(intent, text):                                 # a person's request taken: its own line shows it (guild_actions)
-    ledger.add("took", say="The player has taken on Colmer's request, 'Wolves at the mill'. It is theirs now.")
+    ledger.add("took", say="The player has taken on Colmer's request, 'Wolves at the mill'.")
     uc.ledger("Request taken: [F] Wolves at the mill (for Colmer).")
 
 

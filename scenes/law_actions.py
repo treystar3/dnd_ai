@@ -647,8 +647,8 @@ class LawActions:
         if paid:                                                         # (f804) one purse: "what coin they have", no amount
             purse.move(c, -paid, "fine", to=guard.id,
                        say=f"The player has paid {guard.label(self.acting)} {money.words(paid)} toward the watch's fine of "
-                           f"{money.words(fine)}" + ("; that much is settled, and the rest goes unpaid and comes off their name here."
-                                                     if paid < fine else "; it is settled."))
+                           f"{money.words(fine)}" + (f"; that much was settled; the rest went unpaid and came off their name in "
+                                                     f"{self.world.places[pulse.town_of(self.world, town)].name}." if paid < fine else "; it is settled."))
         owed = fine - paid
         lost = round(owed / 10000 * world_perks.P["above_the_law"]["standing_per_gold"]) if owed else 0
         if lost:

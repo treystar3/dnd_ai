@@ -156,7 +156,7 @@ with ws.operation("test", "the keeper flees, set against the player"):
     th = pulse.thread_of(st, tid)
     k = part(th, "person", folk[0].id) - 1
     th["parts"][k]["now"] = "fled"
-    th["parts"][k].setdefault("willing", {})[by] = "committed"
+    th["parts"][k].setdefault("willing", {})[by] = "firmly_opposed"
     store.save_world_state(st)
 check("the keeper fled, the chain still across the road: not over (it is still in force)", not read(tid).over)
 change(tid, "condition", "lifted")

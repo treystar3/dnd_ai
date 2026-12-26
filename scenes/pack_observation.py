@@ -83,7 +83,7 @@ def mixed(ws, source, plan):
         return
     for (own, words), step in zip(parts, plan):
         if (own and step.kind in {"look", "search"} and not step.force and not step.mark
-                and not getattr(step, "_compound", None) and not getattr(step, "_material_guard", None)
+                and not getattr(step, "_material_guard", None)
                 and getattr(step, "_source_clause", "") in (None, "", words)):
             step._pack_viewer, step._source_clause = ws.acting, words
 

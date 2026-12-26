@@ -200,13 +200,14 @@ class QuirkActions:
             if not said:
                 said = quirks.reaction_fallback(deed, how, self.quirk_rng(deed))
             self.companion_show(m, said, f"(the player was {text})")
+            self.overheard([(m["name"], said)])              # (f991) said in front of them all
             rules.said(m, said)
             self._hire_last = (m.get("name"), self.store.meta.turn)   # (f310) the party has had its say: no second round of banter this turn
         if pick:
             director.spoke(plan, by_id, self.minutes)
         self.store.save_player(self.player)
 
-    def chime_in(self, m: dict, text: str, reply: str, *, audience=None, page_review=None) -> None:
+    def chime_in(self, m: dict, text: str, reply: str, *, audience=None) -> None:
         """The player spoke to one companion with others listening. Whether any of the others joins in is the director's, on real reasons
         only: the words are about them, they concern the whole party, they are close to their own life, or they are heavy enough that
         everyone has a say. Often nobody does. Several who join are one exchange."""
@@ -227,7 +228,7 @@ class QuirkActions:
         pick = [by_id[i] for i in plan.speaker_ids]
         first = m["name"].split()[0]
         said = f'The player has just said to {first}: "{" ".join(text.split())}"' + (f' {first} answered: "{" ".join(reply.split())}"' if reply else "")
-        if len(pick) > 1 and page_review is None:
+        if len(pick) > 1:
             sit = banter.B["banter"]["situation"]["said"].format(place=self.place.name, addressee=first)
             scene = "pressing" if weight == "heavy" else "ease"
             if self.talk_among([m] + others, pick, plan, sit, "said", said, None, {}, scene, span=(len(pick), len(pick))):     # (f386) a line each
@@ -237,16 +238,11 @@ class QuirkActions:
             now = [f"{said}. You were listening, and you join in, speaking to {first} or the player, with "
                    f"something of your own: never {first}'s words again, or the same turn of phrase"]
             hit = self.hit_level(o, plan.beat, others)
-            review = None
-            if page_review:
-                from scenes.custody_return import CustodyPage
-                fact = f"You heard {first}'s exchange. The ruling for {first} was: {page_review.fact} You took no separate action."
-                review = CustodyPage(text, fact).for_speaker(self, f"hire:{o['id']}")
-                now.append(review.brief)
-            line = self.companion_line(o, now, text, hit=hit, weight=plan.beat.weight, page_review=review)
+            line = self.companion_line(o, now, text, hit=hit, weight=plan.beat.weight)
             if line:
                 from engine import severity
-                self.companion_show(o, line, text, why=[] if review else None)
+                self.companion_show(o, line, text)
+                self.overheard([(o["name"], line)], audience=None if audience is None else {*audience, f"hire:{m['id']}"})   # (f991) and the one spoken to
                 if not severity.is_silent(line):
                     rules.said(o, line)
                 severity.note_reaction(hit, severity.is_silent(line))
@@ -265,7 +261,7 @@ class QuirkActions:
         return out
 
     def companion_line(self, m: dict, now: list[str], heard: str, must: list[str] | None = None, retell: dict | None = None,
-                       hit: str = "", in_fight: bool = False, weight: str = "", page_review=None) -> str:
+                       hit: str = "", in_fight: bool = False, weight: str = "") -> str:
         """One line from a companion about something that is happening, through the same path as talking to them. '' if the model fails."""
         if not getattr(config, "VOICED_MENTOR", True):
             return ""
@@ -301,9 +297,6 @@ class QuirkActions:
                              CompanionReply, temperature=0.85, max_tokens=config.PROSE_MAX_TOKENS, retries=1, validation_context=ctx, relaxed_context=dict(ctx, recent=lately[-1:]))
             except LLMError:
                 return ""
-            if page_review and not page_review.accepts(r.speech, gesture=r.gesture):
-                fix = page_review.fact
-                continue
             fix = canon.settle(canon.read(m, m["name"], r.speech, q, self.minutes // 1440), attempt)
             if fix:
                 continue
@@ -405,6 +398,7 @@ class QuirkActions:
             said = self.companion_line(m, [f"you are asking the player for this small thing, now, in your own words, keeping its meaning: {ask}"],
                                        "(on arriving)", retell={"text": ask, "others": []})      # (f413) in their voice, accent and all (f410)
             self.companion_show(m, said or ask, "(on arriving)")
+            self.overheard([(m["name"], said or ask)])       # (f991) asked in front of them all
             rules.said(m, said or ask)
             m["quirks"]["errand_day"] = day
             self._errand = (m, E)
@@ -425,12 +419,15 @@ class QuirkActions:
         asked = obligations.current(self.store, "errand", f"hire:{m.get('id', '')}", self.acting)
         end = lambda to, cause: obligations.close(self.store, asked, to, cause, self.minutes)     # (f481) the answer ends the ask, for a reason
         extra = {"sum": money.words(E["cost"])} if "cost" in E else {}
+        words = lambda key: " ".join(re.findall(r'"([^"]+)"', quirks.errand_text(m, key, **extra)))      # (f991) what the line shown has them say
+        answered = lambda key: self.overheard([("Player", text), (m["name"], words(key))], to=m)         # (f991) heard by all who heard the ask
         if is_answer(YES, text) or about_errand(YES, text, m):
             c = self.player.character
             if "cost" in E:
                 if c.coins < E["cost"]:
                     console.note(f"You cannot cover {money.fmt(E['cost'])}.")
                     console.say(quirks.errand_text(m, "no_line", **extra).replace(m["name"].split()[0] + " ", "", 1), m["name"])
+                    answered("no_line")
                     m["quirks"]["errand"] = "no"
                     end("released", "cannot_pay")
                     rules.remember(m, day, quirks.errand_text(m, "memory_no", **extra), 2)
@@ -441,6 +438,7 @@ class QuirkActions:
             if E.get("minutes"):
                 self.advance_quiet(E["minutes"])
             console.narrate(quirks.errand_text(m, "yes_line", **extra))
+            answered("yes_line")
             m["quirks"]["errand"] = "yes"
             end("taken", "agreed")
             m["bond"] = m.get("bond", 0) + 3
@@ -451,6 +449,7 @@ class QuirkActions:
             return True
         if is_answer(NO, text):
             console.narrate(quirks.errand_text(m, "no_line", **extra))
+            answered("no_line")
             m["quirks"]["errand"] = "no"
             end("released", "refused")
             m["bond"] = m.get("bond", 0) - 1
@@ -478,6 +477,7 @@ class QuirkActions:
             said = self.companion_line(m, [f"you have decided to tell the player this, now, in your own words, keeping its meaning: {s}"], "(a quiet moment)",
                                        retell={"text": s, "others": others})
             self.companion_show(m, said or s, "(a quiet moment)")
+            self.overheard([(m["name"], said or s)], audience={f"hire:{m['id']}"})   # (f991) a secret is only theirs
             rules.said(m, said or s)
             quirks.told(m, clock.day(self.minutes), s)
             self.store.save_player(self.player)

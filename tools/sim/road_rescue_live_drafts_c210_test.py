@@ -162,13 +162,13 @@ def replay_run(rec, prepared, start):
         routed = set()                                   # the step operations that asked the check: act shown a need with a condition, or plain help
         real_act = engine_act.act
 
-        def act_spy(ws_, actor_id, words, text):
+        def act_spy(ws_, actor_id, words, text, **kw):
             step = ws_.step
             need = road_rescue.option(ws_, actor_id) if getattr(step, "road_option", "") else engine_act.present_need(ws_, actor_id)
             if need and need["condition"]:
                 op = operation.current()
                 routed.add(op.id if op else id(step))
-            return real_act(ws_, actor_id, words, text)
+            return real_act(ws_, actor_id, words, text, **kw)
         stack.enter_context(patch.object(engine_act, "act", act_spy))
         from engine import road_relief
         real_allowed = road_relief.allowed

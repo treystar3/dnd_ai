@@ -1694,7 +1694,7 @@ case("the answer and the line's claims", answer_claims)
 NOT_GATES = {"_deed_key": "the deed's key (execute_deed), on every step of a deed's plan",
              "_stock_gift": "a give has already handled its stock before the final contract check (c273)",
              "_named": "the target the reader named (f824), kept before a handler fills one in",
-             "_source_clause": "the step's own words", "_replaces_question": "set only on a step carrying _deed_first",
+             "_source_clause": "the step's own words",
              "_improv_outcome_checked": "set after on_<kind> has run (c201)", "_improv_unsettled": "read after on_<kind> has run (c201)",
              "_repeat_minutes": "a watch's length", "approach": "a watch's (run_step reads it for look, wait, other, search, move)",
              "choice": "a watch's", "_viewer": "a watch's", "_place": "a watch's", "_subjects": "a watch's", "_trail": "a watch's"}

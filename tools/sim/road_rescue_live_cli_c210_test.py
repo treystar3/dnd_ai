@@ -89,7 +89,7 @@ def main():
     holds("case", case_manifest, True)
     plain, plain_manifest = prepare("prepare a case, no default check", "--inputs", CASE, "--no-default-check")
     holds("no default check", plain_manifest, True, default_check=False)
-    over, over_manifest = prepare("prepare a case with a switch left on by the caller", "--inputs", CASE, DND_COMPOUND_ROUTING="1")
+    over, over_manifest = prepare("prepare a case with a switch left on by the caller", "--inputs", CASE, DND_PACK_OBSERVATION="1")
     holds("switch left on", over_manifest, True)
     check(bool(over_manifest.get("disabled_switches")) and over_manifest["disabled_switches"] == case_manifest.get("disabled_switches"),
           "a switch left on by the caller is overridden: the same profile is prepared")

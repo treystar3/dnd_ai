@@ -43,10 +43,18 @@ give_short:          # (f676) too few of what a contract asks for, given to the 
   - "\"{title}\" asks for {count}, and you have {held}. Given now, it's a gift and won't finish the contract. Give {goods} anyway? (y/n)"
   - "That's {held} of the {count} \"{title}\" asks for, not enough to hand in. Give {goods} to {name} as a gift? (y/n)"
   - "With {held} of {count}, \"{title}\" isn't ready to hand in. Give {name} {goods} anyway, as a gift? (y/n)"
-lacks_good:          # (f706) an act that needs a catalogued good the character does not carry (Q34: goods are carried)
-  - "You have no {thing} with you."
-  - "That needs {thing}, and you carry none."
-  - "Without {thing} in your pack, that cannot be done."
+lacks_good:          # (f706) an act that needs a catalogued good the character does not carry (Q34: goods are carried); (f893) or coin
+  - "You've got no {thing} with you."
+  - "You look through your things. No {thing}."
+  - "No {thing} on you."
+coin_used:           # (f893) an act that uses the player's own coin and pays no one: nothing made, nothing moved
+  - "You fish a coin out of your purse."
+  - "You fish out a coin."
+  - "You take a coin from your purse."
+coin_bought:         # (f893) what a ruling would buy with coin no one was paid: refused, never granted unpaid
+  - "Pay first, then try that."
+  - "That costs coin. Hand it over first."
+  - "Not without paying. Give the coin first."
 act_done:            # (f703) an improvised act that works with no roll and nothing changed: the player reads what it came to
   - "It works: {what}."
   - "Done, and this is what it comes to: {what}."
@@ -138,3 +146,15 @@ offer_asker_away:    # (f954) the one whose request was named has walked off, th
   - "{name} isn't here."
   - "You'd have to find {name} first."
   - "{name} isn't around."
+use_does_nothing:    # (f890) a thing from the pack that would change nothing for its user: refused, and kept
+  - "You don't need the {thing} yet."
+  - "The {thing} can wait."
+  - "You keep the {thing}."
+use_kept:            # (f890) a thing with no use the game knows (today the torch): refused, and kept
+  - "You keep the {thing} for later."
+  - "The {thing} stays in your pack for now."
+  - "You leave the {thing} in your pack."
+heal_does_nothing:   # (f890) a heal or a field treatment outside a fight that would mend nothing for its user: no cost, no time, no cooldown
+  - "You're whole. {ability} has nothing to mend."
+  - "You're unhurt. {ability} can wait."
+  - "Nothing for {ability} to tend."

@@ -55,9 +55,9 @@ for name, rec in recs.items():
     chat = [c for c in calls if c["kind"] == "chat"]
     emb = [c for c in calls if c["kind"] == "embed"]
     check(f"{name}: every chat row's request is the neutral form, its model the GGUF id, its fingerprint the request's, its title the schema's",
-          chat and all(set(c["request"]) == NEUTRAL and c["request"]["model"] == config.MODEL and c["req"] == recording.request_hash(c["request"])
+          chat and all(set(c["request"]) == NEUTRAL | ({"plain"} if c["title"] == "NPCVoice" else set()) and c["request"]["model"] == config.MODEL and c["req"] == recording.request_hash(c["request"])
                        and c["title"] == c["request"]["schema"] and c["request"]["sampling"].keys() >= set(sampling.BASE) for c in chat),
-          [c["i"] for c in chat if set(c["request"]) != NEUTRAL][:3])
+          [c["i"] for c in chat if set(c["request"]) != NEUTRAL | ({"plain"} if c["title"] == "NPCVoice" else set())][:3])
     check(f"{name}: every embed row is the embedding model's id and the texts, fingerprinted",
           all(set(c["request"]) == {"model", "input"} and c["request"]["model"] == config.EMBED_MODEL
               and c["req"] == recording.request_hash(c["request"]) for c in emb), len(emb))
@@ -145,7 +145,7 @@ S = yaml.safe_load(Path("data/rules/sampling.yaml").read_text(encoding="utf-8"))
 startup_found = data_check.check()
 check("the startup check passes with every new file in", startup_found == [], startup_found[:4])
 check("the sampling table the game plays by is data/rules/sampling.yaml's", config.SAMPLING == S["tasks"] and sampling.BASE == S["base"]
-      and sampling.RETRY_TEMPERATURE_STEP == S["retry_temperature_step"] == 0.15 and len(S["tasks"]) == 16)   # (f871) sixteen: c210 added relief_check
+      and sampling.RETRY_TEMPERATURE_STEP == S["retry_temperature_step"] == 0.15 and len(S["tasks"]) == 17)   # (f871) sixteen with c210's relief_check; (f1033) npc_voice
 plan = sampling.resolve("hire_chat", 1.0).at(0).resolved()
 check("a resolved plan lays the base under a task's own values", plan["top_k"] == 64 and plan["repeat_last_n"] == 192 and plan["min_p"] == 0.0
       and set(plan) == set(llama.SAMPLER_KEYS), plan)

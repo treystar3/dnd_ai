@@ -194,8 +194,11 @@ def ago(then: int, now: int, who: str = "") -> str:
     return ago_days(days, then, who)
 
 
-def ago_day(then_day: int, now: int, who: str = "") -> str:
-    """The same, from a calendar day (a memory keeps its day, not its minute)."""
+def ago_day(then_day: int, now: int, who: str = "", minute: int | None = None) -> str:
+    """The same, from a calendar day (a memory keeps its day, not always its minute)."""
+    J = time_words()["just_now"]
+    if minute is not None and minute >= 0 and 0 <= now - minute <= J["minutes"]:     # (f996) it has only just happened
+        return J["say"]
     return ago_days(max(0, day(now) - int(then_day)), max(0, (int(then_day) - 1) * MINUTES_PER_DAY - WAKE_HOUR * 60), who)
 
 
@@ -238,6 +241,12 @@ def time_words_problems(W: dict | None = None) -> list[str]:
                 need = range(b["from"], top) if top is not None else []
                 if top is None or any(n not in nums for n in need):
                     bad.append(f"time_words.yaml bands[{i}]: '{w}' says {{n}}, but the numbers do not cover every day of its band")
+    J = W.get("just_now") or {}                                             # (f996) held as the bands are
+    if type(J.get("minutes")) is not int or J["minutes"] <= 0:
+        bad.append("time_words.yaml just_now: needs a whole number of minutes above 0")
+    say = J.get("say")
+    if not isinstance(say, str) or not say.strip() or re.search(r"\d|[-\u2013\u2014]", say):
+        bad.append("time_words.yaml just_now: needs a wording with no digit or dash")
     return bad + reading_problems(W)
 
 

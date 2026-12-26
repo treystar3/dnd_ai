@@ -77,8 +77,8 @@ held = simlib.stand_in(chat=chat, embed=None, name="step_rulings_885_spy")
 real_act = act.act
 
 
-def spy_act(ws_, who, words, text):
-    out = real_act(ws_, who, words, text)
+def spy_act(ws_, who, words, text, **kw):
+    out = real_act(ws_, who, words, text, **kw)
     RULED.append((who, words, out))
     return out
 

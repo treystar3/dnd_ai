@@ -281,7 +281,7 @@ class ReceiptFacts(unittest.TestCase):
                     scene.on_look = fight_won
                     self.reader.mode = "offline"
                     scene.play("I look over the finds.")
-                    mine = [r for r in seen["find_rows"] if "of" not in r]
+                    mine = [r for r in seen["find_rows"] if r["of"] == scene.acting]
                     others = [r for r in seen["find_rows"] if r.get("of") == second.id] + seen["prior"]
                     gained = [r for r in mine if r["kind"] == "gained"]
                     left = [r for r in mine if r["kind"] == "left"]
@@ -298,9 +298,9 @@ class ReceiptFacts(unittest.TestCase):
                     else:
                         packed = size if shape == "split" else 1
                         for r in gained:
-                            self.assertEqual(r["say"], f"{inventory.label(item.model_copy(update={'quantity': packed}))} is in the player's pack now.")
+                            self.assertEqual(r["say"], inventory.gained_say(inventory.label(item.model_copy(update={'quantity': packed}))))
                         for r in left:
-                            self.assertEqual(r["say"], left_lying_fact(item.model_copy(update={"quantity": 1})))
+                            self.assertEqual(r["say"], left_lying_fact(item.model_copy(update={"quantity": 1}), scene.place.name))
                         self.assertFalse(any(OLD_FIND in r["say"] for r in mine), mine)
                         if shape == "split":
                             lying, = [g for g in self.game.store.load_place(scene.player.location).ground
@@ -353,9 +353,9 @@ class ReceiptFacts(unittest.TestCase):
                 self.assertEqual(name, find.name)
                 self.assertEqual(name != engine_name and (asked or name == NEW_FIND), True, name)
                 self.assertEqual([r["kind"] for r in rows], ["gained" if room else "left"])
-                self.assertTrue(rows[0]["say"].startswith(name + " is"), rows)
+                self.assertTrue(rows[0]["say"].startswith(name + (" went into" if room else " was LEFT LYING")), rows)
                 if not room:
-                    self.assertEqual(rows[0]["say"], left_lying_fact(find))
+                    self.assertEqual(rows[0]["say"], left_lying_fact(find, scene.place.name))
 
     def test_named_find(self):
         cases = [(stop, False, True) for stop in ("naming", "failed aftermath", "rolled back naming")]
@@ -377,7 +377,7 @@ class ReceiptFacts(unittest.TestCase):
                     if not owes_fact:
                         fields.pop("say")
                     with patch.object(ledger, "add", original_add):
-                        row = result(kind, {}, of=scene.acting, line="Find recorded.", carry=True, **fields)
+                        row = result(kind, {}, line="Find recorded.", carry=True, **{"of": scene.acting, **fields})
                     rows.append(row)
                     return row
 
@@ -413,7 +413,7 @@ class ReceiptFacts(unittest.TestCase):
                 scene.recover_unshown()
                 if owes_fact:
                     fact, = owner.carried
-                    self.assertTrue(fact["say"].startswith(name + " is LEFT LYING"), fact)
+                    self.assertTrue(fact["say"].startswith(name + " was LEFT LYING"), fact)
                     self.assertEqual(self.next_request(scene).count(fact["say"]), 1)
                 else:
                     self.assertEqual(owner.carried, [])
@@ -435,7 +435,7 @@ class ReceiptFacts(unittest.TestCase):
 
                 def declare_find(kind, **fields):
                     with patch.object(ledger, "add", original_add):
-                        return result(kind, {}, of=actor, line="Find recorded.", carry=True, **fields)
+                        return result(kind, {}, line="Find recorded.", carry=True, **{"of": actor, **fields})
 
                 def gather(intent, text):
                     player.character.inventory.clear()

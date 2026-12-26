@@ -246,8 +246,6 @@ class Recorder:
             self.meta["act_ruling_protocol"] = act.RULING_PROTOCOL
         if config.IMPROVISED_EFFECT_CHOICES:
             self.meta["improvised_effect_choices"] = True
-        if config.LODGING_AGREEMENTS:                       # (c154) Replay uses the same reader and offer authority.
-            self.meta["lodging_agreements"] = True
         if inventory.RULES["bind_typed_trades"]:
             self.meta["typed_trades"] = True
         if inventory.RULES["verify_purchase_authority"]:
@@ -257,6 +255,9 @@ class Recorder:
             self.meta["shop_scope"] = store.shop_scope      # (c131) replay the same buttons from a scratch slot
         if budget.SLOW:                                     # (f526) made below the minimum card: a replay lifts the same time limits
             self.meta["slow"] = True
+        from npc import voiced
+        if voiced.V["enabled"]:                              # (f1033) replies written as words and movement: a replay writes them so
+            self.meta["voices"] = True
         if getattr(config, "THINK_TASKS", None):            # (f533) the tasks that thought, and their room: a replay asks as they did
             self.meta.update(think_tasks=sorted(config.THINK_TASKS), think_room=config.THINK_ROOM)
         if getattr(config, "SAMPLING_ARM", ""):            # (f587) a measuring run's sampling arm: a replay samples as it did

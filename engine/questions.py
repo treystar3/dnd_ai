@@ -32,7 +32,7 @@ TRIES: int = int(Q.get("tries") or 3)
 
 
 def _norm(text: str) -> str:
-    return " ".join(re.sub(r"[^a-z0-9' ]+", " ", (text or "").lower()).split())
+    return " ".join(re.sub(r"[^a-z0-9' ]+", " ", (text or "").lower().replace("’", "'")).split())     # (f990) a phone's apostrophe is one too
 
 
 def _opens_with(text: str, phrase: str) -> bool:
@@ -50,6 +50,20 @@ def yes_no(text: str) -> bool | None:
             if _opens_with(t, p) and len(p) > len(best):
                 best, polarity = p, value
     return polarity
+
+
+COURTESIES, PLAIN_ONLY = frozenset(Q.get("courtesies") or []), frozenset(Q.get("plain_yes_only") or [])     # (f990) what may stand by a plain yes, and the questions that want one
+REFUSE_TOO = ("no", "not", "good", "anyway", "all", "same")     # (f990) words these questions use that also refuse: "I'm good", "thanks anyway"
+
+
+def plain_yes(asked: dict, text: str) -> bool:
+    """(f990) A yes, and nothing beside it but courtesies and the question's own words (of its last sentence with a question mark)."""
+    asking = _norm(" ".join(re.findall(r"[^.?!]*\?", asked["question"])[-1:])).split()
+    own = {w for w in asking if w.isalpha() and w not in REFUSE_TOO} | COURTESIES
+    rest, yeses = _norm(text), sorted(map(_norm, Q["yes"]), key=len, reverse=True)
+    while cut := next((p for p in yeses if _opens_with(rest, p)), ""):
+        rest = rest[len(cut):].strip()
+    return "?" not in text.lower().replace("why not?", "") and set(rest.split()) <= own
 
 
 def refers_to_previous(text: str) -> bool:
@@ -381,6 +395,18 @@ def open_problems(d: dict) -> list[str]:
     return bad + (["questions.yaml open_questions: a kind is there twice"] if len(set(kinds)) != len(kinds) else [])
 
 
+def plain_problems(d: dict) -> list[str]:
+    """(f990) For the startup check, where the file has the key: courtesies are words in lower case, plain_yes_only kinds with a deed row."""
+    bad = []
+    for key, fits, what in (("courtesies", lambda w: w.strip() and w == w.lower(), "words in lower case"),
+                            ("plain_yes_only", lambda k: k in (d.get("deed") or {}), "kinds of question that deed has a row for")):
+        got = d.get(key, [])
+        odd = [w for w in got if not isinstance(w, str) or not fits(w)] if isinstance(got, list) else [got]
+        if odd:
+            bad.append(f"questions.yaml {key}: needs a list of {what}, not {odd}")
+    return bad
+
+
 def wait_answer(text: str) -> str:
     """(f844) The answer to "Sleep or wait?" in a line: "sleep", "wait" (awake), or "" when the line is neither (questions.yaml
     wait_lead, wait_tail, wait_sleep, wait_awake): "I'll sleep", "I'll stay up", "sleep, please"."""
@@ -533,6 +559,7 @@ def problems(data: dict | None = None, scene=None) -> list[str]:
     bad += open_problems(d)                                            # (f845)
     bad += card_problems(d)                                            # (f879)
     bad += offer_problems(d)                                           # (f954)
+    bad += plain_problems(d)                                           # (f990)
     t = d.get("tries")
     if not isinstance(t, int) or isinstance(t, bool) or t < 1:
         bad.append("questions.yaml tries: needs a whole number of 1 or more")

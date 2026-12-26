@@ -71,6 +71,7 @@ class Place(BaseModel):
     region: str
     parent: str | None = None
     visible: list[str] = []
+    open_air: StrictBool = Field(default=False, exclude_if=lambda value: not value)            # (f994) of an indoor kind, and under the sky
     peoples: dict[str, int] = {}
     residents: dict[str, int] = {}
     connects: dict[str, int] = {}

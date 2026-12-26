@@ -679,7 +679,7 @@ def main() -> None:
     server = None
     if args.stub:
         stub = simlib.Stub(args.cls, args.seed)
-        simlib.install(stub)
+        simlib.install(stub, shipped=True)
     else:
         import runtime_cli                                                   # (f529) the game's own server, started as the game starts it
         server = runtime_cli.load(args, out=out, say=lambda m: print(m, flush=True))

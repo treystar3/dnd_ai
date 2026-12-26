@@ -430,9 +430,9 @@ def main():
         return subprocess.run(["git", *cmd], cwd=args.engine_root, capture_output=True, text=True).stdout.strip()
     engine_sha, bodies = engine_sources(args.engine_root)
     write(args.out / "engine-sources.json", bodies)
-    switches = ("LOCAL_JOURNEY_AUTHORITY", "SCOPED_JOURNEYS", "RESOLVED_JOURNEY_SEQUENCE", "REGISTERED_OPENING", "CHECKOUT_CHOICE_SHADOW", "LODGING_AGREEMENTS", "OWNED_ACT_AUTHORITY",
+    switches = ("LOCAL_JOURNEY_AUTHORITY", "SCOPED_JOURNEYS", "RESOLVED_JOURNEY_SEQUENCE", "REGISTERED_OPENING", "CHECKOUT_CHOICE_SHADOW", "OWNED_ACT_AUTHORITY",
                 "IMPROVISED_EFFECT_CHOICES", "OBSERVATION_PAGE_TRIAL", "INVESTIGATION_EVIDENCE", "SELLER_PRODUCT_FACTS",
-                "PERCEPTION_SUBJECT_AUTHORITY", "SPOKEN_DESTINATIONS", "OWNED_ACT_SEMANTIC", "PACK_OBSERVATION", "SPOKEN_COMMITMENTS")
+                "PERCEPTION_SUBJECT_AUTHORITY", "SPOKEN_DESTINATIONS", "OWNED_ACT_SEMANTIC", "PACK_OBSERVATION")
     run = {"reader": args.reader, "interpretation": args.interpretation, "recover_checkout": args.recover_checkout,
            "posted_checkout": args.posted_checkout, "posted_checkout_sha256": posted_hash,
            "checkout_recovery_sha256": recovery_hash,

@@ -161,10 +161,6 @@ def lapse(ws) -> list:
             ws.lapse_deal(ws.acting, e, why)                     # (f900) its buyer, their shift or the character gone: closed, and told
             out.append(e)
     trim(ws.store, ws.minutes)
-    import config
-    if config.LODGING_AGREEMENTS:
-        from scenes import lodging_agreement
-        out.extend(lodging_agreement.lapse(ws))
     return out
 
 

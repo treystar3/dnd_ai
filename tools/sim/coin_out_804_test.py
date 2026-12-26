@@ -239,7 +239,7 @@ c.coins = 1000
 fresh()
 before = c.coins
 ws.give_to_hire(mate, A(kind="give", item="30 copper"), "I give Wenna 30 copper.")
-one_row("coin handed to a companion", "gift", 30, before, c, kind="given", words=f"The player has handed Wenna {money.words(30)}; it is theirs now.")
+one_row("coin handed to a companion", "gift", 30, before, c, kind="given", words=f"The player has handed Wenna {money.words(30)}, to keep.")
 check("...the row is the old one's, to whom included", [r.get("to") for r in ledger.this_turn()] == ["m805"], ledger.this_turn())
 check("...its purse line as it was", LEDGER == [f"Gave Wenna {money.fmt(30)}. Purse: {money.fmt(c.coins)}"], LEDGER)
 

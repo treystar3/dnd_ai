@@ -23,13 +23,24 @@ night = next(m for m in range(0, 1440, 30) if clock.period(m) == "night")
 noon = next(m for m in range(0, 1440, 30) if clock.period(m) == "midday")
 a = doings.doing_for(guard, 7, noon); b = doings.doing_for(guard, 7, noon + 10)
 check("a doing holds for the period", a == b and a)
-check("...and a guard at night is not checking papers at the gate", "papers" not in doings.doing_for(guard, 7, night) and all("papers" not in e["text"] for e in doings.options("guard", "night")))
+check("...and a guard at night is not reading the day's orders", "orders" not in doings.doing_for(guard, 7, night) and all("orders" not in e["text"] for e in doings.options("guard", "night"))
+      and any("orders" in e["text"] for e in doings.options("guard", "morning")))
 days = {doings.doing_for(guard, 7, noon + d * 1440) for d in range(12)}
 check("it turns from day to day", len(days) >= 3, days)
 check("a different seed, a different draw", {doings.doing_for(guard, s, noon) for s in range(8)} != {a})
 check("a role with no list falls to anyone's doings", doings.doing_for(types.SimpleNamespace(id="x", role="no_such_role", activity=""), 1, noon) in doings.D["anyone"])
 whet = sum(1 for d in range(60) for s in range(3) if "sharpening" in doings.doing_for(guard, s, noon + d * 1440))
 check("a guard sharpens a spear now and then, not for good", 0 < whet < 30, whet)
+# (f998) two guards together, the room known: a doing that needs somebody absent must not leave the whetstone as what is left
+pair = [types.SimpleNamespace(id=i, role="guard", activity="") for i in ("g1", "g2")]
+day_times = [next(m for m in range(0, 1440, 30) if clock.period(m) == p) + d * 1440 for p in ("morning", "afternoon") for d in range(60)]
+met = 0
+for s in range(5):
+    for t in day_times:
+        doings.assign(types.SimpleNamespace(meta=types.SimpleNamespace(seed=s)), pair, t, save=False)
+        met += any("sharpening" in g.activity for g in pair)
+share = met / (5 * len(day_times))
+check("...and two guards together by day are found at it under a quarter of the time", 0 < share < 0.25, share)
 import re as _re
 _all = list(doings.D["anyone"]) + [e["text"] for r in doings.D["by_role"] for e in doings.entries(r)]
 check("(f375) every doing is a plain fact: two to five words, no second clause, no figure, no pronoun",

@@ -519,8 +519,8 @@ hand, and a pair in the table with no branch raises. The rows' `say` texts name 
 
 **What the pick-up pairs change against today is listed when `pick_up` is moved.** Known now `[read: FC_A]`: the
 `gained` row gains `of`, `lots` and `quantities`; the rest of a stack that does not fit stays where it lay; a loose
-good that does not fit stays a loose thing. And three things `take_object` does stay in the handler: its refusal of
-a thing whose data holds `physical_item`, its `failed` row when the thing is too heavy or the hands are full, and
+good that does not fit stays a loose thing. And two things `take_object` does stay in the handler (the third, its refusal of
+a thing whose data holds `physical_item`, went out with f984, which the owner approved 2026-12-25): its `failed` row when the thing is too heavy or the hands are full, and
 its narration of each.
 
 **Every id the mover mints moves the turn's later ids.** A part of a stack gets a new id from the game's id stream.
@@ -815,8 +815,8 @@ pack are ranked together by the one rule.
 - Tests known to play a drop or a discard, to run first and read for what they assert: `objects_592_test`,
   `questions_460_test`, `outcome_prose_c102_test` `[read: S_MOVE 8]`. Three searches for the full list disagreed, so
   the builder makes it by a search for the actions and reads each hit.
-- The trial path that sets `_material_object` (step 2 of 6.1) is honoured as a choice handed on (6.2), so this build
-  does not wait on stage 0 to remove it.
+- The trial path that set `_material_object` is gone (f983, 2026-12-25). Step 2 of 6.1, the `marked` lines of 6.2 and
+  row 14 of 6.3 describe what no longer exists: B5 leaves them out.
 
 ### 6.5 Tests
 

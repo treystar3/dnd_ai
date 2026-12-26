@@ -351,10 +351,6 @@ def _record_target(parts, current, intent, text, request):
 
 class PartActions:
 
-    def prepare_object_inspection(self, text, plan, asked_choice=None):
-        from scenes import object_inspection
-        return object_inspection.prepare(self, text, plan, asked_choice)
-
     def material_inspection(self, text, plan, request):
         """Bind a public observation lost from a single action to words in this very submission."""
         import config
@@ -699,9 +695,7 @@ class PartActions:
         if same_place and at is not None:
             return
         entry = features.entry_of(self, place_id)
-        from engine import deed_marks
         state = self.player_of(self.acting)
-        deed_marks.arrived(state, entry, "")
         state.spot = entry.ref if entry is not None else ""
         from engine import party
         party.rejoin_at_station(self.player_of(self.acting))
@@ -748,14 +742,8 @@ class PartActions:
         return True
 
     def go_to_part(self, e, text: str) -> None:
-        import config
-        origin = self.player_of(self.acting).spot if config.deed_rules_enabled() else ""
         arrival = self.walk_to_part(e)
         if arrival:
-            if config.deed_rules_enabled():
-                from scenes import deed_first
-                if deed_first.arrival(self, origin, e, text):
-                    return
             if self.__dict__.get("_following"):
                 self.buffering = True                             # (c104) arrival and what the signs reveal share the line's passage
             else:
@@ -766,7 +754,7 @@ class PartActions:
         ok, why = features.open_now(e, self.minutes)
         if not ok:
             console.note(why)
-            ledger.add("closed", ref=e.ref, say=why)
+            ledger.add("closed", ref=e.ref, of=self.acting, say=features.open_now(e, self.minutes, said=True)[1])   # (f891) no forecast kept
             self.halted = True
             return ""
         self.end_conversation()
@@ -776,15 +764,14 @@ class PartActions:
         return f"The player walks a short way within {self.place.name}, to {e.name}: {e.data.get('what', '')} {sign}"
 
     def reach_part(self, e):
-        from engine import deed_marks, entities, party
+        from engine import entities, party
         state = self.player_of(self.acting)
-        deed_marks.arrived(state, e, state.spot)
         state.spot = e.ref
         party.rejoin_at_station(state)
         first = e.state in ("unseen", "known")
         if first:
             e = entities.move(self.store, e, "explored", self.minutes, "walked to")
-        ledger.add("moved", of=self.acting, ref=e.ref, name=e.name, say=f"The player is now at {e.name}, within {self.place.name}.")
+        ledger.add("moved", of=self.acting, ref=e.ref, name=e.name, say=f"The player went to {e.name}, within {self.place.name}.")
         return self.part_sign(e, first)
 
     def part_sign(self, e, first: bool) -> str:
@@ -819,7 +806,7 @@ class PartActions:
         lost = round(pools.maximum(c, "health") * e.data.get("cost", 6) / 100)
         c.health = max(1.0, pools.current(c, "health") - lost)
         console.ledger(f"{e.data.get('hazard', '').capitalize()}: -{lost} health ({degree}).")
-        ledger.add("hurt", ref=e.ref, amount=lost, say=f"The player is caught by {e.data.get('hazard', '')} and hurt ({lost} health).")
+        ledger.add("hurt", ref=e.ref, amount=lost, of=self.acting, say=f"The player was caught by {e.data.get('hazard', '')} and hurt ({lost} health).")
         return f"The player does not see it in time and is hurt: {e.data.get('hazard', '')}. "
 
     def go_deeper(self, text: str) -> None:
@@ -843,7 +830,7 @@ class PartActions:
             self.end_conversation()
             self.advance(features.F["budget"]["step_minutes"])
             where = at.name if at is not None else self.place.name
-            ledger.add("end", ref=at.ref if at else "", say=f"There is no way further in than {where}.")
+            ledger.add("end", ref=at.ref if at else "", of=self.acting, say=f"The player found no way further in than {where}.")
             self.narrate(f"The player looks for a way further in from {where}, and there is none that anyone could take: the place ends here "
                          "(rock, water or growth too thick). Describe the end of the way, plainly and as the same every time.", text)
             return
@@ -960,9 +947,6 @@ class PartActions:
 
     def inspect_focused(self, reading, intent, text):
         from engine import failures
-        from scenes import object_inspection
-        if isinstance(reading, object_inspection.ObjectInspection):
-            return object_inspection.show(self, reading, text)
         player = self.player_of(self.acting)
         subject, reason = features.resolve(self, reading.subject_ref, player.location)
         if not subject:

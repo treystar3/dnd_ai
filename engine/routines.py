@@ -116,12 +116,18 @@ def usual_line(world, seed, npc) -> str:
     return f"at {world.places[r['place']].name} {(R.get('usual') or {}).get(r['when'], 'some days')}"
 
 
-def doing_at(place_type: str, rng: random.Random, taken=()) -> str:
+def doing_at(place_type: str, rng: random.Random, taken=(), others=None) -> str:
     """What someone on their routine is doing here, by the kind of place; not one already taken."""
     D = R.get("doings") or {}
     opts = list(D.get(place_type) or D.get("default") or ["passing the time"])
     fresh = [o for o in opts if o not in taken] or opts
-    return rng.choice(fresh)
+    first = rng.choice(fresh)
+    from engine import doings                            # inside the function: doings.py imports this file the same way
+    if doings.supported(first, others):
+        return first
+    left = [o for o in opts if o not in taken and doings.supported(o, others)] \
+        or [o for o in D["default"] if o not in taken and doings.supported(o, others)]           # (f998) only this one is drawn again
+    return rng.choice(left) if left else first
 
 
 def problems(place_types: set[str], periods: set[str], roles: set[str]) -> list[str]:

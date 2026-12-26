@@ -84,14 +84,18 @@ class TrainingActions:
 
     def show_training(self) -> None:
         c = self.player.character
-        d, t, a = T["drills"], T["tutoring"], T["abilities"]
+        d, t = T["drills"], T["tutoring"]
         console.note("The instructor teaches:")
         console.note(f"  drills: {money.words(self.fee(d['fee_per_level'] * c.level))}, {d['hours']} hours, once a day")
         fee, minutes = self.tuition(0)
+        (cost, time), (trait_cost, trait_time) = self.lesson_terms(False), self.lesson_terms(True)
+        lesson = f"  a new ability or passive trait: {money.words(cost)}, {clock.describe_duration(time)}" \
+            if (cost, time) == (trait_cost, trait_time) else \
+            f"  a new ability: {money.words(cost)}, {clock.describe_duration(time)}; a passive trait: {money.words(trait_cost)}, " \
+            f"{clock.describe_duration(trait_time)}"
         console.note(f"  tutoring in {', '.join(t['skills'])}: from {money.words(fee)}, "
                      f"{clock.describe_duration(minutes)}, +{t['bonus']}% each time up to +{t['cap']}%")
-        console.note(f"  a new ability or passive trait: {money.words(self.fee(a['base_fee'] + a['fee_per_level'] * c.level))}, "
-                     f"{a['hours']} hours (you hold {len(c.actives)} of {self.ability_slots()} abilities "
+        console.note(f"{lesson} (you hold {len(c.actives)} of {self.ability_slots()} abilities "
                      f"and {len(c.passives)} of {self.passive_slots()} traits)")
 
     def drill(self, teacher, text: str) -> None:
@@ -138,11 +142,14 @@ class TrainingActions:
         p = T["passives"]
         return p["starting"] + self.player.character.level // p["levels_per_new"]
 
-    def lesson_fee(self, passive: bool) -> int:
+    def lesson_terms(self, passive: bool) -> tuple[int, int]:
+        """(f981) An ability's or a trait's lesson: its price and minutes, the one source the menu, the offer, the charge, the clock and
+        the narrator's line all read (as f952's tuition)."""
         c = self.player.character
         a = T["passives" if passive else "abilities"]
         discount = 0 if passive else self.mech("spell_scholar")
-        return self.fee((a["base_fee"] + a["fee_per_level"] * c.level) * (1 - discount / 100))
+        fee = self.fee((a["base_fee"] + a["fee_per_level"] * c.level) * (1 - discount / 100))
+        return fee, a["hours"] * 60 // (2 if not passive and self.owns("spell_scholar") else 1)
 
     def offer_abilities(self, teacher, request: str) -> None:
         """The instructor offers a few lessons - abilities and passive traits - leaning toward the request, plus a wildcard."""
@@ -164,10 +171,13 @@ class TrainingActions:
         self.learn_options = options
         self.learn_request = request
         console.show_lessons(options, c.level)
-        fees = sorted({self.lesson_fee(isinstance(o, Passive)) for o in options})
-        hours = a["hours"] if len({a["hours"], p["hours"]}) == 1 else f"{a['hours']}-{p['hours']}"
-        price = money.words(fees[0]) if len(fees) == 1 else f"{money.words(fees[0])} to {money.words(fees[-1])}"
-        console.note(f"Learning one costs {price} and {hours} hours. Say which you'll learn.")
+        costs = {}
+        for passive in {isinstance(o, Passive) for o in options}:
+            fee, minutes = self.lesson_terms(passive)
+            costs[passive] = f"{money.words(fee)} and {clock.describe_duration(minutes)}"
+        said = f"An ability costs {costs[False]}, a trait {costs[True]}" if len(set(costs.values())) > 1 else \
+            f"Learning one costs {next(iter(costs.values()))}"
+        console.note(f"{said}. Say which you'll learn.")
 
     def on_learn_ability(self, intent, text: str) -> None:
         if getattr(self, "rank_options", None) and self.take_rank_lesson(intent, text):
@@ -187,19 +197,18 @@ class TrainingActions:
             return
         c = self.player.character
         passive = isinstance(pick, Passive)
-        a = T["passives" if passive else "abilities"]
         from engine import spells
         if (len(c.passives) >= self.passive_slots()) if passive else (spells.distinct(c.actives) >= self.ability_slots()):
             self.refuse(f"You have no room for another {'trait' if passive else 'ability'} yet.")
             return
-        fee = self.lesson_fee(passive)
+        fee, minutes = self.lesson_terms(passive)
         if not self.pay_for_training(fee, f"learning {pick.name}"):
             return
         if not passive and pick.resource.value == "mana":
             req = (self.learn_request or "").lower() + " " + pick.description.lower()
             pick.attribute = next((attr for attr, ws in DISCIPLINE_WORDS.items() if any(w in req for w in ws)),
                                   c.casting_attribute or "intelligence")
-        self.advance(a["hours"] * 60 // (2 if (not passive and self.owns("spell_scholar")) else 1))
+        self.advance(minutes)
         (c.passives if passive else c.actives).append(pick)
         self.learn_options = None
         from engine.domain_events import Trained
@@ -208,5 +217,5 @@ class TrainingActions:
         uses = f" (uses {pick.attribute})" if not passive and pick.attribute else ""
         console.note(f"Learned {pick.name}{uses}. Paid {money.fmt(fee)}.")
         what = "the trait" if passive else ""
-        self.narrate(f"The player spends {a['hours']} hours learning {what} {pick.name} from {teacher.label(self.acting)}: "
+        self.narrate(f"The player spends {clock.describe_duration(minutes)} learning {what} {pick.name} from {teacher.label(self.acting)}: "
                      f"{pick.description}".replace("  ", " "), text)

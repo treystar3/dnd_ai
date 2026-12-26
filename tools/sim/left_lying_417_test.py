@@ -56,7 +56,7 @@ st = ws.to_pack(inv.make_good("healing_draught", 1))
 on_ground = [inv.label(i) for i in ws.ground_here()]
 check("with the pack full, it is left on the ground, and said so", st.kept is None and st.left is not None
       and any("draught" in g.lower() for g in on_ground), (st, on_ground))
-check("...and the turn's record says it lies here, never to be shown taken", any(r["kind"] == "left" and "Never show it taken" in r["say"]
+check("...and the turn's record says it was left lying, where", any(r["kind"] == "left" and "was LEFT LYING at" in r["say"]
                                                                                   for r in ledger.this_turn()), ledger.this_turn())
 check("whether a thing will fit can be asked without putting it there", not inv.fits(ws.pack, inv.make_good("healing_draught", 1), ws.pack_slots())
       and inv.fits([], inv.make_good("healing_draught", 1), ws.pack_slots()))
@@ -85,7 +85,8 @@ lying = next((l for l in after.split("\n") if l.startswith("LEFT LYING HERE")), 
 name = inv.label(book).lower() if book else "?"
 check("a full pack after a fight: the find is LEFT LYING HERE", book is not None and name in lying.lower(), (name, lying, finds))
 check("...and not among what the player finds and takes up", name not in finds.lower(), finds)
-check("...told once, under its own head, not again among what the game did", after.count("LEFT LYING here") == 0, after[-800:])
+check("...told once, under its own head, not again among what the game did", after.count("LEFT LYING here") == 0
+      and after.count("LEFT LYING at") == 0, after[-800:])
 
 # ---- a road find with the pack full is told as left, before the scene is written
 road = next(r for r in world.roads.values() if r.from_ in world.places and r.to in world.places and ra.roads.nearby_wilds(world, r.from_, r.to))

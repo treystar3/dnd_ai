@@ -14,6 +14,7 @@ from __future__ import annotations
 import random
 import re
 from pathlib import Path
+from string import Formatter
 
 import config
 import yaml
@@ -200,16 +201,20 @@ def change_description(e, becomes):
     return f"{e.name[0].upper() + e.name[1:]} is {shown} now"
 
 
+def change_said(e, becomes: str, lasting: bool) -> str:
+    """(f891) A change's row say, in the past (features.yaml said): true after the change is over."""
+    said = F["becomes"][becomes]["said"].format(name=e.name)
+    return said[:1].upper() + said[1:] + (", to last a while" if lasting else "") + "."
+
+
 def change(ws, e, becomes: str, degree: str = "success", *, minutes: int | None = None, opening=None) -> str:
     """(f395) A part made different by an attempt (features.yaml becomes): kept on the part, told on the turn. The line told, or ''."""
     from engine import ledger
     spec = F["becomes"].get(becomes)
-    closing = bool(e and becomes == "closed" and operable(e) and "physical_support" in e.data)
-    if e is None or spec is None and not closing:
+    if e is None or spec is None:
         return ""
-    operating = closing or becomes == "opened" and operable(e)
+    operating = becomes == "opened" and operable(e)
     said = change_description(e, becomes)
-    mechanical = None
     if operating:
         # (c183) Moving an operable panel never removes a bar, a collapse or another cause of obstruction.
         from engine import actor, operation, registered_opening
@@ -217,25 +222,22 @@ def change(ws, e, becomes: str, degree: str = "success", *, minutes: int | None 
         if (not op or not isinstance(opening, registered_opening.Opening) or not opening.authorized
                 or (op.actor, op.text, op.revision_seen, e.ref) != (opening.actor, opening.source, opening.revision, opening.ref)
                 or actor.actor_of(ws).character_id != opening.actor or not registered_opening.reachable(ws, opening.actor, e)
-                or e.data["operable"]["position"] != ("open" if closing else "closed") or not obstruction(e, ws.minutes)[0]):
+                or e.data["operable"]["position"] != "closed" or not obstruction(e, ws.minutes)[0]):
             return ""
-        setting = "closed" if closing else "open"
-        e.data["operable"] = {"initial_description": e.data.get("what", ""), **e.data["operable"], "position": setting}
+        e.data["operable"] = {"initial_description": e.data.get("what", ""), **e.data["operable"], "position": "open"}
         e.data["what"] = said + "."
-        if "physical_support" in e.data:
-            from engine import physical_placement
-            mechanical = physical_placement.motion(ws, e, setting)
     now = dict(e.data.get("now") or {}) if operating else {
         k: u for k, u in (e.data.get("now") or {}).items() if k not in spec.get("undoes", []) and k != becomes}
-    hours = ((spec or {}).get("hours", 0) if minutes is None else minutes / 60) / (2 if degree == "partial" else 1)
-    if (spec or {}).get("shows"):
+    hours = (spec.get("hours", 0) if minutes is None else minutes / 60) / (2 if degree == "partial" else 1)
+    if spec.get("shows"):
         now[becomes] = int(ws.minutes + hours * 60) if hours else 0
     e.data["now"] = now
     ws.store.save_entity(e)
-    said += (", for a while" if (spec or {}).get("shows") and hours else "") + "."
-    if mechanical and mechanical["text"]:
-        said += " " + mechanical["text"]
-    ledger.add("changed", ref=e.ref, name=e.name, to=becomes, say=said, **({"actor": opening.actor} if operating else {}))
+    lasting = bool(spec.get("shows") and hours)
+    said += (", for a while" if lasting else "") + "."
+    # (f891) the row's say is past; the present words returned are also a player line, the act's brief and the part's look
+    ledger.add("changed", ref=e.ref, name=e.name, to=becomes, say=change_said(e, becomes, lasting),
+               **({"actor": opening.actor} if operating else {"of": ws.acting}))
     return said
 
 
@@ -245,25 +247,34 @@ def operable(e):
             and data.get("motion") in {"lift", "swing", "slide"})
 
 
-def obstruction(e, minutes: int) -> tuple[bool, str]:
+def obstruction(e, minutes: int, said: bool = False) -> tuple[bool, str]:
     for k, until in now_of(e, minutes).items():
         if F["becomes"][k].get("shuts"):
             from engine import clock
+            if said:                                # (f891) the row's say: as it was, no span counted from a moment the reader cannot see
+                way = F["becomes"][k]["said"].format(name=f"the way to {e.name}")      # (f891) the state's own past words
+                return False, way[:1].upper() + way[1:] + "."
             return False, (f"The way to {e.name} is {F['becomes'][k]['shows']}"
                            + (f"; it should be passable again in about {clock.describe_duration(max(15, round((until - minutes) / 15) * 15))}." if until else "."))
     if e.data.get("open") == "low_tide":
         state, until = tide(minutes)
         if state == "high":
             from engine import clock
+            if said:
+                return False, f"The tide was in over the way to {e.name}."
             return False, (f"The tide is in over the way to {e.name}; the water should be out again in about "
                            f"{clock.describe_duration(max(15, round(until / 15) * 15))}.")
     return True, ""
 
 
-def open_now(e, minutes: int) -> tuple[bool, str]:
-    """Whether the way to this part is open now; when not, why and when it opens, in the world's words."""
-    clear, reason = obstruction(e, minutes)
+def open_now(e, minutes: int, said: bool = False) -> tuple[bool, str]:
+    """Whether the way to this part is open now; when not, why and when it opens, in the world's words. said: why, as the turn's record
+    keeps it, in the past (f891)."""
+    clear, reason = obstruction(e, minutes, said)
     if clear and operable(e) and e.data["operable"]["position"] == "closed":
+        if said:                                    # (f891) closing's own past words, from data
+            way = F["closing"]["said"].format(name=f"the way to {e.name}")
+            return False, way[:1].upper() + way[1:] + "."
         return False, f"The way to {e.name} is closed."
     return clear, reason
 
@@ -321,7 +332,7 @@ def register(ws, place_id: str, name: str, kind: str, what: str, state: str, ori
             o.data["links"] = o.data.get("links", []) + [ref]
             ws.store.save_entity(o)
     if origin not in ("authored", "first_visit"):
-        ledger.add("made", ref=ref, name=name, how=origin, say=f"{name} is real now: {what}")
+        ledger.add("made", ref=ref, name=name, how=origin, of=ws.acting, say=f"{name} became a real part of {place.name}: {what}")
     return e
 
 
@@ -492,7 +503,7 @@ def lines(ws) -> list[str]:
     at = spot_of(ws)
     out = []
     for e in sorted(here(ws.store, ws.player.location), key=depth):
-        if e.state == "unseen" or not in_sight(ws, e):
+        if e.state == "unseen":
             continue
         ok, why = open_now(e, ws.minutes)
         shows = [F["becomes"][k]["shows"] for k in now_of(e, ws.minutes) if F["becomes"][k].get("shows") and not F["becomes"][k].get("shuts")]
@@ -502,19 +513,12 @@ def lines(ws) -> list[str]:
     return out
 
 
-def in_sight(ws, e, who=None):
-    if "physical_support" not in e.data:
-        return True
-    from engine import physical_placement
-    return physical_placement.support_here(ws, who or ws.acting, e)
-
-
 def offered(ws, place_id: str) -> list:
     """(f812) The parts of a place a character may be offered to go to, and the only ones an id resolves to: known, not gone; none
     on a road or in a dungeon, whose moves keep their own rules."""
     if not walked_to(ws.world.places.get(place_id)):
         return []
-    return [e for e in here(ws.store, place_id) if e.state != "unseen" and in_sight(ws, e)]
+    return [e for e in here(ws.store, place_id) if e.state != "unseen"]
 
 
 def candidates(ws, parts=None) -> list[tuple[str, str]]:
@@ -567,6 +571,9 @@ def problems(world) -> list[str]:
         for u in spec.get("undoes", []):
             if u not in F["becomes"]:
                 bad.append(f"features.yaml becomes {k}: undoes '{u}', which is not listed")
+    for where, said in [*((f"becomes {k}", s.get("said")) for k, s in F["becomes"].items()), ("closing", (F.get("closing") or {}).get("said"))]:
+        if not isinstance(said, str) or {f for _, f, _, _ in Formatter().parse(said) if f is not None} != {"name"}:   # (f891) the record's words
+            bad.append(f"features.yaml {where}: needs a said that names {{name}} and nothing else: {said!r}")
     for k in F["kinds"]:
         if k not in F["looks"]:
             bad.append(f"features.yaml: kind '{k}' has no looks to name it by")

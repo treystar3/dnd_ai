@@ -53,9 +53,11 @@ recorded = rerun.load(REC2)["calls"]
 out = rerun.replay(REC2, on_call=rerun.timer(REC2, card.url))
 timed = [json.loads(l) for l in (REC2 / "timed.jsonl").read_text(encoding="utf-8").splitlines()]
 check("the replay still matches while the card is asked beside it", out["parted"] is None and out["matched"] == out["of"], out)
-check("...every recorded chat is sent to the card as recorded, the grammar its contract's; an embed is skipped with no embedding server named",
+from llm import plain                                  # (f1033) a passage goes under the plain grammar, as the game asks for it
+check("...every recorded chat is sent to the card as recorded, the grammar its contract's or a passage's own; an embed is skipped with no embedding server named",
       len(timed) == len(recorded) and [r["body"]["messages"] for r in card.chats()] == [c["request"]["messages"] for c in recorded if c["kind"] == "chat"]
-      and all(b["body"]["grammar"].startswith("# Meravia ") and "n_predict" in b["body"] for b in card.chats())
+      and all((b["body"]["grammar"] == plain.RULES["grammar"] if c["request"].get("plain") else b["body"]["grammar"].startswith("# Meravia "))
+              and "n_predict" in b["body"] for b, c in zip(card.chats(), [c for c in recorded if c["kind"] == "chat"]))
       and all(t.get("skipped") for t in timed if t["kind"] == "embed") and all(not t["error"] for t in timed), (len(card.chats()), len(recorded), timed[:2]))
 check("...and the card's measures are what the profile reads", card_profile.measure(REC2)["read_tps"] == 500.0, card_profile.measure(REC2))
 card.close()

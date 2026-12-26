@@ -32,9 +32,6 @@ def reachable(ws, actor_id, entity):
     me = ws.player_of(actor_id)
     if not entity or not features.operable(entity) or entity.state in {"unseen", "gone"} or entity.place != me.location:
         return False
-    if "physical_support" in entity.data:
-        from engine import physical_placement
-        return physical_placement.support_here(ws, actor_id, entity)
     return (me.spot == entity.ref or me.spot in entity.data.get("links", []) and
             me.spot in entity.data["operable"].get("from", []))
 

@@ -9,7 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from engine import actions, addressing, candidates, clock, mapview, questions, weather
+from engine import actions, addressing, candidates, clock, ledger, mapview, operation, questions, weather
 from llm.contracts import ActionIntent
 from llm.gateway import LLMError, generate
 from llm.observation_reading import _deed_spans
@@ -316,6 +316,16 @@ performed and unclear for a material choice that cannot be resolved. Use the cur
         if step.kind == "move" and not getattr(step, "_material_guard", None):
             step._local_route_authority = (ws.acting, who.location, step.destination, text)
     return steps
+
+
+def withhold(ws, step, text):
+    """A journey this character never chose is left undone, and the narrator is told so."""
+    words = getattr(step, "_source_clause", "") or text
+    reason = "The declaration did not establish that this character chose this journey."
+    operation.not_done(reason)
+    fact = f"{reason} This requested step was left undone: {words}"
+    ledger.add("not_done", steps=[words], visible_to=[f"character:{ws.acting}"], say=fact)
+    ws.narrate(fact, words)
 
 
 def answer_brief(ws, actor, npc, destination):

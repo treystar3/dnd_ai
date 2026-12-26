@@ -70,12 +70,12 @@ held = simlib.stand_in(chat=chat, embed=None, name="sought_ruled_882_spy")
 real_act = act.act
 
 
-def spy_act(ws_, who, words, text):
+def spy_act(ws_, who, words, text, **kw):
     op = operation.current()
     if UNSETTLED["on"]:
         out = act_outcome.unsupported(ws_, who, targets.targets_for(ws_, who), [])   # the engine's own writer of an unsettled step
     else:
-        out = real_act(ws_, who, words, text)
+        out = real_act(ws_, who, words, text, **kw)
     RULED.append({"who": who, "words": words, "text": text, "degree": out, "op": op.kind if op else None})
     return out
 

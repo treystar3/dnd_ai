@@ -548,6 +548,7 @@ class BanterActions:
                     if line:
                         from engine import severity
                         self.companion_show(m, line, what)
+                        self.overheard([(m["name"], line)], audience={f"hire:{x['id']}" for x in crew})   # (f991) never one lying unconscious
                         if not severity.is_silent(line):
                             rules.said(m, line)
                         severity.note_reaction(hit, severity.is_silent(line))
@@ -739,6 +740,7 @@ class BanterActions:
         for p in pending:                                        # the exchange that is shown: its claims are kept (any still contradicting, left out)
             p.commit()
         self.show_exchange(lines)
+        self.overheard(lines, audience={f"hire:{m['id']}" for m in present})   # (f991) all who were there heard it, speaking or not
         for m in pick:
             for who, text in lines:
                 if who == m["name"] and not severity.is_silent(text):

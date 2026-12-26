@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-THING_FUNCTIONS = {"inventory": {"add", "take", "take_item", "move_lots", "remove_goods", "leave_on_ground",
+THING_FUNCTIONS = {"inventory": {"add", "take", "take_item", "take_pieces", "move_lots", "remove_goods", "leave_on_ground",
                                  "take_from_ground"},
                    "objects": {"take", "drop", "change", "make"}, "equipment": {"equip", "unequip"}}
 THING_STORES = {"engine/holding.py", *(f"engine/{name}.py" for name in THING_FUNCTIONS)}
@@ -24,12 +24,9 @@ THING_EXEMPT = {
     ("character/kit.py", "give_starting_kit"): 2,
     ("engine/act.py", "apply"): 1,
     ("engine/act.py", "fail"): 1,
-    ("engine/deed_marks.py", "execute"): 1,
     ("engine/folio_seal.py", "execute"): 1,
     ("engine/folio_seal.py", "stock"): 2,
     ("engine/markers.py", "place_marker"): 2,
-    ("engine/physical_placement.py", "enroll_fixture"): 1,
-    ("engine/physical_placement.py", "execute"): 2,
     ("engine/pulse.py", "apply_one"): 1,
     ("engine/pulse.py", "remove_npc"): 1,
     ("engine/purchase_writes.py", "Purchase.__init__"): 3,
@@ -62,7 +59,6 @@ THING_EXEMPT = {
     ("scenes/inventory_actions.py", "InventoryActions.tend_fallen"): 1,
     ("scenes/inventory_actions.py", "InventoryActions.to_pack"): 2,
     ("scenes/law_actions.py", "LawActions.take_loot"): 1,
-    ("scenes/lodging_agreement.py", "lapse"): 1,
     ("scenes/orenna_actions.py", "OrennaActions.give_order_coin"): 1,
     ("scenes/road_actions.py", "RoadActions.loot_camp"): 1,
     ("scenes/road_actions.py", "RoadActions.stop_waits"): 1,

@@ -1740,6 +1740,7 @@ class CombatScene:
             # (f923) to_pack's gained row names the pack lot it filled, its left row the find's own uid
             in_pack = {uid: item for _, item in renamed.values() for uid in copies.get(item.uid, ())}
             state = store.load_place(ws.player.location)
+            where = ws.world.places[ws.player_of(ws.acting).location].name
             # (f923) a row states the part it moved: a split find's pack lot and its pile on the ground differ from the whole
             lying = {(g.get("item") or {}).get("uid"): g["item"].get("quantity", 1) for g in state.ground}
             rows = ledger.this_turn() if find_rows is None else find_rows
@@ -1748,9 +1749,9 @@ class CombatScene:
                     continue
                 if r["kind"] == "gained" and (named := in_pack.get(r.get("item"))) is not None:
                     part = sum((r.get("quantities") or {}).values()) or named.quantity
-                    fact = f"{inventory.label(named.model_copy(update={'quantity': part}))} is in the player's pack now."
+                    fact = inventory.gained_say(inventory.label(named.model_copy(update={'quantity': part})))      # (f891) the one template of a gain
                 elif r["kind"] == "left" and (hit := renamed.get(r.get("item"))) is not None:
-                    fact = left_lying_fact(hit[1].model_copy(update={"quantity": lying.get(hit[1].uid, hit[1].quantity)}))
+                    fact = left_lying_fact(hit[1].model_copy(update={"quantity": lying.get(hit[1].uid, hit[1].quantity)}), where)
                 else:
                     continue
                 if op is not None:

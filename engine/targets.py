@@ -20,7 +20,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import config
 from core import yamlio
 
 CH = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "changes.yaml").read_text(encoding="utf-8"))
@@ -84,7 +83,7 @@ def targets_for(ws, actor_id: str) -> Targets:
         out.append(Target(f"c{i}", "person", str(m.get("id", "")), f"{m.get('name', 'a companion')} ({m.get('role', 'companion')}), "
                           "your companion", state=_state(getattr(mine, "party_mode", ""))))
     known = [e for e in sorted(features.here(store, place), key=lambda e: (features.depth(e), e.ref))
-             if e.state != "unseen" and features.in_sight(ws, e, actor_id)]
+             if e.state != "unseen"]
     for i, e in enumerate(known, 1):
         now = sorted(features.now_of(e, ws.minutes))
         if features.operable(e):
@@ -93,8 +92,7 @@ def targets_for(ws, actor_id: str) -> Targets:
     things = [(e, "") for e in objects.within_reach(ws, actor_id)] + [(e, "carried by you") for e in objects.carried(store, actor_id)]
     for i, (e, how) in enumerate(things, 1):
         said = [x for x in (e.data.get("what", ""), objects.condition_of(e), how) if x]
-        instance = e.data.get("incarnation") if config.LODGING_AGREEMENTS else None
-        out.append(Target(f"o{i}", "object", e.ref, e.name + (f" ({'; '.join(said)})" if said else ""), state=_state(e.state, e.owner, instance),
+        out.append(Target(f"o{i}", "object", e.ref, e.name + (f" ({'; '.join(said)})" if said else ""), state=_state(e.state, e.owner),
                           tags=tuple(e.data.get("tags") or ())))
     town = pulse.town_of(world, place) if place in world.places else ""
     ways = sorted(rid for rid, r in world.roads.items() if {r.from_, r.to} & {place, town} or roads.on_road(world, place, rid))

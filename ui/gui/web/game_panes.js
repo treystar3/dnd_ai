@@ -312,25 +312,7 @@ function renderMap(d, side) {
 }
 
 // ---------- board pane: contracts to take (Accept runs the same code as typing it), the ones you hold, and requests from people here ----------
-function availableActions(d, side) {
-  if (!d.prepared_offers) return;
-  const p = d.prepared_choices;
-  if (!p) {
-    side.appendChild(shopButton("Available actions", d.prepared_offers, true));
-    return;
-  }
-  for (const choice of p.rows) {
-    const row = el("div", "shoprow");
-    row.append(el("div", "info", choice.label), shopButton("Choose", choice.input, true));
-    side.appendChild(row);
-  }
-  if (p.back) side.appendChild(shopButton("Previous options", "Previous options", true));
-  if (p.next) side.appendChild(shopButton("More options", "More options", true));
-  side.appendChild(shopButton("Decline", "No", true));
-}
-
 function renderBoard(d, side) {
-  availableActions(d, side);
   side.appendChild(el("div", "purse", d.member ? `Guild rank ${d.rank}` : "Not a guild member"));
   if (!d.member) {
     const row = el("div", "shoprow"), info = el("div", "info");
@@ -397,7 +379,6 @@ function renderBoard(d, side) {
 
 // ---------- places pane: where you can go from here, with walking times and Go buttons (same travel code as typing it) ----------
 function renderPlaces(d, side) {
-  availableActions(d, side);
   if (!d.here) { side.appendChild(el("div", "dimrow", "You don't know your way anywhere from here.")); return; }
   side.appendChild(el("div", "purse", `${d.here_name} · ${d.town}`));
   const block = (title, rows) => {
@@ -656,12 +637,9 @@ function renderStash(d, side) {
 
 // ---------- quests pane: what you hold, how far along, how long is left; the next rank as bars ----------
 function renderQuests(d, side) {
-  availableActions(d, side);
   side.appendChild(purse(d.rank ? `Guild rank ${d.rank.rank}` : "Not a guild member"));
   side.appendChild(h2("IN HAND"));
-  const agreements = d.agreements || [];
-  if (!d.rows.length && !agreements.length) side.appendChild(el("div", "dimrow", "You have no contracts or requests in hand."));
-  for (const line of agreements) side.appendChild(el("div", "dimrow", line));
+  if (!d.rows.length) side.appendChild(el("div", "dimrow", "You have no contracts or requests in hand."));
   for (const q of d.rows) {
     const row = el("div", "row2"), info = el("div", "info");
     info.appendChild(el("div", "nm", `[${q.letter}] ${q.title}`));

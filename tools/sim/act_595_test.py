@@ -59,7 +59,7 @@ def code_of(ref, actor=None):
 # ---- the switch
 spied = []
 real_act = act.act
-act.act = lambda ws_, who, words, text: spied.append(("act", text))
+act.act = lambda ws_, who, words, text, **kw: spied.append(("act", text))
 other("I wave at the gulls.")
 act.act = real_act
 check("an improvised line goes through act(), the old path and its switch retired (f603)", spied == [("act", "I wave at the gulls.")], spied)

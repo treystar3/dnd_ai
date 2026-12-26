@@ -484,7 +484,8 @@ def grammar_problems() -> list[str]:
     items = [(c.__name__, c) for c in classes] + [("NPCReplyMany(2)", contracts.many_reply(["a", "b"])),
                                                   ("NPCReplyMany(3, promised)", contracts.many_reply(["a", "b", "c"], promised=True)),
                                                   ("NPCReply(no note)", contracts.reply_contract(False, noted=False)),      # (f808)
-                                                  ("NPCReply(promised, no note)", contracts.reply_contract(True, noted=False))]
+                                                  ("NPCReply(promised, no note)", contracts.reply_contract(True, noted=False)),
+                                                  ("NPCReply(heard)", contracts.heard_contract(contracts.NPCReply, ("a", "b"), ("none",)))]     # (f1033)
     for name, cls in items:
         try:
             gbnf.grammar(cls.model_json_schema())
@@ -561,12 +562,20 @@ def gate_problems(F: dict | None = None, measured: dict | None = None) -> list[s
 def voice_problems(tongues: dict | None = None, slip: dict | None = None) -> list[str]:
     """(f727) A voice in every line, a slip as rolled (engine/voice_profile.py manner, slip): each tongue has a manner and its slips
     of grammar apart from it, both behaviour with no quoted words (habits is no longer read); the slip's odds by fluency and its
-    two lines (speech.yaml slip). With nothing given, the data's own."""
+    two lines (speech.yaml slip). With nothing given, the data's own.
+    (f999) No manner holds a word for a temper (speech.yaml temper_words): it would be every such speaker's, whatever their traits."""
     if tongues is None:
         tongues = {**(_load("data/rules/quirks.yaml").get("tongues") or {}), **(_load("data/rules/speech.yaml").get("tongues") or {})}
     SL = (_load("data/rules/speech.yaml").get("slip") if slip is None else slip) or {}
     bad: list[str] = []
+    tempers = _load("data/rules/speech.yaml").get("temper_words")
+    if not (isinstance(tempers, list) and tempers and all(isinstance(w, str) and w.strip() for w in tempers)):
+        bad.append("speech.yaml temper_words: a list of the words for a temper that no tongue's manner may hold")
+        tempers = []
     for t, spec in tongues.items():
+        held = [w for w in tempers if re.search(rf"\b{re.escape(w)}\b", str(spec.get("manner") or ""), re.I)]
+        if held:
+            bad.append(f"tongue '{t}': manner holds a word for a temper ({', '.join(held)}); an accent gives none")
         if not (isinstance(spec.get("manner"), str) and spec["manner"].strip() and not QUOTED.search(spec["manner"])) or "habits" in spec:
             bad.append(f"tongue '{t}': manner (how their Common sounds in every reply) must describe behaviour, no quoted words; habits is no longer read")
         if not (isinstance(spec.get("slips"), list) and all(isinstance(x, str) and x.strip() and not QUOTED.search(x) for x in spec["slips"])):
@@ -792,8 +801,9 @@ def check() -> list[str]:
     except Exception as e:                            # the scene cannot import: that is its own failure, reported as one problem
         need(False, f"the scene cannot be imported to check the action registry against it: {e}")
     else:
-        for p_ in _ac.problems(_WS, _wp.INTERPRET_SYSTEM):
-            need(False, p_)
+        for on in (False, True):                          # (f886) the reader's table and its text, forage_seek_told off and on
+            for p_ in _ac.problems(_WS, _wp.interpret_system(forage_seek=on), _ac.table(on)):
+                need(False, p_)
         from scenes import intercepts as _ic
         for p_ in _ic.problems(_WS):
             need(False, p_)
@@ -811,13 +821,10 @@ def check() -> list[str]:
     from scenes import support_actions
     bad.extend(shared_support.problems(_load("data/rules/shared_support.yaml"), {row["id"] for row in _load("data/world/roads.yaml")}, _pl))
     bad.extend(support_actions.problems())
-    from engine import ferry_order, folio_seal, physical_placement
+    from engine import ferry_order, folio_seal
     from scenes import declaration_play
-    from scenes import placement_pilot
-    bad.extend(placement_pilot.problems(_pl))
     bad.extend(ferry_order.problems(ferry_order.RULES))
     bad.extend(folio_seal.problems())
-    bad.extend(physical_placement.problems())
     bad.extend(declaration_play.problems())
     _cr = {c_["id"] for c_ in _load("data/world/bestiary.yaml")}
     for p_ in _th.problems({pr["id"]: pr for pr in _load("data/world/pressures.yaml")}, _ty.get_args(_WE.model_fields["kind"].annotation), _pl, _cr):
@@ -1016,6 +1023,8 @@ def check() -> list[str]:
     from engine import features as _features                                                  # (f394) the parts of places
     from world.loader import authored as _lw
     bad += _features.problems(_lw())
+    from engine import first_sight as _first_sight                                            # (f1035) what a first walk to a place is told by
+    bad += _first_sight.problems()
     from engine import invitations as _invitations
     bad += _invitations.problems()
     from engine import trust as _trust                                                        # (f362) trust moved by the engine, by a reply's intent
@@ -1048,6 +1057,11 @@ def check() -> list[str]:
          "interpret.yaml: function_words are lower case words of four letters or more (f709: shorter ones never count)")
     need(isinstance(_cd.I.get("audit_sees_whole_plan"), bool), "interpret.yaml audit_sees_whole_plan: true or false")   # (f843) the key
     need(isinstance(_cd.I.get("ways_out_shown"), bool), "interpret.yaml ways_out_shown: true or false")   # (f881) the key
+    need(isinstance(_cd.I.get("quoted_ways_to_reader"), bool), "interpret.yaml quoted_ways_to_reader: true or false")   # (f992) the key
+    need(isinstance(_cd.I.get("exit_shortcut_aside"), bool), "interpret.yaml exit_shortcut_aside: true or false")   # (f884) the key
+    need(_cd.I.get("exit_shortcut_aside") is not True or _cd.I.get("ways_out_shown") is True,     # (f884) the reader must be shown the ways
+         "interpret.yaml exit_shortcut_aside on needs ways_out_shown on: the reader reads every leaving line and must be shown the ways out")
+    need(isinstance(_cd.I.get("forage_seek_told"), bool), "interpret.yaml forage_seek_told: true or false")   # (f886) the key
     recent = _cd.I.get("recent_inputs")
     need(isinstance(recent, dict) and all(type(recent.get(k)) is int and recent[k] > 0 for k in
          ("turns", "input_chars", "excerpt_chars", "excerpts_per_kind", "outcomes")),
@@ -1266,6 +1280,8 @@ def check() -> list[str]:
     bad += told.problems()                                             # (f661) what the engine decided, told to the player
     bad += holding.problems()                                          # (c269) a shown move must name the facts its route supplies
     bad += deal_problems()                                             # (f878) the deal card's words
+    bad += verdicts_problems()                                         # (f1032) the judging-sentence banks and patterns
+    bad += voiced_problems()                                           # (f1033) the townspeople's passages
     from engine import inventory as _inventory
     bad += _inventory.word_problems()                                  # (f845) the gift words and the parting words
     from storage import statehash
@@ -1284,11 +1300,15 @@ OWN_STATE = ("codex",)                                                 # (f740) 
 
 
 def goods_problems(G: list | None = None) -> list[str]:
-    """(f740) A good whose Item carries its own state is one to a slot: read_codex spends the Item whole, and a stack shares one state."""
+    """(f740) A good whose Item carries its own state is one to a slot: read_codex spends the Item whole, and a stack shares one state.
+    (f890) A food says what it restores: consume has no default for one that does not."""
     from engine.inventory import Good
     rows, unset = (_load("data/world/goods.yaml") if G is None else G), Good.model_fields["stack"].default
-    return [f"goods.yaml {g.get('id')}: a {g.get('kind')} carries its own state, so its stack must be 1 (it is {g.get('stack', unset)})"
-            for g in rows or [] if g.get("kind") in OWN_STATE and g.get("stack", unset) != 1]
+    bad = [f"goods.yaml {g.get('id')}: a {g.get('kind')} carries its own state, so its stack must be 1 (it is {g.get('stack', unset)})"
+           for g in rows or [] if g.get("kind") in OWN_STATE and g.get("stack", unset) != 1]
+    return bad + [f"goods.yaml {g.get('id')}: a food must say what it restores, each share above 0"
+                  for g in rows or [] if g.get("kind") == "food" and not (isinstance(g.get("restores"), dict) and g["restores"]
+                  and all(isinstance(v, (int, float)) and v > 0 for v in g["restores"].values()))]
 
 
 def trial_problems(T: dict | None = None) -> list[str]:
@@ -1301,6 +1321,36 @@ def trial_problems(T: dict | None = None) -> list[str]:
     if not T["summons"] and not (isinstance(line, str) and line.strip()):
         return ["guild.yaml trial.summons_refused: summons are kept out of a trial, so the line a summon cast in one is refused with is needed"]
     return []
+
+
+def voiced_problems(D: dict | None = None) -> list[str]:
+    """(f1033) voiced.yaml: npc/voiced.py's own check, on the table as this check read it."""
+    from npc import voiced
+    return voiced.problems((_load("data/rules/voiced.yaml") or {}) if D is None else D)
+
+
+def verdicts_problems(V: dict | None = None) -> list[str]:
+    """(f1032) verdicts.yaml: two banks of lines, the word lists, two thresholds in range and the patterns, each compiling."""
+    V = (_load("data/rules/verdicts.yaml") or {}) if V is None else V
+    out = []
+    for k in ("bad", "fine", "nouns", "judging_nouns", "adjectives", "bare_adjectives", "run"):
+        if not isinstance(V.get(k), list) or not V[k] or not all(isinstance(x, str) and x.strip() for x in V[k]):
+            out.append(f"verdicts.yaml {k}: needs a list of words or lines")
+    for k in ("near", "margin"):
+        if not isinstance(V.get(k), (int, float)) or isinstance(V.get(k), bool) or not 0 <= V[k] <= 1:
+            out.append(f"verdicts.yaml {k}: needs a number from 0 to 1")
+    if not isinstance(V.get("min_words"), int) or V["min_words"] < 1:
+        out.append("verdicts.yaml min_words: needs a whole number above 0")
+    P = V.get("patterns")
+    if not isinstance(P, dict) or set(P) != {"tail", "about", "pointed", "hard", "general", "particular", "clause"} or not all(isinstance(p, str) and p for p in P.values()):
+        return out + ["verdicts.yaml patterns: needs tail, about, pointed, hard, general, particular and clause"]
+    if not out:
+        from engine import verdicts
+        try:
+            verdicts.patterns(V)
+        except re.error as e:
+            out.append(f"verdicts.yaml patterns: one is no pattern ({e})")
+    return out
 
 
 def endings_problems(D: dict | None = None) -> list[str]:
@@ -1836,8 +1886,12 @@ def plain_problems(P: dict | None = None) -> list[str]:
             re.compile(s.get("pattern", ""))
         except (re.error, TypeError) as e:
             out.append(f"prose.yaml shapes: '{s.get('pattern')}' is no pattern ({e})")
+        if set(s.get("except") or ()) - set(can):
+            out.append(f"prose.yaml shapes: '{s.get('pattern')}' excepts a task that is not in can_be_plain")     # (f1033)
         if not s.get("reason"):
             out.append(f"prose.yaml shapes: '{s.get('pattern')}' has no reason to send back")
+    if not str(P.get("grammar") or "").startswith("root ::= "):
+        out.append("prose.yaml grammar: expected the grammar of a plain answer, from its root")                   # (f1033)
     if not P.get("plain_line") or not P.get("json_lines"):
         out.append("prose.yaml: needs json_lines and the plain_line that stands in their place")
     return out

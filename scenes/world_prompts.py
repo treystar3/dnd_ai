@@ -6,6 +6,7 @@ from engine import actions as _ac
 from engine import candidates
 from scenes.voice import DM_VOICE
 
+_SEEK_FIELD = "seek: for search, the creature kind named (e.g. wolves), otherwise empty."
 INTERPRET_SYSTEM = f"""Read the player's role-playing input into actions. Do not reply to the player.
 
 *Asterisks* mark actions, never speech. "Quotes" mark spoken words. Follow MARKUP exactly. Read unmarked text normally.
@@ -26,7 +27,7 @@ target: for talk, the addressee's id. For "someone", "anyone" or "the first pers
   "him", "her" or "they" still refers to them in PEOPLE ELSEWHERE. For attack, use the intended victim's id.
 speech: for talk, copy EVERY spoken word exactly, including each question and sentence. Never voice an action or thought
   ("I watch him", "I try to work out what's wrong"). For a described greeting without words, write a short natural greeting.
-seek: for search, the creature kind named (e.g. wolves), otherwise empty.
+""" + _SEEK_FIELD + """
 ware: for buy, the ware id from FOR SALE. target: for buy, the seller's id.
 ability: for ability, the id from YOUR ABILITIES.
 item: for buy (gear from stock), sell, use, drop, pick_up, give, show, discard, store, retrieve, equip, craft and commission,
@@ -56,6 +57,7 @@ mark: if this action leaves a lasting physical change in the place - marking tre
 Respond only with JSON matching the schema. Omit optional fields that do not apply."""
 
 # (c108) The specific quarry options replace overlapping examples; a turn still has just one reader.
+_WIDER = ("move", "explore", "look", "search", "ability", "wait", "other", "join_guild", "accept_quest", "train")
 ENCOUNTER_SYSTEM = INTERPRET_SYSTEM.replace("kind:\n" + _ac.prompt_block(),
     "summary: name the player's present goal and whom or what it concerns. "
     "subject: current_quarry for the group in sight or the maker of its tracks, including referring to it indirectly. "
@@ -66,7 +68,22 @@ ENCOUNTER_SYSTEM = INTERPRET_SYSTEM.replace("kind:\n" + _ac.prompt_block(),
     + "The caller, their sound or power, their stance, and the hoped-for response form ONE draw_the_group_toward_me step. "
     "A named power fills that step's ability. A declined or future action is not attempted. "
     "For wait, purpose is deliberately_pass_time or hold_position_during_another_deed.\nkind for wider_world:\n"
-    + _ac.prompt_block(("move", "explore", "look", "search", "ability", "wait", "other", "join_guild", "accept_quest", "train")))
+    + _ac.prompt_block(_WIDER))
+
+# (f886) both readers' texts with interpret.yaml forage_seek_told on, built once beside today's: forage asks for seek, kind and field
+_SEEK = _ac.table(True)
+_SEEK_FIELDS = ("\n" + _SEEK_FIELD + "\n", "\nseek: for search, the creature kind named (e.g. wolves); for forage, what they gather; otherwise empty.\n")
+INTERPRET_SYSTEM_SEEK = INTERPRET_SYSTEM.replace(_ac.prompt_block(), _ac.prompt_block(rows=_SEEK)).replace(*_SEEK_FIELDS)
+ENCOUNTER_SYSTEM_SEEK = ENCOUNTER_SYSTEM.replace(_ac.prompt_block(_WIDER), _ac.prompt_block(_WIDER, _SEEK)).replace(*_SEEK_FIELDS)
+
+
+def interpret_system(encounter: bool = False, forage_seek: bool | None = None) -> str:
+    """(f886) The reader's system text, the encounter reader's or the plain one's, for interpret.yaml forage_seek_told as it is now
+    (or `forage_seek`): with the key off, today's text."""
+    on = _ac.forage_seek_told() if forage_seek is None else forage_seek
+    if encounter:
+        return ENCOUNTER_SYSTEM_SEEK if on else ENCOUNTER_SYSTEM
+    return INTERPRET_SYSTEM_SEEK if on else INTERPRET_SYSTEM
 
 
 def recent_section(recent):
