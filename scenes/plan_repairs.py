@@ -352,6 +352,8 @@ class PlanRepairs:
             if dest in self.world.places or any(dest.lower() == pl.name.lower() or dest.lower() == pl.name.lower().removeprefix("the ")
                                                  for pl in self.world.places.values()):
                 continue
+            if self.way_chosen(dest, text):
+                continue                                                # (f992) "I get up from the table and set off down the 'King's Road'"
             if HIGH.search(dest.lower()) and (CLIMB.search(own) or not GOING.search(own)):
                 a.kind, a.destination, a.summary = "other", "", a.summary or text
             elif WITHIN.search(own) and not self.local_person(dest):

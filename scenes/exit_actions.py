@@ -2,7 +2,7 @@
 The rules (which roads leave where, forks, matching the player's words) are in engine/exits.py; this is the play of it."""
 import re
 
-from engine import clock, exits, features, journey_clock, mapview, questions, roads
+from engine import candidates, clock, exits, features, journey_clock, mapview, questions, roads
 from engine.roads import R
 from llm.gateway import LLMError
 from scenes import shared_road
@@ -46,13 +46,10 @@ class ExitActions:
     def exit_request(self, text: str) -> bool:
         """'I head out the east gate', 'take the Red Road': leave that way. True if this line was a way out."""
         top = self.here_top()
-        if not top or self.player.delve or self.combat:
+        if not top or self.player.delve or self.combat or self.way_in_quotes(text):
             return False
-        deeds = self.own_deeds(text)                     # (f654) words told to someone are no way out
-        gp, why = exits.match(self.world, top, deeds)
-        whole = self.own_deeds(text, quoted=True)
-        if exits.match(self.world, top, whole) != (gp, why):
-            return False                                 # (f992) its quoted words would change the way (a road, a place, a question): the reader's
+        whole = self.own_deeds(text, quoted=True)        # (f654) words told to someone are no way out
+        gp, why = exits.match(self.world, top, whole)
         named = self.landmark_named(whole, aimed=True) if gp or why else None
         if named is not None and named[1]:               # (f709) down a road to a thing kept on it, named wholly: there, not the far end
             self.go_landmark(named[0], text)
@@ -65,6 +62,36 @@ class ExitActions:
             return True
         return False
 
+    def ways_open(self) -> bool:
+        """(f812) May a move leave by a way out of here? A road stop, a dungeon and a fight keep their own rules of movement."""
+        me = self.player_of(self.acting)
+        return features.walked_to(self.world.places.get(me.location)) and not me.delve and not self.combat
+
+    def way_in_quotes(self, text: str) -> bool:
+        """(f992) Would the line name another way out of here, or none, with its quoted words taken out? Whether they are the player's way or
+        words said is the reader's to tell: the exit rule leaves such a line, and the reader is shown the ways out for it (ways_shown).
+        Behind interpret.yaml quoted_ways_to_reader."""
+        if not candidates.I["quoted_ways_to_reader"]:
+            return False
+        top, whole, deeds = self.acting_top(), self.own_deeds(text, quoted=True), self.own_deeds(text)
+        return whole != deeds and exits.match(self.world, top, whole) != exits.match(self.world, top, deeds)
+
+    def rule_walked(self, text: str) -> bool:
+        """(f992) A line left to the reader for its quoted words, by which the exit rule walked out before: no repair of a walk saw it."""
+        return self.way_in_quotes(text) and exits.match(self.world, self.acting_top(), self.own_deeds(text, quoted=True))[0] is not None
+
+    def ways_shown(self, text: str) -> bool:
+        """(f881, f992) Is the reader shown the ways out of here for this line?"""
+        return self.ways_open() and (candidates.I["ways_out_shown"] or self.way_in_quotes(text))
+
+    def way_chosen(self, dest: str, text: str) -> bool:
+        """(f992) Is this destination a way out the reader was shown for this line? No repair reads such a walk as a step inside the place."""
+        return self.ways_shown(text) and exits.way_named(self.world, self.acting_top(), dest)[0] is not None
+
+    def acting_top(self) -> str:
+        """(f992) The top-level place the acting character stands in."""
+        return mapview.top_of(self.world, self.player_of(self.acting).location)
+
     def refuse_way(self, why: str) -> None:
         """(f880) No way out by those words: why, then the roads out of here, one list for the shortcut and a move."""
         rows = ", ".join(f"{r['dir']} ({r['name'].lower()})" for r in self.road_rows())
@@ -74,8 +101,8 @@ class ExitActions:
         """(f880) A move whose destination is a way out of here (a road's id or whole name, the pane's label for a way, a whole compass
         word) leaves by it, as the pane's road button does; a road that leaves from elsewhere is refused. True if the move was answered."""
         me = self.player_of(self.acting)
-        if not features.walked_to(self.world.places.get(me.location)) or me.delve or self.combat:
-            return False                                  # (f812) a road stop and a dungeon keep their own rules of movement
+        if not self.ways_open():
+            return False
         if any(exits.plain(e.name) == exits.plain(dest) for e in features.here(self.store, me.location)):
             return False                                  # (f880) a known part named exactly so comes first; a shared word is no name
         if self.fresh_trail() and self.toward_trail(dest, text):
@@ -196,8 +223,10 @@ class ExitActions:
         events = self.fork_walk(gp, top, fork, text, tell_fork=True) if fork else 0
         if events is None:
             return                                    # something on the road stopped the walk before the fork
-        own = exits.pick(gp, self.own_deeds(text))    # (f992) the player's own words and the whole line name the same road, or the fork is asked
-        chosen = member or (own if own == exits.pick(gp, text) else None)       # (f395) the road the line already named: a night took the left fork after
+        named = exits.pick(gp, text)
+        if candidates.I["quoted_ways_to_reader"] and named != exits.pick(gp, self.own_deeds(text)):
+            named = None                              # (f992) named only by words quoted or said to somebody: the fork is asked about
+        chosen = member or named                      # (f395) the road the line already named: a night took the left fork after
         if chosen:                                    # the player named the Cairn Road, because only the answers to the question were read
             console.note(f"You take {exits.option_label(chosen)}.")
             self.travel_route(chosen["to"], text, already=fork, events=events)

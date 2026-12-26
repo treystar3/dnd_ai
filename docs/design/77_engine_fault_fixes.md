@@ -333,6 +333,13 @@ chooses, and the engine stops reading the words again (f880 honours only exact h
 ways_out_shown: false     # (f881) each way out offered to the reader by road and direction; on only if the live corpus says so
 ```
 
+Since f992 (doc 85) the ways are also shown with this key off for one kind of line, one the exit shortcut leaves because the way may be in its quotes,
+behind a key of its own, `quoted_ways_to_reader`. For the window that measures this key and f884's, two repairs act otherwise than when it was planned:
+- With `quoted_ways_to_reader` on, `move_to_present` spares a walk by a way in quotes that the shortcut took before: `I take the "King's Road" and tell
+  the baker goodbye.` Measure with that key off, or count the lines with a way in quotes apart.
+- With this key on, a way out the reader was shown and chose is no longer taken for a step inside the place (`move_elsewhere`). So `I cross to the east
+  side of the room.`, if it is read as `east`, starts to leave town.
+
 A switch in data, as the one reader decision asks (GOALS.md: "behind a switch in data, kept only if the measure
 improves"). Adding the key moves the data hash, so the goldens and fight fixtures are re-stamped (inputs unchanged
 while it is off) with the rebless skill after review. Editing data/replay/interp_cases.yaml does not move the hash

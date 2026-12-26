@@ -4180,8 +4180,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         def named(dest: str) -> bool:                              # (f342) "to the trading square": the player named where; the move stands
             pl = self.world.places.get(dest)
             return bool(pl) and bool({w for w in re.findall(r"[a-z]+", pl.name.lower()) if len(w) > 3 and w not in ("the", "and")} & said)
+        quoted = self.rule_walked(text)                             # (f992) such a line was the exit rule's: no walk of its to a way out is dropped here
         return [a for k, a in enumerate(plan)
-                if not (a.kind == "move" and not named(a.destination)
+                if not (a.kind == "move" and not named(a.destination) and not (quoted and self.way_chosen(a.destination, text))
                         and any(b.kind in ("talk", "give", "show", "buy", "sell", "commission") and b.target in here_ids for b in plan[k + 1:]))] or plan
 
     def join_guild_rewrite(self, text: str, plan: list) -> list | None:
@@ -5013,9 +5014,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         me = self.player_of(self.acting)
         here = me.location
         parts = features.offered(self, here)
-        ways = (cand.I["ways_out_shown"] and features.walked_to(self.world.places.get(here)) and not me.delve
-                and not self.combat)                      # (f881) a road's stop, a dungeon and a fight keep their own ways (f812)
-        places = features.candidates(self, parts) + cand.places(self.world, here, text, ways=bool(ways))
+        places = features.candidates(self, parts) + cand.places(self.world, here, text, ways=self.ways_shown(text))     # (f881, f992)
         spot, permissions = features.reader_position(self, self.acting, parts)
         from engine import truth
         _sc = truth.scene_of(self)

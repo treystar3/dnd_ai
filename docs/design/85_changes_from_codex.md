@@ -94,12 +94,63 @@ could hear it:
 Test: `companions_hear_991`. In the recorded game `stub_party` the stand-in gave all three hires one sentence. Two of them now have words of their own,
 because main's rule against repeating what another just said (f382) refuses the second telling.
 
-### f992. Directions you quote to someone are not your own steps (`scenes/exit_actions.py`, `own_deeds`)
+### f992. Directions you quote to someone are not your own steps (`scenes/exit_actions.py`, `way_in_quotes`)
 
-"I tell the baker, "we leave by the north gate at dawn"" walked the player out of town, because the shortcut that reads a way out of a line read the
-quoted words too. Words in double quotes are now said, and no deed of the player's. Where quoted words name a way out of here the shortcut stands aside,
-and the reader says whose step it is: a road the player names in quotes is still taken, for the price of one reading. Test: `quoted_directions_992`, and
-cases in the reader's corpus.
+`I tell the baker "we leave by the north gate at dawn".` walked the player out of town, because the shortcut that reads a way out of a line read the
+quoted words too.
+
+```
+a line that would name another way out of here, or none, once its quoted words are taken out:
+    the shortcut leaves it to the reader, which says whose step it is
+    the reader is shown the ways out of here by road and direction (f881's list), for such a line and no other
+    a way it then chooses is walked: no plan repair takes it for a step inside the place,
+        or, if the shortcut walked out by this line before, drops it for a word said after it
+any other line: as before
+at a fork the shortcut takes a road only when the player's own words and the whole line name the same one; otherwise the fork is asked about
+```
+
+All of it has a key of its own, `quoted_ways_to_reader` in `data/rules/interpret.yaml`, and ships on `[mine]`; off, the shortcut takes the quoted words
+for the player's own, as it did. At a road's stop and at a dungeon's mouth the shortcut leaves such a line too, but no way out is shown to the reader
+there, so a way named in quotes and meant is refused, at no cost in time.
+
+The first commit did not show the reader the ways, and did not keep the repairs off, on the belief that a road the player names in quotes and takes
+themself would still be taken by the reader. Played, it was not: `I set off down the "King's Road".` came back as a walk to Parth, standing in Parth, and
+`I take "the King's Road" south.` as one to the South Fields, since the reader had no way out to choose. f881's own key stays off for every other line;
+whether it goes on is still the owner's to say (doc 77). The repair that drops a walk before a word to somebody (`move_to_present`) is as it was for
+every line it saw before: the owner gave it to Codex to measure alone (doc 77, Q15). It spares only a line the shortcut took whole, which never reached
+it.
+
+The real reader was asked 87 such lines and its answers were put through the game. The right end of 35 of them was written down before it was asked
+`[measured]`:
+
+| the line | lines | main | the first commit | as built |
+|---|---|---|---|---|
+| only speaks of a way, or looks at one: the player stays in town | 37 | 3 | 37 | 26 |
+| takes the way, or walks to a place: the player goes there | 50 | 48 | 17 | 50 |
+
+The shortcut now leaves 75 of the 87, 34 and 41 of the two kinds; of those main gets 0 and 39 right, the first commit 34 and 8, this 23 and 41. The
+other 12 end as they did on main: the shortcut takes four of them and the reader eight.
+
+On the other eleven the shortcut walks the player out on main. The first commit kept them in town; shown the ways, the reader chooses one. Five of them
+say a road and then walk on or off, as `I tell the baker "take the King's Road" and walk on.` does. Three are recorded in the reader's corpus and none is
+mended, as the owner decided for misreadings on 2026-11-17. One, `"I leave by the north gate."` with nobody by, can be meant either way, and is not
+ruled `[open]`. Two rules that match words after the reader were tried on the same answers. One, on the answers it gave without the ways, kept the player
+in town on 36 of the 37 and lost seven or four of the 50, by how narrowly it matched. The other, beside the ways, that a way also said aloud in the line
+is not walked, kept them on 32 and lost one. Both read the words again, against the one reader decision, so neither is built `[open]`.
+
+The review asked for lines nobody had tried, so 19 more were asked, the right end again written down first `[measured]`:
+
+- A way taken with a table, a bar or a goodbye beside it, or in a wild place: all eight right, as on main.
+- A line typed wholly in quotes to somebody who is there, as `"Go out by the east gate and keep to the river."`: main walks the player out on six of
+  seven, this on four `[open]`.
+- A way carved into bark, muttered at a table, or pointed at on a map: the player stays on all three, on main on two.
+- `"I leave by the north gate."` once more, with a baker by: the reader has the player leave here too `[open]`.
+
+Two things are left as they are. At a fork, `I ride east on the "Red Road".` is now asked which road, where main takes it at once: the player's own words
+name only the direction `[open]`. After the game has asked a question about a line with a way in quotes, the answer is first read without the ways, as
+every answer is `[open]`.
+
+Test: `quoted_directions_992`, which holds the real reader's answers, and sixteen cases in the reader's corpus.
 
 ### f993. Somebody you helped is not marked as set against you (`data/rules/situations.yaml`, `llm/contracts.py`, `engine/pulse_prompts.py`)
 
