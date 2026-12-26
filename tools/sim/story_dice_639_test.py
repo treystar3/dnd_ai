@@ -261,9 +261,10 @@ for p in game_files():
         if isinstance(node, ast.Attribute) and node.attr == "steps" and (
                 (isinstance(node.value, ast.Name) and node.value.id == "meta") or (isinstance(node.value, ast.Attribute) and node.value.attr == "meta")):
             reads.setdefault(p.as_posix(), []).append(node.lineno)
-check("the campaign's count of every input is read where it was and nowhere new: the scene's six (the count, a command's dice, the opening's, "
-      "an operation's input, and the count an input was given, noted and kept across a failed operation) and the recorder's four",
-      {f: len(v) for f, v in reads.items()} == {"scenes/world.py": 6, "engine/recording.py": 4}, reads)
+check("the campaign's count of every input is read where it was and nowhere new: the scene's seven (the count, a command's dice, the opening's, "
+      "an operation's input, the count an input was given, noted and kept across a failed operation, and whether a game was ever played, "
+      "which draws no dice (f1042)) and the recorder's four",
+      {f: len(v) for f, v in reads.items()} == {"scenes/world.py": 7, "engine/recording.py": 4}, reads)
 found = {}
 for p in game_files():
     tree = ast.parse(p.read_text(encoding="utf-8"))

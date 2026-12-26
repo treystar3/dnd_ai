@@ -2,7 +2,7 @@
 ways out only as the places they lead to ("greywood: the Greywood (forest)"), with no road name and no direction, so it could not read
 "go NE" or "the quarry rd" right: in Parth it sent "go NE" to the Greywood, which lies northwest. f880 leaves by a way when a reading
 names it by a handle (a road's id, a compass word, the pane's label); this offers those handles, behind data/rules/interpret.yaml
-ways_out_shown (shipped off until the live measure says keep it).
+ways_out_shown (on since f1048, after the live measure).
 Held here, mostly away from Parth: candidates.places(..., ways=True) gives exactly each way out of the top place, a road by its id with
 its name and direction ("at a fork" inside one), a fork also by its direction alone, an unnamed track by its direction with the pane's
 label, and never where a way leads; in Riverhaven, Redstone (a fork), Frostholm, the Blackpine Forest (tracks only) and Parth; right
@@ -39,8 +39,8 @@ def check(n, ok, x=""):
 ra.R["chance_per_leg"] = 0                            # no road events: where a move ends is the point
 KEY = "ways_out_shown"
 SHIPPED = candidates.I.get(KEY, "absent")
-check("the key ships off, in the data file beside most_places", SHIPPED is False
-      and "\nways_out_shown: false" in Path("data/rules/interpret.yaml").read_text(encoding="utf-8"), SHIPPED)
+check("the key ships on, in the data file beside most_places", SHIPPED is True
+      and "\nways_out_shown: true" in Path("data/rules/interpret.yaml").read_text(encoding="utf-8"), SHIPPED)
 DASHES = ("\u2014", "\u2013", "-")
 GAME = {}
 

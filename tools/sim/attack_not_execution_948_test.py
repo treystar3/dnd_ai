@@ -8,8 +8,7 @@ Held here:
 2. the target written as the townsperson's name, and as how the character knows them, played through a turn (settle_targets makes
    it their id): the same;
 3. the target is the prisoner's own id: put to death, as before;
-4. a target that settles to no one here ("him"): PINNED AS UNCHANGED, not judged right: the prisoner is put to death as before (telling
-   that line apart from a line about something else is the reader's work, not this fix's).
+4. (f1040) a target that settles to no one here ("him"), or none: the prisoner lives, and the game asks who is meant.
 Run: python tools/sim/attack_not_execution_948_test.py"""
 import sys
 sys.path.insert(0, ".")
@@ -133,17 +132,14 @@ notes_of(attack(cap2.id, "I cut him down."))
 check("3. an attack whose target is the prisoner: put to death, as before", executed(cap2), store.load_entity(f"captive:{cap2.id}").state)
 check("...and the outlaws hear of it", me().outlaw_rep != rep0, (rep0, me().outlaw_rep))
 
-# ---------------------------------------------------------------- 4. pinned as unchanged, not judged right
+# ---------------------------------------------------------------- 4. (f1040) no one here named: asked, never guessed
 scene("Wendel Rook", role="farmer")
 cap3 = held("Dace")
 check("(the word 'him' settles to no one here)", ws.settle_target("him") == "him", ws.settle_target("him"))
-notes_of(attack("him", "I kill him."))
-check("4. PINNED AS UNCHANGED: a target that settles to no one here still falls back to the prisoner (the reader's work to tell apart)",
-      executed(cap3), store.load_entity(f"captive:{cap3.id}").state)
-notes_of(lambda: None)
-cap4 = held("Orrin")
-notes_of(attack("", "I execute the prisoner."))
-check("...and so does an attack with no target", executed(cap4), store.load_entity(f"captive:{cap4.id}").state)
+for target, line in (("him", "I kill him."), ("", "I attack.")):
+    told = notes_of(attack(target, line))
+    check(f"4. an attack on {target or 'no one named'!r}: the prisoner lives, and is named in the question",
+          alive_and_held(cap3) and any("Say who you mean" in t and cap3.label(ws.acting) in t for t in told), told)
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)
 sys.exit(1 if bad else 0)

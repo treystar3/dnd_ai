@@ -2061,3 +2061,13 @@
     reading: [{kind: move, destination: east}]
     record: account
     seen: "the real reader asked on 2026-12-25 with the ways out shown, as the game shows them for this line: a move out by the east. Without the quotes the exit shortcut takes the line the same way"
+- name: asking_who_plays_cards_here_is_talk
+  text: "How many people play cards here? I am writing down the local customs."
+  scene: {place: tilted_plough, present: [{id: i1, name: Hollis, role: innkeeper}]}
+  plan: [{kind: talk, target: i1, speech: "How many people play cards here? I am writing down the local customs."}]
+  expect: {handled_by: interpret, kinds: [talk], not_by: [talk_to_deed]}
+- name: asking_about_the_job_before_taking_it_is_talk
+  text: "Are the carts insured? I need that information before I take the job."
+  scene: {place: tilted_plough, present: [{id: i1, name: Hollis, role: innkeeper}]}
+  plan: [{kind: talk, target: i1, speech: "Are the carts insured? I need that information before I take the job."}]
+  expect: {handled_by: interpret, kinds: [talk], not_by: [talk_to_deed]}

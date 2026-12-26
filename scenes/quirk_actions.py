@@ -103,9 +103,10 @@ class QuirkActions:
     def quirk_tick(self) -> None:
         """After every action: arriving somewhere new brings habits, a braggart's trouble, an errand, and a view on where you have come."""
         loc = self.player.location
-        prev = getattr(self, "_quirk_loc", None)
-        self._quirk_loc = loc
-        if prev is None or prev == loc or self.combat or self.player.delve:
+        if self.combat:                                      # (f1046) an arrival a fight broke into is still to come: seen when it is over
+            return
+        prev, self._quirk_loc = self.__dict__.get("_quirk_loc"), loc
+        if prev is None or prev == loc or self.player.delve:
             return
         self.flaws_on_arrival()                              # (f412) the arrival habits went into the arrival's passage (arrival_habits)
         from engine.domain_events import Visited

@@ -74,11 +74,16 @@ def bind(character, creature, enemy_name: str) -> Companion:
     return comp
 
 
+def named(character, words: str):
+    """The tamed companion these words name, or None."""
+    low = words.lower()
+    return next((c for c in tamed(character) if c.name.lower() in low or c.creature.replace("_", " ") in low), None)
+
+
 def release(character, words: str):
     """Let a tamed companion go. Returns it, or None."""
-    low = words.lower()
     pool = tamed(character)
-    pick = next((c for c in pool if c.name.lower() in low or c.creature.replace("_", " ") in low), None) or (pool[-1] if pool else None)
+    pick = named(character, words) or (pool[-1] if pool else None)
     if pick:
         character.companions.remove(pick)
     return pick

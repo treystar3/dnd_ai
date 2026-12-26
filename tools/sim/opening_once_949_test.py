@@ -4,8 +4,9 @@ turn is counted in the line's tail, so it is still 0) was told the recovered out
 first waking in the save replaced. The waking is now asked for at turn 0 only when nothing was recovered. Held here:
 1. pinned as today, not judged right (the owner's ruling is pending): a new game's waking shown, closed with nothing typed, opened
    again, wakes again, as main does; telling_memory_761 is the test that expects it;
-2. the case that found it: a first look commits and the game dies before its telling: the next open tells it once and writes no
-   waking over it, the saved story still holding the first waking;
+2. the case that found it: a first look commits and the game dies before its telling: the next open writes no waking over it, the
+   saved story still holding the first waking; (f1043) a look or a walk has no words of its own to tell, so no line says that something
+   is told late, and the scene is told as it now is;
 3. a second case of the kind: a first move to another place, dying at the same point, is recovered the same way;
 4. a truly new game wakes once, its starting kit in the waking; a save past turn 0 opens as before.
 Run: python tools/sim/opening_once_949_test.py"""
@@ -101,9 +102,9 @@ def died_first_line(name: str, plan: list, kind: str, line: str, case: str) -> N
     SHOWN.clear()
     ws = g.reopen()
     texts = [t for _, t in SHOWN]
-    check(f"{case} the next open tells what stood once, after the line that says it is of before",
-          sum(t in failures.F["shown_later"] for t in texts) == 1 and g.store.unshown() == {} and ws.recovered_at_load == 1, (texts[:6], g.store.unshown()))
-    check("...and writes no waking over it", asked(WAKING) == 0 and asked(PICKUP) == 0, (asked(WAKING), asked(PICKUP)))
+    check(f"{case} the next open leaves nothing waiting, and says nothing is told late where nothing is",
+          not any(t in failures.F["shown_later"] for t in texts) and g.store.unshown() == {} and ws.recovered_at_load == 1, (texts[:6], g.store.unshown()))
+    check("...and writes no waking over it: the scene is picked up once", asked(WAKING) == 0 and asked(PICKUP) == 1, (asked(WAKING), asked(PICKUP)))
     check("...the saved story still holding the first waking", bool(first) and first in g.store.load_story()[0], g.store.load_story()[0][-2:])
     g.close()
     saves.drop(name)

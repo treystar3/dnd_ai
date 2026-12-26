@@ -1121,6 +1121,24 @@ class FightService:
         """(f851) The fallen whose remains can be worked: what the rewards count as skinnable and the first-time note reads, one test."""
         return [e for e in dead if loot.has_remains(e)]
 
+    def remains(self, dead: list, carried: dict | None = None) -> None:
+        """(f1044) The fallen left where they fell, however the fight ended: a body each (with the piece they `carried`, by id), and a
+        carcass for each that can be worked."""
+        me, now = self.actor.player, self.now()
+        state = self.store.load_place(me.location)
+        for e in self.workable(dead):
+            state.carcasses.append({"creature": e.creature, "level": e.level, "minute": now})
+        bodies = []
+        for e in dead:
+            body = {"creature": e.creature, "name": e.name, "level": e.level, "category": e.category, "rank": e.rank, "minute": now, "asked": False}
+            if e.quarry_ref:
+                body["quarry_ref"] = e.quarry_ref
+            if carried and e.id in carried:
+                body["carried"] = carried[e.id]
+            bodies.append(body)
+        state.bodies = field_rules.keep_bodies(state.bodies + bodies, now)
+        self.store.save_place(state)
+
     def rewards(self, fight: combat.Combat, dead: list, yielded: list) -> Rewards:
         """A win's take: the experience the fallen and the yielded are worth, the coin and the drops (a boss's prizes, a codex, a relic;
         a spell book now and then), every piece committed under the engine's own name (fallback_name, spells.plain_codex: the naming
@@ -1137,14 +1155,8 @@ class FightService:
         total_xp += round(sum(leveling.kill_xp(c.level, e.level, e.rank) for e in yielded) * combat.RULES["talk"]["surrender_reward"])
         coins, found, to_name = 0, [], []
         scavenger = pools.mechanic(c, "scavenger") or 0
-        state = self.store.load_place(self.player.location)
-        skinnable, work = 0, {e.id for e in self.workable(dead)}
-        now = self.now()
-        bodies = {e.id: {"creature": e.creature, "name": e.name, "level": e.level, "category": e.category, "rank": e.rank,
-                         "minute": now, "asked": False} for e in dead}
+        carried: dict[str, str] = {}
         for e in dead:
-            if e.quarry_ref:
-                bodies[e.id]["quarry_ref"] = e.quarry_ref
             if e.rank == "boss":
                 gained, prizes = loot.boss_drops(e, self.dice, loot.keeps_companions(c))
                 coins += gained
@@ -1159,7 +1171,7 @@ class FightService:
                     to_name.append((codex, e.name, "codex", None))
                     found.append(codex)
                 if prizes:
-                    bodies[e.id]["carried"] = inventory.label(prizes[0])
+                    carried[e.id] = inventory.label(prizes[0])
                 kit = (e.boss or {}).get("kit") or bosses.kit_for(e.category)
                 tier = (e.boss or {}).get("tier") or "dungeon"
                 if self.dice.random() < bosses.B["relic_chance"].get(tier, 0):
@@ -1167,14 +1179,8 @@ class FightService:
                     self.fallback_name(relic, e.name)                              # (f502) the story as the win found it: the naming asks in these words
                     to_name.append((relic, e.name, "relic", e.boss or {"kit": kit, "tier": tier}))
                     found.append(relic)
-                if e.id in work:
-                    state.carcasses.append({"creature": e.creature, "level": e.level, "minute": now})
-                    skinnable += 1
                 continue
             gained, item = loot.drops(e, self.dice, loot.keeps_companions(c))
-            if e.id in work:
-                state.carcasses.append({"creature": e.creature, "level": e.level, "minute": now})
-                skinnable += 1
             plunder = (pools.mechanic(c, "last_possessions") or 0) if e.category in ("hostile people", "person template") else 0
             coins += round(gained * (1 + scavenger / 100) * (1 + plunder / 100))
             lucky = pools.mechanic(c, "lucky_find") or 0
@@ -1185,14 +1191,13 @@ class FightService:
                     self.fallback_name(item, e.name)                               # (f502)
                     to_name.append((item, e.name, "", None))
                 found.append(item)
-                bodies[e.id]["carried"] = inventory.label(item)
+                carried[e.id] = inventory.label(item)
         for e in dead:
             book = spells.book_drop(e.level, e.rank, self.dice)               # (f397) now and then, a spell book of the rank its level allows
             if book is not None:
                 found.append(book)
-        state.bodies = field_rules.keep_bodies(state.bodies + list(bodies.values()), now)
-        self.store.save_place(state)
-        return Rewards(total_xp, coins, found, to_name, skinnable)
+        self.remains(dead, carried)
+        return Rewards(total_xp, coins, found, to_name, len(self.workable(dead)))
 
     def award(self, xp: int, coins: int) -> int:
         """The coin the player gets and the experience earned, once the finds are stowed. Returns the levels gained."""

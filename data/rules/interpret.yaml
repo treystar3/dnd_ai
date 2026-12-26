@@ -3,8 +3,8 @@
 actions_per_line: 15        # (c159) Later deeds are read for the overflow notice but do not run.
 plan_answer_tokens: 3200    # (c159) Room for a full plan, copied speech, source clauses and overflow.
 most_places: 32              # the most places the interpreter is ever shown (this town, the ways out and what is in them, anything named, the closest by meaning)
-ways_out_shown: false        # (f881) each way out offered to the reader by road and direction; on only if the live corpus measure says so
-exit_shortcut_aside: false   # (f884) on: the exit intercept and the hire's late row take no line, the reader reads it and f880 leaves; needs ways_out_shown
+ways_out_shown: true         # (f881, on with f1048) each way out offered to the reader by road and direction
+exit_shortcut_aside: true    # (f884, on with f1048) the exit intercept and the hire's late row take no line, the reader reads it and f880 leaves; needs ways_out_shown
 quoted_ways_to_reader: true  # (f992) a line that names another way out of here, or none, once its quoted words are taken out: the exit shortcut leaves it, and the reader is shown the ways out for it. Off: the shortcut takes the quoted words for the player's own, as it did before
 forage_seek_told: false      # (f886) on: the forage kind asks the reader to put what is gathered in seek; on only if the live corpus measure says so
 nearest_of_kind: 3           # "the smithy": the nearest places of a kind the words name, wherever they are

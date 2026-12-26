@@ -1,7 +1,7 @@
 # 77. Fixing the engine faults the correct-input test found (c248)
 
 **Status (2026-12-24): on main are f880 to f882, f885 and f887, and, carried over in step 9 of the build roadmap, f884,
-f886 and f889 to f893 ("On main, step 9" at the end says what changed on the way). f881, f884 and f886 ship behind keys
+f886 and f889 to f893 ("On main, step 9" at the end says what changed on the way). f881 and f884 are on since f1048 (its measure at the end); f886 ships behind keys
 that are off. f888 is not on main: it waits for the owner's word, behind
 its own key too. f894 to f897 were left out. Next: a torch that gives light (Q28), then fault 7.** Written 2026-12-06 on claude/engine-faults
 (from the trial branch, b69da3c). The brief is the notes `engine_faults_c248.md` (untracked, in the claude/trial-62 worktree); the evidence is
@@ -2470,3 +2470,19 @@ Main had moved since these were built. Its own work stands, and each fix was fit
   refused, so "flip a coin and hand the guard my dagger", "take out a coin and give a shout" and "to decide who will pay" still are;
   a coin flipped beside a greeting is read as idle ("give the bard a nod and flip a coin");
   and coin paid earlier in the same line is not noticed by a later step.
+
+## f1048: the reader reads every leaving line (f881 and f884 switched on)
+
+The measure of f884 above, 2026-12-26, on a rented RTX 4090 (llama-server, class minimum), seed 3, the whole corpus once an arm:
+
+| Arm | Right, of the 343 cases both arms count | Against off |
+|---|---|---|
+| off | 264 | |
+| off again | 264 | no case differs |
+| f881 on | 273 | 15 gained, 6 lost |
+| f881 and f884 on | 272, and the four several-act lines (0 of 4 before) | 15 gained, 7 lost |
+
+Eight way-out lines gained; no kind fell by more than one. Lost with both on: a second step added to a contract, a release and a walk to an inn;
+the kneeling line twice (read as a use of the dagger); dry wood without its seek; one line with no usable reading. A second set, four rounds:
+21 lines that name a way and do not take it, right 4 of 84 times off and 83 of 84 on ("I walk to the north side of the square" the one miss);
+ten that leave, 40 of 40 both ways. A gate or a side the reader names in its own words leaves too (f1047).

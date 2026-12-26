@@ -530,6 +530,8 @@ def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: s
     if exit_aside and ways_out is False:
         raise ValueError("exit_shortcut_aside on needs ways_out_shown on (engine/data_check.py): the reader must be shown the ways out")
     cases, held, state = held_off(cases, live, zone_key)
+    if ways_out is False:                                            # (f1048) data has both on: the shortcut is back when the ways are not shown
+        exit_aside = False
     was = {k: (k in candidates.I, candidates.I.get(k)) for k in ("ways_out_shown", "exit_shortcut_aside", "forage_seek_told")}
     if ways_out is not None:                                         # (f881) the reader shown each way out, for this run: live, an arm of its measure
         candidates.I["ways_out_shown"] = bool(ways_out)

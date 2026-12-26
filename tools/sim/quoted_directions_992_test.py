@@ -1,13 +1,14 @@
 """(f992) Directions you quote to someone are not your own steps. The exit rule reads the player's own deeds (own_deeds), which kept
 quoted words, so 'I say to the baker "we leave by the north gate at dawn"' walked the player out of town.
 The rule acts on a line only when it'd say the same with the line's quoted words taken out; any other is the reader's, whose words they are
-to tell. The reader is shown the ways out for such a line, by road and direction (f881's list, still off for every other line): without them
+to tell. The reader is shown the ways out for such a line, by road and direction (f881's list, then off for every other line): without them
 it gave 'I set off down the "King's Road".' the town the player stood in, or a far place. The answers in OWN are the real reader's, asked on
 2026-12-25 with the ways shown, but where a row says otherwise; those in STAYS are the right ones, which it doesn't always give.
 Held here, whole lines through the scene: quoted words read as said leave the player where they stand, no time walked, curly quotes too; a
 departure of the player's own still leaves, beside quoted words or not; a way named in quotes and taken is taken, in every settlement, and
 no repair undoes it; a line wholly in quotes ends as the reader tells it. At a road's stop and a dungeon's mouth the rule leaves such a line
 too, though no way out is shown there. With the key off (interpret.yaml quoted_ways_to_reader) all of it is as it was.
+The rule stands aside for every line since f1048 (exit_shortcut_aside): held here with that key and ways_out_shown off.
 Run: python tools/sim/quoted_directions_992_test.py"""
 import sys
 sys.path.insert(0, ".")
@@ -21,6 +22,7 @@ from npc.models import NPC
 from world.loader import Place
 import scenes.road_actions as ra
 
+candidates.I.update(exit_shortcut_aside=False, ways_out_shown=False)          # (f1048) the rule itself is what is held
 bad = []
 
 

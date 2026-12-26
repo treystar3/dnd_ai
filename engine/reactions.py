@@ -14,6 +14,7 @@ a person who is gone) and never swallow: a bug in a reaction stops the turn, as 
 into silence; nothing is registered there."""
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import yaml
@@ -138,7 +139,7 @@ class Reactions:
     def ledger(self, e: de.Deed) -> None:
         if not rule(e.kind).get("ledger"):
             return
-        row = e.ledger_row()
+        row = dataclasses.replace(e, witnesses=self.tellers(e)).ledger_row()
         if not row:
             return
         from engine import deeds, events
@@ -213,7 +214,7 @@ class Reactions:
         actor_id = e.actor or ws.acting
         state = ws.player_of(actor_id)
         entry = st.report(ws.store, ws.world, state, kind, self.town(e), place.name if place else "", None,
-                          e.minute, clock.day(e.minute), self.people(e.witnesses), e.item_label(), weight, seed=ws.store.meta.seed, actor_id=actor_id)
+                          e.minute, clock.day(e.minute), self.people(self.tellers(e)), e.item_label(), weight, seed=ws.store.meta.seed, actor_id=actor_id)
         if entry:
             console.debug(f"standing: {kind} in {self.town(e)} -> {st.standings(ws.player, self.town(e), clock.day(e.minute))}"
                           f"{' (told twisted)' if entry['deed']['twisted'] else ''}")
@@ -233,6 +234,15 @@ class Reactions:
         for key in _flagged(r, e):
             self.ws.reputation_change(key, e.place or None)
 
+    def tellers(self, e: de.Deed) -> tuple:
+        """(f1041) Who saw it and can tell of it: never one held captive, whoever holds them."""
+        from engine import entities
+
+        def held(who):
+            row = self.ws.store.load_entity(f"captive:{who}")
+            return row is not None and not entities.final(row)
+        return tuple(i for i in e.witnesses if not held(i))
+
     # ---- heat: how wanted it makes them
 
     def heat(self, e: de.Deed) -> None:
@@ -244,10 +254,10 @@ class Reactions:
         gain = 0.0
         if "event" in h:
             gain = float(getattr(e, "heat", 0.0))
-        elif not e.witnesses:
+        elif not (told := self.tellers(e)):
             return                                        # nobody saw: the watch never hears of it
         else:
-            people = self.people(e.witnesses)
+            people = self.people(told)
             victim = any(n.id == e.target for n in people)
             guard = any(n.role in H["guard_roles"] for n in people)
             if "offense" in h:
