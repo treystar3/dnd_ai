@@ -314,6 +314,8 @@ class PersonHarmed(Deed):
         return self.name
 
     def ledger_row(self) -> dict | None:
+        if not self.witnesses:
+            return None
         return {"kind": "offense", "offense": "assault", "target": self.npc, "witnesses": list(self.witnesses)}
 
 
