@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from engine import actions
+from engine import actions, addressing
 from ui import console
 
 
@@ -95,6 +95,15 @@ PRAYING = re.compile(r"\b(pray|prayer|prayers|light a candle|lights? a candle|ca
                      r"vow|blessing|the gods|the god|goddess)\b")          # (f653) kneeling alone is no prayer: "I kneel and jam the plates"
 TELLS = re.compile(r"\b(last night|yesterday|the other day|earlier today|used to|ago|lost|won(?!')|played|threw|rolled)\b")   # (f653) a deed told of
 CLAUSE = re.compile(r"[.;!?,]|\s+(?:but|then|and then)\s+")
+# (f1036) "deal me in" asks to play, whatever stands around it; a question that proposes a game asks to play; other questions only ask
+INVITES = re.compile(r"\bdeal me in\b|(?:^|, )(?:(?:shall|can|could|may|should) (?:we|i) (?:play|roll|throw|have|join|place)|an?|another|one more)\b|"
+                     r"\b(?:how|what) about\b|\b(?:fancy|care for|up for|with me|wants? (?:to|an?)|care to|would you like|say to|"
+                     r"will you (?:play|roll|throw)|can't we|why (?:not|don't we))\b")
+ASKED_ABOUT = re.compile(r"\b(?:(?:how|what)(?! (?:about|do you say)\b)|where|who(?! wants)|which|whether|why(?! (?:not|don't we)\b)|"
+                         r"when|before|until|if|unless|never|(?<!why )not|cannot|don't(?! we\b)|won't(?! you\b)|can't(?! we\b)|"
+                         r"(?:(?<!will )(?<!would )(?<!won't )you|they|people|folk) (?:play|roll|throw))\b"
+                         r"(?!.*(?:\bdeal me in\b|\b(?:and|so) (?:i'll|i will|let's)\b))")
+TAKES_UP = re.compile(r"\b(?:i'll|i will|let's|i'm in|count me in|i'd like (?:to|an?))\b")      # (f1036) "Let's play cards, shall we?"
 PARTING = ("turn", "walk", "step", "nod", "wave", "leave", "move", "stop", "fall", "say", "go", "back")
 
 
@@ -233,7 +242,10 @@ class PlanRepairs:
             low = " . ".join([a.speech.lower(), a.summary.lower(), part]).strip(" .")
             asks = lambda pat: any(pat.search(c) and not TELLS.search(c) for c in CLAUSE.split(low))   # (f653) asked, not told of, clause by clause
             who = here.get(a.target)
-            if asks(GAMBLE):
+            own = f"{a.speech} . {text if part else ''}".lower().replace(addressing.APOS, "'")
+            asking = "?" in own and not TAKES_UP.search(own)            # (f1036) then the summary tells of a question
+            taken_up = lambda pat: asks(pat) and self.undertaken(pat, own if asking or pat.search(own) else a.summary)
+            if taken_up(GAMBLE):
                 a.kind = "gamble"
             elif asks(HAGGLE) and not question:
                 sellers = [n for n in here.values() if self.wares_of(n)]
@@ -246,12 +258,28 @@ class PlanRepairs:
                 teacher = who if who is not None and who.role == "guild_instructor" else (self.instructor_here() if who is None else None)
                 if teacher is not None:
                     a.kind, a.target, a.item = "train", teacher.id, a.item or a.speech
-            elif asks(JOB) and who is not None and not question and not re.search(r"\b(don'?t|do not|won'?t|not|never)\b", low):
+            elif (asks(JOB) and who is not None and not question and not re.search(r"\b(don'?t|do not|won'?t|not|never)\b", low)
+                  and (self.work_taken(who, text) or taken_up(JOB))):              # (f1036) the work step's own check first
                 a.kind = "work"
         for a in plan:                                                # an 'other' that is a small rite is a prayer, anywhere
             own = f"{a.summary} . {self.line_part(text, a.summary) if alone or not a.summary else ''}".lower()   # (f653) the deed's own words
             if a.kind == "other" and PRAYING.search(own) and not question:
                 a.kind = "pray"
+
+    @staticmethod
+    def undertaken(pat, words: str) -> bool:
+        """(f1036) Whether the words take the deed up now, since it costs time or coin: a question about it, or a deed that waits on
+        something ("before I take the job", "if they come back, ..."), stays talk. Asking to be dealt in is asking to play."""
+        for sentence in addressing.clauses(words.lower()):
+            if re.match(r"(?:if|unless)\b(?!.*\bdeal me in\b)", sentence):
+                continue
+            asks = "?" in sentence and not INVITES.search(sentence)
+            for clause in CLAUSE.split(sentence):
+                if TELLS.search(clause) or (asks and not TAKES_UP.search(clause)):
+                    continue
+                if any(not ASKED_ABOUT.search(clause[:deed.end()]) for deed in pat.finditer(clause)):
+                    return True
+        return False
 
     @staticmethod
     def line_part(text: str, words: str) -> str:

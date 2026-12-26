@@ -199,8 +199,9 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                "f846: what lets a question go, read once by the turn's rule: a #command is none, a sentence that asks keeps the line "
                                "an answer (asks), a command's opening (command), a habit (habit), a going toward the asker; "
                                "f990: a question mark beside a yes, so that what is taken for good waits for a plain one (plain_yes)"),
-    "scenes/plan_repairs.py": (1, "f683: a social act said of the player's own deed, outside what they say aloud ('I try to persuade him: ...'), "
-                                  "read once for the check a talk rolls"),
+    "scenes/plan_repairs.py": (8, "f683: a social act said of the player's own deed, outside what they say aloud ('I try to persuade him: ...'), "
+                                  "read once for the check a talk rolls; f1036: seven more, whether the words take a game or a job up now "
+                                  "or only ask about it, before the talk is made a deed that spends coin or time"),
     "engine/intent_audit.py": (1, "f699: the line's own words, read once, for what a longer correction may add (a step the words name)"),
     "engine/world_improv.py": (4, "f695: a sleep whose line asks to take a room or a bed, and does not say no to one, read once for "
                                   "the room taken before it; f716: a line in the wilds that asks to make camp, and does not say no to one, "

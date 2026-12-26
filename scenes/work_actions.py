@@ -35,7 +35,8 @@ def _work_chosen(text: str, job) -> str:
                 action = re.sub(r"^(?:help(?: (?:you|them))?|(?:start|begin)(?: to)?)\s+", "", deed)
                 if job and wages.undertakes(job["task"], action):
                     return "help" if free else "paid"
-                helps = re.match(r"help\b(?!\s+myself\b)", deed) or re.match(r"work(?:ing)?\s+(?:the|with|alongside|beside)\b", action)
+                asked = "".join(c if c.isalnum() else " " for c in piece).split()[:2] in (["help", "me"], ["help", "us"])      # (f1036) "Help me understand" asks; "I'll help us" offers
+                helps = re.match(r"help\b(?!\s+myself\b)", deed) and not asked or re.match(r"work(?:ing)?\s+(?:the|with|alongside|beside)\b", action)
                 labor = TASK_WORDS.match(deed) and (free or re.search(r"\b(?:for you|with you|beside|alongside)\b", deed))
                 if helps or labor:
                     return "help"
@@ -172,6 +173,11 @@ class WorkActions:
                 return npc
         employers = [n for n in self.present if obligations.addressed(self, "work", n)]
         return employers[0] if len(employers) == 1 else None
+
+    def work_taken(self, npc, text: str) -> str:
+        """(f1036) What work the line takes up with this person, by the work step's own check: "paid", "help" or none."""
+        entry = obligations.addressed(self, "work", npc)
+        return _work_chosen(text, entry.data["terms"] if entry else None)
 
     def on_work(self, intent, text: str) -> None:
         npc = self.worker_for(intent)
