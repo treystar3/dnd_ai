@@ -1,7 +1,7 @@
 # 85. Fourteen changes from the review of Codex's two versions
 
-**Status (2026-12-25): approved, being built on `claude/project-thread-8xkg8q` as f986 to f999, one commit each. Not on main: the owner is asked before
-the merge.** The owner, 2026-12-25: "Go ahead and bring all the recommended changes from expedition and traveler as one branch."
+**Status (2026-12-25): built on `claude/project-thread-8xkg8q` as f986 to f999 and f1029, one commit each but f992, which has two. Not on main: the owner
+is asked before the merge.** The owner, 2026-12-25: "Go ahead and bring all the recommended changes from expedition and traveler as one branch."
 
 The review read Codex's Expedition (c968 to c995) and its phone game Traveler (c993) and brought neither over. It proposed fourteen small changes
 instead, written new in main's own code: ten ideas Codex had first, and four faults that both of its versions have too. The whole review, with the
@@ -22,7 +22,9 @@ Marks: `[owner]` the owner's words, `[mine]` my choice where the owner had not c
   word for word the same. The rule spoke of the whole key, so the owner is asked for the half by name before the merge.
 - **Where the guild explains itself:** the first time a character stands in a guild hall, in the words Codex wrote for it `[mine]`. The review's reason:
   on main the board opens from anywhere in town, so "the first board you can reach" would again be the first walk into town.
-- **The cook's phrase** (f999) is the last of the fourteen, so that it can be dropped alone if the accents go `[mine]`.
+- **The cook's phrase** (f999) is the last of the fourteen, so that it can be dropped alone if the accents go. On 2026-12-25 the owner approved new voices
+  with no written accent for one townsperson's answer to one character (f1032 on, cut from main after this branch). It stays all the same `[mine]`:
+  companions, goodbyes, remarks, purchases and two people speaking at once keep their accents, and the call that settles prices and gifts still reads one.
 
 ## 2. The fourteen
 
@@ -40,7 +42,9 @@ when a note was asked for and the reply brings one:
     save `kept`
 ```
 
-Test: `note_kept_986`. `note_when_due_808` now reads the save.
+A note that stays has to be the one line asked for: only its first line is kept, because about one note in eight had the reply's other fields, a second try
+or the ask itself written under it `[measured]`. Maren is asked for none and shows none: her journal lines are written for her (doc 48). Test:
+`note_kept_986`. `note_when_due_808` now reads the save.
 
 ### f987. The guild explains itself in the hall (`engine/notes.py`, `data/rules/notes.yaml`)
 
@@ -75,6 +79,7 @@ Four questions take what can't be got back: a quest item thrown away, a contract
 plain yes = opens on a yes, and nothing beside it but other yeses, courtesies and the words of the question itself, and no question mark
 at those four kinds (questions.yaml plain_yes_only):
     a yes that is not plain is asked again, up to `tries` lines in all; then the question is let go, the thing kept, the line read as new
+    (the line that says so is one of `dropped_open`: never "That wasn't a yes or a no")
 ```
 
 A phone's curly apostrophe is read as a straight one at every question, "Confirm." is a yes and "Of course not." a no. Test: `plain_yes_990`.
@@ -82,19 +87,21 @@ A phone's curly apostrophe is read as a straight one at every question, "Confirm
 ### f991. Companions hear what the party just said (`scenes/party_actions.py`, `hearers` and `overheard`)
 
 What a companion said unasked was shown on the page and kept in nobody's short log, so "What do you mean by that?" reached someone who was not told they
-had said it. After each of the six places that show such a line, its words, never the gesture, go into the log of every companion here and awake who
-could hear it:
+had said it. After each of the places that show such a line, its words, never the gesture, go into the log of every companion here and awake who could
+hear it:
 
 | The line | Who hears |
 |---|---|
 | the companions' talk | all who were there |
 | a cry in a fight | those on their feet |
-| a view on a deed, a small request | all here and awake |
+| a view on a deed, a small request, and the player's yes or no to the request | all here and awake |
 | someone joins in | its audience and the one spoken to |
 | a secret | the one who told it |
 
-Test: `companions_hear_991`. In the recorded game `stub_party` the stand-in gave all three hires one sentence. Two of them now have words of their own,
-because main's rule against repeating what another just said (f382) refuses the second telling.
+A log over its window of eight lines is cut to its last four, as before, but never to less than what was just said: three speakers may exchange six
+lines. Test: `companions_hear_991`. In the recorded game `stub_party` the stand-in gave all three hires one sentence. Two of them now have words of
+their own, because main's rule against repeating what another just said (f382) refuses the second telling. That rule took the player's words to one
+companion for something another companion had said; it no longer does.
 
 ### f992. Directions you quote to someone are not your own steps (`scenes/exit_actions.py`, `way_in_quotes`)
 
@@ -166,34 +173,50 @@ A place may be marked `open_air`. Eight on the map are, and a player's house whi
 who comes and goes, and the narrator's examples ask one function. The same field and the same eight marks are in the narrator change (f964), so they
 are taken once. When both are on main, its `shown_world.inside` should end in `stay.indoors(place)`. Test: `open_air_994`.
 
-### f995. Inside a building, the narrator is told so (`scenes/world_prompts.py`, `narration_request`)
+### f995. Inside a building, the narrator is told so (`engine/stay.py`, `inside`)
 
-The place line adds ", and the player is inside it" where `stay.indoors(place)` and the place stands in a town. Test: `inside_told_995`. It stays only if
-the arrivals played with the real model show that it helps.
+The events that show a place say it when the place is a room of a town or the player's own house: "arrives at the Tilted Plough and goes inside", "is
+inside the Tilted Plough and looks closely", and the same for waking after a death and for a save opened with no page to show again. At a part of the
+building (its yard, its cellar) nothing is said: the part is told.
 
-### f996. What someone learned this minute is "just now" (`npc/prompts.py`, `memories`)
+The proposal put it on the place line. That line speaks for a whole passage, and one passage may tell several things, some of which happen elsewhere: the
+fork of a road just taken out of the inn, a mount bought in the street. An event is true of its own moment `[mine]`. Test: `inside_told_995`.
 
-It was headed "earlier today", like the morning. Test: `just_now_996`. The companions' own memories (`engine/party.py`) still say so `[open]`.
+Played, it does what it is for: of 24 arrivals in buildings, two readers found the player left inside in 22, against 14 and 16 on main `[measured]`. So it
+stays.
+
+### f996. What someone has only just learned is "just now" (`engine/clock.py`, `ago_day`)
+
+It was headed "earlier today", like the morning. The proposal asked for the same minute only. A line of talk takes two, so what a person was told one
+line ago would still have been "earlier today": anything of the last ten minutes is just now (`just_now` in `data/rules/time_words.yaml`) `[mine]`.
+Test: `just_now_996`. The companions' own memories (`engine/party.py`) keep only a day, and still say "earlier today" `[open]`.
 
 ### f997. One shared word is not telling (`npc/life.py`, `carries`)
 
 A fact counts as told when the speech shares two of its words of five letters or more: one when it has only one, three when it has twelve or more. The
-reply to several people asks the same function. Test: `shared_word_997`.
+reply to several people asks the same function. Of 564 replies of a real model that claimed to tell something, 77 counted before and 62 do now; of the 15,
+14 had not told their fact and one had told half of it `[measured]`. The cost is a short fact told wholly in other words: 16 of the 103 clue lines have
+only two such words, and both have to be said. A clue missed that way is told again when asked. Test: `shared_word_997`.
 
 ### f998. Nobody is busy with someone who isn't there (`engine/doings.py`, `data/world/doings.yaml` `partners`)
 
 ```
-partners: 49 doings, each with the trade it needs, `other` for anybody, `nobody` for someone the game has no person for (a child, a carter)
+partners: 45 doings, each with the trade it needs, `other` for anybody, `nobody` for someone the game has no person for (a child, a carter)
 draw a doing as before; when it needs somebody who is not here, draw again among those that don't
 a caller that doesn't know who is in the room keeps the first draw
 ```
 
-Test: `absent_partner_998`.
+Four of the guard's nine doings needed nobody the game has. Without them two were left by day, and where two guards stand together one was always
+sharpening a spear, which is the fault that the file of doings was written to cure. Those four are reworded so that a guard can do them alone: reading
+the day's orders, walking up and down, leaning on a spear, filling a lantern with oil `[mine]`. By day a lone priest still goes from four doings to
+two, the instructor and the elder from five to three `[open]`. Test: `absent_partner_998`; `doings_test` holds how often a guard sharpens.
 
 ### f999. An accent does not give a temper (`data/rules/quirks.yaml`, `voice_problems` in `engine/data_check.py`)
 
 The southern accent said its speaker "is warm and courteous", in every reply of theirs, whatever their traits. The phrase is out of the accent, and no
-tongue's manner may hold a word of `temper_words`. Test: `accent_temper_999`.
+tongue's manner may hold a word of `temper_words`. The southern culture's own line in `data/rules/speech.yaml`, "Courteous and warm, with careful
+greetings and thanks.", one of several a speaker may be given, still brings it in about one reply in eight. That is a line of the owner's, so it is left
+and put to them `[open]`. Test: `accent_temper_999`.
 
 ### f1029. A reply has a place for a journal note only when one is due (`npc/life.py`, `converse`)
 
@@ -209,19 +232,58 @@ the prompt's standing line about the note    stays, due or not
 A turn with speech then takes 4.4 and 4.5 s on average, against 7.1 and 7.4 on this branch without it and 5.0 and 4.9 on main `[measured]`. The other
 figures, the reason for the second line, and what the change does move are in doc 42, under "Measured changes". Tests: `note_when_due_808`, `note_kept_986`.
 
-## 3. What is measured with the real model before the owner is asked
+## 3. What was measured with the real model `[measured]`
 
-The same scenes are played on main and on the branch, at two seeds, and read by judges who don't know which is which: first arrivals in sixteen buildings
-(f994, f995, f998), talks with three people (f986, f993, f996, f997), the companions' talk (f991), lines with quoted directions (f992), and the judge's
-own two questions about the smith who was helped (f993). The switch f808 is played off and on.
+The same scenes were played on a copy of main and on the branch, at two seeds, on the owner's card, and read by judges who didn't know which was which.
+The scenes, the tools and the counts are outside git, in `meravia-evidence/2026-12-25_codex_changes_build/live`. Two figures in a cell are the two seeds,
+or the two judges where it says so.
+
+| What was played | Main | The branch |
+|---|---|---|
+| 24 arrivals in buildings, two judges: the player is left inside (f995) | 14, 16 | 22, 22 |
+| ... how the passages read, 1 to 5 | 2.9, 3.0 | 3.0, 3.2 |
+| 8 arrivals under the open sky, two judges: how the passages read (f994, f998) | 3.4, 3.4 | 2.6, 3.0 |
+| 72 replies, main's request and the branch's asked at the same moment with the same seed, two judges: which is better | 25, 27 | 23, 24 |
+| Six whole talks, 46 lines, two judges: whose answer is better | 18, 17 | 14, 12 |
+| ... which talk is better as a whole | 4, 4 | 1, 1 |
+| A turn with speech, on average | 5.0, 4.9 s | 4.4, 4.5 s |
+| Notes about themselves: asked for, of 22 replies (f986, f1029) | 10, 10 | 4, 4 |
+| ... written though not asked for | 10, 10 | none, none |
+| 11 lines with two companions: companions' replies; sent back for repeating what was said (f991) | 11; none | 9; 1 |
+| 37 lines that only speak of a way in quotes, or look at one: the player walks out of town (f992) | 34 | 11 |
+| 50 lines in which the player takes a way named in quotes, or walks to a place named so: they get there | 48 | 50 |
+| The judge asked ten times whether a gift sets a smith against you who was helped (f993) | 8 say so | none |
+| ... and whether being won over by words does | 10 say so | none |
+
+Two things in it speak against the branch, and neither is settled. Under the open sky its passages were liked less. At the places looked at, the requests
+differ in what the priest is doing, in what was told before, and in the examples the narrator is shown (f994 gives a place in the open the general ones);
+eight passages are too few to say which. And the judges leaned to main's whole talks. Asked at the same moment, the two forms were level; whole talks run
+apart after the first different word, and six are few. So it may be chance, and it is no proof that nothing was lost.
+
+Both versions share what the judges found worst in the talks: grave news is met with a stock phrase, and hardly anybody asks the player something back.
 
 ## 4. Found on the way, and not built `[open]`
 
 - A shop picked in another town still ends at a local shop of another trade (`local_building`, `scenes/world.py`, goes by type alone).
 - A thing carried off keeps the words of where it lay: "hanging from one of the market stalls", in the pack (`engine/objects.py`, `ui/console.py`).
-- The companions' own memories say "earlier today" for this minute (`engine/party.py`).
+- The companions' own memories say "earlier today" for what they learned a minute ago (`engine/party.py`).
 - What a companion says of a quirk or a grudge is kept nowhere but on the page (`scenes/quirk_actions.py`, `engine/party.py`).
+- The companions' short logs have no times. A plain "No." is sent back when another companion's "No." is among the last lines, however old (f382).
+- When something fails between a companion's request and the player's answer, the coin is paid, but the answer, the bond and the memory are written on a
+  copy that is no longer the party's: `_errand` in `scenes/quirk_actions.py` holds the person and not their id. As on main.
+- Storms have their outdoor rules inside a building too (`conditions()` in `scenes/world.py`), against what GOALS.md says of them.
+- At a fork in the road the narrator's request still lists the lines and the people of the inn the player set out from.
+- A look typed before a walk is told after it: "I look around the square, then go back into the Tilted Plough" shows the narrator the inn, because
+  `run_journey` tells what was held back only once the player has moved (`scenes/road_actions.py`). As on main.
+- After "I step out into the yard" the next look still says "inside" (f995): `within_place` keeps no part of the building.
+- Without quotes too, the exit shortcut goes by words: "I walk to the east side of the square.", "I walk about the square looking for the Red Road
+  inn." and "I walk to the smith, past the King's Road sign." walk the player out of town, as on main. More lines of the class that doc 77's fault 4 and
+  f884 are about, whose key is off until it is measured.
+- A drink bought for a secret can pass with nobody saying a word, and the page can take the wrong one of two people for the speaker. As on main.
+- `tools/page_measures.py` and `data/rules/quirks.yaml` keep lists of their own of which places are buildings.
+- Two characters who each own a house in one town share one place for it.
 
 ## Changes
 
 2026-12-25 14:58 -0800 | claude opus 5.6 | the approved proposal as a design document, before the first of its commits
+2026-12-25 20:56 -0800 | claude opus 5.6 | brought up to what was built, after the reviews and the scenes played
