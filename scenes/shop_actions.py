@@ -169,9 +169,12 @@ class ShopActions:
                              if self.player.free_room_day != clock.day(self.minutes) else "Your song paid for it."))
         return ware
 
+    def plain_rate(self, buyer) -> float:
+        """(f975) The share of a thing's worth this buyer pays anyone, before what the seller holds raises it."""
+        return self.world.roles[buyer.role].buy_rate or R["sell_rate"]
+
     def sell_rate(self, item, buyer) -> float:
-        rate = (self.world.roles[buyer.role].buy_rate or R["sell_rate"]) * \
-            (1 + (crafting.mechanic(self.player.character, "haggler") + self.barter_pct()) / 100)
+        rate = self.plain_rate(buyer) * (1 + (crafting.mechanic(self.player_of(self.acting).character, "haggler") + self.barter_pct()) / 100)
         if item.base != "raw_material" and not item.good and self.has("veterans_eye"):
             rate *= 1 + self.has("veterans_eye") / 100
         return rate * self.sell_multiplier(item)
@@ -202,17 +205,17 @@ class ShopActions:
     def least_cost(self, item) -> int | None:
         """(f970) The least the acting character would be quoted for one of these today, a barter and a won haggle left out (counting them
         would make a sale with a barter running pay less); for a piece of one's own making no trade sells, what went into it by its quality
-        (f971); None for anything else."""
+        (f971), the same for every character (f975); None for anything else."""
         quotes = [self.quote_sum(price, rid, kind, good, deals=False) for kind, price, rid, good in self.fixed_prices(item)]
         if quotes:
             return min(quotes)
         return crafting.work_cost(item, self.material_cost(item), self.least_fee(item)) if crafting.capped_work(item) else None
 
     def material_cost(self, item) -> int:
-        """(f971) One unit of a piece's material: the least it would be quoted at, or its worth when no trade sells it."""
+        """(f971) One unit of a piece's material: the lowest fixed price a trade sells it at, (f975) no discount counted, so that none lowers
+        what one's own work sells for; its worth when no trade sells it."""
         raw = crafting.unworked(item)
-        quoted = self.least_cost(raw)
-        return inv.unit_value(raw) if quoted is None else quoted
+        return min((price for _, price, _, _ in self.fixed_prices(raw)), default=inv.unit_value(raw))
 
     @staticmethod
     def least_fee(item) -> int:
@@ -221,18 +224,19 @@ class ShopActions:
         return min((p.stations[station].get("fee", 0) for p in authored().places.values() if station in p.stations), default=0)
 
     def unworked_total(self, item, buyer, qty: int) -> int:
-        """(f971) What this buyer pays for the materials of these pieces of one's own making, unworked; 0 for anything else, or when they
-        do not buy the material."""
-        if not crafting.capped_work(item):
-            return 0
+        """(f971) What this buyer pays for the materials of these pieces of one's own making, unworked; 0 when they do not buy the material."""
         raw = crafting.unworked(item)
         return self.sell_total(raw, buyer, crafting.units_for(items.base_of(item)) * qty) if self.buys(buyer, inv.category(raw)) else 0
 
     def sell_total(self, item, buyer, quantity: int | None = None) -> int:
         qty = item.quantity if quantity is None else quantity
-        pays, floor = self.sale_value(item) * qty * self.sell_rate(item, buyer), self.least_cost(item)
-        if floor is not None:                    # (f970) never more than it would cost to buy, (f971) nor to make, if its materials fetch no more
-            pays = min(pays, max(floor * qty, self.unworked_total(item, buyer, qty)))
+        rate, floor = self.sell_rate(item, buyer), self.least_cost(item)
+        pays = self.sale_value(item) * qty * rate
+        if floor is not None:                    # (f970) never more than it would cost to buy
+            most = floor * qty
+            if crafting.capped_work(item):       # (f971) nor to make, unless its materials fetch more; (f975) what raises the sale raises this
+                most = max(most * rate / self.plain_rate(buyer), self.unworked_total(item, buyer, qty))
+            pays = min(pays, most)
         return max(1, round(pays))
 
     @staticmethod

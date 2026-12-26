@@ -3,6 +3,7 @@ Before this a bronze plate made from 240 of bronze at a forge that asks 50 sold 
 The rule (scenes/shop_actions.py sell_total): own work from crude to rare pays the lower of what it paid before and the higher of
   its cost floor (least_cost): (units x the material's cost + the lowest fee an authored place asks for the station) x the rarity's
   price multiplier, never under 1; and its materials' floor: what this buyer pays today for the same materials unworked.
+  (f975) The material counts at its plain shop price, and what raises the sale raises the cost floor by the same percent.
 Epic work, loot and shop gear sell as they did.
 Each check is marked [red] (fails on the code before f971) or [pinned] (the same before and after).
 Run: python tools/sim/own_work_floor_971_test.py"""
@@ -122,59 +123,54 @@ for rarity in (*RARITIES, "epic"):
     it = piece("plate", "bronze", rarity, own=False)
     check(f"[pinned] a {rarity} plate not of one's own making sells as it did", ws.sell_total(it, smith) == as_f970(it, smith) and ws.least_cost(it) is None)
 
-# ---- standing discounts make the bars cheaper: 40 less 40 in the hundred is 24;  6 x 24 + 50 = 194
+# ---- (f975) no discount makes the bars cheaper here, and what raises the sale raises the floor: 290 x 1.2 = 348;  290 x 1.45 = 420.5
 standing(rank="A", haggler=20)
-sold_at("with haggler 20 and rank A, a bronze plate", piece("plate", "bronze", "common"), merchant, 194)
+sold_at("with haggler 20 and rank A, a bronze plate", piece("plate", "bronze", "common"), merchant, 348)
 standing(rank="A", haggler=20, barter=25)
-sold_at("...and a barter running moves no cost floor: a bronze plate", piece("plate", "bronze", "common"), merchant, 194)
+sold_at("...and a barter running raises it with the haggler's: a bronze plate", piece("plate", "bronze", "common"), merchant, round(290 * 1.45))
 
-# ---- open for the owner: the perk does nothing on a capped piece
-for rarity, floor in zip(RARITIES, (290, 290, 870, 2900)):
+# ---- (f975) signature work raises a capped piece by its own percent
+for rarity, floor in zip(RARITIES, (435, 435, 1305, 4350)):
     it = piece("plate", "bronze", rarity)
     standing()
     plain = as_f970(it, merchant)
     standing(signature_work=50)
     check(f"(the perk raised a {rarity} plate before f971)", as_f970(it, merchant) > plain)
-    check(f"[red] OPEN FOR THE OWNER: the signature work perk does nothing on a capped piece: a {rarity} plate is {floor} with it",
-          ws.sell_total(it, merchant) == floor, ws.sell_total(it, merchant))
+    check(f"[red] signature work 50 raises the floor by half: a {rarity} plate is {floor} with it", ws.sell_total(it, merchant) == floor, ws.sell_total(it, merchant))
 it = piece("plate", "bronze", "epic")
 check("[pinned] ...and still raises epic work", ws.sell_total(it, merchant) == as_f970(it, merchant))
 
-# ---- open for the owner as well: two more perks whose words a capped piece does not keep
+# ---- (f975) and so do the two other perks whose words speak of a sale
 it = piece("plate", "bronze", "common")
 standing(veterans_eye=30)
-check("[red] OPEN FOR THE OWNER: 'weapons and armor sell for more' (veterans_eye) does nothing on a capped piece: 290 with it",
-      ws.sell_total(it, merchant) == 290, ws.sell_total(it, merchant))
+check("[red] 'weapons and armor sell for more' (veterans_eye 30) raises a capped piece: 377 with it, 290 without",
+      ws.sell_total(it, merchant) == 377, ws.sell_total(it, merchant))
 standing(haggler=20)
-check("[red] OPEN FOR THE OWNER: 'better prices, buying and selling' (haggler) LOWERS a capped piece: 242 with it, 290 without",
-      ws.sell_total(it, merchant) == 242, ws.sell_total(it, merchant))
+check("[red] 'better prices, buying and selling' (haggler 20) raises a capped piece: 348 with it, 290 without",
+      ws.sell_total(it, merchant) == 348, ws.sell_total(it, merchant))
 standing()
 
-# ---- the materials' floor: raw goods at more than their formula price (a late character), where the cost floor alone would pay less
+# ---- the materials' floor: a late character's raw goods, at more than their formula price, stay under a cost floor raised as they are (f975)
 EYES = dict(haggler=20, material_eye=40, worn=("assayers_eye",))
-for barter in (0, 25):
+for barter, lift in ((0, 1.2), (25, 1.45)):
     standing(barter=barter, **EYES)
     said = f"haggler 20, material eye 40, the Assayer's Eye, barter {barter}"
-    it = piece("plate", "steel", "common")
-    bars = unworked(it, merchant)
-    check(f"({said}: the six bars unworked fetch {bars}, {'over' if barter else 'under'} the 8984 of the cost floor)", (bars > 8984) == bool(barter), bars)
-    sold_at(f"{said}: a steel plate", it, merchant, max(8984, bars))
-    check("[pinned] ...and never less than its bars", ws.sell_total(it, merchant) >= bars, (ws.sell_total(it, merchant), bars))
-    check("(the smith buys metal, and pays less for the bars than the cost floor)", 0 < unworked(it, smith) < 8984, unworked(it, smith))
-    sold_at(f"{said}: a steel plate", it, smith, 8984)
-    for rarity, times in (("uncommon", 3), ("rare", 10)):
+    for rarity, times in (("common", 1), ("uncommon", 3), ("rare", 10)):
         it = piece("plate", "steel", rarity)
-        check(f"(the bars are under the {rarity} plate's cost floor)", unworked(it, merchant) < 8984 * times)
-        sold_at(f"{said}: a steel plate", it, merchant, 8984 * times)
-standing(haggler=100, material_eye=200)                                  # beyond any the game gives, so that a smith's rate for raw goods passes 1
+        for who in (merchant, smith):
+            bars = unworked(it, who)
+            check(f"(the six bars unworked fetch {bars}, under the {rarity} plate's cost floor)", 0 < bars < 8984 * times * lift, bars)
+            sold_at(f"{said}: a steel plate", it, who, round(8984 * times * lift))
+            check("[pinned] ...and never less than its bars", ws.sell_total(it, who) >= bars, (ws.sell_total(it, who), bars))
+standing(haggler=100, material_eye=300)                                  # beyond any the game gives, so that a smith's plain rate for raw goods passes 1
 bow, plate = piece("longbow", "ash", "common"), piece("plate", "steel", "common")
-check("(at such a rate the smith pays more for steel than its cost)", unworked(plate, smith) > 6 * 1489)
+check("(at such a rate the smith pays more for steel than its cost, raised by the haggler's 100)", unworked(plate, smith) > 2 * 8984, unworked(plate, smith))
 sold_at("...the smith's steel plate", plate, smith, unworked(plate, smith))
 check("(the smith buys no wood)", not ws.buys(smith, "wood"))
-sold_at("...a bow, whose wood the smith would not buy, has the cost floor alone", bow, smith, 724)
+sold_at("...a bow, whose wood the smith would not buy, has the cost floor alone", bow, smith, 2 * 724)
 
-# ---- the acting character's discounts decide the floor, not another's
-for theirs, ours, want in ((dict(haggler=20), {}, 242), ({}, dict(haggler=20), 290)):    # 40 less 20 in the hundred is 32;  6 x 32 + 50 = 242
+# ---- the acting character's perks decide the floor, not another's
+for theirs, ours, want in ((dict(haggler=20), {}, 348), ({}, dict(haggler=20), 290)):    # (f975) 290 x 1.2 = 348
     standing(**ours)
     other = simlib.stood_beside(ws, ws.acting, guild_rank="")
     other.character.passives[:] = BARE + [perk(k, v) for k, v in theirs.items()]
