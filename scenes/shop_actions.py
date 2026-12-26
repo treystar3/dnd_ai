@@ -179,7 +179,7 @@ class ShopActions:
             rate *= 1 + self.has("veterans_eye") / 100
         return rate * self.sell_multiplier(item)
 
-    VALUED_AT_SHOP = ("material",)          # (f970) the kinds of thing a sale values at a trade's price for them
+    VALUED_AT_SHOP = ("material", "relic")  # (f970) the kinds a sale values at a trade's price; (f974) relic: dealer's at most, then rate
 
     @staticmethod
     def relic_of(item) -> dict | None:
