@@ -202,6 +202,7 @@ no branch.
 | README | Index of the first eleven documents | report | Stale: it lists 11 of the 75 on this branch | W |
 | ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
 | meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |
+| 86 | The townspeople's voices: today's call decides a reply, a second call writes its words and movement | plan | Approved by the owner on 2026-12-25, with three rules changed for townspeople: no written accent, no repeat penalty, a second call. f1032 to f1035, on claude/townsfolk-voices | T |
 
 What each row rests on (the line quoted from the document, what later documents say, the commits found) is in
 `docs/design/00_start_here/D1.md`, `D2.md` and `D3.md`. The page was then checked once against the documents
