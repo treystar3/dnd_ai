@@ -1530,6 +1530,9 @@ class CombatScene:
         elif f.over == "fled" and not f.mentor:
             from engine.domain_events import Fled
             ws.notice(Fled(minute=ws.minutes, place=ws.player.location))
+        if f.over != "victory" and dead and not f.no_rewards:
+            svc.remains(dead)                                  # (f1044) who fell before the end is dead all the same: bodies, hunts, the world's count
+            ws.record_kills(dead)
         if f.over == "victory":
             self.victory(after.died, trail=trail)
             ws.road_fight_over("victory")

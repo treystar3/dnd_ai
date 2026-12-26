@@ -381,7 +381,7 @@ class ArcActions(QuestSiteActions):
                 camp = n.get("camp") or {}
                 recorded = camp.get("returning", {})
                 if outcome != "victory":
-                    if camp and (info.get("unconscious") or recorded):
+                    if camp and (info.get("unconscious") or recorded or dead):   # (f1044) the dead stay dead when the player comes back
                         self.remember_camp_fighters(camp, fighters)
                         self.store.save_arcs(data)
                     return
@@ -494,15 +494,31 @@ class ArcActions(QuestSiteActions):
         return list(dict.fromkeys(e.links.get("npc", "") for e in self.store.find_entities(
             kind="captive", state=tuple(entities.L["captive"]["present_with_player"]), owner=owner)))
 
+    def captives_here(self) -> list[NPC]:
+        held = self.player_of(self.acting).prisoners
+        return [n for n in self.present if n.id in held]
+
     def prisoner_here(self, intent=None) -> NPC | None:
-        mine = [n for n in self.present if n.id in self.player.prisoners]
-        if not mine:
-            return None
-        if intent is not None:
-            hit = next((n for n in mine if n.id == getattr(intent, "target", "")), None)
-            if hit:
-                return hit
-        return mine[0]
+        """(f1040) The captive a step is about: the one its target means; with nobody named, the only one here. Never one in place of
+        whatever else the target means. With no step, any captive here."""
+        mine = self.captives_here()
+        if intent is None:
+            return mine[0] if mine else None
+        if intent.target:
+            who = self.settle_target(intent.target)
+            return next((n for n in mine if n.id == who), None)
+        return self.sole_captive()
+
+    def sole_captive(self) -> NPC | None:
+        mine = self.captives_here()
+        return mine[0] if len(mine) == 1 else None
+
+    def ask_which_captive(self) -> bool:
+        """(f1040) A step for a captive that names none of them: who is held is said, nothing is done."""
+        names = list(dict.fromkeys(n.label(self.acting) for n in self.captives_here()))
+        if names:
+            self.refuse(f"Say who you mean. Held captive beside you: {', '.join(names)}.")
+        return bool(names)
 
     # ---------- the secret a person holds, and whether they give it up ----------
 
@@ -864,9 +880,10 @@ class ArcActions(QuestSiteActions):
     def on_hand_over(self, intent, text: str) -> None:
         """Hand a prisoner to the watch: a guard has to be here. Pays by the prisoner's level; a posted bounty on that kind of creature counts."""
         from engine import law
-        npc = self.prisoner_here(intent)
+        npc = self.prisoner_here(intent) or self.sole_captive()     # (f1040) the target can be the one who takes them
         if not npc:
-            self.refuse("There is no prisoner here to hand over.")
+            if not self.ask_which_captive():
+                self.refuse("There is no prisoner here to hand over.")
             return
         guard = next((n for n in self.present if n.role in law.L["heat"]["guard_roles"] and n.id not in self.player.prisoners), None)
         if not guard:
@@ -914,9 +931,15 @@ class ArcActions(QuestSiteActions):
     # ---------- what you do with a prisoner ----------
 
     def on_release(self, intent, text: str) -> None:
+        from engine import taming, truth
         npc = self.prisoner_here(intent)
+        if not npc and not taming.named(self.player_of(self.acting).character, intent.target):
+            who = self.settle_target(intent.target)                  # (f1040) "him" is the one captive; another person here never is
+            if not any(p.id == who for p in truth.scene_of(self).present_people()):
+                npc = self.sole_captive()
+            if not npc and self.ask_which_captive():
+                return
         if not npc:
-            from engine import taming
             freed = taming.release(self.player.character, f"{intent.target} {intent.item} {text}")
             if freed:
                 from engine import quarry_evidence

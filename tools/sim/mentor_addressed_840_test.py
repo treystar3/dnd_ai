@@ -60,6 +60,8 @@ from engine import addressing, memory, mentor, regard
 from llm.contracts import ActionIntent as A
 from npc.models import NPC
 
+from engine import candidates
+candidates.I.update(exit_shortcut_aside=False, ways_out_shown=False)          # (f1048) the shortcut's own rules are held here with it on duty
 bad = []
 def check(n, ok, x=""):
     print(("ok   " if ok else "FAIL ") + n, "" if ok else x, file=sys.__stdout__)

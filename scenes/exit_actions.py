@@ -111,6 +111,8 @@ class ExitActions:
         been, heard = mapview.known(self.world, me.visited, me.location, me.heard)
         gp, member, why = exits.way_named(self.world, top, dest, been | heard)
         if gp is None and not why:
+            gp, _ = exits.match(self.world, top, dest)    # (f1047) "the east gate", "the north road": the reader's words, never the line's
+        if gp is None and not why:
             return False
         named = self.landmark_named(f"{dest} {self.own_deeds(text, quoted=True)}", aimed=True)
         if named is not None and named[1]:               # (f709) a thing kept on that road, named wholly: there, as exit_request does
