@@ -1014,6 +1014,8 @@ def check() -> list[str]:
     from engine import features as _features                                                  # (f394) the parts of places
     from world.loader import authored as _lw
     bad += _features.problems(_lw())
+    from engine import first_sight as _first_sight                                            # (f1035) what a first walk to a place is told by
+    bad += _first_sight.problems()
     from engine import invitations as _invitations
     bad += _invitations.problems()
     from engine import trust as _trust                                                        # (f362) trust moved by the engine, by a reply's intent
