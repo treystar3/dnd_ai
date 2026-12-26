@@ -203,8 +203,12 @@ class ShopActions:
         return min([inv.unit_value(item)] + [price for kind, price, _, _ in self.fixed_prices(item) if kind in self.VALUED_AT_SHOP])
 
     def shown_worth(self, item) -> int:
-        """(f1232) What a bag shows one of these is worth: what a sale values it at, held for a piece of one's own to its cap, before any perks."""
+        """(f1232) What a bag shows one of these is worth: what a sale values it at, held before any perks to its cap for a piece of one's own,
+        and for a piece made to order to what the order would cost anyone with no perk and no discount."""
         worth = self.sale_value(item)
+        if item.source == inv.MADE_TO_ORDER:
+            units = crafting.units_for(items.base_of(item))
+            return min(worth, round(self.order_sum(item, False)), round(self.order_sum(item, True)) + units * self.material_cost(item))
         return min(worth, self.least_cost(item)) if crafting.capped_work(item) else worth
 
     def least_cost(self, item) -> int | None:

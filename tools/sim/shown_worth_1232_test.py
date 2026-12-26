@@ -1,7 +1,8 @@
 """(f1232) What a thing in a bag is shown to be worth follows the sale's rule, before any perks.
 Before this an iron bar that sells for 27 to 36 showed 416, and a common bronze plate of one's own that sells for 290 showed thousands.
 The rule (scenes/shop_actions.py shown_worth): a material a trade sells shows its lowest shop price, a relic no more than its dealer's
-price; a piece of one's own from crude to rare no more than what went into it by its quality; everything else its value, as before.
+price; a piece of one's own from crude to rare no more than what went into it by its quality; a piece made to order no more than the order
+would cost anyone with no perk and no discount; everything else its value, as before.
 Every number is read off the real displays: the pane's rows as the window is handed them, and the console listing's own text.
 Each check is marked [red] (fails on the code before f1232) or [pinned] (the same before and after).
 Run: python tools/sim/shown_worth_1232_test.py"""
@@ -18,7 +19,7 @@ import simlib                                    # its own saves and logs folder
 simlib.install(simlib.Stub("warrior", 7))
 import config
 from core.models import Passive, PowerTier
-from engine import crafting, inventory as inv, items, money, property as prop
+from engine import crafting, inventory as inv, items, money, property as prop, pulse
 from ui import console
 
 bad = []
@@ -141,7 +142,7 @@ shows("pinned", "a wool robe of one's own, at its value,", robe, inv.unit_value(
 # ---- everything else: its value, as before
 looted, ordered = piece("plate", "bronze", "common", ""), piece("plate", "bronze", "common", "made to order")
 shows("pinned", "a looted bronze plate", looted, inv.unit_value(looted))
-shows("pinned", "a bronze plate made to order", ordered, inv.unit_value(ordered))
+shows("red", "a bronze plate made to order", ordered, 12_640)     # level 4: half of 24,800, and six bars at 40
 shows("pinned", "a healing draught", inv.make_good("healing_draught"), inv.GOODS["healing_draught"].price)
 
 # ---- a relic: no more than its dealer asks
@@ -154,7 +155,8 @@ MIXED = {"iron bar": items.make_raw("iron"), "bronze bar": items.make_raw("bronz
          "own common bronze plate": own_plate("common"), "own rare bronze plate": own_plate("rare"), "own epic bronze plate": own_plate("epic"),
          "own wool robe": robe, "looted bronze plate": looted, "ordered bronze plate": ordered,
          "healing draught": inv.make_good("healing_draught", 3), "calderaplate": prop.relic_item("calderaplate")}
-CHANGED = {"iron bar": 90, "bronze bar": 40, "own common bronze plate": 290, "own rare bronze plate": 2_900, "calderaplate": 20_000_000}
+CHANGED = {"iron bar": 90, "bronze bar": 40, "own common bronze plate": 290, "own rare bronze plate": 2_900, "calderaplate": 20_000_000,
+           "ordered bronze plate": 12_640}
 WORTH = [CHANGED.get(k, inv.unit_value(it)) for k, it in MIXED.items()]
 SHORT, FULL = [money.short(w) for w in WORTH], [money.fmt(w) for w in WORTH]
 bag(*MIXED.values())
@@ -201,6 +203,84 @@ seen = window("#inventory", scene=theirs, device=screen)
 check("[red] a second character sees the same numbers in the pane", (seen.get("actor"), values(seen)) == ("bex", SHORT), seen)
 got = terminal("#inventory", scene=theirs, device=screen)
 check("[red] ...and in the listing", got == FULL, got)
+
+# ---- a piece made to order: no more than the order would cost anyone, at every rarity
+def made(base, material, rarity, level):
+    return piece(base, material, rarity, inv.MADE_TO_ORDER).model_copy(update={"item_level": level})
+
+
+ORDERED = [("a common bronze plate", made("plate", "bronze", "common", 1), 10_240),
+           ("an uncommon bronze plate", made("plate", "bronze", "uncommon", 1), 10_240),
+           ("a common copper plate at level 2", made("plate", "copper", "common", 2), 11_142),
+           ("an uncommon copper plate at level 2", made("plate", "copper", "uncommon", 2), 11_142),
+           ("an uncommon iron plate at level 5", made("plate", "iron", "uncommon", 5), 13_740),
+           ("an uncommon bronze longsword", made("longsword", "bronze", "uncommon", 1), 870)]
+for name, it, want in ORDERED:
+    shows("red", f"{name} made to order", it, want)
+cheap = made("robe", "wool_linen", "common", 1)
+shows("pinned", "a wool robe made to order, worth less than its order, at its value,", cheap, 300)
+chain = made("chainmail", "bronze", "uncommon", 1)
+shows("red", "an uncommon bronze chainmail made to order", chain, 3_990)
+check("[pinned] ...which is what a character with no perks sells it for at most", (ws.least_cost(chain), ws.sell_total(chain, merchant)) == (3_990, 3_990),
+      (ws.least_cost(chain), ws.sell_total(chain, merchant)))
+PACK = [it for _, it, _ in ORDERED] + [cheap, chain]
+NUMBERS = [w for *_, w in ORDERED] + [300, 3_990]
+PANE, LINES = [money.short(w) for w in NUMBERS], [money.fmt(w) for w in NUMBERS]
+bag(*PACK)
+for held in (dict(haggler=20), dict(commission_broker=35), dict(rank="A"), dict(veterans_eye=30), dict(signature_work=50), dict(barter=25),
+             dict(rank="A", haggler=20, commission_broker=35, veterans_eye=30, signature_work=50, barter=25)):
+    standing(**held)
+    got = values(window("#inventory")), terminal("#inventory")
+    check(f"[red] made to order, holding {held}: the same numbers", got == (PANE, LINES), got)
+standing()
+real_factor = pulse.price_factor
+for factor in (0.3, 3.0):
+    pulse.price_factor = lambda st, world, place, now, good="": factor
+    got = values(window("#inventory")), terminal("#inventory")
+    check(f"[red] made to order, the town's prices times {factor}: the same numbers", got == (PANE, LINES), got)
+pulse.price_factor = real_factor
+theirs.player_of("bex").character.inventory[:] = [it.model_copy(update={"uid": f"bex{n}"}) for n, it in enumerate(PACK)]   # their own things
+store.save_player(theirs.player_of("bex"), "bex")
+got = values(window("#inventory", scene=theirs, device=screen)), terminal("#inventory", scene=theirs, device=screen)
+check("[red] made to order, a second character with every selling perk: the same numbers", got == (PANE, LINES), got)
+
+# ---- every piece a crafter can make, in every material of its family, crude to epic
+SHAPES = [(b, m, level) for b in crafting.CRAFTABLE for m, mat in items.MATERIALS.items() if mat.family == b.family for level in (1, 5, 30)]
+pulse.price_factor = lambda st, world, place, now, good="": 1.0
+standing()
+above, apart, rows, held_down = [], [], 0, 0
+for b, m, level in SHAPES:
+    for rarity in ("crude", "common", "uncommon", "rare", "epic"):
+        it = items.Item(uid="s", base=b.id, name=b.name, rarity=rarity, item_level=level, material=m, source=inv.MADE_TO_ORDER)
+        got, value = ws.shown_worth(it), inv.unit_value(it)
+        rows += 1
+        held_down += got < value
+        if got > value:
+            above.append((b.id, m, level, rarity, got, value))
+        if got != min(value, ws.least_cost(it)):
+            apart.append((b.id, m, level, rarity, got, value, ws.least_cost(it)))
+print(f"     swept {rows} made to order pieces; {held_down} show less than their value")
+check(f"[pinned] none of {rows} shows more than its value", rows > 1000 and not above, above[:5])
+check(f"[red] each of {rows} shows the lower of its value and what it can sell for with no perks at list prices", not apart, (len(apart), apart[:5]))
+
+# ---- what an order is charged: the arithmetic of 9964318a, restated here
+asked, differ = 0, []
+for held in ({}, dict(haggler=20), dict(commission_broker=35), dict(haggler=20, commission_broker=35), dict(haggler=7, commission_broker=13),
+             dict(rank="A", barter=25)):
+    standing(**held)
+    off = (held.get("haggler", 0) + held.get("commission_broker", 0)) / 100
+    for b, m, level in SHAPES:
+        it = items.Item(uid="s", base=b.id, name=b.name, rarity="uncommon", item_level=level, material=m)
+        worth = items.price(it.model_copy(update={"rarity": "common"}))
+        for own in (True, False):
+            bars = 0 if own else crafting.units_for(b) * items.price(crafting.unworked(it))
+            want = round((worth * crafting.RULES["commission_labor"] + bars) * (1 - off))
+            asked += 1
+            if ws.order_price(ws.acting, it, own) != want:
+                differ.append((b.id, m, level, own, held, ws.order_price(ws.acting, it, own), want))
+pulse.price_factor = real_factor
+standing()
+check(f"[pinned] {asked} orders are charged what they were", not differ, (len(differ), differ[:5]))
 
 # ---- for the report: ten things, what each showed, shows, and sells for at a merchant with nothing held
 standing()

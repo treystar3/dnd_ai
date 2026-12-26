@@ -1811,14 +1811,19 @@ class InventoryActions:
         self.narrate(f"The player spends a couple of hours {'with their tools, no workshop needed,' if practiced else 'at the ' + station.replace('_', ' ')} and makes "
                      f"{item.name} from {items.MATERIALS[material].name} - {item.rarity} work.", text)
 
+    @staticmethod
+    def order_sum(item, own_material: bool) -> float:
+        """(f1232) An order before anyone's perks: the labor, a share of a common one's worth, and the material when the crafter supplies it."""
+        common_value = items.price(item.model_copy(update={"rarity": "common"}))
+        materials_cost = 0 if own_material else crafting.units_for(items.base_of(item)) * items.price(crafting.unworked(item))
+        return common_value * crafting.RULES["commission_labor"] + materials_cost
+
     def order_price(self, actor_id: str, item, own_material: bool) -> int:
         """(f972) What a crafter asks this character for making this piece, from the character's material or the crafter's: one sum for
         the charge (on_commission) and for the most the piece sells for (least_cost), so the two cannot drift apart."""
         c = self.player_of(actor_id).character
-        common_value = items.price(item.model_copy(update={"rarity": "common"}))
-        materials_cost = 0 if own_material else crafting.units_for(items.base_of(item)) * items.price(crafting.unworked(item))
         haggle = 1 - (crafting.mechanic(c, "haggler") + crafting.mechanic(c, "commission_broker")) / 100
-        return round((common_value * crafting.RULES["commission_labor"] + materials_cost) * haggle)
+        return round(self.order_sum(item, own_material) * haggle)
 
     def on_commission(self, intent, text: str) -> None:
         c = self.player.character
