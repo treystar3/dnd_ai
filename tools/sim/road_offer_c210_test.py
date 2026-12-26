@@ -34,17 +34,18 @@ RECORD = {}
 
 # The native arm's step aimed at the holder, as HEAD 1988593 built it: sha256 of the act_ruling request's user text and of its schema
 # (json, sorted keys). Since round two the request gains the ROAD NEED HERE line; with that line taken out it must hash to HEAD's.
+# (f993) These and the pins below were recorded again for the one word it renames in each text, committed to firmly_opposed.
 PIN = dict(
-    request="5833d5355e1f85b02bded89546fcf4692cc5262303c1101cda757289a34328f6",
-    schema="3b6e1a3292cde2f62cde0633e4aef32fea58848bfbafae5c9c6435f342e6b0ff",
+    request="fd1ca6efdd3dd18bb381037562105811fe304a1cd6a5350587aa045e15d0fb2c",
+    schema="9c36a9924a4299da220f10ca7d4e10e2da147621ad297e744d6206e2f942c42f",
 )
-# Steps not aimed at the holder, both arms, as HEAD built them (request, schema); recorded with --record against HEAD's engine/act.py.
-_UNRELATED = ("5b1db5e2047abbab8c4c6ac0f3971540ea484c26b0f220c8762dcffd968e37ba",
-              "3b6e1a3292cde2f62cde0633e4aef32fea58848bfbafae5c9c6435f342e6b0ff")
-_OTHER = ("96f1e181255ffad2cc0eeae67fb7ced3b8220ca5ebe36983547d23245060746f",
-          "4fa763453549919775e6d5dfa2fd5ba80c754929757814599e88a1b5852a52e2")
-_PRIVATE = ("5614c2aff57d3804e3c00a12acd2826d29255cafebf54d3e45805d319f972dfe",
-            "3b6e1a3292cde2f62cde0633e4aef32fea58848bfbafae5c9c6435f342e6b0ff")
+# Steps not aimed at the holder, both arms, as HEAD built them but for that word (request, schema); recorded with --record.
+_UNRELATED = ("c85fde1c5fc6e21ee056c5edfe06367990c3df350ed1c41c9c44726eae9c7cdb",
+              "9c36a9924a4299da220f10ca7d4e10e2da147621ad297e744d6206e2f942c42f")
+_OTHER = ("6df8873aedc56e1cd0345a8730a84e93d850cd3dc1694edaf7283ddbee08371a",
+          "ddb33ec7cc868fd4a8ea2389463c2db8eff443a96ac6ea5cf4843bdf7d9d0b0d")
+_PRIVATE = ("a9c91898c8c42412aeddf8e13223c24d9a8fbd217bf2fe19b89937c2f5e8875e",
+            "9c36a9924a4299da220f10ca7d4e10e2da147621ad297e744d6206e2f942c42f")
 UNAIMED = {"native unrelated": _UNRELATED, "native other person": _OTHER, "native private": _PRIVATE,
            "conditions unrelated": _UNRELATED, "conditions other person": _OTHER, "conditions private": _PRIVATE}
 
