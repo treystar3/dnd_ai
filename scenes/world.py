@@ -941,7 +941,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.first_arrival:
             self.player.visited.append(place_id)
             p = self.world.places[place_id]
-            if p.type in ("city", "town", "village") or not p.parent:    # (f347) a town or the open country earns a first sight; a shop inside a town does not
+            from engine import first_sight
+            if first_sight.earned(p):                                    # (f347) a town or the open country earns a first sight; a shop inside a town does not
                 self.weight_hint = "major" if p.type == "city" else "rich"
         elif self.revisit:
             self.weight_hint = "brief"                                   # (f347) seen before: what has changed
