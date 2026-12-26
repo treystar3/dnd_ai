@@ -798,6 +798,24 @@ class PartyActions:
             out.append(mentor.NAME)
         return out
 
+    def hearers(self, but=None, audience=None) -> list[dict]:
+        """(f991) The companions here and awake, all but `but`; only those `audience` names (hire:<id>), when it is given."""
+        from engine import presence
+        return [o for o in presence.hires(self) if o is not but and o.get("permanent") and not o.get("story")
+                and (audience is None or f"hire:{o['id']}" in audience)]
+
+    def overheard(self, lines, *, audience=None, to=None) -> None:
+        """(f991) What companions said, as the page showed it ([(who, line)]), is in the short log of each who heard it, their own words
+        too: the next thing said to one of them has it to follow on from. A line of "Player" is what the player said to `to`, one of them."""
+        from engine import brief, quirks, severity
+        said = [[who.split()[0], words[:300]] for who, line in lines if who == "Player" or not severity.is_silent(line)
+                for words, _gesture, _named in [quirks.said_with(line)] if words.strip()]
+        for m in self.hearers(audience=audience) if said else ():
+            log = m.setdefault("talk", [])
+            to_them = to is None or m["id"] == to["id"]         # (f991) by id: `to` may be held from before the party was read again
+            log += [[who if to_them or who != "Player" else f"Player (to {to['name'].split()[0]})", words] for who, words in said]
+            brief.page(log, least=len(said))                    # the same trimming every talk already has, never of what was just said
+
     def hire_talk(self, m: dict, text: str, *, audience=None, recipients=(), page_review=None) -> None:
         """What the player says to a hire: the model answers as them from who they are, how they are with the player, what presses now
         and what they remember. Anything worth keeping from the exchange is kept, on the same call."""
@@ -836,7 +854,7 @@ class PartyActions:
         view = self.hire_view(m, text, brief_of=True)
         from engine import brief
         for attempt in range(2):
-            heard = [t for who, t in recent[-6:] if who not in ("Player", m["name"].split()[0])]           # (f382) what the others just said
+            heard = [t for who, t in recent[-6:] if not who.startswith("Player") and who != m["name"].split()[0]]   # (f382) what the others just said; (f991) the player's words to one of them are not theirs
             ctx = {"recent": convo.others_lately(m.get("said", []), before), "member": m, "player": player, "heard": heard,
                    "others": self.fellow_names(m), "said": text,                                                   # (f385)
                    "gesture_state": dict(quirks.gesture_state(m, self.gesturers(m)), **({"gesture_now": True} if move and reply_rules.wordless(move) else {})),   # (f728) a look may be the reply
@@ -902,10 +920,7 @@ class PartyActions:
         recent += said
         brief.page(recent)                                  # (f488) cut only when full: a page turned, never slid each reply
         from engine import presence                         # (f290) the others here heard it: 'what about you?' has something to follow on from;
-        for o in presence.hires(self):                      # (f485) those here and awake (engine/presence.py), never one downed, fallen or away
-            if (o is m or not o.get("permanent") or o.get("story")
-                    or (audience is not None and f"hire:{o['id']}" not in audience)):
-                continue
+        for o in self.hearers(m, audience):                 # (f485) those here and awake (engine/presence.py), never one downed, fallen or away
             log = o.setdefault("talk", [])
             sender = "Player" if f"hire:{o['id']}" in recipients else f"Player (to {m['name'].split()[0]})"
             log += [[sender, text[:250]]] + said[1:]

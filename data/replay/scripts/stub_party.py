@@ -102,7 +102,15 @@ def record(folder: Path, root: Path) -> Path:
     planted = simlib.stand_in(chat=chat, embed=fake.embed)        # (f518) the stub, its failure and the embedder, as a source: the
     _embed.reset()                                                 # embedder is the stand-in's (its facts), fixed for the recording
 
+    # (f991) words of their own: each now hears the others, and saying what another has just said is sent back (f382)
+    own = dict(zip([m["role"] for m in ws.player.party[1:]],
+                   ("I stood watch with the coast militia up north, and I swear I'll get you to the next town.",
+                    "I learned in the militia up north, and you have my word as far as the next town.")))
+
     def companion(u):
+        for role, words in own.items():
+            if f"WHO YOU ARE: A hired {role} (" in u:
+                return {"speech": words, "gesture": "taps the hilt", "remember": "", "impression": ""}
         return {"speech": "In a town militia up north, before it broke. I'll see you as far as the next town, that much I promise.",
                 "gesture": "taps the hilt", "remember": "", "impression": ""}
 
