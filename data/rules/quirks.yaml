@@ -84,7 +84,7 @@ tongues:
     fond_word: vesh
   sunscar:
     home: the Sunscar in the south
-    manner: "uses no contractions and no slang; sometimes checks they were understood; is warm and courteous, a little more formal than the moment needs"
+    manner: "uses no contractions and no slang; sometimes checks they were understood; is a little more formal than the moment needs"
     slips: ["the wrong small joining word, the way a learner picks one"]
     contracts: false      # (f714) speaks without contractions: stiff speech is theirs, never sent back
     sayings: ["Shade is a gift you give the next traveller.", "The well does not ask who is thirsty.", "Sand in the bread is still bread."]
