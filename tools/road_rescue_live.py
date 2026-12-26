@@ -681,8 +681,7 @@ def run_case(manifest, prepared, out, arm, wording, source, runs, control=False)
 def require_trial_config(manifest):
     # (c210) The trial's config switches in one place, so the game check tool asks what --live asks.
     import config
-    require(config.AUDIT_ENABLED and not config.DECLARATION_READING and not config.SUPPORT_READING
-            and not any(getattr(config, s) for s in manifest["disabled_switches"]), "Unexpected active trial switches")
+    require(config.AUDIT_ENABLED and not any(getattr(config, s) for s in manifest["disabled_switches"]), "Unexpected active trial switches")
     require(not config.SAMPLING_ARM and not config.THINK_TASKS and not config.THINK and config.TEMP_ADD == .15
             and config.REPEAT_ADD == .1, "Trial requires the pin's default sampling and thinking settings")
 
@@ -712,8 +711,6 @@ def live(prepared, out, card, attach_dir):
     for switch in manifest["disabled_switches"]:
         require(re.fullmatch("[A-Z][A-Z_]+", switch), "Invalid prepared trial profile")
         os.environ["DND_" + switch] = "0"
-    for name in ("DND_DECLARATION_READING", "DND_SUPPORT_READING"):
-        os.environ.pop(name, None)
     import config
     from llm import backend, runtime
     from tools import approaches, road_rescue_live_report

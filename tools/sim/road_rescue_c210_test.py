@@ -25,8 +25,6 @@ REGISTERED_OPENING OWNED_ACT_AUTHORITY OWNED_ACT_SEMANTIC SELLER_PRODUCT_FACTS C
 INVESTIGATION_EVIDENCE OBSERVATION_PAGE_TRIAL""".split()
 for switch in SWITCHES:
     os.environ["DND_" + switch] = "0"
-for switch in ("DECLARATION_READING", "SUPPORT_READING"):
-    os.environ.pop("DND_" + switch, None)
 import config
 import simlib
 from engine import actor, checks, roads
@@ -331,7 +329,6 @@ def run_case(arm, scenario):
 def verify_profile():
     assert config.AUDIT_ENABLED
     assert not any(getattr(config, switch) for switch in SWITCHES)
-    assert not config.DECLARATION_READING and not config.SUPPORT_READING
     off = {"inventory": ["bind_typed_trades", "bind_shop_clicks", "verify_purchase_authority"],
            "objects": ["marker_relations"], "routines": ["arrival_visits.enabled"],
            "reply": ["decide_then_speak"], "memory": ["recall.attributed"],

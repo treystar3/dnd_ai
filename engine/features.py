@@ -488,14 +488,6 @@ def entry_of(ws, place_id: str):
     return next((e for e in parts if e.data.get("entry")), None) or next((e for e in parts if depth(e) == 0), None)
 
 
-def at_entry(store, place, spot_ref):
-    # (c200) A fixture at the landing cannot be touched from a different room in town.
-    if not spot_ref:
-        return True
-    spot = store.load_entity(spot_ref)
-    return bool(spot and spot.kind == "feature" and spot.place == place and spot.state != "gone" and spot.data.get("entry"))
-
-
 # ---------- what writers are told
 
 def lines(ws) -> list[str]:

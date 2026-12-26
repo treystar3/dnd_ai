@@ -1002,7 +1002,7 @@ and function `[run]` (evidence: 72b RUN.md, script 5). The c269 scan on `cbec232
 eleven such writes found today `[run]` (evidence: 72b RUN.md, script 11): a write through `.pack` (2:
 `scenes/field_actions.py` `field_salvage`, `scenes/spell_actions.py` `read_codex`; the rule above now names `.pack`); a
 write through a bare name that is a pack or a bag (5: `engine/crafting.py` `use_material`, `engine/folio_seal.py`
-`stock`, `scenes/inference_frame.py` `build`, `scenes/inventory_actions.py` `on_use`, `scenes/shop_actions.py`
+`stock` (gone with f1049), `scenes/inference_frame.py` `build`, `scenes/inventory_actions.py` `on_use`, `scenes/shop_actions.py`
 `settle_sale`); and a count changed on an item, `x.quantity` (4: `engine/crafting.py` `use_material`, `engine/loot.py`
 `found_materials`, `scenes/field_actions.py` `field_salvage`, `scenes/inventory_actions.py` `on_use`). Not every one
 moves a thing between holders. Each kind, when it is moved, lists the writes it is allowed: which are a transfer,
@@ -3212,7 +3212,8 @@ other side has no way out by ordinary play (8.15; 11.3, D41).
   sets a thing's state by its own road, and it checks what `objects.take`, `drop` and `change` wrote against its
   own account of them, which 8.4 and 8.5 change;
 - the physical placement pilot (taken out by f984, 2026-12-25; `DND_PHYSICAL_PLACEMENT`; `engine/physical_placement.py`,
-  `scenes/placement_play.py`) and `engine/folio_seal.py` (`DND_DECLARATION_READING`);
+  `scenes/placement_play.py`) and the sealed folio (taken out by f1049, 2026-12-26;
+  `DND_DECLARATION_READING`; `engine/folio_seal.py`);
 - markers (`marker_relations: false` in `data/rules/objects.yaml`; `engine/markers.py`);
 - registered openings (`DND_REGISTERED_OPENING`), whose refusal at kept doors would be silent;
 - the deed-first and prepared-offer trials (taken out by f985; `DND_DEED_FIRST_TRIAL`, `DND_PREPARED_OFFER_TRIAL`;

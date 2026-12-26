@@ -7,7 +7,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path.cwd()))
 import simlib
 from core.interrupts import Interrupt
-from engine import actor, folio_seal, holding, inventory, objects, operation
+from engine import actor, holding, inventory, objects, operation
 from llm.gateway import LLMError
 from ui import console
 
@@ -98,14 +98,17 @@ def stale(game):
     ws = game.scene
     def ordinary():
         return objects.make(ws.store, PLACE, "spindle", minute=ws.minutes)
-    def folio():
-        return folio_seal.enroll(ws.store, PLACE)
+    def numbered():                                    # a thing an older save holds under the other name of its number
+        e = objects.make(ws.store, PLACE, "folio", minute=ws.minutes)
+        e.data["incarnation"] = e.data.pop("instance")
+        ws.store.save_entity(e)
+        return e
     def held():
         e = objects.make(ws.store, PLACE, "peg", minute=ws.minutes)
         e.data["incarnation"] = e.data.pop("instance")
         assert not objects.take(ws.store, e, ws.acting, ws.minutes)
         return e
-    for make, store, to, field in ((ordinary, "lying", "hand", "instance"), (folio, "lying", "hand", "incarnation"),
+    for make, store, to, field in ((ordinary, "lying", "hand", "instance"), (numbered, "lying", "hand", "incarnation"),
                                    (held, "hand", "lying", "incarnation")):
         old = make()
         ref = selected(ws, store, old.ref)

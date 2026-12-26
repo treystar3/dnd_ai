@@ -456,10 +456,9 @@ def rounds():
           "pin: the prepared folder made from this tree passes")
     check(refused(lambda: tool.verify_prepared(dict(MANIFEST, pin=dict(MANIFEST["pin"], code_data_and_protocol="0" * 64))), "changed"),
           "pin: a prepared folder whose pin does not match is refused in plain words")
-    for name, value in (("THINK", True), ("THINK_TASKS", {"relief_check"}), ("SAMPLING_ARM", "x"), ("TEMP_ADD", 0.3), ("REPEAT_ADD", 0.2),
-                        ("DECLARATION_READING", True)):
+    for name, value in (("THINK", True), ("THINK_TASKS", {"relief_check"}), ("SAMPLING_ARM", "x"), ("TEMP_ADD", 0.3), ("REPEAT_ADD", 0.2)):
         with patch.object(config, name, value):
-            check(refused(lambda: tool.verify_prepared(MANIFEST), "Trial requires" if name not in ("DECLARATION_READING",) else "switches"),
+            check(refused(lambda: tool.verify_prepared(MANIFEST), "Trial requires"),
                   f"config: {name} changed is refused as the live tool refuses it")
     check(tool.switches()["THINK"] == config.THINK, "config: the switches are recorded as read")
 

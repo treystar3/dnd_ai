@@ -821,11 +821,6 @@ def check() -> list[str]:
     from scenes import support_actions
     bad.extend(shared_support.problems(_load("data/rules/shared_support.yaml"), {row["id"] for row in _load("data/world/roads.yaml")}, _pl))
     bad.extend(support_actions.problems())
-    from engine import ferry_order, folio_seal
-    from scenes import declaration_play
-    bad.extend(ferry_order.problems(ferry_order.RULES))
-    bad.extend(folio_seal.problems())
-    bad.extend(declaration_play.problems())
     _cr = {c_["id"] for c_ in _load("data/world/bestiary.yaml")}
     for p_ in _th.problems({pr["id"]: pr for pr in _load("data/world/pressures.yaml")}, _ty.get_args(_WE.model_fields["kind"].annotation), _pl, _cr):
         need(False, p_)

@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import simlib
-from engine import actor, asked, folio_seal, holding, inventory, items, streams
+from engine import actor, asked, holding, inventory, items, streams
 
 
 def custody(game):
@@ -239,17 +239,6 @@ class ReopenedItemIds(unittest.TestCase):
         self.addCleanup(other.close)
         with patch.object(streams, "new_id", side_effect=[old.uid]):
             self.assertEqual(items.make("boots").uid, old.uid)
-
-    def test_folio_material_cannot_reuse_a_sixteen_digit_id_in_the_box(self):
-        scene = self.game.scene
-        player = scene.player_of(scene.acting)
-        held = inventory.make_good("torch").model_copy(update={"uid": "a" * 16})
-        player.stash.append(held)
-        scene.store.save_player(player, scene.acting)
-        with patch.object(streams, "new_id", side_effect=[held.uid, "b" * 16, "c" * 16]) as draw:
-            self.assertTrue(folio_seal.stock(scene, scene.acting))
-        self.assertEqual([it.uid for it in player.character.inventory[-2:]], ["b" * 16, "c" * 16])
-        self.assertEqual([call.args[0] for call in draw.call_args_list], [16] * 3)
 
     def test_new_stack_and_both_split_paths_skip_ids_outside_their_source_and_destination(self):
         game = self.game

@@ -15,6 +15,10 @@ one short passage in which words and movement answer what was said:
 
 > "Oh." Sela pulls out a stool and moves a jar of mint to make space for you. "What was she like?"
 
+Since f1051 it is drawn in the speech card, as Maren's lines are (the owner, 2026-12-26: "I like the visuals of how marens is done
+let's use that for everyone"): the name, the words in amber, what is done in brackets, in the order written. The passage itself, its
+record and the requests are unchanged.
+
 In scope: one townsperson answering one character's words (`converse`, npc/life.py:505). Out of scope, and unchanged: companions,
 Maren, banter, remarks (`npc_remark`), partings, two or more speakers at once (`converse_many`), witness and keeper replies
 (`page_review`), and purchases under review (`seller_publication`).

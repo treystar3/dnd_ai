@@ -20,7 +20,7 @@ def excerpt(text, limit):
     return words[:cut] + "…" + words[-(limit - cut - 1):]
 
 
-def page(calls, *, price_note="", support_note="", declaration_note=""):
+def page(calls, *, price_note="", support_note=""):
     """Only the actor's displayed words, including labeled receipts. Raw ledger and pane data stay out."""
     from engine import quirks
     limit = I["recent_inputs"]["excerpt_chars"]
@@ -33,8 +33,6 @@ def page(calls, *, price_note="", support_note="", declaration_note=""):
             out.append(("listed_price", excerpt(price_note, limit)))
         elif name == "note" and support_note and arg(0, "message") == support_note:
             out.append(("support_result", excerpt(support_note, limit)))
-        elif name == "note" and declaration_note and arg(0, "message") == declaration_note:
-            out.append(("declaration", excerpt(declaration_note, limit)))
         elif name in {"narrate", "ledger"}:
             text = arg(0, "message" if name == "ledger" else "text")
             if text:
