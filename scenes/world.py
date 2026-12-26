@@ -6827,8 +6827,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def on_attack(self, intent: ActionIntent, text: str, opener: str = "", how: str = "You attack") -> None:
         prisoner = self.prisoner_here(intent)
         # (f978) the captive the target names is the one struck, a creature in view or not; an ability's opening blow is the creature's
-        named = prisoner is not None and intent.target == prisoner.id and not opener
-        if self.wildlife and not named:
+        named = prisoner is not None and intent.target == prisoner.id
+        if self.wildlife and (opener or not named):
             creature, enemies = self.wildlife
             lead = self.player_of(self.acting).hunt or {}
             self.queued_buffs = list(dict.fromkeys(self.queued_buffs + lead.get("buffs", [])))
@@ -6838,14 +6838,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 from llm.contracts import CombatIntent
                 self.combat.turn(text, forced=CombatIntent(kind="ability", ability=opener))
             return
-        from engine import truth
-        # (f948) a blow aimed at another one here, by settle_target's own list, is never the prisoner's death
-        aimed_past = (intent.target and intent.target not in self.player_of(self.acting).prisoners
-                      and any(p.id == intent.target for p in truth.scene_of(self).present_people()))
-        if prisoner and not aimed_past:
+        if named:
             self.execute_prisoner(prisoner, text)
             return
         if self.hunt_named(intent, text, opener=opener):
+            return
+        from engine import truth
+        # (f1040) no one here was named: a death is never guessed
+        if not any(p.id == intent.target for p in truth.scene_of(self).present_people()) and self.ask_which_captive():
             return
         if self.present:
             console.note("You can't pick a fight with the people here.")
