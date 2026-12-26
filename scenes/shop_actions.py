@@ -202,6 +202,11 @@ class ShopActions:
         than the lowest such price; anything else, its value."""
         return min([inv.unit_value(item)] + [price for kind, price, _, _ in self.fixed_prices(item) if kind in self.VALUED_AT_SHOP])
 
+    def shown_worth(self, item) -> int:
+        """(f1232) What a bag shows one of these is worth: what a sale values it at, held for a piece of one's own to its cap, before any perks."""
+        worth = self.sale_value(item)
+        return min(worth, self.least_cost(item)) if crafting.capped_work(item) else worth
+
     def least_cost(self, item) -> int | None:
         """(f970) The least the acting character would be quoted for one of these today, a barter and a won haggle left out (counting them
         would make a sale with a barter running pay less); for a piece of one's own making no trade sells, what went into it by its quality
