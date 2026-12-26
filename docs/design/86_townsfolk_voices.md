@@ -62,9 +62,13 @@ musts(reply): each checked in the QUOTED words, by the function that reads it la
     any place, person or fact not in KNOW, the draft or the scene -> a fault
 ```
 
-**The samples.** The trial gave them as real turns; `generate` sends one system and one user message (llm/gateway.py:184, 255). Either
-they are written into the user text, which the trial has not tested, or `generate` learns to take earlier turns. The first step
-measures the first way against the trial; the gateway changes only if it reads worse.
+**The samples** go as real earlier turns: `generate` (llm/gateway.py:184) gains `turns`, a list of (what was asked, the passage), sent
+between the system message and the request; without it nothing changes. Settled by a run on 2026-12-25 (100 replies each, one seed):
+written into the one user message instead, the label "PASSAGE:" came back in the text, objects of the samples turned up in other
+people's hands, the funny one shouted nonsense, and 1.78 tries were needed against 1.39.
+
+**What the note keeps.** The contract is built from `contracts.reply_contract(promised, noted)` and only gains `heard_as`: a place for
+`journal_note` exists only when a note is due (f986, f1029), or the runaway notes return.
 
 Why this way:
 - Every rule that reads `reply.speech` keeps working: `carries` (a fact is learned only when said), `spoken_offer` and
