@@ -415,7 +415,7 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     from ui import console
     for name in recording.STORY:
         if hasattr(console, name):
-            console.put(name, lambda *a, _n=name, **k: state["shown"].append(" ".join(str(x) for x in a) + "".join(f" {v}" for v in k.values())))
+            console.put(name, lambda *a, _n=name, **k: state["shown"].append(recording.told_words(_n, a, k)))
     console.put("panel", lambda name, data: False)
     if quiet:
         for name in ("out", "status_block", "combat_state", "show_header", "debug"):

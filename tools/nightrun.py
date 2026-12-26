@@ -118,7 +118,7 @@ class Run:
         from ui import console
         self.real = {k: console.now(k) for k in ("narrate", "say", "npc_says", "dialogue", "note", "wait", "ledger", "out",
                                                      "combat_numbers", "combat_panel", "debug", "ask", "status_block", "header")}
-        console.put("narrate", lambda text: self.seen("", text))
+        console.put("narrate", lambda text, speaker="": self.seen("", text))
         console.put("say", lambda text, speaker="": self.seen(speaker or "says", text, text))
         console.put("npc_says", lambda label, speech, gesture="": self.seen(label, speech + (f" ({gesture})" if gesture else ""), speech))
         console.put("dialogue", lambda before, speaker, speech, after: self.seen(speaker, " ".join(x for x in (before, f'"{speech}"', after) if x), speech))

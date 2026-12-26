@@ -9,6 +9,7 @@ import builtins
 import contextlib
 import contextvars
 import functools
+import re
 import sys
 import textwrap
 import types
@@ -398,33 +399,82 @@ def print(*args, sep: str = " ", end: str = "\n", flush: bool = False) -> None:
 
 @_out
 def say(text: str = "", speaker: str = "", gesture: str = "", more: tuple = (), named: bool | None = None) -> None:
-    """Speech under the speaker's name. A paragraph wrapped in parentheses is what they do, not what they say: it is shown as narration,
-    between the spoken parts (f277). (f848) `gesture` (its words) and the (gesture, words) beats in `more` are framed by the door."""
-    paras = [p.strip() for p in text.strip().split("\n") if p.strip()]
+    """Speech under the speaker's name. A paragraph wrapped in parentheses is what they do, not what they say: it is shown as such
+    between the spoken parts (f277), in the card's brackets (f1051). (f848) `gesture` (its words) and the (gesture, words) beats in `more` are framed by the door."""
     from engine import quirks
-    spoken = [p for p in paras if not quirks.acted(p)]
-    with kind("speech"):
-        print()
-        if speaker and spoken:
-            print(f"  {speaker}:")
-    for para in paras:
-        if quirks.acted(para):
-            with kind("narration"):
-                print(textwrap.fill(quirks.acted_words(para), width(), initial_indent="    ", subsequent_indent="    "))
-        else:
-            with kind("speech"):
-                print(textwrap.fill(para, width(), initial_indent="    ", subsequent_indent="    "))
-    with kind("speech"):
-        print()
+    paras = [(p.strip(), quirks.acted(p.strip())) for p in text.strip().split("\n") if p.strip()]
+    if paras and all(done for _, done in paras):
+        _prose("\n".join(quirks.acted_words(p) for p, _ in paras))
+    else:
+        _card(speaker, [(f"({quirks.acted_words(p)})" if done else p, done) for p, done in paras])
 
 
-@_out
-def narrate(text: str) -> None:
+def _prose(text: str) -> None:
     with kind("narration"):
         print()
         for para in text.strip().split("\n"):
             if para.strip():
                 print(textwrap.fill(para.strip(), width()))
+
+
+def _card(speaker: str, lines: list[tuple[str, bool]]) -> None:
+    """(f1051) The one look of speech: what is done before the first words, the name, then words and deeds in their order. Each line comes
+    with whether it is all deed."""
+    first = next((i for i, (_, done) in enumerate(lines) if not done), len(lines))
+    with kind("speech"):
+        print()
+        for i, (line, _) in enumerate(lines):
+            if i == first and speaker:
+                print(f"  {speaker}:")
+            print(textwrap.fill(line, width(), initial_indent="    ", subsequent_indent="    "))
+        print()
+
+
+def _beats(passage: str) -> list[tuple[str, bool]]:
+    """(f1051) A passage as a card's lines: each quotation as it stands, what is done between them in round brackets. A piece that goes on
+    with the sentence before it stays on that line; a mark after a closing quote stays with the quotation. [] when nobody speaks in it."""
+    from engine import quirks
+    from engine.verdicts import QUOTED
+    out, open_, at, lead = [], False, 0, ""
+
+    def add(piece: str, done: bool) -> None:
+        nonlocal open_, lead
+        line, lead = lead + (f"({quirks.acted_words(piece) if quirks.acted(piece) else piece})" if done else piece), ""
+        if out and (open_ or done and piece[0].islower()):
+            out[-1] = (f"{out[-1][0]} {line}", out[-1][1] and done)
+        else:
+            out.append((line, done))
+        open_ = piece.rstrip('"”')[-1:] not in (".", "!", "?", "…")
+
+    quotes = list(QUOTED.finditer(passage))
+    for i, q in enumerate([*quotes, None] if quotes else []):
+        for n, piece in enumerate(passage[at:q.start() if q else len(passage)].split("\n")):
+            marks = re.match(r"[^\w\s(\[]*", piece)[0] if i and not n else ""       # only a mark that touches the quotation is its own
+            piece = " ".join(piece.split())
+            if marks:
+                out[-1] = (out[-1][0] + marks, out[-1][1])
+                open_ = marks[-1] not in ".!?…"
+                piece = piece[len(marks):].strip()
+            if any(c.isalnum() for c in piece):
+                add(piece, True)
+            elif piece and out:
+                out[-1] = (f"{out[-1][0]} {piece}", out[-1][1])
+            elif piece:
+                lead += piece + " "
+        if q:
+            add(" ".join(q[0].split()), False)
+            at = q.end()
+    return out
+
+
+@_out
+def narrate(text: str, speaker: str = "") -> None:
+    """The narrator's words. (f1051) With `speaker`, a passage in which that person speaks (f1033): the same words, in the speech card."""
+    beats = _beats(text) if speaker else []
+    if beats:
+        _card(speaker, beats)
+    else:
+        _prose(text)
 
 
 @_out

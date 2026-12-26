@@ -78,7 +78,7 @@ function decorate(body, beats) {
   h = h.replace(/([█▰]*)([░▱]+)|([█▰]+)/g, (m, f, e, g) => `<span class="barf" style="color:var(${color || "--accent"})">${f || g || ""}</span><span class="bare">${e || ""}</span>`);
   h = h.replace(/(^|[\s(;,])(#[a-z]+)/g, '$1<span class="cmd">$2</span>');
   h = h.replace(/⟦([^|⟧]+)\|([^⟧]*)⟧/g, (m, id, fig) => `<span class="dmg${/^\((\+|cured)/.test(fig) ? " heal" : ""}" data-hit="${id}">${fig.replace(/^\((.*)\)$/, "$1")}</span>`);       // a blow's figure: hover for how it was worked out
-  if (beats) h = h.replace(/\(([^()<>]{3,}?)\)/g, '<span class="beat">($1)</span>');       // what someone does between their words
+  if (beats) h = h.replace(/\(((?:[^()<>]|\([^()<>]*\)){3,}?)\)/g, '<span class="beat">($1)</span>');       // what someone does between their words
   if (/^★/.test(body)) h = `<span class="legend">${h}</span>`;
   return h;
 }

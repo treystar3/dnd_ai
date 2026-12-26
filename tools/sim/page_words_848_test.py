@@ -872,11 +872,10 @@ try:
     said, done, _named = quirks.said_with(line)
     console.say(said, "Bram Voss", gesture=done, named=True)
     t, evs = page3(m)
-    check("a gesture with words: under the speaker's name the gesture is its own narrated paragraph, then the words (f277), in the terminal's words",
-          words(t) == "Bram Voss: Bram drops his sword. We go now." and str(line) == "(Bram drops his sword.)\nWe go now.", (t, str(line)))
-    check("...and in the window's: the gesture a narration, the words speech",
-          [e["kind"] for e in evs if e["text"].strip()] == ["speech", "narration", "speech"] and "Bram drops his sword." in
-          next(e["text"] for e in evs if e["kind"] == "narration"), [(e["kind"], e["text"]) for e in evs])
+    check("a gesture with words: the gesture in brackets, the speaker's name, then the words (f1051), in the terminal's words",
+          words(t) == "(Bram drops his sword.) Bram Voss: We go now." and str(line) == "(Bram drops his sword.)\nWe go now.", (t, str(line)))
+    check("...and in the window's: all of it speech, one card",
+          {e["kind"] for e in evs if e["text"].strip()} == {"speech"} and any("(Bram drops his sword.)" in e["text"] for e in evs), [(e["kind"], e["text"]) for e in evs])
     m = mark3()
     said, done, _named = quirks.said_with(quirks.shown("", "goes very still", "Isel Quill", "she", named=True))
     console.say(said, "Isel Quill", gesture=done, named=True)
@@ -893,11 +892,11 @@ try:
     console.say("(He looks away.) Fine, then.", "Bram Voss", gesture="shrugs", named=True)
     t, _ = page3(m)
     check("a model's bracketed sentence inside the words is still taken out (f449), the gesture beside it kept",
-          words(t) == "Bram Voss: Bram shrugs. Fine, then.", repr(t))
+          words(t) == "(Bram shrugs.) Bram Voss: Fine, then.", repr(t))
     m = mark3()
     console.say("Fine.", "Bram Voss", gesture="shrugs" + BS + " slowly [note to self: fix_this?]", named=True)
     t, _ = page3(m)
-    check("a gesture's own words are mended as story prose is: no backslash, no note", words(t) == "Bram Voss: Bram shrugs slowly. Fine."
+    check("a gesture's own words are mended as story prose is: no backslash, no note", words(t) == "(Bram shrugs slowly.) Bram Voss: Fine."
           and BS not in t and "[" not in t, repr(t))
     n0 = len(rows())
     m = mark3()
@@ -910,7 +909,7 @@ try:
     t, _ = page3(m)
     row = (rows()[n0:] or [{}])[-1]
     check("an operation's held speech keeps its gesture: held, released, on the page and in the record as the page was given it",
-          op4.state == "committed" and words(t) == "Bram Voss: Bram grips his sword. Stay close."
+          op4.state == "committed" and words(t) == "(Bram grips his sword.) Bram Voss: Stay close."
           and [x["text"] for x in row.get("shown") or []] == ["Bram Voss: (Bram grips his sword.)\nStay close."]
           and held == [["say", ["(Bram grips his sword.)\nStay close.", "Bram Voss"], {}]], (t, row.get("shown"), held))
     crew = {"name": "Bram Voss", "id": "h848", "role": "fighter", "permanent": True}
@@ -923,7 +922,7 @@ try:
         actor.prefs().dialogue = real_pref
     t, _ = page3(m)
     check("a companion's line unframed (party_actions companion_show) carries its gesture the same way",
-          words(t) == "Bram Voss: Bram nods once. Right behind you.", repr(t))
+          words(t) == "(Bram nods once.) Bram Voss: Right behind you.", repr(t))
 finally:
     B3.uninstall()
 # (f848) Nothing here takes a character id: the speech and its gesture go to the channel in use, as every line does (held in section 7).
@@ -1024,11 +1023,12 @@ try:
 finally:
     actor.prefs().dialogue = real_pref
 check("Maren's unframed line carries her gesture, said of her label before she gives her name and of her name after",
-      words(maren_pages[0]) == f"{_mentor.M['unnamed']}: {_mentor.M['unnamed']} taps the hilt of her sword. Walk with me."
-      and words(maren_pages[1]) == "Maren Holt: Maren taps the hilt of her sword. Walk with me.", maren_pages)
+      words(maren_pages[0]) == f"({_mentor.M['unnamed'][:1].upper()}{_mentor.M['unnamed'][1:]} taps the hilt of her sword.) {_mentor.M['unnamed']}: Walk with me."
+      and words(maren_pages[1]) == "(Maren taps the hilt of her sword.) Maren Holt: Walk with me.", maren_pages)
 check("...and a speaker's lines that follow each other are one block: their name once, each gesture and its words in order, the silent line too",
       told5.count("the guild clerk:") == 1 and words(told5.split("the guild clerk:")[1]) ==
-      "The guild clerk leans on the counter. Fee first. The guild clerk dips the pen. And a name. The guild clerk says nothing.", told5)
+      "Fee first. (The guild clerk dips the pen.) And a name. (The guild clerk says nothing.)"
+      and words(told5.split("the guild clerk:")[0]).endswith("(The guild clerk leans on the counter.)"), told5)
 refused = {g: quirks.keep_gesture(g, {}) for g in ("nods (slowly)", "mutters 'fine'", "shrugs; Isel says: fine", "says \u2018no\u2019",
                                                    "hums [a tune]", "points at the boys' packs")}
 check("a gesture holding a bracket, a quotation (single, double or typographic) or a colon is no gesture: refused as any bad gesture is",
@@ -1153,7 +1153,7 @@ with console.use(mine6):
         console.say(t, "Bram Voss")
     console.say("((laughs))", "Bram Voss")
 check("what say() does with each if an engine caller handed it one (none in data/ does): read as what someone does, as f277 always did, "
-      "a doubled pair to its words", words("".join(mine6.text)) == "laughs fine Bram Voss: Fine. laughs sighs laughs", "".join(mine6.text))
+      "a doubled pair to its words", words("".join(mine6.text)) == "laughs fine Bram Voss: Fine. (laughs) sighs laughs", "".join(mine6.text))
 mine6 = Own()
 with console.use(mine6):
     console.say("We go now.", "Bram Voss", gesture="drops his sword", named=True)
@@ -1161,7 +1161,7 @@ with console.use(mine6):
     said, done, _named = quirks.said_with(severity.silent_line("Isel Quill", named=True))
     console.say(said, "Isel Quill", gesture=done, named=True)
 check("a gesture with words shows the name once; a gesture alone shows no name and reads as the frame; the silent line byte for byte",
-      "".join(mine6.text) == "\n  Bram Voss:\n    Bram drops his sword.\n    We go now.\n\n\n    Isel goes very still.\n\n\n    Isel says nothing.\n\n",
+      "".join(mine6.text) == "\n    (Bram drops his sword.)\n  Bram Voss:\n    We go now.\n\n\nIsel goes very still.\n\nIsel says nothing.\n",
       "".join(mine6.text))
 
 

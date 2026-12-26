@@ -1374,6 +1374,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 console.note(shown["text"])
             elif shown.get("type") == "ledger":
                 console.ledger(shown["text"])
+            elif shown.get("speaker"):
+                console.narrate(shown.get("text", ""), speaker=shown["speaker"])     # (f1051) a passage they speak in
             else:
                 console.narrate(shown.get("text", ""))
             if kit_text:
@@ -6226,11 +6228,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         return voice_rules.short_gesture(quirks.bare_gesture(gesture, npc.name))
 
     def show_passage(self, speaker: str, reply, npc) -> None:
-        """(f1033) A reply written as a passage, shown as one block and kept with its words, so the page, a reload and an old reader show
-        it as they do any passage. What they do names nobody the player has not been told of; what they say is theirs to say."""
+        """(f1033) A reply written as a passage, shown as one block, (f1051) in the speech card, and kept with its words, so a reload
+        shows it again. What they do names nobody the player has not been told of; what they say is theirs to say."""
         from npc import voiced
         text = voiced.named(voiced.around_words(reply.passage, lambda t: self.unnamed(t, npc)), speaker, npc.gender)
-        console.narrate(text)
+        console.narrate(text, speaker=speaker)
         self.note_shown(voiced.action(text), described_place=False)
         self.remember_narration(text, {"type": "narration", "text": text, "speaker": speaker, "speech": reply.speech})
 

@@ -56,6 +56,11 @@ ORPHANS: set = set()     # (f453) threads a closed session left running (a creat
                          # their idents, which the OS hands out again; their calls pass through the recorder unrecorded (_layer)
 
 
+def told_words(name: str, a: tuple, k: dict) -> str:
+    """The words one output gave the player, as a recording keeps them. (f1051) Whose card a passage is shown in is its look, not its words."""
+    return " ".join(str(x) for x in a) + "".join(f" {v}" for key, v in k.items() if (name, key) != ("narrate", "speaker"))
+
+
 def where() -> Path:
     """The folder recordings are made in: FOLDER placed by core.paths.written, asked now: under APP in play, in a test's own folder
     under the suite (f779), or FOLDER itself when it is absolute."""
@@ -313,10 +318,10 @@ class Recorder:
         for name in STORY:
             fn = ch.get(name)
 
-            def told(*a, _fn=fn, **k):
+            def told(*a, _fn=fn, _fn_name=name, **k):
                 if self.inside:                          # one function passing its words to another (a ledger line shown as a note)
                     return _fn(*a, **k)
-                self.shown.append(" ".join(str(x) for x in a) + "".join(f" {v}" for v in k.values()))
+                self.shown.append(told_words(_fn_name, a, k))
                 self.inside = True
                 try:
                     return _fn(*a, **k)

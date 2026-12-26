@@ -66,6 +66,7 @@ PLAIN = {
     "say": lambda: console.say("Horseshoes. Nails.\n(She wipes her hands on her apron.)\n" + LONG, "Brannoch"),
     "say, no speaker": lambda: console.say("Mind the mud."),
     "narrate": lambda: console.narrate("Rain on the thatch.\n\n" + LONG),
+    "narrate, a speaker": lambda: console.narrate(f'He lifts the tongs. "Horseshoes." The coals hiss. "{LONG}"', speaker="Ost the smith"),
     "npc_says": lambda: console.npc_says("Ost the smith", LONG, "sets the tongs down"),
     "npc_says, no gesture": lambda: console.npc_says("Ost", "Ask the city for swords."),
     "dialogue": lambda: console.dialogue("She looks up from the ledger.", "Maren", LONG, "She goes back to it."),
@@ -170,8 +171,11 @@ check("a function that draws nothing in the terminal writes nothing", now["plain
 
 # ---- every function that prints is one of the calls above
 tree = ast.parse(Path(console.__file__).read_text(encoding="utf-8"))
-prints = {f.name for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)
-          for c in ast.walk(f) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == "print"}
+calls_in = {f.name: {c.func.id for c in ast.walk(f) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
+            for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)}
+shared = {n for n, made in calls_in.items() if n.startswith("_") and "print" in made}          # (f1051) a helper: its callers print
+prints = {n for n, made in calls_in.items() if n not in shared and made & {"print", *shared}}
+check("every helper that prints is some printing function's", all(any(h in calls_in[n] for n in prints) for h in shared), sorted(shared))
 called = {k.split(",")[0] for k in list(PLAIN) + list(SHEET) + list(mirrors)}
 check("every function of the console that prints is called here", prints <= called, sorted(prints - called))
 

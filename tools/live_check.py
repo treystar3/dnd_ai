@@ -101,7 +101,7 @@ if args.mode == "addressees":
 
 SAID, CALLS, REFUSED = [], [], []
 uc.put("say", lambda t, s="": SAID.append((s or "", t)))
-uc.put("narrate", lambda t: SAID.append(("(narration)", t)))
+uc.put("narrate", lambda t, speaker="": SAID.append(("(narration)", t)))
 uc.put("note", lambda m, *a, **k: SAID.append(("(game)", str(m))))          # what the game tells the player, shown so a scene with no talk is still readable
 
 def timed(op, req, call):
