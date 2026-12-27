@@ -284,14 +284,14 @@ try:
         for top in t.body:
             where = getattr(top, "name", "") or next((x.id for x in getattr(top, "targets", []) if isinstance(x, ast.Name)), "")
             for n in ast.walk(top):
-                if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "written":
+                if isinstance(n, ast.Call) and ast.unparse(n.func).endswith("paths.written"):     # (f1058) a letter's lines are `written` too
                     out.append(f"paths.written in {where}")
                 elif isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value.startswith("logs/") and id(n) not in docs:
                     out.append(n.value)
         return out
     planted_sites = log_sites("from core import paths\n\n\ndef where():\n    \"\"\"logs/told.log is a docstring's.\"\"\"\n"
-                              "    return paths.written('logs/new.log')\n\n\nOTHER = 'logs/other.jsonl'\n")
-    check("the scan of the game's source finds a log named anew, planted: a paths.written call and a \"logs/...\" string, not a docstring",
+                              "    return paths.written('logs/new.log')\n\n\nOTHER = 'logs/other.jsonl'\nTHIRD = letters.written({})\n")
+    check("the scan of the game's source finds a log named anew, planted: a paths.written call and a \"logs/...\" string, not a docstring, nor another's written",
           planted_sites == ["paths.written in where", "logs/new.log", "logs/other.jsonl"], planted_sites)
     from game_files import game_files                                 # (f788) the game's own code, one definition for every fence
     files = [ROOT / p for p in game_files()]

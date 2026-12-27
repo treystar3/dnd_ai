@@ -343,6 +343,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         ws.mark_passage("goddess", lambda: self.goddess_now(said, event), failures.goddess_silent)   # (f464) her words, an operation of their own: the death stands either way
         console.ledger("Lost: " + " · ".join(lost))
         days = COMBAT_RULES["death"]["days_pass"]
+        pulse.days_lost(ws.store, actor_id, days, ws.npc_by_id)              # (f1058) before the clock passes them
         ws.advance_quiet(days * clock.MINUTES_PER_DAY)
         pools.fill_missing(c)
         fallen.delve = None              # waking at the Threshold, never inside a dungeon
@@ -2974,6 +2975,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 self.take_up_rulings(text)                 # (f597) a deed left waiting on a situation, after the line, as births are
                 self.situation_births(text)                # (f546) a situation born given its parts, each in operations of its own
             self.say_remarks(text)                         # (f850) last, a fight's round too: what someone here says of what just happened
+            self.mentor_letter(text)                       # (f1058) ...or has left here for them
             self.collecting = False                        # road (resume_road) begins committed, its opening a passage told after it
             ledger.end()                                   # (f633) its rows are the last turn's now
             return self.line_outcome()                     # (f644) by what its operations committed
@@ -3106,6 +3108,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     self.heard_flush()
                     self.store.save_player(self.player)
                 self.say_remarks(text)
+                self.mentor_letter(text)
         finally:
             self.store.arm(False)
 
@@ -6178,6 +6181,17 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         view = truth.scene_of(self).view(truth.viewer_for_npc(npc, self.world), "townsfolk")
         checks = {**self.speech_checks(npc, who, view), "recent": npc.said[-6:], "last": npc.said[-1] if npc.said else ""}
         return unasked.passage(npc, self.stood_by(npc, moment), self.voice_of(npc, who, stance, convo), checks)
+
+    def letter_of(self, npc, who: str, letter) -> str:
+        """(f1058) This person's letter to the character `who` (npc/letters.py), in their own voice, or its lines as they are written when no
+        call answers."""
+        from engine import truth
+        from npc import letters
+        voice, view = self.voice_of(npc, who, "", []), truth.scene_of(self).view(truth.viewer_for_npc(npc, self.world), "townsfolk")
+        try:
+            return letters.write(npc, letter, voice, self.speech_checks(npc, who, view))
+        except LLMError:
+            return letters.as_written(npc, letter, voice)
 
     def remark(self, r: dict, op) -> None:
         """(f850) One remark, inside its operation: what the speaker, if still here, says of the moment they were handed (f1054), or its

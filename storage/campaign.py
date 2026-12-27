@@ -1264,7 +1264,7 @@ class CampaignStore:
         self._db.execute("CREATE INDEX IF NOT EXISTS npcs_stays ON npcs (json_extract(json, '$.stays_until')) "
                          "WHERE json_extract(json, '$.stays_until') IS NOT NULL")
 
-    def stays_over(self, minute: int) -> list[str]:
+    def stays_over(self, minute: float) -> list[str]:
         """(f1058) The ids of those still in the story whose stay in a town ended by this minute, the first to end first."""
         with self._lock:
             if not self._db.execute("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'npcs_stays'").fetchone():

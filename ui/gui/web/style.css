@@ -300,7 +300,7 @@ button.locked:disabled { opacity: .25; }
 .row2 .nm .idx { color: var(--dim); font-weight: 400; margin-right: .5em; font-size: 11.5px; }
 .row2 .nm .leg, .leg { color: var(--accent); }
 .r-uncommon { color: var(--r-uncommon); } .r-rare { color: var(--r-rare); } .r-epic { color: var(--r-epic); }           /* (f328) names by rarity */
-.row2 .dt { color: var(--dim); font-size: 12px; overflow-wrap: anywhere; }
+.row2 .dt { color: var(--dim); font-size: 12px; overflow-wrap: anywhere; white-space: pre-line; }   /* (f1058) a letter kept in the pack is read in its paragraphs */
 .row2 .q { color: var(--ink2); font-size: 12px; font-style: italic; }
 .row2 .tale { color: var(--ink2); font-size: 12.5px; }
 .row2 .val { color: var(--speech); white-space: nowrap; font-size: 12px; text-align: right; flex: none; }

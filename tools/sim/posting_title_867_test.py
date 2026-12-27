@@ -120,7 +120,7 @@ def everything(st):
     return {"players": {w: st._players.text(w) for w in st._players.ids()}, "ents": [e.model_dump_json() for e in st.find_entities()]}
 
 
-check("4. migration 22 is the next step and is current", migrations.CURRENT == 22 and 22 in dict((v, f) for v, _, f in migrations.MIGRATIONS), migrations.CURRENT)
+check("4. migration 22 is a step, and the save's version is at or past it", migrations.CURRENT >= 22 and 22 in dict((v, f) for v, _, f in migrations.MIGRATIONS), migrations.CURRENT)
 step = dict((v, f) for v, _, f in migrations.MIGRATIONS).get(22)
 for stage in ("board", "hunt", "hunt_board"):
     name = f"posting_title_867_old_{stage}"

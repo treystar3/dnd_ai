@@ -10,220 +10,16 @@ present like any other. Held, through whole inputs, her words the table's own (t
    she stands by, a killing blow caught, again, no running, no talking, the pack dead by the character alone, the hides, the troll, her
    draught, the word, the troll dead, the fire, the guild house shut, paid the next morning with the keepsake their fight earned, and the
    visits after; each row is said once, nothing is handed over twice, and she is one person in one place all day;
-3. the same by the pane: the badge, the posting, the walk;
-4. the troll comes on setting out, typed and on the map, before a step is taken; on resting; on looking round again; once;
-5. a wolf spared: she tells that the clerk pays for three, another search finds the one still owed, and the keepsake is the wolf;
-6. two characters together: one approach, one taking, a floor under each, each their own marks, draught and keepsake;
-7. a save of the old flow opens with her beside the character, going along; an ended lesson is as it was;
-8. with her gone, dead or away the hunt is an ordinary one and the board the ordinary board; one paid without her gets the keepsake at a visit;
-9. the hunt is not handed back; no chance meeting in the wood until it has been left;
+3 to 9. the same by the pane, in another order, by two characters, from an older save and without her: day_more_1056_test.py;
 10. what she keeps of the day is written on her record when it happened, of the character by id.
 Run: python tools/sim/day_1056_test.py"""
-import json
-import sqlite3
 import sys
-from types import SimpleNamespace as NS
-sys.path.insert(0, ".")
-import simlib
-stub = simlib.Stub("warrior", 1056)
-simlib.install(stub)
-SHOWN = simlib.quiet_console()
-import ui.console as uc                                                                    # noqa: E402
-uc.put("status_block", lambda *a, **k: None)
-uc.put("combat_state", lambda *a, **k: False)
-from engine import clock, combat, data_check, ground_words, inventory, mentor, regard, routines   # noqa: E402
-from npc import unasked                                                                    # noqa: E402
-from npc.models import NPC                                                                 # noqa: E402
-from storage.campaign import CampaignStore                                                 # noqa: E402
-
-bad = []
-
-
-def check(n, ok, x=""):
-    print(("ok   " if ok else "FAIL ") + n, "" if ok else x, file=sys.__stdout__)
-    if not ok:
-        bad.append(n)
-
-
-M = mentor.M
-HER, POTION = M["npc"]["id"], M["hunt"]["potion"]
-SQUARE, HALL, WOOD, INN = "trading_square", "guild_house", "greywood", "tilted_plough"
-DAY = 24 * 60
-ORDER = []                                                   # what reached the page, in order: (kind, label, words); "says" in someone's card
-uc.put("narrate", lambda t, speaker="", **k: ORDER.append(("says" if speaker else "narrate", speaker, str(t))))
-uc.put("npc_says", lambda label, speech, gesture="": ORDER.append(("says", label, str(speech))))
-uc.put("say", lambda t, s="", *a, **k: ORDER.append(("says", s, str(t))))
-uc.put("dialogue", lambda b, s, t, a: ORDER.append(("says", s, str(t))))
-uc.put("note", lambda m, *a, **k: ORDER.append(("note", "", str(m))))
-ASKED = []                                                   # (title, the request's user text)
-real = simlib.below()
-
-
-def chat(**k):
-    title = k["format"].get("title")
-    ASKED.append((title, "\n".join(str(m.get("content", "")) for m in k["messages"] if m.get("role") == "user")))
-    if title == "NPCVoice":
-        raise ConnectionError("the model server cannot be reached")          # her written lines are said, so each is known by its words
-    return real.chat(**k)
-
-
-SPY = simlib.stand_in(chat=chat, embed=None)
-routines.away = lambda *a, **k: False                        # who is here is the test's to say
-TOLD = [0]
-
-
-def narration(u, k):
-    TOLD[0] += 1                                             # a passage of its own each time, so none is sent back as said before
-    return {"text": f"The day goes on around you, passage {TOLD[0]}."}
-
-
-stub.a_Narration = narration
-CHOICE = [{"kind": "attack", "target": "e0"}]
-stub.bot = NS(combat_choice=lambda: dict(CHOICE[0]))
-
-
-def game(name, location=SQUARE, minutes=240, quiet=True, **fields):          # (minute 0 is 08:00: noon, the clerk at the desk)
-    g = simlib.campaign(f"day_1056_{name}", seed=1056, location=location, minutes=minutes, never_mentor=False)
-    ws = g.scene
-    ws.open_world()
-    simlib.notes_seen(ws)
-    if quiet:
-        ws.maybe_encounter = lambda *a, **k: False            # the road is no part of it, but where a check says so
-    ws.player.character.coins = 5000
-    for k, v in fields.items():
-        setattr(ws.player, k, v)
-    ws.store.save_player(ws.player)
-    ws.enter(location)
-    return g, ws
-
-
-def line(ws, text="I look around.", **step):
-    """One typed line, read as this step; what reached the page of it."""
-    stub.plan, o = [step or {"kind": "look"}], len(ORDER)
-    try:
-        ws.play(text)
-    finally:
-        stub.plan = None
-    return ORDER[o:]
-
-
-def pane(ws, command):
-    o = len(ORDER)
-    ws.play(command)
-    return ORDER[o:]
-
-
-def fought(ws, text="I strike at the nearest one.", **choice):
-    """One line of a fight, read as this choice."""
-    CHOICE[0] = choice or {"kind": "attack", "target": next((e.id for e in ws.combat.fight.enemies()), "e0")}
-    return line(ws, text)
-
-
-def put(ws, change):
-    """A change to the fight under way, saved as the game saves it."""
-    with ws.operation("test", ""):
-        change(ws.combat.fight)
-        ws.store.save_combat(ws.combat.to_json())
-
-
-def words(got, kind=""):
-    return " ".join(w for k, _, w in got if not kind or k == kind)
-
-
-def hers(ws):
-    return ws.store.load_npc(HER)
-
-
-def told(ws, who=""):
-    return list(regard.of(hers(ws), who or ws.acting).told)
-
-
-def here(ws):
-    """How many of her stand where the character stands: her record among the people present, and nothing of the old flow's."""
-    return sum(n.id == HER for n in ws.present) + sum(m.get("story") == "maren" for m in ws.player.party)
-
-
-def owner(ws):
-    from engine import along
-    return next((r["owner"] for r in ws.store.situations(along.KIND, states=("active",)) if along.ref_of(HER) in r.get("refs", ())), None) \
-        if hasattr(ws.store, "situations") else ws.mentor_along()
-
-
-def stage(ws, who=""):
-    return mentor.stage(ws.player_of(who or ws.acting))
-
-
-def draughts(ws, who=""):
-    return sum(i.quantity for i in ws.player_of(who or ws.acting).character.inventory if i.good == POTION)
-
-
-def row(i, **when):
-    """The row of her day with this id whose `when` says this, and its written lines as they are said."""
-    return next(r for r in M["day"] if r["id"] == i and all((r.get("when") or {}).get(k) == v for k, v in when.items()))
-
-
-def lines_of(r, **slots):
-    texts = [t["line"] for t in r.get("tells") or ()] + ([r["asks"]["line"]] if r.get("asks") else [])
-    return " ".join(unasked.fill(t, slots) for t in texts)
-
-
-def by_her(got):
-    return words([x for x in got if x[0] == "says"])
-
-
-def to_board(ws):
-    line(ws)
-    line(ws, "I go to the guild hall.", kind="move", destination=HALL)
-    return line(ws, "I pay the fee and sign the register.", kind="join_guild")
-
-
-def to_wood(ws):
-    to_board(ws)
-    line(ws, "I take the wolf hunt.", kind="accept_quest", item="1")
-    return line(ws, "I head to the Greywood.", kind="move", destination=WOOD)
-
-
-def find(ws):
-    return line(ws, "I search for wolves.", kind="search", seek="wolves")
-
-
-def win(ws, n=30, spare=0, by=None):
-    """The fight under way won by the character's own blows, the foes at one health and their own going wide; `spare` left breathing."""
-    def ready(f):
-        for e in f.enemies():
-            e.hp, e.always_miss = 1, True
-        for e in f.enemies()[:spare]:
-            e.hp, e.unconscious_round = 1, f.round
-    put(ws, ready)
-    o = len(ORDER)
-    for _ in range(n):
-        if ws.combat is None:
-            break
-        fought(ws)
-    return ORDER[o:]
-
-
-def skin(ws):
-    return line(ws, "I skin the wolves.", kind="harvest")
-
-
-def paid(ws):
-    return line(ws, "The wolves are dead. Here is the contract.", kind="talk", target=ws.clerk_here().id)
-
-
-def end_troll(ws, give=False):
-    """The troll's fight from its first round to its end: her hurt, the draught or none, the word."""
-    got = [fought(ws, "I set my guard.", kind="defend")]
-    if give:
-        got.append(fought(ws, "I give Maren the healing draught.", kind="item", item="healing draught", target=HER))
-    got.append(fought(ws, "I set my guard.", kind="defend"))
-    if ws.combat is not None:
-        put(ws, lambda f: setattr(f, "mentor_word", True))     # what they say to her that means they are clear (f1057, the reply's own field)
-    for _ in range(5):
-        if ws.combat is None:
-            break
-        got.append(fought(ws, "I set my guard.", kind="defend"))
-    return got
+sys.path.insert(0, "tools/sim")
+from maren_day import (DAY, HALL, HER, INN, M, ORDER, SQUARE, WOOD, by_her, check, draughts, find, finish, fought, game, here, hers, line, lines_of, paid,
+                       pane, put, row, simlib, skin, stage, to_board, told, until_held, visit, win, words)
+from engine import clock, data_check, ground_words, mentor, regard
+from npc import unasked
+from npc.models import NPC
 
 
 # ---------------------------------------------------------------- 0. the startup check
@@ -256,7 +52,7 @@ for name, change, word in (
     check(f"...it refuses {name}", any(word in p for p in got), got)
 
 # ---------------------------------------------------------------- 1. for anybody
-g, ws = game("anybody", location=INN)
+g, ws = game("day_1056_anybody", location=INN)
 with ws.operation("test", ""):
     for nid in ("orla_x", "tam_x"):
         n = NPC(id=nid, name=nid[:4].strip("_").title(), people="human", role="farmer", location=INN, traits=[], trust=50)
@@ -296,7 +92,7 @@ ws.orenna_tick = _tick
 g.close()
 
 # ---------------------------------------------------------------- 2. the day, typed
-g, ws = game("typed")
+g, ws = game("day_1056_typed")
 COUNT = []
 got = line(ws); COUNT.append(here(ws))
 check("2. she comes over and says who she is", told(ws) == ["meet"] and "Maren Holt." in by_her(got) and stage(ws) == "met", (told(ws), got))
@@ -325,23 +121,6 @@ P1 = ground_words.say("stands_by", mentor=mentor.NAME)
 check("...the pane's line that she will not fight this one is told before anything she says", P1 in words(got, "note")
       and words(got).index(P1) < words(got).index("I'm right behind you."), got)
 check("...and she says where she is", lines_of(row("found")) in by_her(got), got)
-
-
-def until_held(ws, times):
-    """Rounds with one health left, the foes past killing, until the floor has held in so many; the last of them."""
-    def frail(f):
-        f.player.hp = 1
-        for e in f.enemies():
-            e.hp = e.max_hp = 999
-    got = []
-    for _ in range(40):
-        put(ws, frail)
-        got = fought(ws)
-        if len({x.round for x in ws.combat.fight.facts if x.kind == "held"}) >= times:
-            return got
-    return got
-
-
 got = until_held(ws, 1)
 check("...a killing blow is caught, and she says to drink the draught they carry", told(ws)[-1] == "floor" and lines_of(row("floor", draught=True)) in by_her(got), (told(ws), got))
 check("...no second is handed to one who carries it", draughts(ws) == 1 and ws.player.mentor["given"] == ["draught"], ws.player.mentor["given"])
@@ -394,7 +173,6 @@ with ws.operation("test", ""):
     ws.refresh_present()
 line(ws, "I go to the guild hall.", kind="move", destination=HALL)
 got = paid(ws)
-parting = row("parting", event="paid")
 check("...paid, the lesson is over", stage(ws) == "done" and 0 <= ws.minutes - ws.player.mentor["paid"] < 60 and not mentor.has_contract(ws.player),
       (stage(ws), ws.player.mentor.get("paid"), ws.minutes, got))
 check("...the keepsake is the one their own fight earned, in the pack and in her words", ws.player.mentor["keepsake"] == "hare"
@@ -403,17 +181,6 @@ kept = [i for i in ws.player.character.key_items if "hare" in i.name]
 check("...one thing, which says why", len(kept) == 1 and "you went down twice" in kept[0].description, kept)
 check("...she stays some days yet", clock.day(hers(ws).stays_until) == clock.day(ws.minutes) + M["stays"]["done"], (hers(ws).stays_until, ws.minutes))
 check("...and is not gone", not hers(ws).gone and hers(ws).location == HALL)
-
-
-def visit(ws, minute):
-    """Out, and back into the guild house at this minute."""
-    line(ws, "I go out to the square.", kind="move", destination=SQUARE)
-    with ws.operation("test", ""):
-        ws.store.meta.minutes = minute
-        ws.refresh_present()
-    return line(ws, "I go to the guild hall.", kind="move", destination=HALL)
-
-
 was = len(told(ws))
 got = visit(ws, DAY + 240)
 check("...the same day she has said what she had to", len(told(ws)) == was and not by_her(got), (told(ws), got))
@@ -430,11 +197,9 @@ check("...and on her last day she is packed, and says where she goes", told(ws)[
 check("...one of her, all day long", all(c == 1 for c in COUNT[:-1]) and COUNT[-1] == 0, COUNT)
 check("...each thing said once, nothing handed over twice", len(set(told(ws))) == len(told(ws)) and ws.player.mentor["given"] == ["draught", "hers", "keepsake"],
       (told(ws), ws.player.mentor["given"]))
-check("...and nobody died of it", ws.player.character.dead is False if hasattr(ws.player.character, "dead") else True)
-MEM = [m.text for m in __import__("engine.memory", fromlist=["x"]).held_by(ws.store, HER)] if hasattr(__import__("engine.memory", fromlist=["x"]), "held_by") else simlib.remembered(ws.store, HER)
+check("...and nobody died of it", ws.player.character.deaths == 0)
+MEM = [m["text"] for m in simlib.remembered(ws.store, HER, subject=ws.acting)]
 check("10. what she keeps of the day: the wolves, how often she caught them, the draught, the hand-in, of the character by id",
-      all(any(w in str(m) for m in MEM) for w in ("killed the wolves", "twice", "healing draught into me", "handed in that first contract")), MEM)
+      all(any(w in m for m in MEM) for w in ("killed the wolves", "twice", "healing draught into me", "handed in that first contract")), MEM)
 g.close()
-
-print(f"\n{'FAILED: ' + str(len(bad)) if bad else 'ALL PASS'}", file=sys.__stdout__)
-sys.exit(1 if bad else 0)
+finish()

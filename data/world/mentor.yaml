@@ -751,7 +751,7 @@ letter:
   says:
     - {text: "No cart is going to bring Dov and Linnet, so I have gone up the road to look for them.", says: "road"}
     - {when: {gave_draught: yes}, text: "I had both hands full of troll, and you got the draught into me. I have thought about that.", says: "troll"}
-    - {when: {gave_draught: no, downs: yes}, text: "You went down {times} in the Greywood, and you got up {times}. I counted.", says: "up counted"}
+    - {when: {gave_draught: no, downs: yes}, text: "You went down {times} in the Greywood, and you got up {times}. I counted.", says: "counted"}
     - {when: {gave_draught: no, downs: no}, text: "There were three wolves in the Greywood, and I never drew. I have told people about it.", says: "wolves drew"}
     - {when: {answered: {brother: 3}}, text: "I told my brother what you said to tell him. He did not believe it.", says: "brother"}
     - {when: {answered: buy}, text: "I hope it was worth the coin, what you said you would buy: {buy}.", says: "coin buy bought"}

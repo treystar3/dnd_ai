@@ -136,7 +136,16 @@ def table_problems(table: dict, slots: dict[str, dict], words) -> list[str]:
     that a `when` may ask for."""
     return (_unmet((_worded(table["know"]), "know: needs words"), (any(not r.get("when") for r in table["says"]), "says: needs a line that is always true"))
             + [f"know: {x}" for x in _slot_problems({"know": table["know"]}, slots)]
-            + [f"says {i}: {x}" for i, r in enumerate(table["says"], 1) for x in _line_problems(r, slots, words)] + _dashed(table))
+            + [f"says {i}: {x}" for i, r in enumerate(table["says"], 1) for x in _line_problems(r, slots, words) + _shared(r, table["says"])]
+            + _dashed(table))
+
+
+def _shared(row: dict, rows: list[dict]) -> list[str]:
+    """The words of a line's `says` that are in another line too, one that a letter can hold with it: such a word shows neither."""
+    when = lambda r: r.get("when") or {}
+    apart = lambda other: any(when(other).get(w, want) != want for w, want in when(row).items())
+    others = {w for r in rows if r is not row and not apart(r) for w in voiced.level(r.get("text") or "")}
+    return [f"'{w}' is in another line too, and shows neither" for w in voiced.level(row.get("says") or "") if w in others]
 
 
 def _line_problems(row: dict, slots: dict[str, dict], words) -> list[str]:

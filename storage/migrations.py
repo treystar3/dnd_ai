@@ -413,6 +413,55 @@ def _v22_posting_title(store) -> None:
             store._db.execute("UPDATE entities SET json = ? WHERE ref = ?", (json.dumps(e, ensure_ascii=False), ref))
 
 
+def _v23_maren_goes_along(store) -> None:
+    """(f1056) She goes along as herself (docs/design/87, "Older saves"). In the middle of the old lesson she was a row in the character's
+    party and her record stood in no place: the row goes, and she stands beside them and goes along by a row of her own, in a fight as
+    out of one; of two characters at it, with the first. What she has handed over is marked, so that it is not handed over twice. Who had
+    her name by the old lesson's own mark (`introduced`) has it by her record, at any step. With her gone only the party's row goes. A save
+    from before f857 has no record of her, and gets here the one its opening would have made."""
+    import json
+    from core.models import Entity
+    from engine import mentor, pulse, regard
+    from npc import authored
+    from world.loader import authored as world
+    beats = json.loads(store.load_combat() or "{}").get("fight", {}).get("mentor_beats", [])
+    given = ["draught", *(i for beat, i in (("floor", "second"), ("hurt", "hers")) if beat in beats)]
+    met, beside = {}, {}                                      # by id, in the order they were first saved: whether they have her name; where they stand with her
+    for who in store._players.ids():
+        text = store._players.text(who)
+        body = json.loads(text) if text else {}
+        me, named = (body.get("character") or {}).get("id", who), bool((body.get("mentor") or {}).get("introduced"))
+        party = body.get("party") or []
+        others = [x for x in party if not (isinstance(x, dict) and x.get("story") == "maren")]
+        if named or len(others) < len(party):
+            met[me] = named
+        if len(others) == len(party):
+            continue
+        beside[me] = body["location"]
+        body["party"] = others
+        if not others:
+            body["party_mode"] = "with"                       # as when the last of a party leaves it (services/party.py dismiss)
+        body["mentor"].update(at=body["location"], given=given)      # they stand there already: the opening is no arrival
+        store._players.put(body, who)
+    if not met:
+        return
+    her = store.load_npc("maren") if store.npc_exists("maren") else authored.make(mentor.M["npc"], world())
+    if her.gone:
+        return
+    for who, named in met.items():
+        seen = regard.own(her, who)
+        seen.met, seen.name_known = True, seen.name_known or named
+    store.save_npc(her)
+    if not beside:
+        return
+    who, place = next(iter(beside.items()))
+    pulse.move_npc(store, her, place)
+    minute = store.meta.minutes
+    store.save_entity(Entity(ref="goes_along:maren", kind="goes_along", name=her.name, pronoun="she", people=her.people, state="along", since=minute,
+                             place=place, owner=who, links={"npc": "maren"}, data={"range": ["parth", "greywood"], "set_down": "guild_house"},
+                             history=[[minute, "", "along", "brought forward from an older save"]]))
+
+
 MIGRATIONS: list[tuple[int, str, callable]] = [
     (1, "one SQLite file per campaign, with an index over people", _v1_initial),
     (2, "memories as rows (npc_memory) with a window on the record; the event journal", _v2_memory_rows),
@@ -437,6 +486,7 @@ MIGRATIONS: list[tuple[int, str, callable]] = [
     (20, "a character waiting to take Maren's hunt has her party row and her reminder's keys dropped: she stands at the hall", _v20_maren_board),   # (f862)
     (21, "each character keeps the outcomes of their recent screen inputs", _v21_input_outcomes),   # (c138)
     (22, "Maren's posting, the contract held for it and its obligation lose the old '(with her name)' from their title", _v22_posting_title),   # (f867)
+    (23, "Maren is no longer a row in the party of a character on her hunt: she stands beside them and goes along", _v23_maren_goes_along),   # (f1056)
 ]
 
 CURRENT = MIGRATIONS[-1][0]

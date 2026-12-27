@@ -20,7 +20,7 @@ import config
 from core.models import KeyItem
 from engine import battlefield, clock, combat, inventory, money, noticing, party, quests, slots
 from engine.facts import decided
-from npc import unasked, voiced
+from npc import letters, unasked, voiced
 
 M = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "world" / "mentor.yaml").read_text(encoding="utf-8"))
 NAME = M["name"]
@@ -138,6 +138,25 @@ def keepsake(player, minute: int) -> KeyItem:
     """(f1056) The animal itself, for this character to keep."""
     cut, K = animal_of(player), M["keepsake_item"]
     return KeyItem(id=f"{ID}_keepsake", name=unasked.fill(K["name"], cut), description=unasked.fill(K["description"], cut), source=NAME, day=clock.day(minute))
+
+
+def seen_through(player) -> bool:
+    """(f1058) Whether she saw this character through their first contract: she was there to the end of it, the troll's, and it is paid."""
+    return bool(player.mentor.get("troll_done")) and player.mentor.get("paid") is not None
+
+
+def letter_to(player, seen, npc, world) -> letters.Letter:
+    """(f1058) What her letter has to say to this character (mentor.yaml letter), by what was true the morning she wrote it and left, however
+    late it is found. `seen`: her regard for them."""
+    downs = player.mentor.get("saw", noticing.UNSEEN)["downs"]
+    true = {**now(player, seen, npc, world, npc.stays_until), "gave_draught": bool(player.mentor.get("gave_draught")), "downs": downs}
+    return letters.written(M["letter"], true, seen.told, {"times": times(downs), **{i: a["words"] for i, a in seen.answers.items()}})
+
+
+def letter_item(words: str, minute: int) -> KeyItem:
+    """(f1058) The letter itself, for this character to keep and to read again."""
+    L = M["letter"]["item"]
+    return KeyItem(id=f"{ID}_letter", name=L["name"], description=f"{L['description']}\n\n{words}", source=NAME, day=clock.day(minute))
 
 
 def doing(player, fight=None) -> str:
@@ -738,7 +757,8 @@ TEXTS = {"keepsake_item.name": {"animal"}, "keepsake_item.description": {"animal
          "remembers.wolves": {"them"}, "remembers.caught": {"them", "times"}, "remembers.spared": {"them", "spared_things"},
          "remembers.draught": {"them"}, "remembers.paid": {"them", "animal"}, "arrive.found_narrate": {"wolves"}, "arrive.fight_how": {"wolves"},
          "troll.narrate_arrive": {"opening"}, **{f"troll.openings.{k}": set() for k in ("skinned", "leaving", "resting", "searching")},
-         **{f"troll_combat.{k}": set() for k in ("how", "hurt_narrate", "held_narrate", "strike_narrate", "shove_narrate")}}
+         **{f"troll_combat.{k}": set() for k in ("how", "hurt_narrate", "held_narrate", "strike_narrate", "shove_narrate")},
+         **{f"letter.{k}": set() for k in ("found", "item.name", "item.description")}}                    # (f1058) what it says is npc/letters.py's to check
 COUNTS = {"stays": ("met", "done"), "troll_combat": ("waits",)}                                          # days, and rounds
 
 
@@ -756,6 +776,7 @@ def problems(D: dict) -> list[str]:
         out += [f"{name} {x}" for x in unasked.conditions_problems(rows, SEEN, noticing.words(noticing.UNSEEN))]
         out += [f"{name} {i}: needs its {k}" for i, r in enumerate(rows, 1) for k in texts if not r.get(k)]
         out += [f"{name}: its last row is for when no other is true, and asks for nothing"] if rows[-1].get("when") else []
+    D = {**D, "letter": {k: v for k, v in D["letter"].items() if k not in ("know", "says")}}
     there = {f"{table}.{at}": line for table in dict.fromkeys(k.split(".")[0] for k in TEXTS) for at, line in voiced.strings(D[table])}
     out += [f"{k}: needs its words" for k in TEXTS if not there.get(k, "").strip()] + [f"{k}: nothing reads it" for k in there if k not in TEXTS]
     out += [f"{k}: nothing fills {{{m[2]}}}" for k, line in there.items() for m in unasked.SLOT.finditer(line) if m[2] not in TEXTS.get(k, ())]

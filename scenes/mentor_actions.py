@@ -333,8 +333,9 @@ class MentorActions:
 
     def mentor_paid(self, who: str) -> None:
         """(f1056) The character `who` has handed her hunt in and been paid, with everyone who stands beside them at the same step: the lesson is
-        over. She goes along with them no longer, and stays in the town some days yet."""
-        if mentor.stage(self.player_of(who)) not in mentor.WALKS:
+        over. She goes along with them no longer, and stays in the town some days yet. (With her gone she saw nobody through, and the
+        lesson ends as it does without her: mentor_over.)"""
+        if mentor.stage(self.player_of(who)) not in mentor.WALKS or self.mentor_record().gone:
             return
         them = self.mentor_together(who)
         for cid in them:
@@ -345,6 +346,36 @@ class MentorActions:
             self.end_going_along(owner, ID)
         self.mentor_stays("done")
         self.mentor_event("paid", who, them[1:])
+
+    def mentor_letter(self, text: str) -> None:
+        """(f1058) Once she has left the town, her letter to the acting character is found last in the input that has them in its guild house,
+        as a remark is said last: an operation of its own, its call asked outside it. That it lies there is read from the records, so one whose
+        finding does not stand is found at the next."""
+        who = self.acting
+        if self.mentor_letter_waits(who):
+            self.asked_operation("letter", text, lambda op: self.mentor_letter_found(who), world=True)
+
+    def mentor_letter_waits(self, who: str) -> bool:
+        """(f1058) Has she left the character `who`, whom she saw through, a letter that is still to be found, and do they stand where it lies?"""
+        me = self.player_of(who)
+        return (mentor.seen_through(me) and "letter" not in me.mentor.get("given", []) and not self.combat
+                and me.location == mentor.hall_of(self.world) and bool(self.mentor_record().gone) and pulse.left_alive(self.store, ID))
+
+    def mentor_letter_found(self, who: str) -> None:
+        """(f1058) The character `who` reads it where it lies, and it is theirs, with the draught that stands on it. One who never had her name
+        has it from what she signed."""
+        her, me = self.mentor_record(), self.player_of(who)
+        letter = mentor.letter_to(me, regard.of(her, public_identity.face_of(self, who)), her, self.world)
+        words = console.as_shown("narrate", self.letter_of(her, who, letter))
+        page = f"{M['letter']['found']}\n\n{words}"
+        console.narrate(page)
+        self.remember_receipt({"type": "narration", "text": page})
+        me.character.key_items.append(mentor.letter_item(words, self.minutes))
+        self.to_pack(inventory.make_good(M["hunt"]["potion"]), who=who)
+        me.mentor["given"] = [*me.mentor.get("given", []), "letter"]
+        self.mentor_save(who)
+        regard.own(her, who).name_known = True
+        self.store.save_npc(her)
 
     # ---------- the pack, and the troll ----------
 

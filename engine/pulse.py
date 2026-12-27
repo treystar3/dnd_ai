@@ -13,6 +13,7 @@ with no model call, complete at birth, and re-told in the world's words when the
 rare and campaign tiers are the model's. Between pulses the drift (engine/drift.py) settles what they left.
 """
 
+import math
 import random
 import re
 from pathlib import Path
@@ -20,7 +21,7 @@ from pathlib import Path
 import yaml
 from core import yamlio
 
-from engine import clock, events, hygiene, pulselog, roads, worldstate
+from engine import clock, events, hygiene, pulselog, regard, roads, worldstate
 from engine import pulse_prompts as pp
 from llm.contracts import MotiveStep, ThreadProposal
 from llm.gateway import LLMError, generate
@@ -949,6 +950,11 @@ def journal_gone(store, npc, how: str, t: int, dead: bool, mourned: bool | None 
     store.journal(t, "npc_gone", "", npc.id, f"{npc.name} is gone: {how}", {"how": how, "place": npc.location, "dead": bool(dead), "mourned": mourned})
 
 
+def left_alive(store, npc_id: str) -> bool:
+    """(f1058) Whether someone who is gone went alive, as the journal has it."""
+    return not any(row["data"].get("dead") for row in store.journal_tail(1, target=npc_id, kind="npc_gone"))
+
+
 def remove_npc(store, world, npc, how: str, t: int, *, dead: bool, mourned: bool | None = None, live) -> None:
     """Take someone out of the story - and tie off everything any character had with them. (f430) `dead` says whether it was a death, so
     a town grieves only for its dead: the f425 night hung black cloth for three captives who had slipped their bonds, the meaning of
@@ -1066,6 +1072,15 @@ def stay_for(npc, days: int, minute: int) -> None:
     saves them."""
     midnight = minute - clock.absolute(minute) % clock.MINUTES_PER_DAY
     npc.stays_until = max(npc.stays_until, midnight + days * clock.MINUTES_PER_DAY + P["stays"]["leaves_at"] * 60)
+
+
+def days_lost(store, who: str, days: int, find) -> None:
+    """The character `who` loses these days to a death: the stay of everyone they have met is so much longer. `find`: a person by id, as the
+    caller holds them."""
+    for npc in map(find, store.stays_over(math.inf)):
+        if regard.of(npc, who).met:
+            npc.stays_until += days * clock.MINUTES_PER_DAY
+            store.save_npc(npc)
 
 
 def end_stays(store, world, now: int, *, live, on_road: str = "") -> bool:
