@@ -1,358 +1,477 @@
 # 87. Maren, a mentor worth missing (f1054 to f1059)
 
-The owner, 2026-12-26: "I also want a large effort to be put into fixing Maren. She often barely works and when she does she's
-annoying, confusing, or completely forgettable. ... making Maren an interesting character that's a good mentor for the player as the
-initial person to act as the games tutorial. The player should both learn about the game and ideally create some lasting affection for
-Maren before she leaves."
+**Can she teach someone to play and leave them sorry to lose her?** All eight bot players in the final trial were paid with Maren
+there and kept her carving and letter. Readers remembered lessons and gave the goodbyes 4.56 out of 5. The gain over the earlier
+game was 1.77 points, short of the two required. One player got fewer than five personal lines on average. Three farewells lost a
+gesture that the game mistook for an item changing hands.
 
-This finishes what docs/design/48 began, goes back on some of it (each place is named here), and adds what it did not have: a voice of her
-own, things she notices about the player, and a reason to remember her. It is being built on the branch claude/project-thread-0mgz12
-while the owner reads. Nothing of it is on main until the owner names it in typed words.
+The owner asked for this work on 26 December 2026. “She often barely works and when she does she's annoying, confusing, or
+completely forgettable. ... The player should both learn about the game and ideally create some lasting affection for Maren before
+she leaves.”
 
-## What the owner decides
+**Status.** Claude built f1054 through f1059 on claude/project-thread-0mgz12, based on main at cd315f95. Codex continued on
+codex/maren-mentor from d1c73f0e. The game code last changed at 44eadc0e. c1122 corrected two tests. This work remains on the
+branch. The owner has yet to decide the seven choices in section 4 or authorise updating recordings or merging.
 
-1. **She is given things to tell.** Doc 48 (lines 48 to 59) took her lists of points away, because they were "the script under another
-   name", and said what it cost: "She may meet a newcomer and never mention the guild hall." It cost more than that. Handed the fact and
-   nothing else, she had nothing to say: in about half of fifteen plays her first words were "Maren Holt." and no more. Now each moment
-   names one to four things to tell, and the model finds the words, in her voice. If it leaves one out it is asked once more, and its
-   second answer stands whatever it says (GOALS.md:166). *If no:* the things to tell go, and the game's own notes teach alone, as now.
-2. **Sentences you approved change.** Every one is below, as you approved it and as it becomes.
-3. **The names are mine:** Dov and Linnet, her late party; Wilf, her brother; Ansa Pike, who had her sword before her. *If no:* say
-   others. They stand in one data file.
-4. **How long she stays.** Five days from the hand-in, as doc 48 proposed, and ten from the day she first speaks to you if you never take
-   the hunt. She goes at six in the morning, never while she stands beside you.
-5. **Her healing draught comes before the fight,** not at the first blood.
-6. **She catches you in any fight in the wood while she is along.** Today only in the first: a second pack there can kill you with her
-   standing beside you.
-7. **She leaves a letter,** and a draught standing on it. It says only where she went, and promises nothing, so your later quest line is
-   free.
+**Before a merge.** On Windows 1,013 of 1,026 checks passed. The 13 failures involve saved recordings. Two strict replays stopped
+at a mismatch. A new stamp means regenerating the approved records for the reviewed build. Strict replay and the full suite still
+need to pass on the intended merge tree.
 
-## What is wrong with her today
+Sections 1 to 4 describe the experience and choices. Sections 5 to 7 cover implementation, tests and limitations. The original
+agreement is in [doc 48](48_maren_refined.md). This work continues it. Doc 48's hire list proposal depends on choice 5. Two other
+features remain open, listed in section 5.
 
-Fifteen openings were played on the real model on 2026-12-26 (main 78dedfb, five temperaments, eleven classes) and read by hand.
+## 1. A player's first days with her
 
-1. **Half of her never got rebuilt.** Up to the taking of the hunt she is a person of the world (doc 48, M1 to M9). From the taking on,
-   the old scripted flow runs: her record is taken out of the world (scenes/mentor_actions.py:501), a party row stands in for her (220),
-   and three old speech tasks write her lines.
-2. **She is a different person every campaign.** Her traits are rolled like a townsperson's: she came out lazy, cowardly, envious. She
-   made up a past to fit ("Lots of years spent hauling timber", "family back in Parth").
-3. **Her first words are often nothing** (decision 1).
-4. **She lectures.** Walls of text that name commands and panels, beside a game note that says the same (f847's first-time notes do
-   this now). In the fight she tells the player what to type.
-5. **She teaches from a script, not from what the player did.** The same lines whoever fights and however it goes.
-6. **The lesson can break or be lost.** After the wolves, "attack the wolf" starts a second pack with no floor under the player, who can
-   die. "Skin the wolves" read as a search means the troll never comes. In the troll fight the order she asks for does nothing until
-   the player also acts.
-7. **She leaves before the end.** Every play got back after 18:00, when the clerk has gone home. She said goodbye at the edge of town and
-   was gone, so nobody was there when the contract was handed in. Asked "Will I see you again?", the game answered "The words fall into
-   the thick mist without meeting an ear."
+Maren has her hand up before she sees her mistake. She thought you were one of two friends who should have arrived days ago. She
+tells you about paid work in the old granary. You can keep walking. You can also skip the lesson at character creation.
 
-## What a player meets instead
+**At the guild house** you sign for a badge and take the wolf hunt. She gives you a healing draught. Use it when you need it, she
+tells you. She asks what you will buy with your first pay.
 
-The lines quoted here were written by the game's own model (Gemma 4 12B) from the rows of this plan, not by me.
+**In the wood** she watches you fight and stays out of it unless a blow would kill you. She can notice a switch of targets, a
+useful ability you left unused or a moment when you needed to guard. When the last wolf falls, her advice draws on what you
+actually did. Skin the wolves, rest, search again or start back and the troll finds you.
 
-- **She comes over by mistake.** "I thought you were with Dov and Linnet. They're days late. I've looked at every cart that's come
-  through that turn, and it was just turnips every time." She stops and lets her hand drop to her side. "I'm Maren Holt. If you're looking
-  for a job, the guild house is at the old granary off the square. They sign anyone up."
-- **She got to A rank by being bad at this for years,** and says so. "My first contract was rats in a cellar. The rats won."
-- **She gives you a healing draught as you take the hunt:** "It's for drinking, not for saving."
-- **Under the first trees,** cutting at a bit of kindling, she teaches tracking in a line, and asks what the first thing is you will buy
-  when you are paid. She remembers the answer. (On the walk itself she says nothing unless you speak to her.)
-- **In the fight she says only words, few of them, and only about what you are doing.** "Stay on one till it drops. I did that same thing
-  on my first three. All three bit me." "Use Brutal Strike, Rook. I kept my own best stroke back a whole year for a moment that never came."
-- **After it she tells you what you did best and what nearly cost you,** taken from the fight's own record, and stands upwind while you
-  skin the wolves, because she grew up on the tanners' street.
-- **The troll is hers to hold and yours to decide.** Her pouch tears and her draught rolls to your feet: give it to her, keep it or drink
-  it, and she remembers which. "I have it. Say when you're clear, Rook." One word from you, and she ends it.
-- **Then she sits down, because her hands are shaking,** and asks for an hour by a fire. There she tells you whose sword it was: Ansa
-  Pike's, who was found with a full draught on her belt. "She'd been saving it. That's why you had yours before the wolves, and not after."
-  If you will not stop, she tells you in the hall instead, that evening or another day.
-- **In the evening, at the hall,** she is writing to her brother, who thinks she keeps the guild's books. "What do I tell Wilf I did today?"
-- **At the hand-in she gives you the bit of kindling.** It is an animal now, and which one depends on what you did: a hare if you went down
-  and got up, a hedgehog if you guarded, an otter if hardly anything touched you. It is yours to keep.
-- **She stays five days** at the table by the door, asks whether you ever bought what you said you would, and tells you the evening before that no cart
-  is going to bring her people, so she is going to look for them.
-- **Then she is gone, and there is a letter,** three to six lines, each about something you did or said.
+**At the troll** she takes a blow. Her own draught rolls to you. You can hand it back, use it yourself or keep it. When she pins
+the troll at the end of round two, she strikes immediately if everyone is clear. Otherwise you can signal that you are clear or
+step back. If you stay in her way through rounds three and four, she pushes you clear and strikes in round five. Ordinary
+conversation leaves the round waiting. Afterwards her hands shake. Rest an hour there and she tells you whose sword she carries,
+and why she cares so much about drinking a draught in time.
 
-What the player learns on the way: where paid work is, the badge, the board, that a contract is walked to and its quarry looked for,
-abilities, guarding, keeping to one foe, drinking a draught in time, skinning, giving an ally an item and an order, resting, the clerk's
-hours, and that the people here remember them. The commands stay in the game's own first-time notes. She never names a command or a panel.
+**Back in Parth** a closed desk can mean an evening with her while she writes to her brother. When the clerk pays, she gives you
+the animal she has been carving since you met. Which of seven animals you get depends on the fight. On later visits she can ask
+about your first purchase or offer Dov's cold mug. On her last day she pours a hot one for you. The cold mug can still turn up
+afterwards. When she leaves to look for her friends, a draught weighs down the letter she left for you.
 
-## What stays as the owner decided it
+The game explains controls in separate notes. Maren can teach a player where to find work, when to guard, how to help an ally and
+when to come back for pay. There are 98 facts she can draw on. Seven describe an active fight when their conditions hold. The
+others depend on both circumstances and the question. The model can still leave out a fact or put it in the wrong person's mouth.
 
-One Maren. She does not fight the wolves; she enters for the troll. The player cannot run and cannot lose the first hunt. She never stops
-the player on arriving anywhere, and never holds a question that eats the next line. Bare commands go through. She joins no party. The
-hand-in is no goodbye and asks no favour. The troll is not explained. Nothing is said at the town wall. She says a written line only when
-no call answers. The skip at character creation, the board that holds one posting, her journal lines, S1, T1, W1 and W2 stand.
+## 2. What the games show
 
-## The sentences you approved, and what they become
+### The archived comparison
 
-K1 to K5, L1 to L5 and E1 to E13 were set on 2026-11-25 (doc 48). They spoke to the model as "you", with the player as "they". Every new
-one is told of her as "she", and "you" is the player all through: told in the old form, the model took the two for each other in some lines,
-and in the lines run from the new rows I found none that did. {who} is what the player knows her as. "To tell" is decision 1.
+The earlier games were played with Gemma 4 12B at 78dedfb. The thirteen revised games predate the final corrections at 44eadc0e.
+The earlier bot sometimes stopped at a closed desk or repeated an order. The revised bot checks the state, sleeps and comes back.
+These runs measure what happened along those routes. They cannot tell us how many first-time players would find their way unaided.
 
-**What she knows**
+| What we checked | Earlier, 12 games | Revised, 13 games | Target set before play |
+|---|---:|---:|---|
+| Pay with Maren there | 0 | 13 | 12 of the planned 12 |
+| First words give her name alone | 3 | 0 | 0 |
+| First words explain the mistake or point to paid work | 0 | 13 | 12 of the planned 12 |
+| “What should I do first?” answered with the guild house by name | 1/4 | 0/4 | Every time |
+| Games where she names something to type | 12 | 0 found | 0 |
+| Games with a contradiction about her past or family | 6 | At least 2 | 0 |
+| Death beside her | 0 | 0 | 0 |
+| Runs stuck repeating an order to strike | 3 | 0 | 0 stalled lessons |
+| Times she promises to fight wolves | 2 | 0 found | 0 |
+| Personal lines per game, mean of the two readings | 2.21 | 11.69 | At least 5 per game |
+| How sorry readers were to see her go, mean out of 5 | 2.46 | 4.15 | At least 4 and a gain of 2 |
+| Player inputs visibly swallowed by a question of hers | 0 found | 0 found | 0 |
+| Places where she stopped the visitor who ignored her | No such run | 0 | 0 |
 
-- **K1.** *Was:* "Your party is out of the capital and was due in Parth days ago. They have not come and have sent no word. You are staying
-  some days yet, in case they do." *Becomes:* "She is waiting in Parth for her own party, Dov and Linnet, who were due days ago. They have
-  not come and have sent no word. She is staying some days yet, in case they do." The names are new, and "out of the capital" is said of her.
-- **K2.** *Was:* "Trolls keep to the hills and the old deep woods, far to the north. One in the Greywood is wrong." *Becomes:* the first
-  sentence, told when trolls are asked about; and once the troll has come, "A troll in the Greywood is wrong, and she does not know why it
-  was there." Told before it came, it gave the troll away.
-- **K3.** *Was:* "You have seen more go wrong on the roads these last seasons than you used to, and it is part of why the capital sent you
-  south." *Becomes:* the same of "she", told when the roads, news or why she is here are asked about.
-- **K4.** *Was:* "You will not join anyone's party while you wait for your own." *Becomes:* the same of "she", told when joining or hiring is
-  asked about. Handed always, she brought it up whatever was asked.
-- **K5.** *Was:* "MOTIVATION (yours, private): you have seen too many newcomers hurt or killed over things nobody bothered to show them, and
-  helping the capable ones has become a habit you do not make a sentimental thing of. If asked why you help, put it your own way, and wave
-  off thanks." *Becomes:* "She has seen too many newcomers hurt or killed over things nobody bothered to show them. If she is asked why she
-  helps, she puts it her own way, and waves off thanks." The habit goes: Ansa Pike is the reason now, and she tells it once.
+**The first step.** All four revised answers point to signing up or getting a badge. Two locate the old granary off the square. A
+third warns that entering the granary without the badge risks the stocks, even though that is where you sign up. Giving a useful
+next step and explicitly naming the guild house were counted separately.
 
-**Where the lesson stands**
+**What readers felt.** Three fresh AI readers saw shuffled, anonymous transcripts. Two read each game, without targets, titles,
+timings, fight pane or saved ending. They rated early endings on the relationship so far. We averaged the two judgments for each
+game and gave each game equal weight. The sets differ in duration, routes and repeat runs. The six common class and temperament
+pairs alone gained 1.75 points. All runs together gained **1.70**, calculated before rounding. Neither comparison reached two.
+Both readers gave at least four in 9 of 13 revised games.
 
-- **L1.** *Was:* "You watch who comes into Parth. An armed stranger with no guild badge gets taken for a bandit here." *Becomes:* "She has not
-  met you before." The bandit goes to what she says when asked what to do.
-- **L2.** *Was:* "You have spoken to this one once. They carry no badge yet." *Becomes:* "She has met you, and you carry no badge yet."
-- **L3.** *Was:* "This one has joined the guild. There is a wolf hunt on the board you would start anyone on, and you mean to go along if they
-  take it." *Becomes:* the same, of "she" and "you".
-- **L4.** *Was:* "You are along on this one's first contract, a wolf hunt in the Greywood. It is theirs to do. You do not fight their wolves.
-  You will not let a blow kill them." *Becomes:* the same, of "she" and "you".
-- **L5.** *Was:* "You saw this one through their first contract." *Becomes:* two: until the pay, "The wolves of your first contract are dead,
-  and she is with you until it is paid."; after it, "She saw you through your first contract."
-- New beside each: one line of what comes next, told only when the player asks. "What should I do first?" got no answer in the plays.
+Both readers found five personal lines in 12 of 13 revised games. On the visit with no replies the counts were four and six. One
+counted a mug and the final draught that other visitors got too. The bard's joke about a hat came back in the letter. Both readers
+gave that goodbye five. Both rangers got plenty of personal attention and still wanted her to leave them alone. Their farewells
+scored 2.5 and 2.
 
-**What has happened, in the order it can**
+**What players actually saw.** The earlier ranger was promised help on the flanks and the priest was promised cover for the first
+hit. In three earlier games the bot ordered Maren to strike 52, 54 and 54 times. Their orders were acknowledged but did not
+advance the fight. In the revised runs a priest heard that a sword was for drinking. A bard heard a dead teacher would make them
+wait a year, and a warrior heard that Wilf had been dead three years. The archive contains the displayed passages and revised end
+states. It lacks the individual requests needed to separate a missing fact from misleading narration in those turns.
 
-- **E1, her first words.** *Was:* "You have crossed over to an armed stranger who has just come into Parth. You have not met." *Becomes:* "{who}
-  has come across the street to you. She took you for one of her own party, and was halfway over with her hand up before she saw that she
-  was wrong. You have never met." *To tell:* that; her party are days late, and she has looked at every cart that came in, and it was
-  turnips; her name; where somebody with that weapon finds paid work. (Said in a room or in the hall, the door stands for the cart; to one
-  with a badge, the hunt for the guild house.) A reason to cross the street, a joke at her own expense, and what she is waiting for.
-- **E2, signed in.** *Was:* "They have just paid {fee} and signed the guild's register. They wear the badge now." *Becomes:* "You have just
-  paid {fee} and signed the guild's register, and the tin badge is yours." *To tell:* three wolves in the Greywood is the right first job;
-  she will walk out there with you.
-- **E3, the hunt taken.** *Was:* "They have taken the wolf hunt from the board. You are going with them to the Greywood." *Becomes:* "You have
-  taken the wolf hunt off the board, and {who} is coming along. She has just put a healing draught in your hand, a small green flask off her
-  own belt." *To tell:* the wolves are yours, and she will be right there; the draught is for the first time you are badly hurt, for
-  drinking and not for saving.
-- **E4, under the trees.** *Was:* "You have reached the Greywood with them. There are no wolves on the path." *Becomes:* "You and {who} have
-  walked half an hour and come in under the first trees of the Greywood. There are no wolves to be seen." *To tell:* wolves have to be looked
-  for: tracks where the ground is soft, fur caught on bark. *She asks:* what you will buy first with the pay.
-- **E5, the wolves.** *Was:* "Three wolves have found you both and are coming in." *Becomes:* "Three wolves have found the two of you and are
-  coming in. The fight is yours. {who} has stepped back a pace." *To tell:* she is right behind you; take the closest one first.
-- **E6, first blood.** *Was:* "A wolf has hurt them. You have thrown them a healing draught from your belt." *Becomes:* nothing: you have it
-  already. In the plays it came at the first scratch, and she asked for it back in the next fight. When you are badly hurt and it is still
-  in your pack, she tells you to drink it.
-- **E7, a blow held.** *Was:* "A blow that would have killed them landed, and you caught them before they fell. They are on their feet with
-  almost nothing left." *Becomes:* "A blow that would have killed you has landed, and {who} has got a hand in your collar and hauled you out
-  from under it. You are on your feet with almost nothing left, and they are still coming." *To tell:* she has you; drink the draught, now
-  (she hands you one if you have none).
-- **E8, the wolves dead.** *Was:* "The last of the three wolves is dead. They killed all three." and how often she caught them. *Becomes:* "The
-  wolves are dead, all three. You did it yourself, and {who} never drew." *To tell:* what you did best; what to do better; the hides are
-  worth coin. Both are chosen by the engine from the fight's record. One wolf spared has a row of its own.
-- **E9, the troll.** *Was:* "A troll has come out of the trees and is going for them. You are moving to put yourself between." *Becomes:* "A troll
-  has come out of the trees at you. There should be no trolls in the Greywood. {who} is already stepping in front of you, drawing her
-  sword." *To tell:* get behind her.
-- **E10, she is hurt.** *Was:* "The troll's blow landed on you and not on them. You are hurt. They are carrying a healing draught." *Becomes:*
-  "The troll's blow has landed on {who}, and not on you. She has its arm locked against her sword, and both her hands are full. She is hurt.
-  The strap of her pouch has torn, her healing draught has rolled to your feet, and you have it in your hand." *To tell:* give it to her.
-- **E11, she holds it.** *Was:* "You have the troll's blows on your guard. They lead here, and you are waiting on their word. If it does not
-  come, you will strike anyway." *Becomes:* "{who} has the troll held against the flat of her sword. She cannot swing while you are standing
-  this close. One word from you that you are clear, and she will." *To tell:* she has it; say when you are clear. A reason to wait for you.
-- **E12, the troll dead.** *Was:* "The troll is dead. You killed it, with them beside you." and whether they gave her a draught. *Becomes:* "The
-  troll is dead: {who} killed it, with one stroke." and what became of the draught (given, kept or drunk), and "Now it is over. She has sat
-  down against a tree, and her hands are shaking." *To tell:* thank you, or keep it; an hour by a fire would do you both good.
-- **E13, the hand-in.** *Was:* "They have handed in the wolf hunt and been paid. It is their first contract." *Becomes:* "You have handed in the
-  wolf hunt and been paid. It is your first contract, done. {who} has finished the bit of kindling: it is a small wooden hare, and she has
-  just put it in your hand, to keep." *To tell:* why it is a hare; she is not going anywhere yet: she will be here, at the table by the door.
+The last corrections changed the facts supplied about the carving, the brother, declining help and leaving alone. They also
+changed how the game counts the days after pay. The thirteen earlier runs cannot establish whether those changes worked.
 
-**New, not in doc 48:** her past (the tanners' street, the rank test failed twice, rats in a cellar), the cooper she did not marry, her brother,
-Ansa Pike, the fire, the evening, the keepsake, the two questions she asks and remembers, what she notices in a fight, the visits after,
-and the letter. All of it is in /mnt/project-files/maren-mentor/maren_day.yaml, which becomes data/world/mentor.yaml.
+**Time and retries.** The twelve earlier games on a cloud RTX 4090 have 613 timed inputs excluding quit. Median time was 5.4
+seconds, with two over 60 seconds. The thirteen revised transcripts have 1,081 inputs without timings or a record of retries and
+written substitutes. These counts cannot be reconstructed from the prose. Five earlier continuations mentioned by Claude are
+absent and excluded. There is no RTX 3060 measurement.
 
-## How it is built
+A normal spoken turn can require three calls. The game interprets the player's line, decides an answer and writes its words. The
+old script could take a line on the hunt before that first read. An unsolicited remark usually needs one writing call and can be
+tried once more.
 
-Lines are of main at cd315f95. Her day is data: `day` (what she says unasked), `knows` and `stands` (what an answer of hers is told),
-`saw` (what she can notice), `keepsakes`, `letter`, `stays`, in data/world/mentor.yaml. The code knows how a row is chosen, asked for,
-checked and shown, for anyone written in data. Each feature's test has a person who is not her.
+### Eight games after the final corrections
 
-### f1054. What someone says unasked is written as a passage, from what they are to tell
+On 26 December Codex replayed the eight specified routes on Windows through the game window's bridge with local Gemma 4 12B. Seven
+players got a badger, one a fox. All eight were paid with Maren there, found her letter, read it again and finished with no
+deaths. All six attempts to give Maren her draught worked. Both players who withheld a signal survived the troll. Reopening
+independent copies of the eight saves confirmed the gifts, the recorded answers and the exact words of each letter, allowing for
+whitespace.
 
-Before, `remark_due` (scenes/world.py:6064) noted one fact, and npc/life.py:493 `remark` asked for a line about it with a reply's whole
-request (npc/prompts.py:172 REMARK_SYSTEM). Now it is a moment, written by the call that writes a townsperson's reply (`npc_voice`, f1033).
+Three new AI readers rated anonymous games with no targets or end states. Two read each of the eight and each of the same twelve
+earlier games. We used the same questions and weighting as before. All 544 quotes checked against their turns.
 
-```
-npc/unasked.py (new)
-  Tell   = {tell, says: [words, any one of which shows it was said], line}
-  Moment = {id, happened, around, know, tells, asks: {id, what, keeps, line} | None, mood, shape, hands: what passes from hand to hand}
-  pick(rows, now, said)      -> the first row not said yet whose `when` is true of `now`; a word `now` does not hold is not true
-  moment(row, slots)         -> the Moment, its slots filled; a slot nothing fills raises, and the start-up check finds it first
-  passage(npc, moment, voice, context):
-      for each of two tries:
-          text  = generate("npc_voice", the system, WHO / AROUND / KNOW / FOR (what to tell, what to ask) / SHAPE / WHAT HAS HAPPENED,
-                           earlier turns = the person's own exchanges)
-          wrong = what it left out, by name + a name nobody has, a thing handed over that is not in `hands` + stock words
-          nothing wrong: return text
-      the second stands as it is. Only what is done in it can be dropped, when it hands over what the engine did not
-scenes/world.py  remark_due(speaker, moment, of=who): noted while the turn runs, asked for at its end, before its transaction (f470)
-                 remark(): what was said is kept on the speaker's own regard for that character, Regard.told (npc/models.py:42), and only
-                 once it is on the page: a moment the turn dropped is still to be said
-                 no call answered: the row's written lines, as doc 48's F lines
-npc/authored.py  voice_of(id): the block's `own`; make(): the block's traits and concern, so neither is rolled
-npc/passing.py   what is only near, looked at or touched is not handed over ("stops short of you", "taps your badge"): in the runs this
-                 check threw away good gestures, and it does for every townsperson
-```
+| What the new readers saw | Earlier, 12 games | Final code, 8 games | Target |
+|---|---:|---:|---|
+| Personal lines per game, mean | 2.75 | 11.81 | 5 or more in each game |
+| Sorry to see her go, mean out of 5 | 2.79 | 4.56 | 4 or more, up by at least 2 |
 
-Test: tools/sim/unasked_1054_test.py.
+The gain was **1.77** using the same readers for both sets, or **1.92** for the six matched class and temperament pairs. Comparing
+4.56 to the previous readers' 2.46 would change the judges halfway through. Both readers gave at least four in seven games. The
+ranger averaged 3.5 despite 11.5 personal lines. Both readers found five personal lines in seven games. The silent player got
+counts of five and four.
 
-### f1055. People written in data answer in their own voice, and what they asked you is kept
+One reader wanted to come back wearing the bard's hat just to see Maren's face. The priest said only “food” and she asked about it
+days later. Both warm players told her they would miss her. The replies about the weather and the road left readers unsure she had
+heard them. Readers could explain how to search, guard and help a wounded ally. They had also seen the game's notes and the bot's
+commands.
 
-```
-scenes/world.py:5938  voice_for: a person with a voice of their own is no longer left out (5944 to 5946)
-                      voice.know = npc/authored.py:35 known_lines(block, line, now): the rows with `about` that bear on the line, the rows
-                                   whose `when` is true now, and what they were answered
-                      voice.talk = the talk so far, and before it the last thing they said unasked, so "What did you mean?" has an answer
-npc/voiced.py:393     passage(): with a voice of their own, the words are found again unless the reply decided something (a gift, work, a
-                      bargain, a leaving, a check, a secret) or answered about the place: those keep their words, as a townsperson's do.
-                      Found again: unasked.passage of Moment(said = the line, know = voice.know), so there is one writer for both
-                      In a fight: words only
-npc/life.py:511       converse: the first call is told whose rows they are ("she" is the speaker), so it decides from the same knowledge
-npc/models.py:42      Regard.asked = {id, what, keeps, minute}: the one question of theirs that is open, for an hour, or until the next
-                      Regard.answers = {id: {words, minute}}
-llm/contracts.py:2479 reply_contract(promised, noted, asked): a field `they_answered`, there only while a question is open: the first call
-                      says in a few words what the answer was, or nothing. The engine reads no typed word for it
-                      And for anyone standing by a fight, `says_they_will`: whether the line says they will do something in it. One that
-                      does is asked for once more, and the second stands (doc 48's M13, GOALS.md:151)
-```
+**What the last changes did and missed**
 
-Test: tools/sim/own_voice_1055_test.py, with a ferryman of the test's own.
+- Both direct questions about Wilf got a living brother. Both questions about what to do first got the badge and granary. The
+  draft and the supplied facts named the guild house in both cases. Neither final reply did.
+- All seven arrivals the morning after pay triggered a scene, even before the previous day's payment time. Six players heard a
+  question about what they wanted to buy. Only the silent visitor got Dov's cold mug then. The ranger slept in the guild house and
+  was already there. The table puts several other events ahead of the mug. It also allows the cold mug after the farewell, which
+  happened to the ranger and monk.
+- All eight saw the last-day scene. No answer sent the player to meet her at the gate. The ranger, priest and one warrior lost a
+  gesture of affection. Both drafts of each goodbye had Maren adjust a strap. The game took the gesture for an unauthorised
+  transfer and cut it. “Good luck out there” got just “Keep the door barred.”
+- “Morning. Any carts?” reached Maren. The request put the carving in her description. She still told the player “You're carving
+  that wood fine.” At pay, four passages moved the start of the carving to a later point or invented a shared trip from the
+  capital. The correct fact was in all four requests.
+- Five of seven tellings of Ansa's story used “she” for the advice about drinking the draught. The handoff leaves the speaker
+  ambiguous. A warrior and the priest heard “we found her” although Maren was absent. The warrior then heard that Ansa stood a
+  head taller than Maren. The second request explicitly put Ansa at Maren's shoulder.
+- The mage's answer for Wilf went to a dwarf despite Maren being the current listener. She never remembered it. The bard's boast
+  about the hunt was read as talk. The phrase “a wager” in the generated summary triggered a repair to an immediate game of
+  chance. The engine took 3 silver 50 copper. The narrator was given that amount and described five silver changing hands.
 
-### f1056. She goes along as herself, and her day is a table
+**Time on the owner's RTX 4070 Ti SUPER.** Of 677 inputs, the median took 6.0 seconds, the 95th percentile 15.3 and the longest
+33.4. The 101 inputs with a direct reply from Maren had a median of 7.3. Of her 249 passages including letters, 191 came from a
+first attempt and 58 from a second. One attempted rewrite failed and the first answer stood. There were no written substitutes.
+The separate gateway can retry a rejected draft before a passage counts as a first attempt.
 
-```
-scenes/mentor_actions.py
-  lesson(who) -> the words of this moment, read and never stored: stage, place, armed, badge, draught, low, troll, desk, owed, days,
-                 last_day, answered
-  mentor_event(event, who, **facts):          the one door of everything she says unasked
-      she is not where `who` is, or is down: nothing. The row waits for the next event it fits
-      row = unasked.pick(M["day"], {**lesson(who), event, **facts}, Regard.told)
-      gives: the engine hands it over first (to_pack, the row's note on the page), whatever is said after
-      remark_due("maren", unasked.moment(row, slots), of=who)
-```
+## 3. What the owner has decided
 
-| Event | Raised by |
+On 26 December the owner said “Yes, give her points to tell.” This amends the November decision in doc 48. The engine supplies
+what happened and up to four points or a question. The model chooses the words. When a point is missing, the game asks once more.
+The second answer can still omit it. If no call answers, the game has written lines to use.
+
+The player may skip the tutorial. The tutorial hunt prevents defeat and escape. Trying to flee before Maren pins the troll is
+refused. Once she has it pinned, trying to flee becomes a step back within the fight, which can let her strike. Maren stands back
+at the wolves and fights only the troll. She cannot hold a player at an arrival. Her question can stay open for an hour of game
+time. The game still interprets the next input normally and can remember a voluntary answer. She joins no party. The troll remains
+unexplained. The hand-in is no farewell and she asks no favour there. Characters together at acceptance share the lesson and
+receive their own carvings. Only the contract holder gets the money and experience. The approved game notes S1, T1, W1, W2, P1 to
+P3, D1, C1, C2 and J1 to J3 remain in force.
+
+## 4. Seven choices for the owner
+
+These seven choices describe one build. You can accept or question individual parts. The branch would need changes and another
+check before a partial approval could be merged. An answer about the design alone gives no permission to stamp or merge. Asking
+the player for an extra favour is outside all seven choices.
+
+**1. Approve the revised wording and fallbacks?** The November wording covered five facts K1 to K5, five descriptions of the
+relationship L1 to L5 and thirteen events E1 to E13, plus fallback lines. The proposal tells the model “she” for Maren and “you”
+for the player. In all eight earlier returns we could check, she gave her own missing party to the player. The change in
+perspective aims to keep their histories separate.
+
+- K1 names Dov and Linnet and says that on her last day she plans to take the capital road. K2 withholds the surprise about the
+  troll until it appears and acknowledges that she cannot explain it. K3 keeps the southward journey from the capital. These three
+  facts constrain a future return.
+- K4 still rules out joining you. On her last day she wants somebody in town to know which way she went. K5 gives her reason for
+  helping in the third person.
+- Of the two approved pairs from November, “This one's yours. I step in if you're dying.” remains as a fallback. The other three
+  lines are removed. When asked to fight the wolves she answers in her own words. You can retain individual originals. Read [the
+  November sentences beside the proposed
+  wording](https://github.com/treystar3/dnd_ai/blob/d1c73f0eeb8603f57cec9b50d7f78fd0c526229f/docs/handoff_maren/doc/sentences.md).
+
+**2. Approve her history, including the teacher's name?** Dov cannot read his own map. Linnet is never late. Wilf, Maren's younger
+brother, believes she does the guild's accounts. The three travellers were looking into trouble on the roads. Maren failed the D
+test twice. Her stories include the goat, the cooper, the bucket and the rats. Ansa Pike died with a full draught on her belt.
+This gives the drinking lesson a reason. The previous plan saved the teacher's name for a possible quest. You can still reserve it
+and have Maren refer to her teacher without naming her.
+
+**3. Keep five days after pay, ten after meeting without a hunt, and the letter?** She leaves at six in the morning. She stays
+while travelling with you and gets extra time for days lost to death. If you completed the hunt with her, her letter and a draught
+wait on the table. In a shared hunt, a character can receive the letter without receiving the contract pay. You can set different
+intervals or leave word with the town alone. Asking every visitor to pass on her route was discussed. It is unbuilt and would need
+a separate decision.
+
+**4. Keep the four combat changes?** In a new campaign she gives a draught at acceptance and a replacement if she catches you with
+none left. An older save from before the first wound can mark a draught as delivered even if you never received it. Across the
+game, the item notes wait until you reach half health or an ally reaches 70 percent. This choice covers when to teach. Choice 7
+covers who receives an item and where the notes appear. Her protection extends beyond the two set fights to other fights in the
+hunt's wood while she is with you on the job. Random encounters there are suppressed during that lesson. She holds the troll for
+two additional rounds instead of the three proposed in doc 48. If everyone is already clear she strikes in round two. If you give
+the signal, even as an order, you spend the round guarding and she strikes. Other talk costs no round. If you keep playing rounds
+and stay in her way without signalling, she strikes in round five.
+
+**5. Keep hiring closed until the wolves are dead?** Both main and this branch hide the list from sign-up until the last required
+wolf falls. The restriction ends before the troll and before pay. Hiring still requires a guild hall, and the troll intercepts the
+return trip. The proposed line “The guild hires nobody out until your first hunt is done” could sound as if the restriction lasts
+until pay. This keeps the first assessment focused on the player's own fighting. Doc 48 proposed earlier access to hired help.
+Maren already has a different assessment when somebody fought beside you.
+
+**6. Let the ordinary action interpreter handle lines to her?** This reverses the December instruction to keep her special word
+rules (doc 77, line 821). It costs an extra read for a line addressed to her on the hunt. It lets a departure such as “Thanks
+Maren, off to the north gate” reach the interpreter as a departure. This choice also includes the shared check on promises to
+fight. It uses phrases and each speaker's combat role to request one rewrite of an unsupported promise. Doc 48 proposed asking the
+model to declare those promises itself.
+
+The six cases below in `data/replay/interp_cases.yaml` show how the tests changed. They check what the game does with supplied
+interpretations. The live model can still misread the words.
+
+| Player's words | Earlier expectation | Proposed expectation |
+|---|---|---|
+| you saved my ass back there, maren, thank you | A rule for Maren catches her name | Interpret it as talk to Maren |
+| "Maren, tell me about yourself" | A rule for quoted speech to Maren | Interpret it as talk to Maren |
+| Thanks Maren! | A second rule catches her name after thanks | Interpret it as talk to Maren |
+| "Thanks Maren!" | A second rule catches quoted thanks | Interpret it as talk to Maren |
+| I flip Maren a copper coin. 'For luck on the hunt. Keep it.' | Give the coin to her party slot | Give it directly to Maren beside you |
+| Thanks Maren, off to the north gate | Tested at the board because the hunt could swallow the walk | Test leaving during the hunt, including thanks followed by movement |
+
+**7. Keep the other shared changes?** These affect the whole game. You can identify any part to hold back.
+
+- If a line names nobody and there is no current listener, the game can look back to the last person the acting character spoke
+  with who is present and is not travelling along. If that fails it can still select the first person present.
+- The combat interpreter chooses who receives an item. In Claude's trials, giving to an ally improved from 135 of 144 to 144 of
+  144. Using an item yourself fell from 86 of 88 to 82 of 88. One miss was “I drink Maren's draught.”
+- A passage that puts an absent person in the scene gets another try.
+- A kept item shows its own words when examined. This lets players read the same letter again.
+- A closed desk gives the clerk's hours.
+- Teaching notes come last. The health thresholds are in choice 4.
+
+Adopting the changes would require updating the November decisions in GOALS.md lines 151 and 153 about the points to tell, two
+fallback pairs and the extra read. Lines 154 and 230 still use the old questions as examples. None of those decisions has been
+edited.
+
+## 5. How it works
+
+These references were generated from codex/maren-mentor.
+
+| Feature | What the engine or model does |
 |---|---|
-| approach, signed | mentor_comes_over 535, mentor_signing 575 (built with f1054). Only the approach waits for a talk to end; the others end the clerk's |
-| taken | mentor_taken 635 |
-| arrived | mentor_step 403, the tick after an arrival; after a move by the pane as well, where the remarks are said too (scenes/world.py:3080) |
-| fight, round, won | mentor_wolves 668, mentor_round 695 (from scenes/combat_scene.py:1130), mentor_fight_over 750 |
-| refused | scenes/combat_scene.py:1138 `barred` |
-| rested | scenes/world.py:6849 on_wait, an hour or more |
-| hall | mentor_step, in the guild house with her there, once a visit |
-| paid | ContractDone for her hunt (scenes/guild_actions.py:841) |
+| f1054 | Writes unsolicited speech and movement from the event |
+| f1055 | Gives an authored person a consistent voice and keeps answers to their questions |
+| f1056 | Selects moments from data, accompanies the hunter and catches a fatal blow |
+| f1057 | Waits for the signal to strike and resolves the recipient of carried items |
+| f1058 | Handles the carving, stay, letter, teaching notes and migration 23 |
+| f1059 | Removes the old script and transfers its surviving checks |
 
-```
-engine/noticing.py (new, pure: any fight, any fighter, from the fight's facts)
-  notices(fight, me) -> held, low, first_down, split, unused, open: true this round, with their figures
-  review(fights, me) -> drank, killed_with, guards, downs, touched, split, stayed, used, unused, spared
-going along      mentor_taken: begin_going_along(who, "maren", [parth, greywood], the guild house) (scenes/arc_actions.py:858) in place of
-                 the party row (220) and of taking her out of the world (501). Outside the range she waits at the guild house, and goes
-                 on with the character when they are back in Parth. It ends at the guild house, at the first arrival there after the
-                 troll is dead or at the hand-in, whichever is first
-the floor        engine/damage.py:442 holds for whoever has a floor_holder (f863), not for `mentor`; scenes/combat_scene.py:304 begin: a
-                 fight in the hunt's place while she is along has her for it. Barring the ways out stays with her two set fights
-nothing else     scenes/world.py:583 maybe_encounter: no chance meeting in the hunt's place from the taking until the troll is dead, and a
-                 search or an attack on a wolf there finds the lesson's own next thing: the pack, the wolf still owed, or the troll
-the game's words P1 before the first blow, P2 and P3 where they are refused, D1 for handing the posting back (doc 48), in place of
-                 mentor_refuse 734 and guild_actions.py:574. The hire list is open during the first contract (M10b)
-her memory       what a character did is written to her record when they did it, naming them (M16)
-goes             the lines for her alone in scenes/combat_scene.py (903 to 1012, 1077 to 1092): she is one of `present`
-```
+### How the data describes Maren
 
-Test: tools/sim/day_1056_test.py (the picker on a table of the test's own; each event says its row once), tools/sim/noticing_1056_test.py
-(bandits, two characters, a hire).
+`data/world/mentor.yaml` contains her events, dialogue facts and the rules for choosing among them. The shared selection and
+writing code has tests with other characters.
 
-### f1057. The troll
-
-```
-engine/combat.py:3327 mentor_script
-  first round   its blow lands on her. The engine puts her draught in the character's pack and says so
-  then          she holds it (mentor_phase 2) and waits for the word
-  the word      an order to her to attack, as the reader hears orders today; or a line said to her whose answer says so: while she waits,
-                the reply's contract has a field `they_are_clear`, there only then (llm/contracts.py:2479). No typed word is matched.
-                It costs no turn: the round is played ("wait"), and she strikes before the troll acts (mentor_strikes 3359)
-  no word       after two rounds held she strikes all the same (today three)
-the coming      at the end of the skinning (790); or, when the wolves are left as they lie, on setting out (scenes/world.py:5399
-                travel_route: met before a step is taken, with T1), on resting there, or on searching again. The walk is met, not
-                refused (GOALS.md:215)
-the draught     given to her, kept or drunk: read from the fight's facts when it ends
-```
-
-Test: tools/sim/troll_1057_test.py.
-
-### f1058. After: the fire, the hall, the keepsake, the days, the letter
-
-```
-data/rules/notes.yaml  `resting`, the first time a character is hurt and out of a fight: how to rest, in the game's voice
-paid                   review -> keepsakes: the first whose `when` is true -> KeyItem "a small wooden hare" (core/models.py:214), its
-                       description saying why
-npc.stays_until        the approach: ten days on. The hand-in: five. At six in the morning
-engine/pulse.py        whoever's stays_until has passed leaves for good, with their block's `gone` and `news` (W1, W2; engine/mentor.py:583
-                       does it today), unless a character is beside them or they go along with one: then the next morning
-the letter             at the first coming into the guild house after that, for a character she saw through: a KeyItem with its words, and a
-                       draught. One call, its own contract (llm/contracts.py NPCLetter), from the lines of `letter.says` that are true;
-                       a line left out is asked for once more; no call answers: the lines as they are written
-```
-
-Test: tools/sim/after_1058_test.py, with a made-up buyer who leaves by the same rule (M24, M25).
-
-### f1059. What the old flow leaves is deleted
-
-The three tasks that wrote her speech (`mentor_speech`, `mentor_voice`, `mentor_chat`: contracts, budget, sampling, audit rows); mentor_say,
-speak, voice, show, talk, narrate, seed, line and the intercepts that took lines said to her ahead of the reader (scenes/mentor_actions.py:58 to
-390, 597 to 634); what they read in data/world/mentor.yaml and engine/mentor.py; her closed join command (scenes/party_actions.py:139 to 164).
-163 test files name her, and 21 of them call the old flow's own functions. Those that pin its words are rewritten to pin the rule they
-were for, each named in the build log. Rows M18 and M19 of doc 48.
-
-## Two characters, and older saves
-
-- **Two together take the hunt together:** she goes along with the one who took it, and what she says is about whoever it happened to. The
-  floor holds for both. A draught, a word, an answer and a keepsake are each character's own, by id.
-- **One apart** while she is out finds the ordinary board, and can take ordinary work. She comes back, and will still go with them.
-- **She has left, and the hunt was never taken:** the board is the ordinary board. Her posting taken already is an ordinary hunt.
-- **A save made in the old flow** is put right as it is opened, once (storage/migrations.py, a step of its own): the party row goes, she
-  stands beside the character and goes along, inside a fight too. A save that finished the lesson keeps her gone.
-
-## What becomes of doc 48's rows
-
-Built here: M13 (f1055), M10a, M10b, M10c, M12a, M12b, M16, M21 and M22 (f1056), M14b (f1056, by noticing), M15 and M23 (f1057), M17, M24 and
-M25 (f1058), M18 and M19 (f1059). **Not built:** M14a (a hire's held blow names who held it), M20 (the guild's people explain the board and a
-fight) and M26 (who has come looking for you says why). They are no part of her lesson, and stay on doc 48's list.
-
-## How it will be judged
-
-The same fifteen openings, played again on the real model by the same five temperaments, scored blind against today's by a reader who
-does not know which is which:
-
-| Counted in both sets, the same way | To pass |
+| Key | What it holds |
 |---|---|
-| Plays whose lesson reaches the hand-in with her there (today none) | every play |
-| Lines of hers that name a command or a panel (today in every play) | none |
-| Lines that say she will fight the wolves | none |
-| People, places or a past she makes up | none that contradicts her rows |
-| "What should I do?" answered with the next step | every time |
-| Lines that could only have been said to this player | at least five a play |
-| How sorry the reader would be to see her go, 1 to 5 | 4 or more, and at least 2 above today's |
+| `npc` | Identity, fixed traits and concerns, 14 sample exchanges, four passage shapes and 98 facts |
+| `day` | 38 rows for 27 moments. A row describes when it applies, what happened, the setting, relevant facts, up to four points, an optional question and written fallbacks |
+| `gives` | Items each character can receive once, including the initial draught, a replacement, Maren's own draught and the carving |
+| `saw`, `keepsakes` | Six strengths, five things to improve and seven animals. The first matching entry in each list wins |
+| `stands`, `stays`, `letter` | Relationship at each stage, how long she stays and what her letter may say |
+| `troll`, `troll_combat` | How the encounter starts, round rules and text |
 
-The rows' written lines and the game's notes are read blind twice before the owner reads them (GOALS.md:152). Then the full suite, the
-goldens re-stamped because data changes, and the owner's own play.
+engine/mentor.py:73 `now` reads the current stage, location, desk hours, draught, trust, days since pay and saved answers.
+engine/mentor.py:87 `true_of` adds event-specific facts. At startup engine/mentor.py:441 `problems` checks conditions,
+placeholders and punctuation in the data.
 
-## What a fresh reader found in the first draft (2026-12-26), and where it is answered
+engine/noticing.py:25 `notices` reads the fight record each round. engine/noticing.py:48 `review` assesses the result when the
+fight ends. Both work for any watcher and fighter.
 
-1 the reversal of doc 48 said openly, and no written line added to an answer: decision 1, f1054. 2 a sentence given as the owner's that was
-doc 47's: struck. 3 words of a `when` that never came true, 5 rows that clash, 6 things she was written to hand over, 13 rows untrue in some
-plays, 14 slots nothing fills, 16 the saved draught told too often: her rows, all put right. 4 who hears an event, and when: f1056. 7 two
-characters, 12 older saves: their section. 8 when a stay begins: f1058. 9 what counts as the word in the troll fight: f1057. 10 P1 to P3, D1
-and the rows of doc 48: f1056 and the list above. 11 what is said after a move by the pane: f1056. 15 both sides of each changed sentence
-quoted: above. 17 marked as said only once shown: f1054. 18 which quoted lines are the model's, the silent walk, the letter's length, how
-many tests name her, decisions first: above.
+### How the engine selects a moment
+
+The same code runs for a click and a typed action. Each of eleven events (engine/mentor.py:52 `EVENTS`) starts at the action that
+causes it. Apart from the initial approach and the letter, Maren's unsolicited actions and words pass through
+scenes/mentor_actions.py:81 `mentor_event`.
+
+1. Check that she is with the acting character. If she is absent, a later event can still qualify.
+2. For each character, give the first eligible item they have yet to receive and show its note on their page.
+3. Find the first eligible row in `day` that she has yet to say to this character. npc/unasked.py:64 `pick` and npc/unasked.py:71
+`holds` check the conditions in table order. engine/mentor.py:93 `moment_of` fills the row with the current facts.
+4. Queue the remark at scenes/world.py:6152 `remark_due`. A later remark can replace it during the same input.
+5. At the end of the input, outside the transaction, scenes/world.py:6182 `say_remarks` requests the passage, shows it and records
+that she said it. Game notes come last.
+
+### How the words are written
+
+npc/unasked.py:203 `passage` uses the same `npc_voice` call as a townsperson's reply. It supplies sample exchanges, recent
+conversation, the speaker, surroundings, relevant facts, points to convey and the shape of the passage.
+
+If a point is missing, a name is new, a gift never changed hands or the speaker promised to fight beyond their role, the game asks
+again. The last answer that arrived stands. When an action in the passage fails the checks, the game can keep just the spoken
+words (npc/unasked.py:251 `_tried`). If the initial call fails even after a gateway retry, an unsolicited remark falls back to the
+written lines in its row.
+
+### How she answers
+
+Once the ordinary action interpreter has selected Maren as the listener, two more calls produce her answer.
+
+1. npc/authored.py:62 `known_lines` filters her facts to those true now and ranks them by relevance to the player's words. The
+first call, `npc_conversation`, decides how to answer, drafts a plain reply and selects relevant facts by ID.
+2. scenes/world.py:5981 `voice_for` and npc/unasked.py:217 `answer` supply the second call, `npc_voice`, with those facts and any
+near matches to the questions attached to a row. They also supply her relationship with the speaker and her role in a fight. When
+the player gives the signal to strike, that new situation takes precedence.
+3. Usually the second call gets only sentences from the draft with a name or number missing from the supplied facts. When the
+player asks about a place and none of her rows apply, it gets the whole draft. A reply fixed by the game, a real transfer or a
+failed writing call can leave the plain reply on the page.
+
+Claude found that supplying the entire draft could produce a flat repetition, while relying on the first call alone could select
+the wrong fact. The current approach can still omit a needed fact.
+
+A question she actually asked stays open for an hour of game time. The first call identifies the answer. The game keeps it if the
+player's line contains all its words or at least half its significant word stems (npc/unasked.py:304 `answered`, npc/life.py:689
+`apply_answer`). A table of roles and promises in `data/rules/reply.yaml` applies to anyone beside a fight, both in replies and in
+unsolicited remarks (engine/reply.py:287 `oversteps`).
+
+### The hunt and protection from a fatal blow
+
+Accepting the contract triggers scenes/mentor_actions.py:302 `mentor_taking`. Maren follows the hunter through `engine/along.py`
+without taking a party slot. A search in the wood during the hunt finds as many wolves as the contract still requires
+(scenes/mentor_actions.py:385 `mentor_search`). A wolf left alive can mean another search. Characters together at acceptance share
+the lesson. Each receives their own messages and gifts. When the holder hands in the contract, the lesson ends for everyone.
+
+The fight's `floor_holder` determines who can catch a fatal blow (engine/combat.py:3905 `floor_by`). `Combat.mentor` controls
+whether anyone can flee. Separating those checks lets Maren protect the player in a fight they can leave.
+scenes/mentor_actions.py:66 `catches` selects her for fights in the wood during the lesson. If she is down or has left the fight,
+she cannot catch a blow. engine/damage.py:322 `held_line` names both people.
+
+### The troll's rounds
+
+Skinning, leaving, resting or searching can trigger scenes/mentor_actions.py:415 `mentor_troll_comes`. The troll can intercept
+someone who starts walking away (GOALS.md line 215).
+
+1. The troll's first blow costs Maren 40 percent of her health. Her draught lands in the player's hand.
+2. At the end of round two she holds the troll. She strikes immediately if everyone is clear. Otherwise the troll waits without
+acting.
+3. A question or ordinary talk costs no round. If she understands speech, including an order, as the signal that you are clear,
+the game plays a round with you guarding and she strikes. A line recognised as all questions cannot be the signal
+(npc/unasked.py:298 `all_questions`).
+4. Before the hold the game refuses flight. During the hold it converts flight to a backwards move within the fight. Moving out of
+reach can let her strike in that round.
+5. If the player remains in the way without signalling through rounds three and four, she pushes them clear and strikes in round
+five. Conversation alone can leave the fight waiting.
+
+The combat logic lives in engine/combat.py:3338 `mentor_script`, engine/combat.py:3377 `clear_to_strike` and engine/combat.py:3389
+`mentor_strikes`. The scene handles speech in scenes/combat_scene.py:997 `heard_by` and scenes/combat_scene.py:1012 `stand_clear`.
+The interpreter distinguishes a waiting fighter from an observer using scenes/combat_prompts.py:48 `WAITS` and
+scenes/combat_prompts.py:51 `HEARS`. The earlier version acknowledged the order but waited for a round that the order did not
+start.
+
+### The stay and the letter
+
+A visitor's record holds the date they plan to leave. engine/pulse.py:1062 `stay_for` sets it, engine/pulse.py:1069 `days_lost`
+adjusts it and engine/pulse.py:1078 `end_stays` ends the stay and informs the town. Maren gets one date when you meet and another
+when you receive your pay. She has no deadline while travelling with you.
+
+A character who completed the lesson finds the letter at the guild house after she leaves (scenes/mentor_actions.py:353
+`mentor_letter`). It uses the facts from the morning of her departure, however late the player finds it (engine/mentor.py:135
+`letter_to`). npc/letters.py:88 `write` checks the requested points and can ask once more. If no answer arrives the written lines
+become the letter. Key Items keeps the displayed text for later reading.
+
+### Older saves
+
+Migration 23 (storage/migrations.py:418 `_v23_maren_goes_along`) moves Maren from a party slot to a companion role, even during a
+fight. It records earlier gifts so they will not be handed over twice. A character separated from her by death can find her at the
+guild house. Characters who knew her name still know it. She remembers the first four things they told her during an unfinished
+lesson.
+
+The migration sets her traits, concern and departure date. It creates a missing record only if someone has met her. If she already
+left, it removes obsolete rows. One limitation remains. A save from before the first blood counts the draught as already
+delivered.
+
+### What f1059 removed
+
+The commit removed 4,486 lines and added 1,366 across 132 files. The deletions include the following.
+
+- Three model tasks specific to Maren, with their contracts, prompts and rows.
+- Her scripted lessons and topics, party membership and flags, word rules ahead of the reader, and dedicated rows for quirks,
+  memory and truth.
+- The bracketed slot system in `engine/slots.py` and `data/rules/slots.yaml`. A startup check guards against leaving an unfilled
+  slot on the page.
+- Three tests of retired behaviour. `docs/design/48_build_log.md` lists the rewritten tests and the rules they still cover.
+  `gone_937_test` checks for reintroduced dependencies.
+
+This implements M10a, M10c, M12a, M12b, M13 to M19 and M21 to M25 from doc 48. M10b depends on question 5. M20 would have guild
+staff explain the board and combat. M26 would have people who came looking for you say why. Both remain open.
+
+### Changes shared with the rest of the game
+
+| What | Where |
+|---|---|
+| Authored voices in unsolicited speech and replies | npc/authored.py:39 `own_of`, scenes/world.py:6010 `voice_of` |
+| A fallback for unnamed speech looks for a previous listener present, excluding people walking along | scenes/world.py:4908 `last_talked` |
+| Choosing the recipient of an item in combat | scenes/combat_scene.py:1448 `handed_to`, and `buff_for` in scenes/combat_prompts.py |
+| Detecting people described in the wrong location | engine/phantoms.py:119 `elsewhere` |
+| Reading the saved description of a keepsake | scenes/inventory_actions.py:711 `look_over` |
+| Health thresholds and display order for teaching notes | data/rules/notes.yaml `health_share`, scenes/world.py:2070 `show_last_notes` |
+| Giving opening hours at a closed desk | scenes/guild_actions.py:715 `desk_opens` |
+| Checking promises to act in a fight | npc/life.py:501 `in_their_part` |
+
+## 6. How it is tested
+
+The scripts in `tools/sim` exercise the common rules with other characters as well as Maren.
+
+| Test | Behaviour covered |
+|---|---|
+| unasked_1054_test | Row eligibility, duplicate prevention, retries for omissions and calls outside the transaction |
+| own_voice_1055_test | Consistent voice, saved answers and restrictions on promises to fight |
+| day_1056_test | Typed actions through the lesson, gifts, messages and missing data |
+| day_more_1056_test | Clicks, multiple characters, different order, older saves and skipping the tutorial |
+| floor_1056_test | Catching a fatal blow in an escapable fight, unavailable protectors and names on the page |
+| noticing_1056_test | Agreement between observations and combat records |
+| troll_1057_test | Responding to a signal, round costs, time to strike without a signal and the troll's inaction |
+| handed_1057_test | Intended recipient of a draught when several people are named |
+| notes_1058_test | Timing, display order and rollback of teaching notes |
+| stay_1058_test | Departure date, duplicate departures, travelling companions and news in town |
+| letter_1058_test | Required points, invented names and fallback text |
+| after_1058_test | Time lost to death, finding the letter once and using facts from departure day |
+| brackets_836_test, gone_937_test | Unfilled text fields and deleted dependencies |
+
+**Measurements reported by Claude.** These figures came from the earlier model trials. The raw trial logs are absent from the
+handoff.
+
+- The town interpreter got 279 of 349 cases right before and 280 after.
+- The combat interpreter got 28 of 32 right both times, across four runs of eight cases.
+- Item transfers to an ally rose from 135/144 to 144/144. Self-use fell from 86/88 to 82/88. Other lines held at 48/48. One
+  reported failure was “I drink Maren's draught.”
+
+**Windows verification.** The first suite passed 1,009 of 1,025 scripts. c1122 moved the count of model tasks to a check of their
+names in `sampling_tasks_c1122_test.py` and isolated the road trial's environment. The normal temporary output directory also
+resolved a scratch campaign check. On the corrected tree 1,013 of 1,026 passed, with three warnings about state already present.
+The 13 remaining failures involve the kept recordings. No stamp has changed.
+
+All 94 fight fixture cases reproduced their recorded numbers. The headers are older. The strict party replay matched all inputs
+and warned about the data. The strict short and fight replays first differed at inputs 11 and 2. In a separate comparison against
+cd315f95 the supplied scripts replayed all 76 inputs and served all 264 recorded answers while allowing request changes. No
+operations or outcomes changed. Three empty fields disappeared from fight state. Two teaching notes appeared later, changing the
+order of the player's note history. Twenty-six combat requests gained the item recipient instructions, and one town request gained
+the previous listener. A comparison that allows different requests cannot substitute for a strict replay after the stamp.
+
+**Blind line review.** Claude reported two readings with revisions between them. The handoff contains one detailed line report and
+the November wording comparison. The report's 3/5 assessed the lines on their own. The scores in section 2 come from full
+sequences of play. The owner has yet to approve the changed wording.
+
+## 7. Known limitations
+
+The live cases are in section 2. Claude also reported the following during development.
+
+- "Run, Maren!" while she holds the troll can be taken as the word to strike.
+- "Can I hold it?" (her sword) can lose her answer to the game's own line that nothing changes hands.
+- Maren can say you still have her draught if you drank it and have another in your pack.
+- When two players take the hunt together, only the contract holder gets the coin and experience. Both get the lesson and a
+  carving.
+- Her brother's answer comes three days after you told her what to say. The capital is 34 hours away by the game's own roads, so
+  that is just possible.
+- Each saved fight includes four lines about the troll, even in fights without Maren.
+
+Other findings include a boast read as a paid bet, a narrator placing Maren at the inn while she was at the hall, and a clerk
+shown at a shut desk. Help omits stamina, mana and healing. In an ordinary fight “Here, Maren, take it!” can become an attack
+order when the item is unnamed.

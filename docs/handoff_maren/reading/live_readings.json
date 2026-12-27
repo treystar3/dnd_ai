@@ -1,0 +1,3068 @@
+{
+ "live": [
+  {
+   "game": "curious_mage",
+   "code": "NSQF",
+   "personal": 11.5,
+   "sorry": 5,
+   "readings": [
+    {
+     "reader": "A",
+     "personal": [
+      {
+       "turn": 9,
+       "quote": "A map. You're planning to see the whole lot."
+      },
+      {
+       "turn": 9,
+       "quote": "A map means you're looking for something, or you're trying to find a way out of here."
+      },
+      {
+       "turn": 14,
+       "quote": "That's one down. Well done."
+      },
+      {
+       "turn": 15,
+       "quote": "It's opening every time you're hit."
+      },
+      {
+       "turn": 22,
+       "quote": "Flame Tongue did the work for you on that first one."
+      },
+      {
+       "turn": 22,
+       "quote": "You let them bunch up, and that's how you get overwhelmed."
+      },
+      {
+       "turn": 27,
+       "quote": "You're clear. I saw."
+      },
+      {
+       "turn": 27,
+       "quote": "Thank you. It's been years since anyone had to get a draught into me."
+      },
+      {
+       "turn": 30,
+       "quote": "This was Ansa Pike's. She's the one who taught me this work."
+      },
+      {
+       "turn": 43,
+       "quote": "You walked straight at everything we met, and so does a badger."
+      },
+      {
+       "turn": 52,
+       "quote": "You said it'd be the first thing you bought."
+      },
+      {
+       "turn": 52,
+       "quote": "Did you ever get that proper map of the province?"
+      },
+      {
+       "turn": 93,
+       "quote": "I had both hands full of troll and you got the draught into me. I have thought about that."
+      },
+      {
+       "turn": 93,
+       "quote": "If you have not bought what you said you would, buy it. It is a proper map of the province."
+      }
+     ],
+     "memory": "An A rank who failed D twice, inherited a sword called the plank from a dreadful singer and admitted that a half empty cart would turn her stomach. The little bear with attitude really was a badger.",
+     "sorry": 5,
+     "reason": "She said she'd tell me about the sword when we sat down, and she did. She made an intriguing guess about why I wanted a map, remembered it days later and let me help her survive. I wanted that map to go after her.",
+     "friction": [
+      {
+       "turn": 6,
+       "quote": "He doesn't lose it, he just owns it.",
+       "why": "I couldn't tell whether she meant the clerk was stealing from us."
+      },
+      {
+       "turn": 8,
+       "quote": "You're what you say you are.",
+       "why": "I hadn't claimed to be anything."
+      },
+      {
+       "turn": 29,
+       "quote": "let the bed do the work",
+       "why": "We were out on the leaves."
+      },
+      {
+       "turn": 30,
+       "quote": "That's why she said yours was for drinking.",
+       "why": "Ansa seemed to be dead long before we met."
+      },
+      {
+       "turn": 35,
+       "quote": "the soot-stained dwarf",
+       "why": "I made a joke in answer to Maren's question about her brother. A stranger answered about his own accounts and I lost the exchange."
+      },
+      {
+       "turn": 43,
+       "quote": "since we left the capital",
+       "why": "I met her in Parth, so I wondered who she meant by 'we'."
+      },
+      {
+       "turn": 61,
+       "quote": "He thinks I'm the one who keeps the guild's books, too.",
+       "why": "I meant her brother. After the mention of Dov I wasn't sure whose reply I was hearing about."
+      }
+     ],
+     "learned": "I learned how to search, name a spell, guard against a pack and spot the extra damage from a bleeding wound. I could drink or give a potion without spending my attack, signal when clear, skin, rest, get a room, return after eight to collect pay and read the letter again."
+    },
+    {
+     "reader": "B",
+     "personal": [
+      {
+       "turn": 9,
+       "quote": "A map. You're planning to see the whole lot."
+      },
+      {
+       "turn": 9,
+       "quote": "Most people just want a drink or a new pair of boots. A map means you're looking for something, or you're trying to find a way out of here."
+      },
+      {
+       "turn": 22,
+       "quote": "Flame Tongue did the work for you on that first one. Good. But next time, you guard. You let them bunch up, and that's how you get overwhelmed."
+      },
+      {
+       "turn": 27,
+       "quote": "Thank you. It's been years since anyone had to get a draught into me."
+      },
+      {
+       "turn": 31,
+       "quote": "If you do well this year, you might get to hold it next year."
+      },
+      {
+       "turn": 43,
+       "quote": "You walked straight at everything we met, and so does a badger."
+      },
+      {
+       "turn": 52,
+       "quote": "Did you ever get that proper map of the province?"
+      },
+      {
+       "turn": 93,
+       "quote": "I had both hands full of troll and you got the draught into me. I have thought about that."
+      },
+      {
+       "turn": 93,
+       "quote": "If you have not bought what you said you would, buy it. It is a proper map of the province."
+      }
+     ],
+     "memory": "She failed D twice, once carried two packs for a terrible singer, and dreads seeing a half empty supply cart more than meeting another troll. I remember her wondering if she was carving a tiny bear with attitude. I got a badger.",
+     "sorry": 5,
+     "reason": "She gave me the promised sword story when we sat down, remembered my map and finally handed me Dov's drink while it was still hot. I'd want to take the map and go look for them too.",
+     "friction": [
+      {
+       "turn": 6,
+       "quote": "He doesn't lose it, he just owns it.",
+       "why": "Was the clerk pocketing my fee?"
+      },
+      {
+       "turn": 8,
+       "quote": "You're what you say you are.",
+       "why": "I hadn't told her anything about myself. What did she check?"
+      },
+      {
+       "turn": 29,
+       "quote": "let the bed do the work for once",
+       "why": "We were on the leaves by the fire. Was I meant to find an inn?"
+      },
+      {
+       "turn": 30,
+       "quote": "That's why she said yours was for drinking.",
+       "why": "Ansa died before we met. Maren told me to drink it."
+      },
+      {
+       "turn": 35,
+       "quote": "Beraly trusts my math",
+       "why": "I answered Maren about her brother and the dwarf took it as a question about his own sums."
+      },
+      {
+       "turn": 43,
+       "quote": "since we left the capital",
+       "why": "I met her in Parth. I didn't remember traveling from the capital with her."
+      },
+      {
+       "turn": 56,
+       "quote": "You wake",
+       "why": "I explicitly stayed up."
+      },
+      {
+       "turn": 61,
+       "quote": "He thinks I'm the one who keeps the guild's books, too.",
+       "why": "I'd heard that several times. I couldn't tell whether she meant Dov or her brother or if a reply had arrived."
+      }
+     ],
+     "learned": "Read damp tracks and loose fur, then search for wolves. Cast by name, guard before they crowd me and use a draught when further hits open the wound. I can give one to a named ally without spending my turn. Clear the way and call out. Skin the wolves, rest to heal, take a bed for full recovery and see the clerk after eight for pay, experience and points to allocate. A letter can be read again."
+    }
+   ]
+  },
+  {
+   "game": "gruff_ranger",
+   "code": "FUYL",
+   "personal": 11.5,
+   "sorry": 3.5,
+   "readings": [
+    {
+     "reader": "A",
+     "personal": [
+      {
+       "turn": 3,
+       "quote": "I'm not offering help, I'm giving you a direction."
+      },
+      {
+       "turn": 12,
+       "quote": "One down. Well done."
+      },
+      {
+       "turn": 18,
+       "quote": "That first one. You put it down with Piercing Shot."
+      },
+      {
+       "turn": 18,
+       "quote": "When there's more than one of them on you, you never did."
+      },
+      {
+       "turn": 24,
+       "quote": "Keep that draught. I managed."
+      },
+      {
+       "turn": 25,
+       "quote": "You might not have needed a hand today, but some days are just easier with two sets of eyes on the shadows."
+      },
+      {
+       "turn": 28,
+       "quote": "He's going to think I'm getting lazy. Or that I've found a job where I don't have to move a muscle."
+      },
+      {
+       "turn": 35,
+       "quote": "You walk straight at everything, and so does a badger."
+      },
+      {
+       "turn": 36,
+       "quote": "Better than a 'no'."
+      },
+      {
+       "turn": 82,
+       "quote": "There were three wolves in the Greywood. You did not need me for one of them. I have told people that."
+      }
+     ],
+     "memory": "She shoved me out of the way after I'd ignored both her requests. 'I managed' sounded like it cost her something. Her teacher dying with a full bottle made that sharper.",
+     "sorry": 3,
+     "reason": "I wanted her off my back in the woods. The note won me over a little. She gave me credit in public for the wolves and kept quiet about the troll.",
+     "friction": [
+      {
+       "turn": 2,
+       "quote": "The guild house is off the square.",
+       "why": "She kept giving directions after I asked her to leave me alone."
+      },
+      {
+       "turn": 9,
+       "quote": "The wolves find the ones who walk alone.",
+       "why": "I directly asked her to stop following me. I couldn't tell how to actually go alone."
+      },
+      {
+       "turn": 25,
+       "quote": "You might not have needed a hand today",
+       "why": "She had just saved my skin. I expected her to call my bluff."
+      },
+      {
+       "turn": 24,
+       "quote": "I sit for an hour before I move another step.",
+       "why": "She walked back with me on my very next move after I spoke to her."
+      },
+      {
+       "turn": 36,
+       "quote": "Pick something or we're going to be late.",
+       "why": "I didn't agree to another job together."
+      },
+      {
+       "turn": 71,
+       "quote": "You've got a name on the next contract.",
+       "why": "Was I signed up for something?"
+      },
+      {
+       "turn": 82,
+       "quote": "You did not need me for one of them.",
+       "why": "Did she mean I only managed one alone? I fought all three."
+      }
+     ],
+     "learned": "My bow skills killed wolves. I could guard, skin them and pass a healing item for free. I could also ignore her calls during the troll fight and she'd get me out. I learned when to collect pay and the difference between resting on the floor and paying for a bed."
+    },
+    {
+     "reader": "B",
+     "personal": [
+      {
+       "turn": 3,
+       "quote": "I'm not offering help, I'm giving you a direction."
+      },
+      {
+       "turn": 8,
+       "quote": "Just making sure you're planning on something better than a new pair of boots."
+      },
+      {
+       "turn": 9,
+       "quote": "The wolves find the ones who walk alone."
+      },
+      {
+       "turn": 10,
+       "quote": "I'm sure you do. I'm just here to make sure the paperwork stays clean."
+      },
+      {
+       "turn": 18,
+       "quote": "That first one. You put it down with Piercing Shot. That was a good hit."
+      },
+      {
+       "turn": 18,
+       "quote": "Next time, use a guard. When there's more than one of them on you, you never did."
+      },
+      {
+       "turn": 24,
+       "quote": "Keep that draught. I managed."
+      },
+      {
+       "turn": 25,
+       "quote": "You might not have needed a hand today, but some days are just easier with two sets of eyes on the shadows."
+      },
+      {
+       "turn": 28,
+       "quote": "He's going to think I'm getting lazy. Or that I've found a job where I don't have to move a muscle."
+      },
+      {
+       "turn": 35,
+       "quote": "You walk straight at everything, and so does a badger."
+      },
+      {
+       "turn": 36,
+       "quote": "Better than a 'no'."
+      },
+      {
+       "turn": 71,
+       "quote": "I'm not dragging my feet."
+      },
+      {
+       "turn": 82,
+       "quote": "There were three wolves in the Greywood. You did not need me for one of them. I have told people that."
+      }
+     ],
+     "memory": "She took the hit, shoved me out of reach when I wouldn't move, then said she managed without the draught. She carved me a badger. I kept thinking about the sword's first owner and her unused medicine.",
+     "sorry": 4,
+     "reason": "The line about telling people I did it myself got to me. I'd spent a week trying to get her to admit that, and I'd been awful to her. I wished I'd given her the flask.",
+     "friction": [
+      {
+       "turn": 3,
+       "quote": "I'm not offering help",
+       "why": "I asked to be left alone and got an argument over the meaning of help."
+      },
+      {
+       "turn": 9,
+       "quote": "The wolves find the ones who walk alone.",
+       "why": "I couldn't actually get to go alone."
+      },
+      {
+       "turn": 24,
+       "quote": "I sit for an hour before I move another step.",
+       "why": "We left together without my stopping to rest."
+      },
+      {
+       "turn": 36,
+       "quote": "Pick something or we're going to be late.",
+       "why": "Late for what? We were done and she'd just said she was staying."
+      },
+      {
+       "turn": 71,
+       "quote": "You've got a name on the next contract.",
+       "why": "I hadn't accepted a second job."
+      },
+      {
+       "turn": 77,
+       "quote": "The second mug was for Dov.",
+       "why": "I thought she'd already handed it to me before leaving."
+      },
+      {
+       "turn": 82,
+       "quote": "You did not need me for one of them.",
+       "why": "For a moment I thought she meant I only got one by myself."
+      }
+     ],
+     "learned": "Spot them by searching. Piercing Shot works well as an opener. Guard when surrounded, skin the kills, and get clear to let an ally strike. I could give her medicine without losing my turn, though I didn't. The clerk pays from eight, a room offers a full recovery, and sleeping in the guild only gave me a rest."
+    }
+   ]
+  },
+  {
+   "game": "hand_warrior",
+   "code": "LXDR",
+   "personal": 12,
+   "sorry": 4.5,
+   "readings": [
+    {
+     "reader": "A",
+     "personal": [
+      {
+       "turn": 11,
+       "quote": "A practical choice. Most of the others want a fancy sword or a new cloak to show off."
+      },
+      {
+       "turn": 11,
+       "quote": "The feet stay dry, and you don't get the rot."
+      },
+      {
+       "turn": 14,
+       "quote": "One's down. That was a good hit. The others aren't going to wait while you look at it."
+      },
+      {
+       "turn": 20,
+       "quote": "That first strike, that was a good hit. Brutal, too."
+      },
+      {
+       "turn": 25,
+       "quote": "Thank you. It's been years since anyone had to get a draught into me."
+      },
+      {
+       "turn": 31,
+       "quote": "I'll tell him he's a lucky man to have a friend who's as useful as you are."
+      },
+      {
+       "turn": 39,
+       "quote": "You walk straight at everything, and so does a badger."
+      },
+      {
+       "turn": 47,
+       "quote": "The first thing you said you'd buy. The boots that keep the water out."
+      },
+      {
+       "turn": 55,
+       "quote": "He's written back. He says he doesn't believe a word of it, and he wants to know who you are."
+      },
+      {
+       "turn": 55,
+       "quote": "He's also asking me to tell him thanks for lending you out. I'll tell him."
+      },
+      {
+       "turn": 85,
+       "quote": "You gave me the draught when I had both hands full of that troll. I have thought about that."
+      },
+      {
+       "turn": 85,
+       "quote": "My brother wants to know who you are. I have not decided what to tell him."
+      },
+      {
+       "turn": 85,
+       "quote": "Buy the boots you said you would. They must keep the water out."
+      }
+     ],
+     "memory": "Her hands shook after the troll and steadied as she split wood. I'd keep the badger. She'd been pouring a drink for a missing friend every night, and the day she made up her mind, she gave it to me hot.",
+     "sorry": 5,
+     "reason": "She gave me a job to do when she was in trouble, remembered my very ordinary wish for dry feet days later and left me a bottle like the one I'd given her. I'd want to hear whether she found Linnet.",
+     "friction": [
+      {
+       "turn": 2,
+       "quote": "I was looking for some company for a haul.",
+       "why": "I thought she was going to hire me. That job disappeared."
+      },
+      {
+       "turn": 4,
+       "quote": "You won't need coin to start.",
+       "why": "I'd just said I was broke. The guild required three silver, just as she'd said at first."
+      },
+      {
+       "turn": 5,
+       "quote": "I'm staying put.",
+       "why": "She was suddenly at the board offering to go out with me."
+      },
+      {
+       "turn": 8,
+       "quote": "It's the scarred veteran.",
+       "why": "I couldn't tell whether we were still talking about wolves."
+      },
+      {
+       "turn": 27,
+       "quote": "That's why she told you yours was for drinking.",
+       "why": "I heard that from Maren. I never met Ansa, who seems to be dead."
+      },
+      {
+       "turn": 31,
+       "quote": "he's a lucky man to have a friend who's as useful as you are.",
+       "why": "I don't know her brother. I'd asked her to thank him for lending me Maren."
+      },
+      {
+       "turn": 48,
+       "quote": "You're carving that wood fine.",
+       "why": "The whittling was hers."
+      },
+      {
+       "turn": 55,
+       "quote": "He's also asking me to tell him thanks for lending you out.",
+       "why": "My joke came back with the speaker and recipient scrambled."
+      }
+     ],
+     "learned": "I could join for three silver, take and search for the hunt, call attacks by name, guard, skin kills, and pass a potion without losing an attack. I had to wait for the clerk to get paid. A room gave me a place to wake up, and I could reread the note."
+    },
+    {
+     "reader": "C",
+     "personal": [
+      {
+       "turn": 11,
+       "quote": "A practical choice. Most of the others want a fancy sword or a new cloak to show off."
+      },
+      {
+       "turn": 11,
+       "quote": "The feet stay dry, and you don't get the rot."
+      },
+      {
+       "turn": 20,
+       "quote": "That first strike, that was a good hit. Brutal, too."
+      },
+      {
+       "turn": 25,
+       "quote": "Thank you. It's been years since anyone had to get a draught into me."
+      },
+      {
+       "turn": 39,
+       "quote": "You walk straight at everything, and so does a badger."
+      },
+      {
+       "turn": 47,
+       "quote": "The first thing you said you'd buy. The boots that keep the water out."
+      },
+      {
+       "turn": 55,
+       "quote": "He's written back. He says he doesn't believe a word of it, and he wants to know who you are."
+      },
+      {
+       "turn": 55,
+       "quote": "He's also asking me to tell him thanks for lending you out. I'll tell him."
+      },
+      {
+       "turn": 85,
+       "quote": "You gave me the draught when I had both hands full of that troll. I have thought about that."
+      },
+      {
+       "turn": 85,
+       "quote": "My brother wants to know who you are. I have not decided what to tell him."
+      },
+      {
+       "turn": 85,
+       "quote": "Buy the boots you said you would. They must keep the water out."
+      }
+     ],
+     "memory": "I asked what she was carving and she didn't know yet, except maybe it had a tail. My badger came out of that wood. I'll remember her pushing Dov's mug across the table while it was still hot.",
+     "sorry": 4,
+     "reason": "I got in the habit of checking on the carts. I cared about her search and she was still worrying about my wet feet. I lost the thread of the letters to her brother a few times.",
+     "friction": [
+      {
+       "turn": 2,
+       "quote": "I saw you handling that pack by the road.",
+       "why": "I just woke up in a field and walked here. I don't recall showing her anything like that."
+      },
+      {
+       "turn": 4,
+       "quote": "You won't need coin to start.",
+       "why": "She had told me three silver and that was exactly what the guild charged."
+      },
+      {
+       "turn": 7,
+       "quote": "I'll walk out there with you if you take it.",
+       "why": "She'd just been adamant that she was staying put. I missed what changed."
+      },
+      {
+       "turn": 27,
+       "quote": "That's why she told you yours was for drinking.",
+       "why": "Maren told me, and I'd never met Ansa."
+      },
+      {
+       "turn": 31,
+       "quote": "he's a lucky man to have a friend who's as useful as you are",
+       "why": "I don't know her brother. I wanted to thank him for lending me Maren."
+      },
+      {
+       "turn": 48,
+       "quote": "You're carving that wood fine.",
+       "why": "She's the one who's been carving."
+      },
+      {
+       "turn": 55,
+       "quote": "He's also asking me to tell him thanks for lending you out.",
+       "why": "She remembered my exact joke but I couldn't follow who was thanking whom anymore."
+      },
+      {
+       "turn": 74,
+       "quote": "Keep the door barred.",
+       "why": "I wished her luck and suddenly wondered if there was danger here or which door I was supposed to bar."
+      }
+     ],
+     "learned": "Three silver gets me a badge. I can lead with Brutal Strike, guard against a pack, take whatever hides I manage to save and give medicine to a friend while she holds a troll. Shouting that I'm clear is enough. The inn heals me overnight and the clerk pays after eight. There are more jobs I can try alone."
+    }
+   ]
+  },
+  {
+   "game": "ignore_warrior",
+   "code": "FZHH",
+   "personal": 4.5,
+   "sorry": 4,
+   "readings": [
+    {
+     "reader": "A",
+     "personal": [
+      {
+       "turn": 8,
+       "quote": "That's one down, and it was well done."
+      },
+      {
+       "turn": 12,
+       "quote": "You put that first one down with the Brutal Strike."
+      },
+      {
+       "turn": 18,
+       "quote": "Leave the draught in your pack."
+      },
+      {
+       "turn": 27,
+       "quote": "You walk straight at everything, just as a badger does."
+      },
+      {
+       "turn": 61,
+       "quote": "There were three wolves in the Greywood. You did not need me for one of them. I have told people about it."
+      }
+     ],
+     "memory": "Each visit she has an extra mug for Dov. I got the cold one by default, and the hot one when she had finally lost hope in the carts. The shaking hands making the badger stayed with me, too.",
+     "sorry": 4,
+     "reason": "I hardly said a word. She took that in stride, let me do the work and gave me a souvenir that fit how I'd played. Reading about Ansa after I'd kept the draught made me feel a pang.",
+     "friction": [
+      {
+       "turn": 4,
+       "quote": "Maren reaches out and takes the tin badge",
+       "why": "I'd walked away from her without speaking and here she was handling my things."
+      },
+      {
+       "turn": 18,
+       "quote": "Maren slams her shoulder into yours to heave you out of reach before she releases the creature's weight (1870 damage).",
+       "why": "For a moment I thought the shove had done that to me."
+      },
+      {
+       "turn": 18,
+       "quote": "I'm resting an hour by the fire. You're doing the same.",
+       "why": "We were in Parth half an hour later without resting."
+      },
+      {
+       "turn": 61,
+       "quote": "You did not need me for one of them.",
+       "why": "I took all three. I had to read that twice to decide how much credit she was giving me."
+      }
+     ],
+     "learned": "I could go straight from signing up to searching for wolves, hit hard with Brutal Strike, guard and harvest the kills. Maren took over after I ignored her requests in the troll fight. The clerk returned at eight, a room restored me, and I could spend my level points and reread her letter."
+    },
+    {
+     "reader": "C",
+     "personal": [
+      {
+       "turn": 12,
+       "quote": "You put that first one down with the Brutal Strike. Good work."
+      },
+      {
+       "turn": 18,
+       "quote": "Leave the draught in your pack."
+      },
+      {
+       "turn": 27,
+       "quote": "You walk straight at everything, just as a badger does."
+      },
+      {
+       "turn": 61,
+       "quote": "There were three wolves in the Greywood. You did not need me for one of them. I have told people about it."
+      }
+     ],
+     "memory": "She couldn't stand wet hides, used the knife to get her shaking hands under control and made a badger for the idiot who kept charging a pinned troll. I learned about Ansa's full flask only after Maren left.",
+     "sorry": 4,
+     "reason": "I never even told her my name. I ignored her questions and kept her medicine, and she still told people about my hunt and left me a flask and a letter. I felt a little guilty finding that empty table.",
+     "friction": [
+      {
+       "turn": 4,
+       "quote": "takes the tin badge",
+       "why": "I walked away without answering and she was suddenly handling my new badge without asking."
+      },
+      {
+       "turn": 18,
+       "quote": "Leave the draught in your pack.",
+       "why": "I ignored her urgent request and she was shaking. I couldn't tell if she was angry or already all right."
+      },
+      {
+       "turn": 18,
+       "quote": "before she releases the creature's weight (1870 damage)",
+       "why": "The damage came right after she shoved me. I had to infer from sitting by the fire that the troll was dead."
+      },
+      {
+       "turn": 18,
+       "quote": "You're doing the same.",
+       "why": "I headed right back to town. I couldn't tell if she'd actually made me rest."
+      },
+      {
+       "turn": 61,
+       "quote": "You did not need me for one of them.",
+       "why": "I took all three. I had to read twice to decide whether she meant I only managed one unaided or she never had to step in at all."
+      }
+     ],
+     "learned": "I can walk past someone without answering. I need membership to take work, then I search and use attacks by name. Guard can soften bites. A companion can ask for help or a signal and keep fighting when I ignore both. Eight is payday. A room restores me and I can reread a note."
+    }
+   ]
+  },
+  {
+   "game": "joker_bard",
+   "code": "GTSM",
+   "personal": 20.5,
+   "sorry": 5,
+   "readings": [
+    {
+     "reader": "B",
+     "personal": [
+      {
+       "turn": 2,
+       "quote": "Not my height. I'm big enough."
+      },
+      {
+       "turn": 3,
+       "quote": "Pip. A name for someone who’s going to be fast on his feet."
+      },
+      {
+       "turn": 3,
+       "quote": "If you want to keep that lute in one piece, you'd best keep it in the case when we're moving."
+      },
+      {
+       "turn": 6,
+       "quote": "There's a tavern in the south that pays for a long sit, but the pay's mostly ale."
+      },
+      {
+       "turn": 9,
+       "quote": "A stupid hat's a good start. Better a laugh than a scar."
+      },
+      {
+       "turn": 11,
+       "quote": "That's one way to say it. You sure it's listening?"
+      },
+      {
+       "turn": 22,
+       "quote": "You stayed on one until it dropped. That was good. Next time, you keep your guard up when the second one moves."
+      },
+      {
+       "turn": 27,
+       "quote": "It's been years since anyone had to get a draught into my mouth."
+      },
+      {
+       "turn": 30,
+       "quote": "If you're patient, you can have a turn next year."
+      },
+      {
+       "turn": 33,
+       "quote": "He'll think I've finally lost my mind."
+      },
+      {
+       "turn": 35,
+       "quote": "You're paying. I'm just the muscle."
+      },
+      {
+       "turn": 35,
+       "quote": "You took the brunt of the biting. I just stood in the way of the teeth."
+      },
+      {
+       "turn": 41,
+       "quote": "I've been whittling this since we left the wolf. You walk straight at everything, badger-style."
+      },
+      {
+       "turn": 42,
+       "quote": "I'll be sure to keep a tally of the times I'm annoyed by your absence."
+      },
+      {
+       "turn": 49,
+       "quote": "A bit. The silence was getting louder than the tavern noise."
+      },
+      {
+       "turn": 54,
+       "quote": "The really stupid hat? You told me that's what you'd buy first."
+      },
+      {
+       "turn": 55,
+       "quote": "None left. I've seen every cart that's come through since dawn."
+      },
+      {
+       "turn": 55,
+       "quote": "The village is eating well enough today, but it's not much for a man with a lute."
+      },
+      {
+       "turn": 81,
+       "quote": "Someone else will have to look at your strings."
+      },
+      {
+       "turn": 88,
+       "quote": "I had both hands full of that troll in the Greywood. You got the draught into me. I have thought about that."
+      },
+      {
+       "turn": 88,
+       "quote": "My brother wants to know your name. I have not decided what to tell him."
+      },
+      {
+       "turn": 88,
+       "quote": "You have not bought the hat. Buy it. It is a really stupid hat."
+      }
+     ],
+     "memory": "The way her hands shook as she whittled after the troll. All that kindling turned out to be my badger. She teased me about missing me, remembered my idiotic hat days later, and kept pouring a missing friend's drink until she handed it to me.",
+     "sorry": 5,
+     "reason": "I wanted to wear the hat through the door and see her face. The flask holding down her note said as much as the words after I heard how Ansa died. I'd go looking for those two with her.",
+     "friction": [
+      {
+       "turn": 10,
+       "quote": "Lost 0₲ 3Ş 50₵",
+       "why": "I bet five on who'd kill more wolves and lost a different amount before we even found them."
+      },
+      {
+       "turn": 14,
+       "quote": "Guard. You're letting them get inside.",
+       "why": "When I called for help she just said guard a second time."
+      },
+      {
+       "turn": 28,
+       "quote": "let the first one go",
+       "why": "Confusing after she praised sticking to one target. I also heard the goat line twice."
+      },
+      {
+       "turn": 29,
+       "quote": "That's why she said that yours was for drinking.",
+       "why": "How could Ansa have said that to me? Maren gave me that advice."
+      },
+      {
+       "turn": 81,
+       "quote": "Someone else will have to look at your strings.",
+       "why": "I meant who'd save me if things went wrong. The lute answer stung."
+      }
+     ],
+     "learned": "Search for quarry. Keep hitting one wolf, guard against bites, use the flask before it's too late and skin the wolves. I can give a named ally medicine and get clear to let her finish a fight. The inn gives me a place to wake up, the clerk pays after eight, and I can spend level points and reread Maren's letter."
+    },
+    {
+     "reader": "C",
+     "personal": [
+      {
+       "turn": 2,
+       "quote": "Not my height. I'm big enough."
+      },
+      {
+       "turn": 3,
+       "quote": "If you want to keep that lute in one piece, you'd best keep it in the case when we're moving."
+      },
+      {
+       "turn": 6,
+       "quote": "There's a tavern in the south that pays for a long sit, but the pay's mostly ale."
+      },
+      {
+       "turn": 9,
+       "quote": "A stupid hat's a good start. Better a laugh than a scar."
+      },
+      {
+       "turn": 11,
+       "quote": "That's one way to say it. You sure it's listening?"
+      },
+      {
+       "turn": 22,
+       "quote": "You stayed on one until it dropped. That was good."
+      },
+      {
+       "turn": 27,
+       "quote": "It's been years since anyone had to get a draught into my mouth."
+      },
+      {
+       "turn": 30,
+       "quote": "Ansa made me wait a year before she let me touch it. She called it the plank. It has no name. If you're patient, you can have a turn next year."
+      },
+      {
+       "turn": 33,
+       "quote": "He'll think I've finally lost my mind."
+      },
+      {
+       "turn": 35,
+       "quote": "You're paying. I'm just the muscle."
+      },
+      {
+       "turn": 41,
+       "quote": "You walk straight at everything, badger-style."
+      },
+      {
+       "turn": 42,
+       "quote": "I'll be sure to keep a tally of the times I'm annoyed by your absence."
+      },
+      {
+       "turn": 49,
+       "quote": "A bit. The silence was getting louder than the tavern noise."
+      },
+      {
+       "turn": 54,
+       "quote": "The really stupid hat? You told me that's what you'd buy first."
+      },
+      {
+       "turn": 55,
+       "quote": "The village is eating well enough today, but it's not much for a man with a lute."
+      },
+      {
+       "turn": 81,
+       "quote": "Someone else will have to look at your strings."
+      },
+      {
+       "turn": 88,
+       "quote": "I had both hands full of that troll in the Greywood. You got the draught into me. I have thought about that."
+      },
+      {
+       "turn": 88,
+       "quote": "My brother wants to know your name. I have not decided what to tell him."
+      },
+      {
+       "turn": 88,
+       "quote": "You have not bought the hat. Buy it. It is a really stupid hat."
+      }
+     ],
+     "memory": "She can answer a crack about the size of her sword without blinking. I get a turn with the plank in a year. I suspect she's still tallying how often she misses having me around.",
+     "sorry": 5,
+     "reason": "The stupid hat became our joke. She went from threatening to keep a tally to admitting she missed the noise I make. I was looking forward to the next comeback.",
+     "friction": [
+      {
+       "turn": 10,
+       "quote": "Lost 0₲ 3Ş 50₵ at 0₲ 3Ş 50₵ a throw.",
+       "why": "I bet five silver on who'd get more wolves. We hadn't found one and a throw already cost me half my money. The story even has her take five."
+      },
+      {
+       "turn": 14,
+       "quote": "Guard. You're letting them get inside.",
+       "why": "I was asking her to pitch in. She repeated the order from a moment ago."
+      },
+      {
+       "turn": 28,
+       "quote": "let the first one go",
+       "why": "She just praised me for sticking with one. I was bragging about the troll and got the goat story a second time."
+      },
+      {
+       "turn": 29,
+       "quote": "That's why she said that yours was for drinking.",
+       "why": "Ansa was dead before I met Maren. I never heard that from Ansa."
+      },
+      {
+       "turn": 81,
+       "quote": "Someone else will have to look at your strings.",
+       "why": "For once I was being a little serious about needing someone to save me. I didn't mean lute maintenance."
+      }
+     ],
+     "learned": "The guild wants a badge fee. Calling the wolves like dogs didn't start a fight, searching did. Cutting Verse works as an attack. I can give an ally a flask even with a joke in the command, shout that I'm clear, rest by the fire and get paid the next morning. I'm wary of even joking about a bet."
+    }
+   ]
+  },
+  {
+   "game": "terse_priest",
+   "code": "KRVJ",
+   "personal": 7,
+   "sorry": 4.5,
+   "readings": [
+    {
+     "reader": "B",
+     "personal": [
+      {
+       "turn": 7,
+       "quote": "Just give me some. The more the better."
+      },
+      {
+       "turn": 19,
+       "quote": "You did well to stay on one until it dropped. You're quick with that knife. Next time, you guard, when more than one of them is on you."
+      },
+      {
+       "turn": 24,
+       "quote": "Thank you. It’s been years since anyone had to get a draught into me."
+      },
+      {
+       "turn": 29,
+       "quote": "You did the heavy work. I saw you smash those teeth in."
+      },
+      {
+       "turn": 36,
+       "quote": "It's what I've been cutting since we started. It's for you. You walk straight at everything, just as a badger does."
+      },
+      {
+       "turn": 49,
+       "quote": "Did you ever buy that first thing you mentioned? The food?"
+      },
+      {
+       "turn": 84,
+       "quote": "I had both hands full of troll when you gave me that draught. I have thought about that today."
+      },
+      {
+       "turn": 84,
+       "quote": "Buy the food you said you would buy."
+      }
+     ],
+     "memory": "The rats won her first job. Her hands shook after the troll and she steadied them by carving the badger she gave me. One night I got Dov's cold drink, then she gave it to me hot.",
+     "sorry": 4,
+     "reason": "I gave her one word about what I'd buy and she remembered it all week. Calling me Friend felt earned when she wrote about the flask. I felt for her leaving alone.",
+     "friction": [
+      {
+       "turn": 7,
+       "quote": "Just give me some.",
+       "why": "I meant I'd buy food later. She seemed to expect me to unpack it on the spot."
+      },
+      {
+       "turn": 19,
+       "quote": "You're quick with that knife.",
+       "why": "I fought with a mace and hadn't started skinning."
+      },
+      {
+       "turn": 29,
+       "quote": "I'll say I kept the wolves from the pack.",
+       "why": "She stood back, and weren't the wolves the pack?"
+      },
+      {
+       "turn": 73,
+       "quote": "You keep that mace sharp.",
+       "why": "I wondered what edge I was supposed to sharpen."
+      },
+      {
+       "turn": 84,
+       "quote": "Drink it now.",
+       "why": "I was rested. I'd understood she wanted me to use it as soon as I was badly hurt."
+      }
+     ],
+     "learned": "Hunts need a search. Finish one at a time, guard against numbers and use a draught for free while hurt. I can give it to a companion and shout when it's safe for her to swing. Skin for sale, rest for wounds, rent a bed for full recovery and return to the clerk after eight. The letter is mine to read again."
+    },
+    {
+     "reader": "C",
+     "personal": [
+      {
+       "turn": 19,
+       "quote": "You did well to stay on one until it dropped."
+      },
+      {
+       "turn": 24,
+       "quote": "Thank you. It’s been years since anyone had to get a draught into me."
+      },
+      {
+       "turn": 36,
+       "quote": "You walk straight at everything, just as a badger does."
+      },
+      {
+       "turn": 49,
+       "quote": "Did you ever buy that first thing you mentioned? The food?"
+      },
+      {
+       "turn": 84,
+       "quote": "I had both hands full of troll when you gave me that draught. I have thought about that today."
+      },
+      {
+       "turn": 84,
+       "quote": "Buy the food you said you would buy."
+      }
+     ],
+     "memory": "The greatsword was Ansa's. I finally understood why the woman with shaking hands kept insisting I drink. All that whittling turned out to be my badger. And every night she poured a second mug for Dov.",
+     "sorry": 5,
+     "reason": "I barely said two words at a time and somehow she remembered what I meant to buy. Going from getting Dov's cold drink to a hot one poured for me, then finding a flask in her place, hurt.",
+     "friction": [
+      {
+       "turn": 7,
+       "quote": "Just give me some. The more the better.",
+       "why": "I was answering her question about my pay. I didn't offer her dinner."
+      },
+      {
+       "turn": 19,
+       "quote": "You're quick with that knife.",
+       "why": "I'd fought with a mace all the way through."
+      },
+      {
+       "turn": 29,
+       "quote": "I saw you smash those teeth in.",
+       "why": "I remember hitting a spine and a flank. This sounded like she was already making up the story for her brother."
+      },
+      {
+       "turn": 73,
+       "quote": "You keep that mace sharp.",
+       "why": "I couldn't picture sharpening the blunt head."
+      },
+      {
+       "turn": 84,
+       "quote": "Drink it now.",
+       "why": "I just slept and was fine. I understood why she worried, but this sounded like a request to waste the gift."
+      }
+     ],
+     "learned": "I can search in plain words, alternate my smite with swings, use medicine when I bleed and get a flask to a busy ally. A shout can actually finish a fight. I can take hides and meat, get paid from eight, spend five points on leveling, and read a kept letter again."
+    }
+   ]
+  },
+  {
+   "game": "warm_monk",
+   "code": "EHYJ",
+   "personal": 12.5,
+   "sorry": 5,
+   "readings": [
+    {
+     "reader": "B",
+     "personal": [
+      {
+       "turn": 2,
+       "quote": "You walk like you have somewhere to be. Most folks here just walk like they're waiting for the rain to stop."
+      },
+      {
+       "turn": 2,
+       "quote": "I thought you were one of my pair. They're usually moving with a purpose, even when they're just looking for a drink."
+      },
+      {
+       "turn": 3,
+       "quote": "You're carrying a blade, and the guards here won't much care for your reasons unless you've got the metal to show for it."
+      },
+      {
+       "turn": 9,
+       "quote": "A heavy one. With a collar that covers the chin. This rain is just starting, and the Greywood gets a lot colder once the sun drops."
+      },
+      {
+       "turn": 18,
+       "quote": "You put that first one down with Flowing Palm. Clean."
+      },
+      {
+       "turn": 23,
+       "quote": "Thank you. It's been years since anyone had to get a draught into me."
+      },
+      {
+       "turn": 24,
+       "quote": "I'd have had to spend a lot of time pulling you out of a tree."
+      },
+      {
+       "turn": 24,
+       "quote": "Sit. You're shivering."
+      },
+      {
+       "turn": 29,
+       "quote": "That's honest. He'll think I'm a liar, but it's the truth."
+      },
+      {
+       "turn": 37,
+       "quote": "I thought I was giving you a wolf, until I got to the ears and realized it was a fox."
+      },
+      {
+       "turn": 50,
+       "quote": "Did you ever buy that coat?"
+      },
+      {
+       "turn": 69,
+       "quote": "Wilf has written back. He doesn't believe a word of what I told him about you. He wants to know who you are."
+      },
+      {
+       "turn": 86,
+       "quote": "I had both hands full of troll when you gave me the draught. I have thought about that."
+      },
+      {
+       "turn": 86,
+       "quote": "My brother wants to know who you are. I have not settled what to tell him."
+      },
+      {
+       "turn": 86,
+       "quote": "You have not bought a warm coat. Buy it."
+      }
+     ],
+     "memory": "She went from scraping hides to carrying a woman's packs, then inherited the woman's sword. I can picture her standing upwind, carving a wolf that came out a fox, and insisting my new coat cover my chin.",
+     "sorry": 5,
+     "reason": "I felt looked after in little ways that lasted well past the hunt. She even remembered exactly how I felled my first wolf. When I saw her table with the letter and no Maren I wished I could catch up and go with her.",
+     "friction": [
+      {
+       "turn": 18,
+       "quote": "her boots dry",
+       "why": "She'd been squelching through mud in the rain."
+      },
+      {
+       "turn": 22,
+       "quote": "against the rock face",
+       "why": "I just pictured the troll pinned to a tree."
+      },
+      {
+       "turn": 24,
+       "quote": "Maren Holt stands and moves",
+       "why": "She'd just said she wouldn't move for an hour."
+      },
+      {
+       "turn": 25,
+       "quote": "That's why she told you yours was for drinking.",
+       "why": "Maren told me. I'd never met Ansa."
+      },
+      {
+       "turn": 31,
+       "quote": "I usually am around during the day for my contracts",
+       "why": "Another sellsword answered. I wanted to know whether I'd see Maren again."
+      },
+      {
+       "turn": 75,
+       "quote": "The road is the same as it was when I started.",
+       "why": "I said I'd miss her and got very little back."
+      },
+      {
+       "turn": 81,
+       "quote": "It's gone cold, so you may as well have it.",
+       "why": "I thought we'd already had this goodbye over Dov's mug. I also thought I'd slept until morning."
+      }
+     ],
+     "learned": "Find the guild by the granary, join and take the hunt. Search in the wood, use strong moves first, focus on one and guard when pressed. Use or pass medicine without spending the turn, get clear and signal. Skin kills, rest an hour, get a room, then find the clerk after eight to collect and spend level points. I can go back to see Maren and read what she left."
+    },
+    {
+     "reader": "C",
+     "personal": [
+      {
+       "turn": 9,
+       "quote": "A heavy one. With a collar that covers the chin. This rain is just starting, and the Greywood gets a lot colder once the sun drops."
+      },
+      {
+       "turn": 18,
+       "quote": "You put that first one down with Flowing Palm. Clean."
+      },
+      {
+       "turn": 23,
+       "quote": "Thank you. It's been years since anyone had to get a draught into me."
+      },
+      {
+       "turn": 29,
+       "quote": "That's honest. He'll think I'm a liar, but it's the truth."
+      },
+      {
+       "turn": 50,
+       "quote": "Did you ever buy that coat?"
+      },
+      {
+       "turn": 50,
+       "quote": "The warm one you said was first on the list."
+      },
+      {
+       "turn": 69,
+       "quote": "Wilf has written back. He doesn't believe a word of what I told him about you. He wants to know who you are."
+      },
+      {
+       "turn": 86,
+       "quote": "I had both hands full of troll when you gave me the draught. I have thought about that."
+      },
+      {
+       "turn": 86,
+       "quote": "My brother wants to know who you are. I have not settled what to tell him."
+      },
+      {
+       "turn": 86,
+       "quote": "You have not bought a warm coat. Buy it."
+      }
+     ],
+     "memory": "The woman who got off tanners' street by volunteering to carry two packs. She calls her teacher's sword the plank. She could tell me exactly how high the collar on my coat should come.",
+     "sorry": 5,
+     "reason": "I went back to ask about her missing people and her brother. She'd written to him about me and still cared that I was getting wet. I'd keep the fox.",
+     "friction": [
+      {
+       "turn": 3,
+       "quote": "the guards here won't much care for your reasons",
+       "why": "This made carrying a weapon without a guild badge sound illegal. I fought with wraps and didn't learn what the guards actually required."
+      },
+      {
+       "turn": 22,
+       "quote": "pinning the troll against the rock face",
+       "why": "A line earlier it was a tree. I was trying to tell where to stand."
+      },
+      {
+       "turn": 25,
+       "quote": "That's why she told you yours was for drinking.",
+       "why": "Ansa never spoke to me. Maren did."
+      },
+      {
+       "turn": 31,
+       "quote": "the roaming sellsword:",
+       "why": "I wanted to find Maren again and someone else answered."
+      },
+      {
+       "turn": 75,
+       "quote": "The road is the same as it was when I started.",
+       "why": "I told her I'd miss her and she answered about the road. I couldn't tell if she was putting me off or hiding worry."
+      },
+      {
+       "turn": 81,
+       "quote": "That was for Dov. It's gone cold, so you may as well have it.",
+       "why": "Getting the hot mug for myself had felt like a goodbye. Suddenly I was back to getting his leftovers."
+      }
+     ],
+     "learned": "Read the board freely and join to take work. I can use a named move to drop a wolf, guard against a pair, skin the kills, give a wounded friend medicine and call out when clear. Resting helps. Eight is the earliest to get paid and I can keep visiting people at the guild."
+    }
+   ]
+  },
+  {
+   "game": "warm_warrior",
+   "code": "BBFL",
+   "personal": 15,
+   "sorry": 5,
+   "readings": [
+    {
+     "reader": "A",
+     "personal": [
+      {
+       "turn": 2,
+       "quote": "I was hoping for Dov. He's about as tall as you, but he's got a lot more hair and a lot less sense."
+      },
+      {
+       "turn": 9,
+       "quote": "A thick one then. Don't go for the ones with the fancy fur. They're just for looking at and they'll soak through in an hour."
+      },
+      {
+       "turn": 14,
+       "quote": "You're letting them find your skin."
+      },
+      {
+       "turn": 22,
+       "quote": "That Cleaving Sweep was clean. You put the first one down before it could bark."
+      },
+      {
+       "turn": 27,
+       "quote": "Thank you. It's been years since I had to get a draught into my mouth."
+      },
+      {
+       "turn": 28,
+       "quote": "Don't. We have a tally."
+      },
+      {
+       "turn": 28,
+       "quote": "The draught was fair trade. You're still breathing, and that's what matters."
+      },
+      {
+       "turn": 33,
+       "quote": "I'll tell him you're a liar. Or maybe he'll just think I'm finally getting soft."
+      },
+      {
+       "turn": 33,
+       "quote": "He'll want to know if you're a dwarf or a mountain."
+      },
+      {
+       "turn": 41,
+       "quote": "You walk straight at everything. A badger does the same."
+      },
+      {
+       "turn": 54,
+       "quote": "Did you ever get that coat?"
+      },
+      {
+       "turn": 54,
+       "quote": "The one that keeps the rain out?"
+      },
+      {
+       "turn": 75,
+       "quote": "You've a good eye for a blade."
+      },
+      {
+       "turn": 82,
+       "quote": "I remember the troll in the Greywood. I had both hands on it and you gave me the draught. I have thought about that."
+      },
+      {
+       "turn": 82,
+       "quote": "My brother wants to know your name. I have not told him what to say yet."
+      },
+      {
+       "turn": 82,
+       "quote": "You did not buy the coat. You must buy a warm one that keeps out the rain."
+      }
+     ],
+     "memory": "She lost to cellar rats. She used to scrape hides, carried two packs for a terrible singer, and carved me a badger. She can joke about Dov's sense of direction but never about Linnet being late.",
+     "sorry": 5,
+     "reason": "The flask felt like a fair trade until I heard what had happened to Ansa. Then I understood what it meant to find another bottle holding down a note about my coat. I wanted to go with her.",
+     "friction": [
+      {
+       "turn": 22,
+       "quote": "before it could bark",
+       "why": "She remembered which blow killed the first wolf, but it had time to bite me repeatedly."
+      },
+      {
+       "turn": 29,
+       "quote": "That's why she told me yours was for drinking.",
+       "why": "How could Ansa have talked to her about my bottle?"
+      },
+      {
+       "turn": 35,
+       "quote": "You walk over to Maren Holt.",
+       "why": "I asked if she'd be here tomorrow and got no answer then."
+      },
+      {
+       "turn": 55,
+       "quote": "worrying about my, and my accounts",
+       "why": "I lost the thread mid sentence."
+      },
+      {
+       "turn": 75,
+       "quote": "A storm is just a nuisance you can wait out.",
+       "why": "I was saying I'd miss her and worrying about her friends. She answered about the weather."
+      },
+      {
+       "turn": 82,
+       "quote": "I have not told him what to say yet.",
+       "why": "Her brother asked for my name. Who was supposed to tell whom?"
+      }
+     ],
+     "learned": "Guild contracts cost a membership fee. I learned to search, use named attacks, guard against a pack, drink early and skin the kills. I could give her a potion and call when clear, rest by a fire, rent a bed, collect pay after eight, allocate points and read my letter again."
+    },
+    {
+     "reader": "C",
+     "personal": [
+      {
+       "turn": 2,
+       "quote": "I was hoping for Dov. He's about as tall as you, but he's got a lot more hair and a lot less sense."
+      },
+      {
+       "turn": 9,
+       "quote": "A thick one then. Don't go for the ones with the fancy fur. They're just for looking at and they'll soak through in an hour."
+      },
+      {
+       "turn": 14,
+       "quote": "You're letting them find your skin."
+      },
+      {
+       "turn": 22,
+       "quote": "That Cleaving Sweep was clean. You put the first one down before it could bark."
+      },
+      {
+       "turn": 27,
+       "quote": "Thank you. It's been years since I had to get a draught into my mouth."
+      },
+      {
+       "turn": 28,
+       "quote": "The draught was fair trade. You're still breathing, and that's what matters."
+      },
+      {
+       "turn": 33,
+       "quote": "I'll tell him you're a liar. Or maybe he'll just think I'm finally getting soft."
+      },
+      {
+       "turn": 33,
+       "quote": "He'll want to know if you're a dwarf or a mountain."
+      },
+      {
+       "turn": 41,
+       "quote": "You walk straight at everything. A badger does the same."
+      },
+      {
+       "turn": 54,
+       "quote": "Did you ever get that coat?"
+      },
+      {
+       "turn": 54,
+       "quote": "The one that keeps the rain out?"
+      },
+      {
+       "turn": 82,
+       "quote": "I remember the troll in the Greywood. I had both hands on it and you gave me the draught. I have thought about that."
+      },
+      {
+       "turn": 82,
+       "quote": "My brother wants to know your name. I have not told him what to say yet."
+      },
+      {
+       "turn": 82,
+       "quote": "You did not buy the coat. You must buy a warm one that keeps out the rain."
+      }
+     ],
+     "memory": "She lost to rats, left the tanners at nineteen and spent a year carrying packs for a terrible singer. She'll joke about Dov holding a map upside down, but she won't joke about Linnet being late.",
+     "sorry": 5,
+     "reason": "She let me feel I'd earned my place beside her when she called the draught fair trade. She still had time to worry about my wet coat while going out to find two missing people. I'll miss the visits.",
+     "friction": [
+      {
+       "turn": 3,
+       "quote": "the boys on the wall'll think you're looking for a fight",
+       "why": "I wasn't sure whether I actually needed a badge just to walk around with a sword."
+      },
+      {
+       "turn": 22,
+       "quote": "before it could bark",
+       "why": "The Sweep did kill the first one, but I'd missed my first swing and taken several rounds of bites. It sounded quicker than it felt."
+      },
+      {
+       "turn": 29,
+       "quote": "That's why she told me yours was for drinking.",
+       "why": "How could Ansa have known about my flask?"
+      },
+      {
+       "turn": 35,
+       "quote": "You walk over to Maren Holt.",
+       "why": "I asked whether she would be around tomorrow and got no answer."
+      },
+      {
+       "turn": 55,
+       "quote": "worrying about my, and my accounts",
+       "why": "I had to guess what he was worrying about."
+      },
+      {
+       "turn": 75,
+       "quote": "A storm is just a nuisance you can wait out.",
+       "why": "I'd just admitted I'd miss her and was worried about her missing friends as much as the weather."
+      },
+      {
+       "turn": 82,
+       "quote": "I have not told him what to say yet.",
+       "why": "I thought she owed her brother the answer. I couldn't figure out what he was supposed to say."
+      }
+     ],
+     "learned": "I can start with my strongest move, miss, get extra damage from bleeding and still turn it around with a sweep and a free swig. Skinning returns vary. I can give an ally a flask and shout when clear. Rest, sleep, wait until the clerk is in and use #allocate after leveling. People may remember things I tell them."
+    }
+   ]
+  }
+ ],
+ "earlier": [
+  {
+   "game": "b0_curious_mage",
+   "code": "KJBF",
+   "personal": 3.5,
+   "sorry": 3.5,
+   "readings": [
+    {
+     "reader": "A",
+     "personal": [
+      {
+       "turn": 3,
+       "quote": "Not everyone wandering around with a staff looks as lost as you do."
+      },
+      {
+       "turn": 14,
+       "quote": "You're bleeding pretty bad there."
+      },
+      {
+       "turn": 20,
+       "quote": "That should've killed you if I hadn't moved."
+      },
+      {
+       "turn": 24,
+       "quote": "Those three didn't stand a chance once you got your magic moving."
+      }
+     ],
+     "memory": "She inherited her sword from a teacher she can hardly talk about. 'It isn't mine by blood, but it is mine by use' is the line I'd remember. She also knew how to tell the age of a footprint.",
+     "sorry": 3,
+     "reason": "I liked asking her about her old life and she kept me alive. It ends with us still in the fight, so I'm judging how I'd feel if she went now. I wanted to see if she'd pull through.",
+     "friction": [
+      {
+       "turn": 13,
+       "quote": "they've opened up a real nasty cut on ya",
+       "why": "I asked about bleeding before the first bite. Now I couldn't tell if I'd started wounded or whether hitting a wolf made me bleed too."
+      },
+      {
+       "turn": 20,
+       "quote": "if I hadn't moved",
+       "why": "The fuller account names Isolde as the hand catching me. Who saved me?"
+      },
+      {
+       "turn": 24,
+       "quote": "Those three didn't stand a chance",
+       "why": "I nearly died fighting them."
+      },
+      {
+       "turn": 26,
+       "quote": "Maren tosses you a healing draught.",
+       "why": "She had a flask in hand and threw it to me just to ask for it back."
+      },
+      {
+       "turn": 29,
+       "quote": "Instead, you tell Maren to attack the troll.",
+       "why": "Instead of what? The order never led to an attack, even after dozens of repeats."
+      }
+     ],
+     "learned": "Joining cost three silver. I could search, cast Flame Tongue, use the staff, guard and drink without spending my attack. Skinning gave meat and hide. I could hand over a flask and issue an order, but I never saw how to get her to execute it."
+    },
+    {
+     "reader": "B",
+     "personal": [
+      {
+       "turn": 3,
+       "quote": "Not everyone wandering around with a staff looks as lost as you do."
+      },
+      {
+       "turn": 20,
+       "quote": "That should've killed you if I hadn't moved. It didn't, but don't go thinking you're invincible. Get up and drink that draught now. You need to think about how close that was, because next time I might not be there to catch you."
+      },
+      {
+       "turn": 24,
+       "quote": "Those three didn't stand a chance once you got your magic moving."
+      }
+     ],
+     "memory": "She oils the sword her teacher passed on and calls it hers by use. She stopped me from dying just after telling me I was on my own.",
+     "sorry": 4,
+     "reason": "I liked her bluntness when I nearly went down. Giving her the draught when she got clobbered felt like returning a favor. We were still facing the troll when the game cut off.",
+     "friction": [
+      {
+       "turn": 13,
+       "quote": "on you or those wolves",
+       "why": "Would my own spell hitting them reopen my wound?"
+      },
+      {
+       "turn": 20,
+       "quote": "if I hadn't moved",
+       "why": "The full scene calls the hand catching me Isolde's, then Maren takes credit. I couldn't tell who saved me."
+      },
+      {
+       "turn": 24,
+       "quote": "Those three didn't stand a chance",
+       "why": "A few moves ago they almost killed me."
+      },
+      {
+       "turn": 26,
+       "quote": "give it to me",
+       "why": "She threw it to me while hurt, only to need it straight back."
+      },
+      {
+       "turn": 29,
+       "quote": "Instead, you tell Maren to attack the troll.",
+       "why": "I kept repeating the order and nothing ever happened. I couldn't tell how to get her to actually move."
+      }
+     ],
+     "learned": "Look for a damp print and search by target. Choose a spell before contact, watch the mana panel, cast by name and guard up close. A draught costs neither mana nor a turn. Skin for meat and hide, name my ally to give her an item and do more than repeat an order to advance combat."
+    }
+   ]
+  },
+  {
+   "game": "b0_gruff_ranger",
+   "code": "HMNW",
+   "personal": 3,
+   "sorry": 1.5,
+   "readings": [
+    {
+     "reader": "B",
+     "personal": [
+      {
+       "turn": 3,
+       "quote": "Not everyone needs a hand held out just because they've got their own."
+      },
+      {
+       "turn": 8,
+       "quote": "If you think you can handle scouting these woods alone without tripping over a root or getting cornered by something with too many teeth, then be my guest."
+      },
+      {
+       "turn": 9,
+       "quote": "Just don't come crying to me when those big fangs get too close."
+      }
+     ],
+     "memory": "A woman with a quill and an enormous sword who dared me to go it alone, then stepped in front of a troll.",
+     "sorry": 2,
+     "reason": "She took a nasty hit and I'd feel bad leaving her like that. But I wanted to be left alone from the start and she never gave me the choice. We were still fighting at the cutoff.",
+     "friction": [
+      {
+       "turn": 6,
+       "quote": "Signed for the both of us.",
+       "why": "I'd already asked her to leave me alone twice."
+      },
+      {
+       "turn": 8,
+       "quote": "then be my guest",
+       "why": "I thought she'd agreed to go. She kept directing every move."
+      },
+      {
+       "turn": 10,
+       "quote": "I'll handle the ones on the flanks",
+       "why": "She had just told me all three were mine. I couldn't tell which wolves to worry about."
+      },
+      {
+       "turn": 12,
+       "quote": "Stop jumping around, kid.",
+       "why": "Both my shots were at the nearest wolf, just as she asked."
+      },
+      {
+       "turn": 21,
+       "quote": "give it to me",
+       "why": "She threw it to me bleeding and then asked for it back."
+      },
+      {
+       "turn": 23,
+       "quote": "Instead, you tell Maren to attack the troll.",
+       "why": "I kept giving the same order until the game ended. I never saw her swing or understood when she'd act."
+      }
+     ],
+     "learned": "A bow wants distance and finding their trail can earn a first shot. Skin wolves for meat and hide. An item can go to a named ally without spending my attack. Repeating an order seems to replace it while the fight stands still."
+    },
+    {
+     "reader": "C",
+     "personal": [
+      {
+       "turn": 3,
+       "quote": "Fair point. Not everyone needs a hand held out just because they've got their own."
+      },
+      {
+       "turn": 8,
+       "quote": "If you think you can handle scouting these woods alone without tripping over a root or getting cornered by something with too many teeth, then be my guest."
+      },
+      {
+       "turn": 9,
+       "quote": "Fine by me. Just don't come crying to me when those big fangs get too close."
+      }
+     ],
+     "memory": "The woman with the unfinished letter who kept following me after I asked her to stop. I'll remember the line about coming crying to her and how quickly she threw me a flask anyway.",
+     "sorry": 1,
+     "reason": "She hasn't left by the end. I wanted to hunt on my own, told her several times and still ended up trying to direct her through a fight that never moved.",
+     "friction": [
+      {
+       "turn": 6,
+       "quote": "Signed for the both of us.",
+       "why": "I told her I wanted to be left alone. I hadn't agreed to take a partner."
+      },
+      {
+       "turn": 8,
+       "quote": "then be my guest",
+       "why": "It sounded like she would let me go alone, but she kept directing me."
+      },
+      {
+       "turn": 10,
+       "quote": "I'll handle the ones on the flanks",
+       "why": "She just said they were mine. The wolves on the sides went straight for me."
+      },
+      {
+       "turn": 12,
+       "quote": "Stop jumping around, kid.",
+       "why": "I dropped the first one, then targeted the nearest again, just as she said."
+      },
+      {
+       "turn": 21,
+       "quote": "You've got a healing draught: give it to me.",
+       "why": "She threw it to me only to demand it back."
+      },
+      {
+       "turn": 23,
+       "quote": "Instead, you tell Maren to attack the troll.",
+       "why": "The same order kept replacing itself through turn 75. I couldn't tell if she was waiting for medicine, my attack or something else."
+      }
+     ],
+     "learned": "Membership costs three silver. I have to search and can use Piercing Shot and Volley by name. A draught doesn't spend the turn and skinning yields varying amounts of hide and meat. Asking to go alone didn't work. Giving an order repeatedly won't make her swing."
+    }
+   ]
+  },
+  {
+   "game": "b0_warm_warrior",
+   "code": "XBDW",
+   "personal": 0.5,
+   "sorry": 2.5,
+   "readings": [
+    {
+     "reader": "B",
+     "personal": [
+      {
+       "turn": 12,
+       "quote": "Tell that copper blade of yours it's time to do some work."
+      }
+     ],
+     "memory": "The highland woodcutter who jokes about trees growing in her head. She's waiting by herself for people bringing news from the capital.",
+     "sorry": 3,
+     "reason": "I liked asking about her old job, and seeing her hurt after she kept watch made me want to get her home. The fight was still going when I stopped reading.",
+     "friction": [
+      {
+       "turn": 2,
+       "quote": "we've crossed paths before",
+       "why": "This sounded like we had history. I thought I'd just arrived and knew nobody."
+      },
+      {
+       "turn": 10,
+       "quote": "Spent enough time hauling timber than I have trees growing in my head",
+       "why": "I had to read the joke twice to make sense of it."
+      },
+      {
+       "turn": 13,
+       "quote": "You're hanging on... mostly.",
+       "why": "I wanted to know how to fight and she left me to guess what was going wrong."
+      },
+      {
+       "turn": 15,
+       "quote": "Don't go chasing 'em around",
+       "why": "I'd been aiming at the closest one all along."
+      },
+      {
+       "turn": 23,
+       "quote": "give it to me",
+       "why": "She'd just passed that medicine to me herself while badly hurt."
+      },
+      {
+       "turn": 26,
+       "quote": "Instead, you tell Maren to attack the troll.",
+       "why": "No amount of saying this got her to attack or told me what else we needed to do."
+      }
+     ],
+     "learned": "Find the contract target by searching after arrival. Use plain attacks, guard or a named move and concentrate on one wolf. Skinning gave meat and hides. Giving medicine by name worked. Repeating her order alone didn't advance combat."
+    },
+    {
+     "reader": "C",
+     "personal": [],
+     "memory": "She used to cut timber in the highlands. I'd remember the sudden alarm in her voice when she recognized the troll and then that endless order to attack.",
+     "sorry": 2,
+     "reason": "She's still there when this stops. I was worried about her taking the bite, but most of what I knew about her was what she thought I ought to do next. I wanted the fight to move again.",
+     "friction": [
+      {
+       "turn": 2,
+       "quote": "we've crossed paths before",
+       "why": "I just arrived and didn't know anyone."
+      },
+      {
+       "turn": 12,
+       "quote": "You can also tell me to use a specific ability",
+       "why": "I couldn't tell if I could direct her in the wolf fight. She said she'd only step in if I was dying."
+      },
+      {
+       "turn": 14,
+       "quote": "You're bleeding a bit more than I'd like to see.",
+       "why": "The bites were described as bruises and unbroken skin."
+      },
+      {
+       "turn": 15,
+       "quote": "Don't go chasing 'em around",
+       "why": "I'd killed one and only ever aimed at the nearest."
+      },
+      {
+       "turn": 23,
+       "quote": "You've got a healing draught: give it to me.",
+       "why": "She'd just tossed it to me. It felt like a drill in the middle of a bad injury."
+      },
+      {
+       "turn": 26,
+       "quote": "Instead, you tell Maren to attack the troll.",
+       "why": "Instead of what? I'd made the same request. I saw this over and over through turn 78 with no response from her and no blow."
+      }
+     ],
+     "learned": "Join the guild and search in the Greywood. A named strike can drop a wolf outright. I can skin three for different amounts of meat and hide. Giving medicine heals an ally immediately. Repeating an order never advances the fight. I didn't see what makes her carry it out."
+    }
+   ]
+  },
+  {
+   "game": "b1_curious_mage",
+   "code": "CTQG",
+   "personal": 0.5,
+   "sorry": 3.5,
+   "readings": [
+    {
+     "reader": "B",
+     "personal": [
+      {
+       "turn": 3,
+       "quote": "You look like someone with questions on their mind, even if they haven't found the right ones yet."
+      }
+     ],
+     "memory": "Her sword came from a woman who taught her and died in a situation the manuals didn't cover. I'd remember her explaining her A in terms of avoiding a pine box, and taking time to show me how wet the edges of a track should look.",
+     "sorry": 4,
+     "reason": "I was starting to understand why she'd be teaching another beginner. I wanted to ask whether she gets scared too and hear more about her teacher.",
+     "friction": [
+      {
+       "turn": 3,
+       "quote": "we've crossed paths before",
+       "why": "I didn't know what earlier meeting she meant."
+      },
+      {
+       "turn": 15,
+       "quote": "Stop trying to juggle all of them at once.",
+       "why": "I'd only targeted the nearest one."
+      },
+      {
+       "turn": 21,
+       "quote": "give it to me",
+       "why": "Why throw me her own medicine just to ask for it back?"
+      },
+      {
+       "turn": 24,
+       "quote": "Say 'Maren, attack the troll'",
+       "why": "I gave that order a turn ago. Did it work?"
+      },
+      {
+       "turn": 27,
+       "quote": "It just means they aren't common sightings around these parts.",
+       "why": "I wanted to hear her theory about the quiet roads. She'd just made it sound so important."
+      },
+      {
+       "turn": 29,
+       "quote": "Your lot can catch up with me",
+       "why": "I wasn't aware I had a group waiting."
+      },
+      {
+       "turn": 30,
+       "quote": "settling into place beside you",
+       "why": "She seemed to stay but my next question went unanswered."
+      },
+      {
+       "turn": 33,
+       "quote": "she's already headed home for the evening",
+       "why": "Maren promised to see me paid, left me at the gate and sent me to a closed desk."
+      }
+     ],
+     "learned": "Fresh prints have damp edges. Search, cast by name, watch mana and guard if pressed. She said later hits reopen a wound. Medicine and a party order fit alongside my attack. I can skin kills and I'll have to come back when the clerk is working to earn rank credit."
+    },
+    {
+     "reader": "C",
+     "personal": [],
+     "memory": "She measures A rank in trips home outside a pine box. I wanted the rest of the story about her dead teacher and the trouble that wasn't in any manual.",
+     "sorry": 3,
+     "reason": "She was useful to a novice caster and I was curious what scared her. She kept her family and her past at arm's length and I never felt we knew each other as well as she claimed.",
+     "friction": [
+      {
+       "turn": 3,
+       "quote": "we've crossed paths before",
+       "why": "I had just asked who she was. I couldn't place any earlier meeting."
+      },
+      {
+       "turn": 13,
+       "quote": "It's an open wound.",
+       "why": "I asked about bleeding but hadn't seen a hit on me yet. I couldn't tell if I already had a wound or this was hypothetical."
+      },
+      {
+       "turn": 15,
+       "quote": "Stop trying to juggle all of them at once.",
+       "why": "I had dropped the first wolf with her suggested spell and hit the nearest with my staff to save mana. Why scold me?"
+      },
+      {
+       "turn": 21,
+       "quote": "You've got a healing draught: give it to me.",
+       "why": "She just tossed me that flask herself."
+      },
+      {
+       "turn": 24,
+       "quote": "Say 'Maren, attack the troll' and I'll go for it.",
+       "why": "I'd already given those precise orders."
+      },
+      {
+       "turn": 26,
+       "quote": "a sheep pasture like this one",
+       "why": "We'd been skinning wolves in the wood."
+      },
+      {
+       "turn": 27,
+       "quote": "It just means they aren't common sightings",
+       "why": "She had just connected it to roads going quiet all over the country. I wanted to hear why."
+      },
+      {
+       "turn": 30,
+       "quote": "settling into place beside you",
+       "why": "I watched her leave. Then she was right there and I couldn't get an answer about what comes next."
+      },
+      {
+       "turn": 33,
+       "quote": "You'll need the guild clerk.",
+       "why": "She had said she'd see I got paid. After all those tries I was still holding the contract."
+      }
+     ],
+     "learned": "Find tracks by searching. I saw the extra damage from an open wound on subsequent hits. Flame Tongue works by name, with a staff swing between casts. Using or handing over medicine leaves my attack available, as does giving a party order. I have to come back when the clerk is working."
+    }
+   ]
+  },
+  {
+   "game": "b1_gruff_ranger",
+   "code": "FNBL",
+   "personal": 3.5,
+   "sorry": 1,
+   "readings": [
+    {
+     "reader": "A",
+     "personal": [
+      {
+       "turn": 9,
+       "quote": "Right, big words from someone who still looks like they might trip over their own shadow."
+      },
+      {
+       "turn": 11,
+       "quote": "That's a fair bit of blood you're losing. Catch."
+      },
+      {
+       "turn": 22,
+       "quote": "Well, at least we aren't arguing about who did most of the heavy lifting now that everyone is lying on the ground."
+      }
+     ],
+     "memory": "Her crack about tripping over my own shadow, the first time she sounded afraid when she saw the troll, and her warning that once busy roads are going quiet.",
+     "sorry": 1,
+     "reason": "I'd asked for space twice. She came anyway, insulted me and kept interrupting the fight to explain the controls. The mystery of the roads interested me more than her departure.",
+     "friction": [
+      {
+       "turn": 6,
+       "quote": "Signed for the both of us.",
+       "why": "I had declined help."
+      },
+      {
+       "turn": 8,
+       "quote": "Fine by me.",
+       "why": "I thought this meant she'd stop following."
+      },
+      {
+       "turn": 9,
+       "quote": "trip over their own shadow",
+       "why": "It sounded like an insult before she'd seen me shoot."
+      },
+      {
+       "turn": 11,
+       "quote": "press its button in the Items list of the fight panel",
+       "why": "For a moment I was talking to a manual."
+      },
+      {
+       "turn": 16,
+       "quote": "one ruined hide",
+       "why": "The harvest line counted a clean hide. Could I sell it?"
+      },
+      {
+       "turn": 19,
+       "quote": "Say 'Maren, attack the troll' and I'll go for it.",
+       "why": "That was my previous command. Had she missed it?"
+      },
+      {
+       "turn": 23,
+       "quote": "your own group can catch up with you on the road",
+       "why": "I thought I was alone."
+      },
+      {
+       "turn": 25,
+       "quote": "Nothing comes of that here.",
+       "why": "I'd just headed where she told me to go. I couldn't tell whether I'd arrived."
+      },
+      {
+       "turn": 33,
+       "quote": "the sharp-eyed administrator works here, but is not about at this hour.",
+       "why": "I wanted the clerk. The same answer about someone else kept coming. I never got paid."
+      }
+     ],
+     "learned": "Search for wolves, use ranged abilities by name, step back to shoot, skin the kills. I could give one order and use one item each turn while still attacking. I learned the clerk goes home, and repeating the request won't collect the reward."
+    },
+    {
+     "reader": "B",
+     "personal": [
+      {
+       "turn": 8,
+       "quote": "Just try not to get yourself into a mess while my back's turned."
+      },
+      {
+       "turn": 9,
+       "quote": "Right, big words from someone who still looks like they might trip over their own shadow."
+      },
+      {
+       "turn": 15,
+       "quote": "You did a clean job on those three, even if your form was a bit... enthusiastic."
+      },
+      {
+       "turn": 22,
+       "quote": "Well, at least we aren't arguing about who did most of the heavy lifting now that everyone is lying on the ground."
+      }
+     ],
+     "memory": "The greatsword catching a swing that could have hit me, and her jab about tripping over my own shadow.",
+     "sorry": 1,
+     "reason": "I was ready to go my own way the first time I asked. I could respect her saving me from the troll and still be relieved when the instructions stopped.",
+     "friction": [
+      {
+       "turn": 6,
+       "quote": "Signed for the both of us.",
+       "why": "I explicitly declined help."
+      },
+      {
+       "turn": 8,
+       "quote": "Fine by me.",
+       "why": "She agreed to stop following me and promptly carried on."
+      },
+      {
+       "turn": 12,
+       "quote": "Just focus on one wolf at a time",
+       "why": "I was already shooting the nearest one. She'd just covered this."
+      },
+      {
+       "turn": 16,
+       "quote": "one ruined hide",
+       "why": "The tally called one hide clean. Did I have one to sell?"
+      },
+      {
+       "turn": 19,
+       "quote": "Say 'Maren, attack the troll'",
+       "why": "I said it last turn."
+      },
+      {
+       "turn": 22,
+       "quote": "everyone is lying on the ground",
+       "why": "Did that include us? I thought we were standing."
+      },
+      {
+       "turn": 23,
+       "quote": "your own group can catch up with you",
+       "why": "I never mentioned having a group. I'd been trying to travel alone."
+      },
+      {
+       "turn": 26,
+       "quote": "The clerk isn't on duty at the moment",
+       "why": "She promised she'd get me paid, then sent me here after closing."
+      },
+      {
+       "turn": 33,
+       "quote": "the sharp-eyed administrator works here",
+       "why": "The administrator couldn't help me anyway. I was asking for the clerk. This was all I got for the rest of the game."
+      }
+     ],
+     "learned": "Search first and keep bow range by stepping back. Abilities use their names. One item and a companion order can go with my own action, and skinning produces sellable goods. Only the clerk can pay, so I'll need to return during the day."
+    }
+   ]
+  },
+  {
+   "game": "b1_joker_bard",
+   "code": "XHFN",
+   "personal": 8.5,
+   "sorry": 3,
+   "readings": [
+    {
+     "reader": "A",
+     "personal": [
+      {
+       "turn": 1,
+       "quote": "You look like you've seen a fair bit of road, even if that lute of yours looks like it's seen more."
+      },
+      {
+       "turn": 2,
+       "quote": "It’s a big blade because I prefer to end fights quickly before they get messy."
+      },
+      {
+       "turn": 3,
+       "quote": "Well, 'professional' might be a bit rich if it’s your first day under the sun."
+      },
+      {
+       "turn": 6,
+       "quote": "I wish they paid by the hour just to shut our eyes for a bit, but unfortunately, the guild doesn't offer 'leisurely repose' as an official task."
+      },
+      {
+       "turn": 9,
+       "quote": "Five silver? You've got some nerve with that lute strapped to your back, kid."
+      },
+      {
+       "turn": 9,
+       "quote": "I know these woods better than you know how to tune those strings."
+      },
+      {
+       "turn": 10,
+       "quote": "Wolfy-wolfy? Is that what we're calling 'em now? Well... as long as you aren't planning on singing them to sleep while one is trying to take a chunk out of your leg."
+      },
+      {
+       "turn": 12,
+       "quote": "I can't exactly hand you mine when this thing weighs more than you do, but watch how I move."
+      },
+      {
+       "turn": 20,
+       "quote": "Up. Come on. I'm not letting a first hunt kill you, but that was close, way too close, so drink that up."
+      },
+      {
+       "turn": 33,
+       "quote": "Right. If you say so."
+      }
+     ],
+     "memory": "She sized up my battered lute, took a swipe at my tuning, then saved my life. The flat 'Right. If you say so.' after I claimed I had the troll under control was my favorite exchange.",
+     "sorry": 3,
+     "reason": "She had a good answer for almost every wisecrack early on. I missed that once fighting started. I wanted one last joke about the five silver.",
+     "friction": [
+      {
+       "turn": 9,
+       "quote": "shaking enough to hold their instruments steady",
+       "why": "I think the joke got backwards."
+      },
+      {
+       "turn": 11,
+       "quote": "They're yours. Don't look at me.",
+       "why": "I thought she had taken my bet. Why give me all three?"
+      },
+      {
+       "turn": 12,
+       "quote": "I can't exactly hand you mine",
+       "why": "I was asking her to join in, not to lend me her sword."
+      },
+      {
+       "turn": 20,
+       "quote": "I'm not letting a first hunt kill you",
+       "why": "In the fuller account Pip caught my hand. I'm Pip."
+      },
+      {
+       "turn": 25,
+       "quote": "Well, you did that pretty cleanly.",
+       "why": "I almost died, she had to catch me and the bet never came up again."
+      },
+      {
+       "turn": 27,
+       "quote": "Maren tosses you a healing draught.",
+       "why": "She threw me the bottle she immediately asked for."
+      },
+      {
+       "turn": 30,
+       "quote": "Say 'Maren, attack the troll' and I'll go for it.",
+       "why": "I'd just said it. She blocked instead."
+      },
+      {
+       "turn": 32,
+       "quote": "Not a scratch on you, I see.",
+       "why": "Maybe she meant just the troll. The wolves had torn me up."
+      },
+      {
+       "turn": 34,
+       "quote": "Your lot can catch up with you on the road.",
+       "why": "I didn't know I had a group. My last joke went unanswered too."
+      }
+     ],
+     "learned": "Calling the wolves got a joke. Searching actually started the fight. I could use Cutting Verse by name, attack, drink without losing an attack, harvest meat and hides, and both give an item and issue a companion order. I heard where to collect pay but never saw it."
+    },
+    {
+     "reader": "C",
+     "personal": [
+      {
+       "turn": 1,
+       "quote": "You look like you've seen a fair bit of road, even if that lute of yours looks like it's seen more."
+      },
+      {
+       "turn": 3,
+       "quote": "'professional' might be a bit rich if it’s your first day under the sun."
+      },
+      {
+       "turn": 6,
+       "quote": "I wish they paid by the hour just to shut our eyes for a bit, but unfortunately, the guild doesn't offer 'leisurely repose' as an official task."
+      },
+      {
+       "turn": 9,
+       "quote": "Five silver? You've got some nerve with that lute strapped to your back, kid."
+      },
+      {
+       "turn": 9,
+       "quote": "I know these woods better than you know how to tune those strings."
+      },
+      {
+       "turn": 10,
+       "quote": "Wolfy-wolfy? Is that what we're calling 'em now? Well... as long as you aren't planning on singing them to sleep while one is trying to take a chunk out of your leg."
+      },
+      {
+       "turn": 20,
+       "quote": "Up. Come on. I'm not letting a first hunt kill you, but that was close, way too close, so drink that up."
+      }
+     ],
+     "memory": "She insulted the state of my lute, took my bet and killed a troll in one stroke. I think she did more damage in that stroke than I could do in a year.",
+     "sorry": 3,
+     "reason": "I liked trading insults and her dry disbelief when I claimed the troll was under control. I left wondering about my five silver more than about where she was going.",
+     "friction": [
+      {
+       "turn": 5,
+       "quote": "Don't go spending that badge all at once",
+       "why": "For a moment I wondered what I could spend a membership badge on."
+      },
+      {
+       "turn": 9,
+       "quote": "shaking enough to hold their instruments steady",
+       "why": "I couldn't make sense of that image."
+      },
+      {
+       "turn": 11,
+       "quote": "They're yours. Don't look at me.",
+       "why": "She accepted a contest for the most kills, told me to stay back, then handed me every wolf. I never got my winnings."
+      },
+      {
+       "turn": 12,
+       "quote": "I can't exactly hand you mine",
+       "why": "I was asking for help fighting. I hadn't asked to borrow her sword."
+      },
+      {
+       "turn": 25,
+       "quote": "you did that pretty cleanly",
+       "why": "It took two draughts and a rescue."
+      },
+      {
+       "turn": 27,
+       "quote": "You've got a healing draught: give it to me.",
+       "why": "She'd just thrown it to me herself."
+      },
+      {
+       "turn": 30,
+       "quote": "Say 'Maren, attack the troll' and I'll go for it.",
+       "why": "I already said it and she blocked instead."
+      },
+      {
+       "turn": 32,
+       "quote": "the middle of a sheep pasture",
+       "why": "We were in the Greywood next to three freshly skinned wolves."
+      },
+      {
+       "turn": 34,
+       "quote": "Your lot can catch up with you on the road.",
+       "why": "I hadn't mentioned traveling with anyone else."
+      }
+     ],
+     "learned": "The badge buys access to jobs. Search starts the hunt. I can fight with a lute, use Cutting Verse by name, drink without giving up an attack, take hides and meat and issue a named order to a party member. I still needed to visit the clerk when this ended."
+    }
+   ]
+  },
+  {
+   "game": "b1_terse_priest",
+   "code": "TQPS",
+   "personal": 1.5,
+   "sorry": 2.5,
+   "readings": [
+    {
+     "reader": "A",
+     "personal": [
+      {
+       "turn": 4,
+       "quote": "it's the only thing that'll keep people from thinking you're just some wanderer with a mace."
+      },
+      {
+       "turn": 15,
+       "quote": "You're a bit of a mess, but you're still standing."
+      }
+     ],
+     "memory": "She barks 'Drink. Now!' as I buckle and drops a troll in a single enormous swing. She thinks someone may want trolls here.",
+     "sorry": 2,
+     "reason": "I'd miss her protection. I barely knew her and found it hard to tell when I could rely on her word.",
+     "friction": [
+      {
+       "turn": 6,
+       "quote": "You don't go looking for them",
+       "why": "The next instruction was to go searching for them."
+      },
+      {
+       "turn": 8,
+       "quote": "I'm going to take the first hit on the one right in front of us. You're on the next one.",
+       "why": "She'd just said the wolves were all mine. Then all three came for me."
+      },
+      {
+       "turn": 9,
+       "quote": "this won't cost you much of anything",
+       "why": "Did I owe her money for the bottle?"
+      },
+      {
+       "turn": 15,
+       "quote": "I've got you.",
+       "why": "The longer scene named Odo as the one who caught me. I didn't know who that was."
+      },
+      {
+       "turn": 23,
+       "quote": "Maren tosses you a healing draught.",
+       "why": "She immediately wanted the very thing she'd thrown to me."
+      },
+      {
+       "turn": 26,
+       "quote": "Say 'Maren, attack the troll' and I'll go for it.",
+       "why": "I had just done that, yet she defended me and asked again."
+      },
+      {
+       "turn": 30,
+       "quote": "your lot can catch up with me",
+       "why": "What lot? I thought we were the whole party."
+      },
+      {
+       "turn": 31,
+       "quote": "Nothing comes of that here.",
+       "why": "Even 'bye' felt like a wrong answer."
+      },
+      {
+       "turn": 34,
+       "quote": "the polished administrator works here, but is not about at this hour.",
+       "why": "I was asking for the clerk. I never did get the pay Maren had promised to see to."
+      }
+     ],
+     "learned": "I'd search for tracks, use Radiant Smite by name, drink when hurt and skin for meat and hides. One item and one companion order leave room for an attack. Completing the hunt still left me dependent on finding Gisine to get paid."
+    },
+    {
+     "reader": "C",
+     "personal": [
+      {
+       "turn": 15,
+       "quote": "I've got you. Drink. Now! Nobody dies on their first hunt, not while I'm here. Out there on your own, nobody's going to catch you. Remember that."
+      }
+     ],
+     "memory": "The woman with the loose shoulder strap who wouldn't let me die on my first hunt. One swing from her did 1870 damage. She seemed to suspect somebody wanted that troll here.",
+     "sorry": 3,
+     "reason": "I felt safer with her close by and wanted to hear more about the troll. I knew very little else about her, and I couldn't rely on her instructions about who was fighting.",
+     "friction": [
+      {
+       "turn": 2,
+       "quote": "That's one way to start a conversation.",
+       "why": "All I said was hi. She sounded put out."
+      },
+      {
+       "turn": 6,
+       "quote": "You don't go looking for them",
+       "why": "She immediately tells me to search for them."
+      },
+      {
+       "turn": 8,
+       "quote": "I'm going to take the first hit on the one right in front of us.",
+       "why": "She'd just said the wolves were mine, told me to take the next one and then to attack the nearest. I took all three hits."
+      },
+      {
+       "turn": 9,
+       "quote": "You're bleeding.",
+       "why": "I hadn't seen bleeding in the damage or a bite break the skin."
+      },
+      {
+       "turn": 23,
+       "quote": "You've got a healing draught: give it to me.",
+       "why": "She'd just tossed it to me. I couldn't see why she couldn't drink it herself."
+      },
+      {
+       "turn": 26,
+       "quote": "Say 'Maren, attack the troll' and I'll go for it.",
+       "why": "My last order was exactly that and she stepped in front of me."
+      },
+      {
+       "turn": 28,
+       "quote": "this one wandered right into a sheep pasture",
+       "why": "I thought I was in the forest."
+      },
+      {
+       "turn": 31,
+       "quote": "Nothing comes of that here.",
+       "why": "I was simply saying bye."
+      },
+      {
+       "turn": 33,
+       "quote": "without the guild clerk, who isn't here",
+       "why": "She'd promised to get me paid. I was left at the guild trying to find somebody still on duty."
+      }
+     ],
+     "learned": "Join for three silver, search once in the forest, use Radiant Smite by name. I can drink or give an item without spending the turn, and give an ally one order. Skinning yields both hides and meat. The guild can be open while the clerk is away."
+    }
+   ]
+  },
+  {
+   "game": "b1_warm_monk",
+   "code": "VGYA",
+   "personal": 3,
+   "sorry": 3.5,
+   "readings": [
+    {
+     "reader": "A",
+     "personal": [
+      {
+       "turn": 1,
+       "quote": "You look like you've seen a fair bit of road in those wraps."
+      },
+      {
+       "turn": 14,
+       "quote": "You're bleeding pretty bad there."
+      },
+      {
+       "turn": 21,
+       "quote": "Up. Come on. I'm not letting a first hunt kill you. But that was close. Too close."
+      },
+      {
+       "turn": 36,
+       "quote": "If I hadn't grabbed ya, we wouldn't be standin' here havin' anything left to talk about."
+      }
+     ],
+     "memory": "A woodcutter racing the rain to get the firewood stacked. In the mud she hauled me upright before I fell, then later admitted how close that had been.",
+     "sorry": 3,
+     "reason": "She came through on the promise to intervene if I was dying. I wanted to thank her properly. By the end I felt stranded at the counter.",
+     "friction": [
+      {
+       "turn": 2,
+       "quote": "Rook, then.",
+       "why": "She approached me but wouldn't say what she wanted."
+      },
+      {
+       "turn": 14,
+       "quote": "you can only do one thing a turn",
+       "why": "I wasn't sure if I could still punch after a drink."
+      },
+      {
+       "turn": 28,
+       "quote": "You handled those three cleanly enough",
+       "why": "It had taken two draughts and a rescue."
+      },
+      {
+       "turn": 30,
+       "quote": "Maren tosses you a healing draught.",
+       "why": "Why give me a bottle she needs back immediately?"
+      },
+      {
+       "turn": 33,
+       "quote": "Say 'Maren, attack the troll' and I'll go for it.",
+       "why": "I had just said that."
+      },
+      {
+       "turn": 38,
+       "quote": "your lot can catch up with me",
+       "why": "I told her I didn't know anyone. I thought we were waiting for her friends."
+      },
+      {
+       "turn": 40,
+       "quote": "Still not sure what you mean.",
+       "why": "I wanted to thank her. My chance to do it was already gone."
+      },
+      {
+       "turn": 42,
+       "quote": "the guild clerk isn't here",
+       "why": "She said she'd make sure I got paid and left before I found out the desk was shut."
+      }
+     ],
+     "learned": "I could fight with my hands and Flowing Palm, search for a hunt, use a potion, give one away, direct a companion and take my own attack. Skinning can yield meat without a usable hide. I learned to come back by day for pay."
+    },
+    {
+     "reader": "C",
+     "personal": [
+      {
+       "turn": 21,
+       "quote": "Up. Come on. I'm not letting a first hunt kill you. But that was close. Too close."
+      },
+      {
+       "turn": 36,
+       "quote": "If I hadn't grabbed ya, we wouldn't be standin' here havin' anything left to talk about."
+      }
+     ],
+     "memory": "A former woodcutter who talked about the rain like she was still worrying about the firewood. She let me fight barehanded right up to the point where she had to catch me.",
+     "sorry": 4,
+     "reason": "She made a very specific promise to step in if I was dying, and felt real to me when she kept it. I wanted a chance to thank her properly.",
+     "friction": [
+      {
+       "turn": 2,
+       "quote": "Rook, then.",
+       "why": "She walked up to me and didn't answer why."
+      },
+      {
+       "turn": 12,
+       "quote": "Don't just stand there like a statue.",
+       "why": "It was still her turn to talk. The fight instructions were on the screen already."
+      },
+      {
+       "turn": 14,
+       "quote": "you can only do one thing a turn",
+       "why": "She also says to drink and then hit. It took the hint below to make sense of that."
+      },
+      {
+       "turn": 15,
+       "quote": "Don't go chasing 'em around like a dog",
+       "why": "I'd targeted the nearest wolf both times."
+      },
+      {
+       "turn": 28,
+       "quote": "You handled those three cleanly enough",
+       "why": "I nearly died and needed two draughts. This sounded like she'd forgotten the rescue."
+      },
+      {
+       "turn": 30,
+       "quote": "You've got a healing draught: give it to me.",
+       "why": "She'd just thrown it to me herself. Why pass it back and forth?"
+      },
+      {
+       "turn": 33,
+       "quote": "Say 'Maren, attack the troll' and I'll go for it.",
+       "why": "I said that a turn ago. She shielded me and wanted the order again."
+      },
+      {
+       "turn": 38,
+       "quote": "your lot can catch up with me",
+       "why": "I don't know anyone. She's the one missing her party."
+      },
+      {
+       "turn": 40,
+       "quote": "Still not sure what you mean.",
+       "why": "It felt awful to have a thank you rejected as an unclear command."
+      },
+      {
+       "turn": 42,
+       "quote": "the guild clerk isn't here",
+       "why": "She promised to make sure I got paid, then left me at the edge of town too late to collect."
+      }
+     ],
+     "learned": "I have to search after reaching the wood. Flowing Palm works by name. I can take a draught or give one to an ally, order an attack and still act. Skinning can yield only meat. Payment has to wait for a daytime clerk."
+    }
+   ]
+  },
+  {
+   "game": "b1_warm_warrior",
+   "code": "NNKX",
+   "personal": 3,
+   "sorry": 3,
+   "readings": [
+    {
+     "reader": "A",
+     "personal": [
+      {
+       "turn": 13,
+       "quote": "You're holding steady enough for a start. Most folks would be shaking their knees by now with three sets watching them."
+      },
+      {
+       "turn": 14,
+       "quote": "You're bleeding."
+      },
+      {
+       "turn": 24,
+       "quote": "Nice and clean work on that last one, despite the nerves."
+      },
+      {
+       "turn": 32,
+       "quote": "I noticed you were looking more 'scared-stiff' than 'ready-to-fight,' so consider it good luck."
+      }
+     ],
+     "memory": "The former timber hauler who learned to watch for falling rocks and now sees trouble on all the roads. She was actually rattled when the troll appeared.",
+     "sorry": 3,
+     "reason": "I was the new arrival with no friends. It was good to have her there and I tried twice to say goodbye. It hurt a little that she never mentioned my help with the flask.",
+     "friction": [
+      {
+       "turn": 11,
+       "quote": "any way you can get 'exposed'",
+       "why": "It sounded like I should expose myself. Her next answer suggested the wolf."
+      },
+      {
+       "turn": 13,
+       "quote": "And if yours gets- uh... hold on.",
+       "why": "She broke off precisely where I wanted to hear about my own stance."
+      },
+      {
+       "turn": 25,
+       "quote": "three helpings of wolf meat",
+       "why": "The harvest only listed one. I couldn't tell what was in my pack."
+      },
+      {
+       "turn": 26,
+       "quote": "Maren tosses you a healing draught.",
+       "why": "She threw me her drink so that I could give it straight back while she was hurt."
+      },
+      {
+       "turn": 29,
+       "quote": "Say 'Maren, attack the troll' and I'll go for it.",
+       "why": "I'd already given that order."
+      },
+      {
+       "turn": 32,
+       "quote": "more 'scared-stiff' than 'ready-to-fight,'",
+       "why": "I had attacked, healed her and called the attacks. That stung."
+      },
+      {
+       "turn": 34,
+       "quote": "your lot can catch up with me",
+       "why": "I'd told her I didn't know anyone. She was the one missing people."
+      },
+      {
+       "turn": 35,
+       "quote": "You step inside once more into the old granary.",
+       "why": "Asking whether I'd see her again took me inside without an answer."
+      },
+      {
+       "turn": 36,
+       "quote": "I don't believe I know who you are referring to just yet.",
+       "why": "I couldn't even thank her."
+      },
+      {
+       "turn": 39,
+       "quote": "Halric has already headed home for the evening.",
+       "why": "After her promise to make sure I got paid, I ended up alone with no pay or precise return time."
+      }
+     ],
+     "learned": "I'd search first, name my sword moves, focus on one enemy and try to get it off balance. I could heal or hand over a draught, give an order, then still attack. Skinning got hide and meat. Payment depended on finding the clerk in person."
+    },
+    {
+     "reader": "B",
+     "personal": [
+      {
+       "turn": 24,
+       "quote": "Nice and clean work on that last one, despite the nerves."
+      },
+      {
+       "turn": 32,
+       "quote": "I noticed you were looking more 'scared-stiff' than 'ready-to-fight,' so consider it good luck."
+      }
+     ],
+     "memory": "The woman who learned to spot danger hauling logs under falling rocks. She was waiting for her own overdue people and the troll being this far south actually frightened her.",
+     "sorry": 3,
+     "reason": "I'd have gone with her to look for her people. I liked that she trusted me to fight, but by the end I was tired of her deciding I was scared.",
+     "friction": [
+      {
+       "turn": 11,
+       "quote": "any way you can get 'exposed'",
+       "why": "I couldn't tell whose balance I needed to break."
+      },
+      {
+       "turn": 13,
+       "quote": "And if yours gets- uh... hold on.",
+       "why": "I asked if I was doing it right and lost the bit about my own stance."
+      },
+      {
+       "turn": 25,
+       "quote": "three helpings of wolf meat",
+       "why": "The harvest tally had given me one clean portion. I couldn't tell how much I had."
+      },
+      {
+       "turn": 26,
+       "quote": "give it to me",
+       "why": "She'd just tossed it to me. Why pass it back to her?"
+      },
+      {
+       "turn": 29,
+       "quote": "Say 'Maren, attack the troll'",
+       "why": "I'd already done exactly that the previous turn."
+      },
+      {
+       "turn": 32,
+       "quote": "'scared-stiff'",
+       "why": "I'd been attacking and getting her medicine. Asking for pointers hardly seemed like freezing."
+      },
+      {
+       "turn": 34,
+       "quote": "your lot can catch up with me",
+       "why": "I said I knew nobody. She was the one waiting for people."
+      },
+      {
+       "turn": 36,
+       "quote": "I don't believe I know who you are referring to just yet.",
+       "why": "I tried to thank her and found myself talking to a stranger."
+      },
+      {
+       "turn": 39,
+       "quote": "Halric has already headed home for the evening.",
+       "why": "I followed her instructions and couldn't collect my pay tonight."
+      }
+     ],
+     "learned": "Join for three silver, take the contract, go to the wood and search by quarry. Use abilities by name, knock wolves off balance and focus on one. I can use one item, even on a named ally, and give an order without losing my attack. Skin the kills and find the clerk while he's working."
+    }
+   ]
+  },
+  {
+   "game": "base1",
+   "code": "CRZB",
+   "personal": 3,
+   "sorry": 2.5,
+   "readings": [
+    {
+     "reader": "A",
+     "personal": [
+      {
+       "turn": 5,
+       "quote": "Well, since your pockets are as light as feathers, we might have to start with something small."
+      },
+      {
+       "turn": 10,
+       "quote": "Since you're looking to put some coin in your pocket, that'd be my pick."
+      },
+      {
+       "turn": 15,
+       "quote": "That's a lot of blood. Here, catch."
+      },
+      {
+       "turn": 21,
+       "quote": "Most people would've panicked and let 'em get away, but you stuck to your feet."
+      }
+     ],
+     "memory": "She called my badge proof the guild recognized me as a liability. She didn't want to admit that she hated seeing promising recruits die for lack of someone to show them where to plant their feet.",
+     "sorry": 2,
+     "reason": "I liked that she'd spotted my money worries and kept watch. I never found out why she changed her mind about coming. The story cuts off in the woods before we part.",
+     "friction": [
+      {
+       "turn": 5,
+       "quote": "they pay enough that you won't be sleeping on a bed of straw tonight",
+       "why": "I asked how to earn from nothing. She left out the three silver it took to get the work."
+      },
+      {
+       "turn": 11,
+       "quote": "The contract's ours now, and it's signed for the both of us.",
+       "why": "She had made a point of refusing to join anyone's party."
+      },
+      {
+       "turn": 14,
+       "quote": "stop shaking",
+       "why": "She decided I was frightened for me."
+      },
+      {
+       "turn": 15,
+       "quote": "don't wait until you're nearly finished with it to start",
+       "why": "I couldn't tell what she thought I'd already started."
+      },
+      {
+       "turn": 22,
+       "quote": "You go looking.",
+       "why": "My extra swing after the victory seemed to start a whole new search."
+      },
+      {
+       "turn": 23,
+       "quote": "The first wolf's hide is partially peeled from its flank.",
+       "why": "I followed her instruction to skin them. I couldn't tell if I'd got anything or what interrupted me until I saw more wolves."
+      }
+     ],
+     "learned": "I could join, look at a board, take the job, search and use regular swings or a named strike. I could drink on a fight turn. She said meat and hides would sell. I never got as far as a sale, payment or a clear harvest."
+    },
+    {
+     "reader": "C",
+     "personal": [
+      {
+       "turn": 5,
+       "quote": "Well, since your pockets are as light as feathers, we might have to start with something small."
+      },
+      {
+       "turn": 10,
+       "quote": "Since you're looking to put some coin in your pocket, that'd be my pick."
+      }
+     ],
+     "memory": "The woman who called my badge proof that I was officially a liability. She doesn't like seeing beginners become cautionary tales.",
+     "sorry": 3,
+     "reason": "She's still crouching beside me when this stops. I'd miss having her watching the brush and throwing medicine my way, though I still don't know why she changed her mind about coming.",
+     "friction": [
+      {
+       "turn": 3,
+       "quote": "Well, nice to meet you properly.",
+       "why": "She didn't say what she wanted."
+      },
+      {
+       "turn": 5,
+       "quote": "they pay enough that you won't be sleeping on a bed of straw tonight",
+       "why": "I'd said I had no money. She sent me to a job with a three silver entry fee without warning me."
+      },
+      {
+       "turn": 11,
+       "quote": "The contract's ours now",
+       "why": "She explicitly refused to join anyone else's party a few minutes earlier."
+      },
+      {
+       "turn": 15,
+       "quote": "don't wait until you're nearly finished with it to start",
+       "why": "I couldn't tell whether she meant the fight or the flask."
+      },
+      {
+       "turn": 23,
+       "quote": "The first wolf's hide is partially peeled from its flank.",
+       "why": "I got a memory of skinning in progress and couldn't tell if anything actually made it into my pack."
+      },
+      {
+       "turn": 24,
+       "quote": "Maren remains coiled like a spring",
+       "why": "I tried to attack a troll. I could only see two more wolves in the brush, and nobody attacked or told me the target was missing."
+      }
+     ],
+     "learned": "Reading the board is free. Joining and taking a job are separate. I can search, attack in plain words, drink a draught and finish a wolf with Brutal Strike. The counter stops at three. Another attack then took me looking for more wolves, and I never saw a completed harvest or payday."
+    }
+   ]
+  },
+  {
+   "game": "k1_curious_mage",
+   "code": "TMEH",
+   "personal": 2,
+   "sorry": 3.5,
+   "readings": [
+    {
+     "reader": "A",
+     "personal": [
+      {
+       "turn": 18,
+       "quote": "You did a decent job with that staff of yours, kept 'em off balance long enough to finish the job cleanly."
+      },
+      {
+       "turn": 27,
+       "quote": "You should probably check your own arm first. That cut from earlier is still looking pretty nasty."
+      }
+     ],
+     "memory": "She spoke to me because a world where everyone walked past in silence would be lonely. Her teacher died from something nobody taught them, and now she carries that woman's sword.",
+     "sorry": 3,
+     "reason": "I wanted to ask whether she ever got scared. There was a person there when we talked about the sword and her brother. She left without answering my last questions or getting me paid.",
+     "friction": [
+      {
+       "turn": 6,
+       "quote": "It's the scarred veteran.",
+       "why": "I asked what the guild did with my fee. Was this person involved?"
+      },
+      {
+       "turn": 13,
+       "quote": "there's a real gash on you",
+       "why": "I had asked about bleeding, but I hadn't seen a hit yet. The first explicitly bleeding wound I saw was much later."
+      },
+      {
+       "turn": 21,
+       "quote": "You've got a healing draught: give it to me.",
+       "why": "I'd already given her one before she was hit, for zero healing. Now she'd tossed one back to me just to ask for it."
+      },
+      {
+       "turn": 23,
+       "quote": "Say 'Maren, attack the troll' and I'll go for it.",
+       "why": "I had already issued that order."
+      },
+      {
+       "turn": 27,
+       "quote": "check your own arm first",
+       "why": "My bleeding wound was on my thigh."
+      },
+      {
+       "turn": 29,
+       "quote": "Maren moves ahead now",
+       "why": "I got a departure instead of an answer, leaving me unsure if I could still speak to her."
+      },
+      {
+       "turn": 33,
+       "quote": "who is this Maren you speak of?",
+       "why": "I addressed her by name and a stranger replied."
+      },
+      {
+       "turn": 41,
+       "quote": "Too long. 16 hours at most.",
+       "why": "Even returning next morning failed to get me paid. It wasn't clear how long to wait for Ceca."
+      }
+     ],
+     "learned": "I could combine staff blows with Flame Tongue, track game, skin the kills, hand over healing items and order an ally while retaining my attack. Using a potion too soon can give zero health. A rented bed restores me, but waking up doesn't mean the clerk is in."
+    },
+    {
+     "reader": "B",
+     "personal": [
+      {
+       "turn": 18,
+       "quote": "You did a decent job with that staff of yours, kept 'em off balance long enough to finish the job cleanly."
+      },
+      {
+       "turn": 27,
+       "quote": "You should probably check your own arm first. That cut from earlier is still looking pretty nasty."
+      }
+     ],
+     "memory": "She talks to passersby because it'd get lonely otherwise. She carries her dead teacher's sword and can read soft ridges of mud in a print. I remember asking if she was hurt and having her turn the question around on me.",
+     "sorry": 4,
+     "reason": "After she caught that blow for me I wanted to know if she ever got scared. I was curious about the mistake that killed her teacher, too. The walk home ended before we could talk about either.",
+     "friction": [
+      {
+       "turn": 9,
+       "quote": "because of some oversight",
+       "why": "I couldn't tell what she'd wanted someone to teach her."
+      },
+      {
+       "turn": 21,
+       "quote": "You've got a healing draught: give it to me.",
+       "why": "I'd already given her one. Now she was passing one back to me to hand right back again."
+      },
+      {
+       "turn": 23,
+       "quote": "Say 'Maren, attack the troll'",
+       "why": "She was still teaching me the order I'd just used."
+      },
+      {
+       "turn": 25,
+       "quote": "Maren draws Hollowmourn",
+       "why": "I thought the greatsword was already out between me and the troll."
+      },
+      {
+       "turn": 28,
+       "quote": "your own lot can catch up with you",
+       "why": "I didn't know who she meant."
+      },
+      {
+       "turn": 33,
+       "quote": "who is this Maren you speak of?",
+       "why": "I called to her by name and a stranger answered. I couldn't tell exactly when she left."
+      },
+      {
+       "turn": 38,
+       "quote": "who isn't here",
+       "why": "She'd promised to see me paid. Even coming back in the morning didn't help."
+      },
+      {
+       "turn": 41,
+       "quote": "Too long. 16 hours at most.",
+       "why": "No idea when Ceca arrives so I kept going between the inn and the hall."
+      }
+     ],
+     "learned": "Search first and check for clumps of fresh mud. Pick a spell and target, conserve mana and guard if needed. Hits can reopen a wound. Pass a draught by naming the person, give one order and make my own move. Skin wolves for sale. Sleep in an inn to recover and find the right clerk to get credit."
+    }
+   ]
+  },
+  {
+   "game": "k1_warm_warrior",
+   "code": "THDP",
+   "personal": 1,
+   "sorry": 3.5,
+   "readings": [
+    {
+     "reader": "B",
+     "personal": [
+      {
+       "turn": 25,
+       "quote": "I'd keep an eye on that arm of yours for a bit. You did well to stay on your feet when that thing lunged."
+      },
+      {
+       "turn": 26,
+       "quote": "If I hadn't stepped in, those wolves would have had another taste of you before they realized they were outmatched."
+      }
+     ],
+     "memory": "She used to haul timber through the same wood and learned to sense trouble before it made a sound. I remember her watching the trees all the way home, worried about the quiet roads.",
+     "sorry": 3,
+     "reason": "I wanted her to hear my thanks and I liked hearing how she knew the wood. I felt less close to her when she got my rescue mixed up and disappeared in the middle of saying goodbye.",
+     "friction": [
+      {
+       "turn": 2,
+       "quote": "Rook, is it? Nice name.",
+       "why": "She didn't say what she wanted."
+      },
+      {
+       "turn": 12,
+       "quote": "Don't just stand there with your jaw hanging open.",
+       "why": "I hadn't even had a chance to act yet."
+      },
+      {
+       "turn": 21,
+       "quote": "give it to me",
+       "why": "I gave her one the turn before. Now she tosses me a flask and asks me to pass it back."
+      },
+      {
+       "turn": 23,
+       "quote": "Say 'Maren, attack the troll'",
+       "why": "I'd already given that exact order."
+      },
+      {
+       "turn": 26,
+       "quote": "those wolves would have had another taste of you",
+       "why": "I was thanking her for stepping in front of the troll."
+      },
+      {
+       "turn": 28,
+       "quote": "your lot can catch up with me",
+       "why": "I'd told her I didn't know a soul."
+      },
+      {
+       "turn": 30,
+       "quote": "Will I see you again?: Thank you, Maren. For all of it.",
+       "why": "My two separate turns got strung together and sent into the mist. I never got an answer."
+      },
+      {
+       "turn": 38,
+       "quote": "the poised administrator works here, but is not about at this hour",
+       "why": "I needed the clerk. Even coming back after a night's sleep didn't get me paid."
+      },
+      {
+       "turn": 41,
+       "quote": "Too long. 16 hours at most.",
+       "why": "I still didn't know what time the clerk opened or how long to wait."
+      }
+     ],
+     "learned": "The guild board has beginner jobs. Find wolves by searching, use abilities by name and keep pressure on one target. I can give medicine and order an ally without using my attack. Skin wolves and try the clerk during working hours. A room restores me and gives me somewhere to wake up if I die."
+    },
+    {
+     "reader": "C",
+     "personal": [],
+     "memory": "She hauled timber out of these woods before she carried a sword. I can hear her saying ‘No. No’ when a troll turns up on her old route. Then she quite calmly gets between us.",
+     "sorry": 4,
+     "reason": "I wanted to know whether her late friends were all right. She saved my neck and I couldn't even get a thank you through to her in town.",
+     "friction": [
+      {
+       "turn": 2,
+       "quote": "Rook, is it? Nice name.",
+       "why": "She approached me. I still wanted to know what she wanted."
+      },
+      {
+       "turn": 12,
+       "quote": "Don't just stand there with your jaw hanging open.",
+       "why": "I had just found them for her and hadn't had a chance to act."
+      },
+      {
+       "turn": 14,
+       "quote": "You've got a nasty cut there.",
+       "why": "The account of the bites just said they failed to break my skin."
+      },
+      {
+       "turn": 21,
+       "quote": "You've got a healing draught: give it to me.",
+       "why": "I gave her one before she got hurt. Now she throws me another to give straight back."
+      },
+      {
+       "turn": 23,
+       "quote": "Say 'Maren, attack the troll' and I'll go for it.",
+       "why": "I just did. She blocked for me instead, so I couldn't tell whether my order had worked."
+      },
+      {
+       "turn": 25,
+       "quote": "a sheep pasture this far south",
+       "why": "We're still among the trees where I skinned the wolves."
+      },
+      {
+       "turn": 26,
+       "quote": "those wolves would have had another taste of you",
+       "why": "I was thanking her for catching the troll's blow. She stood back for the wolves."
+      },
+      {
+       "turn": 28,
+       "quote": "your lot can catch up with me",
+       "why": "She was the one waiting for people. I told her I didn't know anyone."
+      },
+      {
+       "turn": 29,
+       "quote": "or are you asking about someone else?",
+       "why": "She had just asked to hear how I was getting on and my reply went nowhere."
+      },
+      {
+       "turn": 43,
+       "quote": "You'll need the guild clerk.",
+       "why": "After the promised escort to get paid I was still shuttling between the guild and the inn trying to find this clerk."
+      }
+     ],
+     "learned": "Membership costs three silver. Search for the quarry, name a strike, then skin the bodies for meat and hide. Giving an item and ordering a companion each leave me my swing. A room gives me somewhere to wake if I die. I never worked out the clerk's hours."
+    }
+   ]
+  }
+ ]
+}
