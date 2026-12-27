@@ -109,6 +109,8 @@ fight = ws.combat.fight if ws.combat else None
 if fight is not None:
     effects.put_status(next(f for f in fight.fighters if f.id == "e1"), "slowed", 3)
     effects.put_status(fight.player, "stunned", 2)
+    fight.fighters.append(combat.fighter_from_creature(creature, 1, "normal", back.id, back.name, "near"))     # (f1059) a person of the world fights by their own id
+    effects.put_status(fight.fighters[-1], "slowed", 3)
     store.save_combat(ws.combat.to_json())
 check("setup: a fight is under way with rows laid by the engine's writers", fight is not None and store.load_combat() is not None)
 
@@ -169,6 +171,8 @@ fl = [s for s in rep["subjects"] if s["kind"] == "fight"]
 rows = [f for s in fl for f in s["holds"]]
 check("a fight's effect rows are listed under the fight, matched to world ids", fl and any(f["fighter"] == "e1" and f["value"]["kind"] == "slowed" for f in rows)
       and any(f["fighter"] == ONE and f["world_owner"] == f"character:{ONE}" for f in rows), rows)
+check("...and one who fights by the id the world has them under is that person", {f["world_owner"] for f in rows if f["fighter"] == back.id} == {f"npc:{back.id}"}
+      and {f["world_owner"] for f in rows if f["fighter"] == "e1"} == {"none (a fighter of this fight only)"}, rows)
 
 # ---- 4. the bytes are unchanged
 wal_before = digests(live)

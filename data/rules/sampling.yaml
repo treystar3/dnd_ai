@@ -40,8 +40,7 @@ arm_tasks: [narrate, combat_narrate, npc_conversation, hire_chat, exchange, dial
 # f387) shift these for a night; the shifts are not data.
 tasks:
   hire_chat:        {temperature: 1.0, top_p: 0.95, top_k: 64, repeat_penalty: 1.12, repeat_last_n: 192}   # a companion answering the player
-  mentor_chat:      {temperature: 1.0, top_p: 0.95, top_k: 64, repeat_penalty: 1.12, repeat_last_n: 192}   # Maren answering the player
-  exchange:         {temperature: 1.0, top_p: 0.95, top_k: 64, repeat_penalty: 1.12, repeat_last_n: 192}   # banter, and Maren with the clerk
+  exchange:         {temperature: 1.0, top_p: 0.95, top_k: 64, repeat_penalty: 1.12, repeat_last_n: 192}   # banter
   npc_conversation: {repeat_penalty: 1.12, repeat_last_n: 192}        # a townsperson answering the player (its temperature comes from the caller)
   npc_voice:        {temperature: 0.8, repeat_penalty: 1.0, repeat_last_n: 0}          # (f1033) a townsperson's passage: no repeat penalty (doc 86 section 2); over no words, since REPEAT_ADD firms what is set
   npc_letter:       {temperature: 0.8, repeat_penalty: 1.0, repeat_last_n: 0}          # (f1058) a letter, as a passage is written
@@ -51,7 +50,6 @@ tasks:
   combat_opening:   {repeat_penalty: 1.15, repeat_last_n: 256}        # (f498) the fight's opening, a telling of its own: narrate's options
   moment:           {repeat_penalty: 1.15, repeat_last_n: 256}        # (f348) what is going on as the player walks in
   player_line:      {temperature: 1.0, top_p: 0.95, top_k: 64, repeat_penalty: 1.12, repeat_last_n: 192}   # (f368) the night bot's own line, as a player types
-  mentor_speech:    {temperature: 0.85, top_p: 0.95, top_k: 64}       # Maren's lessons: warm, but they carry the guild's rules
   pair_dynamic:     {temperature: 0.5, top_p: 0.9}                    # a summary of how two people are with each other
   persona_details:  {temperature: 0.8, top_p: 0.95, top_k: 64}        # a hire's small personal details, written once
   live_judge:       {temperature: 0.1}

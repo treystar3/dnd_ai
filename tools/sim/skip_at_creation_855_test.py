@@ -251,7 +251,11 @@ board = ws.ensure_board()
 check("...the guild's board is the ordinary board, not her one posting", board and not any(p.get("mentor") for p in board)
       and not ws.player.mentor.get("posting"), board[:1])
 ws.enter(mentor.M["hunt"]["place"])
-check("...in the Greywood her hunt never comes, and no troll", ws.mentor_search() is False and (ws.mentor_skinned() or ws.combat is None))
+stub.plan = [{"kind": "search", "seek": "wolves"}]
+ws.play("I search for wolves.")
+stub.plan = None
+check("...in the Greywood a search is an ordinary one: neither her hunt nor her troll comes", ws.combat is None or not ws.combat.fight.mentor, ws.combat)
+ws.combat = None
 from engine import combat as _combat
 from scenes.combat_scene import CombatScene
 beast = ws.world.bestiary[mentor.M["hunt"]["creature"]]

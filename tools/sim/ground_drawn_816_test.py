@@ -347,17 +347,22 @@ try:
     reached.update(re.findall(r"\[([a-z_.]+)\]", " ".join(GW.mark_lines({"flanked": ["Pincer"], "pack": {"percent": 15}}))))
     reached.update(k for k in GW.PLAIN if k.startswith("titles."))
     from engine import damage                                       # (f842, f1056) the recap's lines for a blow a floor's holder held
+    from scenes import combat_scene as cs, mentor_actions as ma
     on, held = types.SimpleNamespace(known_as={"player": {"maren": "Maren Holt"}}), types.SimpleNamespace(figures={"holder": "maren"})
     wolf, me = types.SimpleNamespace(name="wolf 1"), types.SimpleNamespace(id="player")
     reached.update(re.findall(r"\[([a-z_.]+)\]", " ".join(damage.held_line(on, held, wolf, me, "a bite", n, "bite") for n in (4, 0))))
-    from scenes import combat_scene as _cs                          # (f847) a flight typed in a fight that cannot be fled, refused
-    noted, barred = [], _cs.CombatScene.__new__(_cs.CombatScene)
-    barred.fight = combat.Combat(fighters=[], mentor=True, mentor_troll=True)
-    real_console, _cs.console = _cs.console, types.SimpleNamespace(note=lambda m, *a, **k: noted.append(str(m)))   # before the gate (f848)
-    try:
-        barred.barred(types.SimpleNamespace(kind="flee"), "I run", "player")
-    finally:
-        _cs.console = real_console
+    first = simlib.campaign("ground_816_hunt", cls="warrior", seed=816, location="greywood")     # (f847, f1056) the first hunt's own lines, typed
+    simlib.goes_along(first.scene)
+    noted, shown = [], cs.console                                   # the fight's notes as it hands them over, before the gate (f848)
+    cs.console = ma.console = type("Before", (), {"__getattr__": lambda _s, n: getattr(shown, n), "note": lambda _s, m, *a, **k: noted.append(str(m))})()
+    stub.plan = [{"kind": "search"}]
+    first.scene.play("I look for the wolves.")
+    stub.plan = None
+    for text, kind in (("I run for it.", "flee"), ("Easy now, wolf.", "talk"), ("I shield Maren.", "interpose")):
+        stub.bot = types.SimpleNamespace(combat_choice=lambda kind=kind: {"kind": kind, "target": "e0"})
+        first.scene.play(text)
+    cs.console = ma.console = shown
+    first.close()
     reached.update(re.findall(r"\[([a-z_.]+)\]", " ".join(noted)))
 finally:
     GW.P = REAL_P

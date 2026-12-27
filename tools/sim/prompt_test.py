@@ -1,5 +1,5 @@
 """Typed prompts and the copy guard (engine/prompt.py, llm/gateway.py), engine-owned material, the conversation log (engine/convo.py), the
-fallback ladder every speaker shares, and Maren on the same pipeline as the hires."""
+fallback ladder every speaker shares."""
 import sys, random, shutil, re
 sys.path.insert(0, ".")
 import simlib
@@ -14,7 +14,7 @@ uc.put("dialogue", lambda before, who, speech, after="": SAID.append((who, speec
 uc.put("narrate", lambda t: None)
 uc.put("note", lambda m, *a, **k: None)
 import llm.gateway as gw
-from engine import convo, mentor, quirks
+from engine import convo, quirks
 from engine.prompt import Prompt, copied, grams
 from llm.contracts import CompanionReply
 from scenes.world import WorldScene
@@ -78,7 +78,7 @@ stub.companion = None
 # ---- instructions carry nothing quotable
 Q = quirks.Q
 texts = [v["prompt"] for v in Q["voices"].values()] + [x for t in Q["tongues"].values() for x in [t["manner"], *t["slips"]]] + [Q["tongue_prompt"]] + \
-        [b["say"] for bs in Q["blueprints"].values() for b in bs] + list(Q["maren"]["blueprint"])
+        [b["say"] for bs in Q["blueprints"].values() for b in bs]
 check("no voice, tongue or temperament line carries an example in brackets to copy", not [t for t in texts if re.search(r"\('|\(\"", t)], [t for t in texts if re.search(r"\('|\(\"", t)])
 check("sayings live in the tongues as material", all(t.get("sayings") for t in Q["tongues"].values()))
 
@@ -122,28 +122,6 @@ for k in range(40):
         offered += 1
 check("a curse is offered now and then, not every time", 5 <= offered <= 25, offered)
 stub.companion = None
-
-# ---- Maren on the same pipeline
-from engine import mentor as _m
-mentor.set_stage(w.player, "board")
-w.mentor_with_you = lambda: True
-mreqs = []
-_orig = stub.a_MentorReply if hasattr(stub, "a_MentorReply") else None
-def mrep(u, k):
-    mreqs.append(k["messages"][1]["content"])
-    n = len(mreqs)
-    return {"speech": ["An A rank, earned the slow way.", "I told you, A rank. It has not got any higher since."][min(n - 1, 1)], "gesture": "", "moves_on": False,
-            }
-stub.a_MentorReply = mrep
-stub.extract = lambda u: {"facts": [{"speaker": "Maren Holt", "about": "self", "text": "I earned my A rank on river contracts."}]} if "slow way" in u else {"facts": []}
-w.mentor_talk("How did you come by your rank, and where do you come from?")
-w.mentor_talk("How did you come by your rank, and where do you come from, again?")
-stub.extract = None
-check("Maren's request is typed and she is told she was asked before, with her last answer", "ASKED BEFORE" in mreqs[-1] and "earned the slow way" in mreqs[-1], mreqs[-1][-700:])
-check("what she says about herself becomes her canon", any("river contracts" in c["text"] for c in w.player.mentor.get("canon", [])), w.player.mentor.get("canon"))
-check("...and comes back when she is asked about it", "river contracts" in _m.facts(w.player, "Parth", "how did you earn your rank?"))
-if _orig:
-    stub.a_MentorReply = _orig
 
 shutil.rmtree("saves/pt", ignore_errors=True)
 print("\nFAILED: " + ", ".join(bad) if bad else "\nALL PASS")

@@ -13,8 +13,8 @@ Held, each through the game's own talk step (a typed line, turn()) unless said:
 - a person with no authored block: the request is the same byte for byte whether the list of authored blocks holds anything or not
   (and the three goldens' recorded requests replay unchanged: golden_replay_test);
 - her record at the hall, a character at `met`: asked what brings her to Parth, K1 word for word and `met`, no row of anything else and no
-  other line of where she stands; a line asking why she helps newcomers carries K5, and `met` still; her card holds no "first contract"; no
-  mentor_chat task, no MentorReply, no mentor_* handler in the turn log;
+  other line of where she stands; a line asking why she helps newcomers carries K5, and `met` still; her card holds no "first contract"; the
+  ordinary reply answers, once, and no mentor_* handler is in the turn log;
   a reply that says K1's content and names it in `reveals` writes no "K1" to the character's knowledge, and WHAT YOU KNOW holds no K row;
 - where she stands is the first line whose words are true of the listener: at `met` with the badge already on them, or `done` by walking
   off, `without`; `skipped` and with no badge, `met`; after the troll (troll_done), `done`; and each of the ways by the function;
@@ -225,8 +225,7 @@ check("...(f1055) the one it asks for the first of those she may pick from, none
       part.split(prompts.PICKED, 1)[1].lstrip().split("[", 1)[1].startswith("K1]") and not {"K1_last", "next_board", "next_work", "sword_told"} & set(OFFERED)
       and not any(v in req for k, v in L.items() if k != "met"), OFFERED)
 check("...her card holds no 'first contract'", "first contract" not in req.split("THIS CONVERSATION SO FAR", 1)[0].split("RIGHT NOW YOU ALSO KNOW")[0])
-check("...the ordinary reply answers: no mentor_chat task, no MentorReply", not asked(n, "MentorReply") and not asked(n, "MentorLines")
-      and not asked(n, "MentorSpeech") and bool(req), sorted({t for t, _ in ASKED[n:]}))
+check("...the ordinary reply answers, once", [t for t, _ in ASKED[n:]].count("NPCReply") == 1, sorted({t for t, _ in ASKED[n:]}))
 check("...and no mentor_* handler in the turn log", rows and not any(str(r.get("handled_by", "")).startswith("mentor") for r in rows),
       [r.get("handled_by") for r in rows])
 check("...WHAT YOU KNOW holds no K row", not any(x in what_you_know(req) for k in K for x in (f"[{k}]", K[k])), what_you_know(req))

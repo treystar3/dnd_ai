@@ -507,8 +507,8 @@ f, x, went = tick("the duel", lambda p: (setattr(p, "hp", 5), p)[1], setup={"due
 check("a tick: the duel holds a duellist the poison would end, and decides the trial", x.alive and x.hp == 1 and f.over == "defeat", (x.hp, f.over))
 check("...told as the duel's floor, the harm named", "The trial is called before the poison can end you, and the duel is decided" in f.story, f.story)
 f, x, went = tick("the first hunt", lambda p: (setattr(p, "hp", 5), p)[1], setup={"floor_holder": combat.MENTOR})
-check("a tick: the first hunt holds the player, and counts the save", x.alive and x.hp == 1 and f.mentor_saved == 1
-      and "The poison should have ended you, but a hand is there before the fall" in f.story, (x.hp, f.mentor_saved, f.story))
+check("a tick: the first hunt holds the player, and counts the save", x.alive and x.hp == 1 and simlib.floor_held(f) == 1
+      and "The poison should have ended you, but a hand is there before the fall" in f.story, (x.hp, simlib.floor_held(f), f.story))
 
 # ---- 5. a torn wound against every floor, the blow itself short of killing: the tear is the blow's, and the floor holds it
 

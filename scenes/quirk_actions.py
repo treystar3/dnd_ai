@@ -51,10 +51,10 @@ class QuirkActions:
     def quirked(self, m: dict) -> dict:
         if not m.get("quirks") or m["quirks"].get("voice") not in quirks.Q["voices"]:
             quirks.roll(m, random.Random(f"{self.store.meta.seed}:{m['id']}"), self.player.owned)
-        if m.get("permanent") and not m.get("story") and (not m.get("speech") or not m["speech"].get("kit")):
+        if m.get("permanent") and (not m.get("speech") or not m["speech"].get("kit")):
             from engine import voice_profile, voices         # who they are and where they come from, before anything is written about them
             voice_profile.ensure(m, random.Random(f"{self.store.meta.seed}:{m['id']}:speech"), voices.kits_in_party(self.player.party, m))   # (f350)
-        if "details" not in m and m.get("permanent") and not m.get("story"):
+        if "details" not in m and m.get("permanent"):
             m["details"] = []                               # set first, so a failure is not retried on every line
             m["details"] = self.persona_details(m)
         return m
@@ -93,7 +93,7 @@ class QuirkActions:
         if self.combat or self.player.delve:
             return []
         from engine import presence                          # (f488, S6) those here and awake: one away, downed or fallen hears nothing of it
-        return [self.quirked(m) for m in presence.hires(self) if m.get("permanent") and not m.get("story") and self.player.party_mode == "with"]
+        return [self.quirked(m) for m in presence.hires(self) if m.get("permanent") and self.player.party_mode == "with"]
 
     def quirk_rng(self, salt: str = "") -> random.Random:
         return random.Random(f"{self.store.meta.seed}:{self.minutes}:{salt}")
@@ -127,7 +127,7 @@ class QuirkActions:
         """(f412) Each companion's habit, if this is its moment, for the narrator to fold into the passage of that moment (the arrival, the
         rest, the fight's start, the passage after it): never a line of its own. A night showed 'Zurra counts her coin on arriving, as if
         the road might have taken some.' 24 times, alone on its line, the same words each time."""
-        crew = [self.quirked(m) for m in self.player.party if m.get("permanent") and not m.get("story")] if when in ("fight_start", "fight_end") else self.quirk_crew()
+        crew = [self.quirked(m) for m in self.player.party if m.get("permanent")] if when in ("fight_start", "fight_end") else self.quirk_crew()
         lines, shown = [], set()
         for m in crew:
             habit = (m.get("quirks") or {}).get("habit", "")
@@ -343,7 +343,7 @@ class QuirkActions:
         if coins < 20:
             return coins
         day = clock.day(self.minutes)
-        for m in [self.quirked(x) for x in self.player.party if x.get("permanent") and not x.get("story")]:
+        for m in [self.quirked(x) for x in self.player.party if x.get("permanent")]:
             if quirks.flaw(m) != "pocket":
                 continue
             rng = self.quirk_rng("pocket" + m["id"])

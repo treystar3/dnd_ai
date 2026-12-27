@@ -112,7 +112,7 @@ class Identity(Part):
     story_id: str = ""                   # (c104) their lasting identity when wounds carry between fights
     ally_role: str = ""                  # a hired party member's role (priests heal)
     can_heal: bool = False               # a story companion who can tend wounds
-    always_miss: bool = False            # the first fight's troll: its blows go wide until the mentor steps in
+    always_miss: bool = False            # the first hunt's troll: its blows go wide, but for the one that lands on her (mentor_script)
 
 
 class Stats(Part):
@@ -423,9 +423,7 @@ class Combat(BaseModel):
     duel: bool = False             # a trial of rank: its duellists cannot die; the blow that would end one decides it (duellist)
     mentor: bool = False           # the first hunt's two set fights: no way out of them, and no loss (f1056: what catches a killing blow is floor_holder)
     mentor_troll: bool = False     # the second: the troll's blow lands on her, she has it held, and ends it (mentor_script, mentor_strikes)
-    mentor_ally: Fighter | None = None    # the mentor, waiting to step in
-    mentor_in: bool = False        # she has stepped in
-    mentor_line: str = ""          # how she steps in, told to the narrator
+    mentor_ally: Fighter | None = None    # she who takes that blow, has the troll held and ends it
     mentor_strike_line: str = ""   # how she ends it on a word, told to the narrator
     mentor_shove_line: str = Field(default="", exclude_if=lambda value: not value)     # (f1057) how she ends it when no word came
     mentor_struck: bool = False    # she has struck
@@ -439,10 +437,9 @@ class Combat(BaseModel):
     bound_fell: bool = False       # the Bound summon was destroyed in this fight: it cannot be made again until the fight is over
     mentor_hurt_line: str = ""     # the blow that lands on her, told to the narrator
     mentor_guard_line: str = ""    # how she has it held, told to the narrator each round she does
-    mentor_saved: int = 0          # how many times the floor has held
     floor_holder: str = ""         # (f863, f1056) the id of the person (an NPC's) who catches a character's killing blow, fighting in it or standing by
     known_as: dict[str, dict[str, str]] = {}   # (f853) by a player fighter's id, then an ally's (or floor_holder): what that character knows them as
-    mentor_beats: list[str] = []   # lessons already given
+    mentor_beats: list[str] = []   # (f1056) the rounds she spoke at
     burn_told: bool = False        # (f349) the element on the player's blade has been told to the narrator once; after that it is a figure, not a sentence
     effects: list[ActiveEffect] = []   # (f499) what the fight remembers between rounds (the quarry, a withering's placer, the last heal), on the row
     shown: list[str] = []          # (f499) what the player has read of this fight (the ground, the light, each foe's look): the next telling is told not to describe them again
@@ -1193,7 +1190,6 @@ def leave(combat: Combat, f: Fighter, how: str, line: str = "", by: Fighter | No
 
 
 FOE_EFFECTS = ("damage", "control", "influence")       # (f763) the abilities that need a foe to land on
-SELF_EFFECTS = ("healing", "buff", "defense")           # (f836) what lands on its user when no one else is named (_act_ability)
 
 
 def aim(combat: Combat, att: Fighter, move: Move, target: Fighter | None) -> Fighter | None:
@@ -2651,11 +2647,10 @@ def apply_rider(combat: Combat, att: Fighter, t: Fighter, move: Move, rng: rando
             tell(combat, f"{who(t)} {vb(t, 'are', 'is')} hauled out of {'the back' if t.row != 'front' else 'position'} and into the fight ({r['label']})")
 
 
-def refusal(combat: Combat | None, att: Fighter, move: Move, give: list[Fighter] | None = None, echo: bool = False,
+def refusal(combat: Combat, att: Fighter, move: Move, give: list[Fighter] | None = None, echo: bool = False,
             released: dict | None = None) -> str | None:
     """(f836) Why the fight will not take this ability from this fighter whoever it is aimed at, or None: can_use (unless it is a
-    perk's repeat or a gathering's landing, asked already) and a blessing a Selfless fighter would keep (give: who it is put on).
-    act_ability asks it first; engine/slots.py asks it before an authored line names the ability (combat None: a first round)."""
+    perk's repeat or a gathering's landing, asked already) and a blessing a Selfless fighter would keep (give: who it is put on)."""
     from engine import combat_perks
     problem = None if (echo or released is not None) else can_use(att, move, combat)
     if problem:

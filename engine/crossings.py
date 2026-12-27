@@ -27,7 +27,7 @@ def traveler_position(state, traveler=""):
         return state.location, state.spot
     member = next((m for m in state.party if m["id"] == traveler), None)
     if member is not None:
-        if not member.get("active", True) or any(member.get(k) for k in ("fallen", "down", "tutorial")):
+        if not member.get("active", True) or any(member.get(k) for k in ("fallen", "down")):
             return None
         if member.get("station"):
             return tuple(member["station"])
@@ -187,7 +187,7 @@ def travelers_here(ws, actor_id, live):
 def send_companion(state, traveler, destination):
     station = None if party.stationed_here(state, destination) else destination
     for member in state.party:
-        if member["id"] == traveler and member.get("active", True) and not any(member.get(k) for k in ("down", "fallen", "tutorial")):
+        if member["id"] == traveler and member.get("active", True) and not any(member.get(k) for k in ("down", "fallen")):
             if station:
                 member["station"] = list(station)
             else:

@@ -420,7 +420,7 @@ class MentorActions:
         T, C = M["troll"], M["troll_combat"]
 
         def prepare(fight):
-            fight.mentor = fight.mentor_troll = fight.mentor_in = fight.no_rewards = True
+            fight.mentor = fight.mentor_troll = fight.no_rewards = True
             fight.mentor_hurt_line, fight.mentor_guard_line = C["hurt_narrate"], C["held_narrate"]
             fight.mentor_strike_line, fight.mentor_shove_line = C["strike_narrate"], C["shove_narrate"]
             fight.mentor_ally = her = mentor.maren_fighter()

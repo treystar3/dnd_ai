@@ -113,8 +113,8 @@ for harm, word in ((bite, "The blow"), (poison, "The poison")):
         f = fight(p, q, w, floor_holder=HOLDER, known_as=KNOWN)
         x, other = (p, q) if i == 0 else (q, p)
         harm(f, w, x)
-        check(f"1. {word.lower()} that would end {who} is held, and the fight goes on", caught(f, x) and f.mentor_saved == 1 and other.hp == 5,
-              (x.hp, x.alive, f.mentor_saved, f.over))
+        check(f"1. {word.lower()} that would end {who} is held, and the fight goes on", caught(f, x) and simlib.floor_held(f) == 1 and other.hp == 5,
+              (x.hp, x.alive, simlib.floor_held(f), f.over))
         check("...the line told names whoever was caught", [s for s in f.story if "before the fall" in s] == [f"{word} {told}"], f.story)
         held = held_of(f, x)
         check("...its fact names the one caught and the holder, beside the striker and what it took", held is not None
@@ -136,14 +136,14 @@ p, q = two()
 w, hire = wolf(), fighter("ally_bram", "ally", hp=5, max_hp=100, name="Bram Voss")
 f = fight(p, q, hire, w, floor_holder=HOLDER)
 bite(f, w, hire)
-check("...a hire beside them is not caught: they fall as in any fight", not hire.alive and f.mentor_saved == 0, (hire.hp, f.story))
+check("...a hire beside them is not caught: they fall as in any fight", not hire.alive and simlib.floor_held(f) == 0, (hire.hp, f.story))
 
 # ---- 2. the two things `mentor` was, parted
 p, q = two()
 w = wolf()
 f = fight(p, q, w, mentor=True)
 bite(f, w, p)
-check("2. `mentor` and no holder: no floor, so the blow ends the character", not p.alive and f.mentor_saved == 0, (p.hp, f.story))
+check("2. `mentor` and no holder: no floor, so the blow ends the character", not p.alive and simlib.floor_held(f) == 0, (p.hp, f.story))
 check("...and still no way out", combat.way_barred(f, "flee") and combat.way_barred(f, "talk"))
 f = fight(*two(), wolf(), floor_holder=HOLDER)
 check("...a holder and no `mentor`: the ways out are open", not combat.way_barred(f, "flee") and not combat.way_barred(f, "talk"))
@@ -162,7 +162,7 @@ for fid in (f"ally_npc_{HOLDER}", HOLDER):
         f = fight(p, q, odo, w, floor_holder=HOLDER)
         leaves(f, odo)
         bite(f, w, p)
-        check(f"...{state}, they catch no one", not p.alive and f.mentor_saved == 0 and not combat.holds_floor(f, HOLDER), (p.hp, f.mentor_saved, f.story))
+        check(f"...{state}, they catch no one", not p.alive and simlib.floor_held(f) == 0 and not combat.holds_floor(f, HOLDER), (p.hp, simlib.floor_held(f), f.story))
 p, q = two()
 w, odo = wolf(), ferryman()
 f = fight(p, q, odo, w, floor_holder=HOLDER)
@@ -186,7 +186,7 @@ f = fight(p, q, odo, w, floor_holder=HOLDER)
 in_one_action(f, w, p, odo, p, q)
 check("4. one action that reaches the character, fells the holder and comes back: the one caught stays caught to its end",
       caught(f, p) and not odo.alive, (p.hp, odo.hp, f.story))
-check("...and the second character, struck after the holder fell, is not caught", not q.alive and f.mentor_saved == 1, (q.hp, f.story))
+check("...and the second character, struck after the holder fell, is not caught", not q.alive and simlib.floor_held(f) == 1, (q.hp, f.story))
 in_one_action(f, w, p)
 check("...nor is the first in the next action", not p.alive, (p.hp, f.story))
 held_up = fell_after = 0
@@ -216,19 +216,19 @@ for state, (hp, breath, ward, saved) in {"standing": (100, False, False, 0), "do
     f = fight(p, q, odo, w, floor_holder=HOLDER)
     odo.hp = 200 if state == "standing" else 0
     bite(f, w, p)
-    check(f"5. Orenna's Last Breath comes before the hand (the holder {state})", (p.hp, p.breath, p.deathward_used, f.mentor_saved) == (hp, breath, ward, saved),
-          (p.hp, p.breath, p.deathward_used, f.mentor_saved))
+    check(f"5. Orenna's Last Breath comes before the hand (the holder {state})", (p.hp, p.breath, p.deathward_used, simlib.floor_held(f)) == (hp, breath, ward, saved),
+          (p.hp, p.breath, p.deathward_used, simlib.floor_held(f)))
     p.hp = 5
     bite(f, w, p, seed=2)
     want = (1, False, 1) if state == "standing" else (11, True, 0)
     check("...then the hand, with Deathward kept" if state == "standing" else "...then Deathward is what is left",
-          (p.hp, p.deathward_used, f.mentor_saved) == want, (p.hp, p.deathward_used, f.mentor_saved, f.story))
+          (p.hp, p.deathward_used, simlib.floor_held(f)) == want, (p.hp, p.deathward_used, simlib.floor_held(f), f.story))
 p, _ = two()
 w = wolf()
 f = fight(p, w, duel=True, no_rewards=True, floor_holder=HOLDER)
 bite(f, w, p)
 held = held_of(f, p)
-check("...a trial of rank: its own floor decides it, and no hand is told or counted", p.hp == 1 and f.over == "defeat" and f.mentor_saved == 0
+check("...a trial of rank: its own floor decides it, and no hand is told or counted", p.hp == 1 and f.over == "defeat" and simlib.floor_held(f) == 0
       and held.what == "duel_floor" and "holder" not in held.figures and not any("a hand" in s for s in f.story), (p.hp, f.over, held, f.story))
 
 # ---- 6. the row, and the words at startup
@@ -299,8 +299,8 @@ def held_lines(label, who="", most=12):
 
 got = held_lines(LOOK)
 f = w.combat.fight if w.combat else made
-check("7. a townsperson standing by catches the character, round after round", w.combat is not None and f.mentor_saved > 0 and f.player.alive and not f.mentor,
-      (f.over, f.mentor_saved, f.player.hp))
+check("7. a townsperson standing by catches the character, round after round", w.combat is not None and simlib.floor_held(f) > 0 and f.player.alive and not f.mentor,
+      (f.over, simlib.floor_held(f), f.player.hp))
 check("...named in the recap by their look, to one who was never given the name", got and all("A stooped ferryman" in x and NAME not in x for x in got), got)
 regard.own(odo, w.acting).name_known = True
 w.store.save_npc(odo)

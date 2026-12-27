@@ -327,7 +327,7 @@ def dialogue_request(time_label: str, place, others: list[str], who: str, looks:
                      reach: list[str] | None = None, moment: str = "easy", why: list[str] | None = None, already: list[str] | None = None,
                      worn: list[str] | None = None, who_is: list[str] = (), exemplars: str = "", in_view: list[str] = ()) -> str:
     """why (f347): the engine's reasons this line gets a frame at all; already: what the player has read about this place this visit;
-    worn (f349): words recent passages leaned on. frame (f375): what the frame shows (a companion's, Maren's), never how long it is."""
+    worn (f349): words recent passages leaned on. frame (f375): what the frame shows (a companion's), never how long it is."""
     visible = "; ".join(place.visible)
     return (
         f"SCENE\nTIME AND WEATHER: {time_label}\nPLACE: {place.name} - {visible}\n"

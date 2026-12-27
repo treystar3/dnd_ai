@@ -56,8 +56,8 @@ class PartyService:
         return self.player.party
 
     def hires(self) -> list[dict]:
-        """The hired adventurers (not story companions, not Maren)."""
-        return [m for m in self.player.party if m.get("permanent") and not m.get("story") and not m.get("npc") and not m.get("tutorial")]
+        """The hired adventurers."""
+        return [m for m in self.player.party if m.get("permanent") and not m.get("npc")]
 
     def is_full(self) -> bool:
         return len(self.player.party) >= P["max_party"]
@@ -88,7 +88,7 @@ class PartyService:
         return member
 
     def join(self, member: dict, how: str = "companion") -> dict:
-        """Someone who joins without a fee: an npc companion for a thread, or a story member. The record is the caller's (it knows
+        """Someone who joins without a fee: an npc companion for a thread. The record is the caller's (it knows
         the thread); the service only adds it and says so."""
         if self.find(member["id"]) is None:
             self.player.party.append(member)

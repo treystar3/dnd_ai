@@ -29,8 +29,9 @@ smith = reach.within("smith", "town", wares=["a horseshoe"], ground=["a dropped 
 check("the smith has her hammer and tongs to hand before anything of the street's", smith[:2] == ["the hammer", "a pair of tongs"] and "a wall" in smith, smith)
 check("...and what she sells is there to be handled", "a horseshoe" in smith)
 check("...at most the length the rules set", len(smith) <= reach.R["most"])
-maren = reach.within("", "guild", carries=["her greatsword", "the A crest on her shoulder"])
-check("Maren at the guild: her own gear, then the board and the desk", maren == ["her greatsword", "the A crest on her shoulder", "the contract board", "the clerk's desk"], maren)
+armed = reach.within("", "guild", carries=["her greatsword", "the A crest on her shoulder"])
+check("someone with gear of their own, at the guild: the gear, then the board and the desk",
+      armed == ["her greatsword", "the A crest on her shoulder", "the contract board", "the clerk's desk"], armed)
 
 # ---- 3. the moment
 check("an ordinary word with a baker is easy", reach.moment("baker", 60) == reach.EASY)
@@ -39,7 +40,6 @@ check("...but the same guard on a quiet day is not", reach.moment("guard", 60, "
 check("someone who distrusts the stranger is tense", reach.moment("baker", 20).startswith("tense"))
 check("a prisoner facing their captor is tense", reach.moment("prisoner", 60).startswith("tense"))
 check("a fight is tense", reach.moment(fight=True).startswith("tense"))
-check("a reason the caller knows is given as the reason", reach.moment(wary="terms are being made with the bandits") == "tense - terms are being made with the bandits")
 
 # ---- 4. the frames are shown it, through the real paths
 from world.loader import load_world
@@ -70,14 +70,6 @@ ws.narrate_dialogue(smith_npc, smith_npc.label("player"), smith_npc.label("playe
 check("...and tense when they distrust the stranger", "THE MOMENT: tense - they distrust the stranger" in asked[-1])
 simlib.view(smith_npc).trust = 50
 
-ws.player.mentor["introduced"] = False
-ws.mentor_show("Where did you come by that weapon?", reply_to="hello")
-check("Maren, still weighing a stranger: her greatsword within reach, and the moment tense with the reason",
-      "WITHIN REACH: her greatsword" in asked[-1] and "THE MOMENT: tense - she does not yet know whether this stranger, who looks like a fighter, is a bandit" in asked[-1], asked[-1][-700:])
-ws.player.mentor["introduced"] = True
-ws.mentor_show("Good. Then let's get you on the board.", reply_to="i'm no bandit")
-check("...and once the stranger has settled her, easy", "THE MOMENT: easy" in asked[-1])
-
 hire = {"name": "Bram", "role": "fighter", "people": "human", "rank": "F", "blurb": "a scarred sellsword", "level": 3, "bond": 0}
 ws.companion_show(hire, "We should move before dark.")
 check("a hire's frame is shown what a fighter carries", "WITHIN REACH: a sword; a shield; a pack" in asked[-1], asked[-1][asked[-1].find("WITHIN"):][:120])
@@ -87,10 +79,10 @@ voice.generate = real
 check("the frames carry the hands rule, which lets a hand stay on a weapon while a moment is tense",
       quirks.HANDS_RULE in wp.DIALOGUE_SYSTEM and quirks.HANDS_RULE in wp.EXCHANGE_SYSTEM and "stay there for as long as the tension lasts" in quirks.HANDS_RULE)
 check("the exchange is shown what is within reach too", "WITHIN REACH:" in wp.exchange_request("t", world.places["parth"], ["Bram"], [], "a", "b", [], "short", reach=["a cart"]))
-mentor_rule = yaml.safe_load(open("data/world/mentor.yaml", encoding="utf-8"))["frame"]["shows"]
 party_rule = yaml.safe_load(open("data/rules/party.yaml", encoding="utf-8"))["frame"]
-check("(f375) what a frame shows names no sentence count", all("sentence" not in x for x in [mentor_rule, *party_rule.values()]))
-check("no example gesture names a hilt or a strap any more", "hilt" not in mentor_rule and "strap" not in party_rule["talk"] and "with their hands" not in party_rule["exchange"])
+check("(f375) what a frame shows names no sentence count", all("sentence" not in x for x in party_rule.values()))
+check("no example gesture names a hilt or a strap any more", not any("hilt" in x for x in party_rule.values()) and "strap" not in party_rule["talk"]
+      and "with their hands" not in party_rule["exchange"])
 check("there is no repetition guard on gestures: the world decides, not a rule against habits", not hasattr(voice, "reached_again"))
 
 shutil.rmtree("saves/reach_test", ignore_errors=True)

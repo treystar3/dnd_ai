@@ -11,8 +11,8 @@ Fields:
             (engine/intent_audit.py) flags a line with such a verb and no step of its kind. A verb may belong to several kinds
             ("give" is give, show or sell), and a kind may claim a verb that usually means another ("sleep" is wait, or buying a room)
   words     looser words that still mark a line as an action rather than talk ("go", "look", "drink"). With the verbs they are the one
-            list that tells the mentor's and a hire's intercepts (scenes/world.py, scenes/party_actions.py) that a line naming someone
-            is not said to them. Too loose to audit: "go" is in half of what a player types
+            list that tells a hire's intercept (scenes/party_actions.py) that a line naming them is not said to them. Too loose to
+            audit: "go" is in half of what a player types
   prompt    what the interpreter is told this kind is: the kinds block of its instructions (scenes/world_prompts.py INTERPRET_SYSTEM) is
             written from these, so it can never describe a kind nobody declared, or miss one
   needed_by_rest  (f416) when the game says no to a step of this kind, the steps after it are not done either: they were meant for

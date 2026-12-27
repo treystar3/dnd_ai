@@ -335,12 +335,12 @@ class FightService:
         near = self.companion_line(c)
         notes += party_rules.sync_levels(self.player.party, c.level)
         party = [m for m in self.actor.player.party if party_rules.stationed_here(self.actor.player, m.get("station"))]
-        members = [party_rules.fighter(m, minutes=now) for m in party if not m.get("tutorial")]
+        members = [party_rules.fighter(m, minutes=now) for m in party]
         formed = bool(members) and not (hold and self.player.party_mode == "hold")
         if hold and self.player.party_mode == "hold":
             return near, members, notes, formed
         if hold:                                          # (f651) at a camp, one held back alone arrives later with the reserves
-            back = {f"ally_{m['id']}" for m in party if m.get("held_at") and not m.get("tutorial")}
+            back = {f"ally_{m['id']}" for m in party if m.get("held_at")}
             return near + [f for f in members if f.id not in back], [f for f in members if f.id in back], notes, formed
         return near + members, [], notes, formed
 
@@ -487,6 +487,8 @@ class FightService:
             if row.get("mentor") and not row.get("floor_holder"):     # (f863) a row from before the holder: the one floor there was is hers
                 from engine import mentor
                 row["floor_holder"] = mentor.M["npc"]["id"]
+            for gone in ("mentor_in", "mentor_line", "mentor_saved"):     # (f1059) an older row still holds them; no fight does
+                row.pop(gone, None)
             return combat.Combat(**row), data["creature"], ""
         except Exception as e:                             # a damaged row: a half-written save, a shape an older game wrote
             return None, "", f"{type(e).__name__}: {e}"
@@ -731,7 +733,7 @@ class FightService:
         f = fight
         killed = []
         for m in self.player.party:
-            if not m.get("permanent") or m.get("story") or m.get("tutorial") or m.get("npc"):
+            if not m.get("permanent") or m.get("npc"):
                 continue
             a = f.get(f"ally_{m['id']}")
             if a is None:
@@ -1012,7 +1014,7 @@ class FightService:
         notes, seen, changed, died = [], [], False, []
         now = self.now()
         for m in list(party):
-            if m.get("npc") or m.get("tutorial"):
+            if m.get("npc"):
                 continue
             fid = f"ally_{m['id']}"
             if fid in ids:

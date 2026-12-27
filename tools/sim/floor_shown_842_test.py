@@ -93,7 +93,7 @@ got = bite(5)
 check("(a seed where the bite lands on the player at 5 health)", got is not None)
 if got:
     f, p, wolf, b, rec, held = got
-    check("the floor holds exactly as before: the player stands at 1, the floor counted once", p.hp == 1 and f.mentor_saved == 1, (p.hp, f.mentor_saved))
+    check("the floor holds exactly as before: the player stands at 1, the floor counted once", p.hp == 1 and simlib.floor_held(f) == 1, (p.hp, simlib.floor_held(f)))
     check("its fact names the mentor's floor and what it took", held is not None and held.what == "mentor_floor" and held.figures.get("hp") == -4,
           held)
     check("the blow's figure is what it took: 4", b.figures.get("damage") == 4, b.figures)
@@ -117,7 +117,7 @@ got = bite(1)
 check("(a seed where the bite lands on the player at 1 health)", got is not None)
 if got:
     f, p, wolf, b, rec, held = got
-    check("held at 1, as before", p.hp == 1 and f.mentor_saved == 1)
+    check("held at 1, as before", p.hp == 1 and simlib.floor_held(f) == 1)
     check("the blow's figure is 0", b.figures.get("damage") == 0 and rec["final"] == 0, (b.figures, rec["final"]))
     check("the line is the approved one, word for word: Maren Holt knocks the wolf's bite aside.", b.line == "Maren Holt knocks the wolf's bite aside.", b.line)
     recap = [r["line"] for r in facts.recap(f, f.round)]
@@ -217,8 +217,7 @@ got = bite(10 ** 5)
 check("...nor one the mentor's floor stands over and does not hold", got is not None and got[5] is None and "Maren" not in got[3].line, got and got[3].line)
 
 # ---- 5. the hunt through the scene: the pane's recap, the hover, the narrator's request, the turn's record and the round's sum
-from engine import damage, regard
-from npc import authored
+from engine import damage
 from scenes.combat_scene import CombatScene, service_of
 from services.fight import RoundIntent
 
@@ -238,12 +237,10 @@ def hunt(name, as_head=False, rounds=3):
         w.player.character.id = "vessa"
         g.store.save_player(w.player_of(w.acting))  # (c322) Rename the primary record before the fight reads both views.
         config.TURN_LOG_PATH = str(simlib.saves_path(f"{name}_turns.jsonl"))
-        mentor.set_stage(w.player, "hunt")
-        w.player.mentor["introduced"] = True
-        her = authored.make(mentor.M["npc"], w.world)        # (f1056) her record, as a campaign's opening makes it, and her name given
-        regard.own(her, w.acting).name_known = True
-        g.store.save_npc(her)
-        w.mentor_wolves()
+        simlib.goes_along(w)
+        stub.plan = [{"kind": "search"}]
+        w.play("I look for the wolves.")
+        stub.plan = None
         f = w.combat.fight
         for e in f.enemies():
             e.weapon_damage *= 20
@@ -269,8 +266,8 @@ turnlog.tap()
 w0, f0, asked0, shown0, made0 = hunt("floor842_head", as_head=True)
 w, f, asked, shown, made = hunt("floor842")
 me = f.player
-check("(the same hunt played twice, the floor holding in it)", f.mentor_saved > 0 and f.mentor_saved == f0.mentor_saved and len(asked) == len(asked0),
-      (f.mentor_saved, f0.mentor_saved))
+check("(the same hunt played twice, the floor holding in it)", simlib.floor_held(f) > 0 and simlib.floor_held(f) == simlib.floor_held(f0) and len(asked) == len(asked0),
+      (simlib.floor_held(f), simlib.floor_held(f0)))
 check("for every round, the narration request is byte for byte what HEAD builds (no model is asked anything new)",
       asked == asked0 and all(asked), [(len(a), len(b)) for a, b in zip(asked, asked0)])
 lines, sums_ok, held_n, placed_ok = [], True, 0, []
@@ -360,7 +357,7 @@ if f2 is not None:
                 break
         check(f"rule 8 (at {hp} health): the second, held, is named and reads her as they know her, a stranger", got is not None and two.alive
               and re.fullmatch(want, got.line), got and got.line)
-    check("rule 8: ...and the first character's record is as it was", w.player.mentor.get("introduced") is True and w.player.character.name != "Oswin Hale")
+    check("rule 8: ...and the first character's record is as it was", mentor.stage(w.player) == "hunt" and w.player.character.name != "Oswin Hale")
     del w.player_of
 
 if bad:

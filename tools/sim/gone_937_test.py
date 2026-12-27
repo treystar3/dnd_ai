@@ -76,6 +76,9 @@ GONE_FILES: list[str] = [      # (f962) the action-contract pilot (c208, c209)
     "tools/sim/folio_seal_c200_test.py", "tools/sim/support_authority_c199_test.py", "tools/sim/support_axis_c199_test.py",
     "tools/sim/support_axis_reader_c199_test.py", "tools/sim/support_reader_c199_test.py", "tools/sim/support_scope_c199_test.py",
     "tools/sim/support_terms_c199_test.py", "tools/sim/unfamiliar_support_c199_test.py", "tools/support_inference_trial.py",
+    # (f1059) what filled the slots of Maren's old lines, and the tests of her old script
+    "engine/slots.py", "data/rules/slots.yaml", "tools/sim/slots_836_test.py", "tools/sim/mentor_voice_test.py",
+    "tools/sim/mercy_first_hunt_c114_test.py",
 ]
 # a cut appends each config switch name (as config.py names it) or data/ rule key it removed
 GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY",      # (f962)
@@ -83,7 +86,8 @@ GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY"
                             "DEED_FIRST_TRIAL", "PREPARED_OFFER_TRIAL",      # (f985)
                             "COMPOUND_ROUTING",      # (f1028)
                             "LODGING_AGREEMENTS", "SPOKEN_COMMITMENTS",      # (f1030)
-                            "DECLARATION_READING", "SUPPORT_READING"]      # (f1049)
+                            "DECLARATION_READING", "SUPPORT_READING",      # (f1049)
+                            "FREE_MENTOR"]      # (f1059)
 # a cut appends each saved key (kv key, record field) the removed code wrote
 GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the refusal reads it
     "action_contract", "action_program", "action_steps", "contract_pages", "contract_status", "contract_pilot",
@@ -105,6 +109,8 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
     # (f1049) the two trials' saved questions, step mark, page note, audit trace and fixtures
     "declaration_actor", "support_actor", "_declaration_choice", "declaration_note", "support_read", "ferry_order", "folio_material",
     "closure_fixture",
+    # (f1059) Maren's own model tasks and her contracts; mentor_in, mentor_line and mentor_saved are left out: an older fight's row is read
+    "mentor_chat", "mentor_speech", "mentor_voice", "MentorReply", "MentorLines", "MentorSpeech",
 ]
 # tools/sim test paths that write an old key on purpose (a stale-save test)
 ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py", "tools/sim/placement_save_984_test.py",

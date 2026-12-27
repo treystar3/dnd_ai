@@ -31,10 +31,8 @@ check("clockwork and alchemy stay allowed", "do exist" in prompts.WORLD_FACTS)
 check("the world rules say bows need no arrows and nobody sells them", "need no arrows" in prompts.WORLD_RULES and "nobody sells arrows" in prompts.WORLD_RULES)
 from scenes import world_prompts, combat_prompts, party_prompts
 from npc import prompts as npc_prompts
-from engine import mentor
 for label, text in (("the narrator", world_prompts.NARRATOR_SYSTEM), ("the dialogue frame", world_prompts.DIALOGUE_SYSTEM), ("the fight narrator", combat_prompts.NARRATE_SYSTEM),
-                    ("townsfolk", npc_prompts.CONVERSATION_SYSTEM), ("hires", party_prompts.TALK_SYSTEM), ("Maren chatting", mentor.chat_system()),
-                    ("Maren's persona, under her scripted lines too", mentor.chat_system_persona())):
+                    ("townsfolk", npc_prompts.CONVERSATION_SYSTEM), ("hires", party_prompts.TALK_SYSTEM)):
     check(f"{label} is told the world's rules", "need no arrows" in text and "no guns, firearms" in text)
 check("the narrator is told the gear is exactly what it is given", "never name something they lack" in world_prompts.NARRATOR_SYSTEM)
 check("creation still gets the concept rule on top", "translate it to the closest thing" in prompts.WORLD_FACTS and "translate it" not in prompts.WORLD_RULES)

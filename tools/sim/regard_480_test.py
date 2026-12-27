@@ -140,7 +140,7 @@ for p in CODE:
             legacy.append(f"{p}:{node.lineno} NPC({[k.arg for k in node.keywords if k.arg in LEGACY_REGARD]})")
 check("no code reads or writes a person's old view-of-the-player fields", legacy == [], legacy[:8])
 # where the acting character's id is taken from the one player: pinned, so a new site is a choice made on purpose
-SITES = {"scenes/world.py": 1, "engine/starts.py": 1, "engine/mentor.py": 1,   # canon's ids; a start's character; Maren
+SITES = {"scenes/world.py": 1, "engine/starts.py": 1,                          # canon's ids; a start's character
          "storage/campaign.py": 1,                                              # (f630) a saved record's own id, for its hires' rows
          "engine/session.py": 1,                                                # (c178) construct a scene for its explicit character
          "engine/actor.py": 1}                                                  # (f632) the actor's own id, which the scene's acting reads

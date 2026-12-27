@@ -38,12 +38,12 @@ check("the same scene is handed back within a turn", truth.scene_of(ws) is sc)
 ws.player.guild_rank = "F"
 ws.enter("guild_house")
 roster = ws.party_roster()
-ws.party_service.hire(roster[0], char.level)
+hired = ws.party_service.hire(roster[0], char.level)
 ws.player.party_mode = "with"
-ws.player.mentor["stage"] = "hunt"; ws.player.mentor["since"] = 0       # her lesson: she stands with the player (f862: the old flow's from the taking)
+simlib.goes_along(ws, "harvest")                    # (f1056) Maren: one of the people here, as a townsperson is; the board is anyone's again
 sc = truth.scene_of(ws)
-kinds = {p.kind for p in sc.present_people()}
-check("Maren and a hire stand in the scene with the townsfolk", {"npc", "maren", "hire"} <= kinds, kinds)
+kinds = {p.id: p.kind for p in sc.present_people()}
+check("Maren and a hire stand in the scene with the townsfolk", kinds.get("maren") == "npc" and "hire" in kinds.values(), kinds)
 check("...and the audit knows them by the ids the interpreter uses", "maren" in ws.situation().present and any(k.startswith("hire:") for k in ws.situation().present))
 
 # ---- views: who may know what
@@ -53,8 +53,9 @@ secs = dict(v.sections())
 board_h = next(h for h in secs if h.startswith("ON THE GUILD BOARD"))
 check("the clerk's view carries the board", any("[" in l for l in secs[board_h]), secs[board_h][:2])
 check("...and does not list the clerk to the clerk", not any(l.startswith(clerk.name) for l in v.lines("present")), v.lines("present")[:3])
-check("...and shows Maren and the hire as strangers by their look, not by name",
-      not any("Maren Holt" in l for l in v.lines("present")) and any("stranger here with" in l for l in v.lines("present")), v.lines("present"))
+check("...and shows the hire as a stranger by their look, not by name, and Maren, who has been about the hall for days, by hers",
+      not any(hired["name"] in l for l in v.lines("present")) and any("stranger here with" in l for l in v.lines("present"))
+      and "Maren Holt" in v.lines("present"), v.lines("present"))
 stranger = NPC(id="x_stranger", name="Pell", people="human", role="farmer", location="trading_square", description="A farmer.")
 stranger.knowledge_groups = ["everyone", "willowmead_locals"]
 sv = sc.view(truth.viewer_for_npc(stranger, world), "townsfolk")
@@ -92,17 +93,17 @@ cap.scale = ""
 check("...without one, the type decides", truth.scale_of(world, cap) == "city")
 cap.scale = "capital"
 
-# ---- (f315) the party and Maren read the same scene
+# ---- (f315) the party and the people here read the same scene
 ws.enter("guild_house")
 ws.store.meta.turn += 1
 sc = truth.scene_of(ws)
 hire = next(p for p in sc.present_people() if p.kind == "hire")
 hv = sc.view(truth.viewer_for_hire(hire.id), "hire")
 check("a hire's view does not list the hire", not any(l.startswith(hire.name) for l in hv.lines("present")), hv.lines("present"))
-check("...names Maren, who travels with them", any(l.startswith("Maren Holt") for l in hv.lines("present")), hv.lines("present"))
+check("...names Maren, whose name the player has", any(l.startswith("Maren Holt") for l in hv.lines("present")), hv.lines("present"))
 check("...shows the clerk as the player knows her", any(l.startswith(clerk.label("player")) for l in hv.lines("present")), (clerk.label("player"), hv.lines("present")))
 check("...and carries the board, the town and the time", hv.lines("board") and hv.lines("town") and "weather:" in hv.lines("here")[0], hv.sections()[:1])
-mv = sc.view(truth.MAREN, "maren")
+mv = sc.view(truth.viewer_for_npc(next(n for n in ws.present if n.id == "maren"), world), "townsfolk")
 check("Maren knows Parth's people by name", any(l.startswith(clerk.name) for l in mv.lines("present")), mv.lines("present"))
 check("...and is not listed to herself", not any("Maren Holt:" in l for l in mv.lines("present")))
 bv = sc.view(truth.PARTY, "banter").without(hire.name, "Maren Holt")

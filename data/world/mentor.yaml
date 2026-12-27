@@ -777,103 +777,10 @@ troll_sheet:
   weapon_mult: 5.5         # her sword is worth this many times a plain greatsword's damage: enough that any blow that lands kills the troll
 
 # ---------------------------------------------------------------------------------------------------------------------------
-# Her lessons. Same advice, said to suit the build: melee | ranged | caster | support. She rotates through the phrasings.
-# ---------------------------------------------------------------------------------------------------------------------------
-# (f836) a build whose lines all hold a slot a character cannot fill says the lines of this build instead (one that names no ability)
-slot_fallback: {caster: melee}
-
-lessons:
-  track:                    # on arriving in the Greywood: how to find what you are hunting
-    melee:
-      - "Hold up. Wolves won't be waiting on the path for you. You have to find them. Tell me what you're after and look: something like 'search for wolves'. It takes a while. Watch the ground. Prints, scat, fur caught on bark. If it's fresh, they're close. Keep your hands loose."
-      - "Right, this is the real part. You don't just walk up on them, you hunt them. Say 'search for wolves' and then watch the ground. Deep prints, a half-eaten kill, fur on the thorns. Fresh means near, and near means they'll come at us. Be ready."
-    ranged:
-      - "Stop here. They won't stand in a clearing and let you shoot them. You find them first. Say 'search for wolves' and give it a while. Look for prints, scat, fur on the bark. Find them before they find you and you get the first shot for nothing. Keep your bow handy."
-      - "Right. Half of hunting is finding the thing. Type 'search for wolves' and give it a while. Prints, a half-eaten kill, torn bark. If it's fresh they're close, and you won't get a long look. Arrow on the string."
-    caster:
-      - "Hold on. They won't wander over to be burned. You have to find them. Say 'search for wolves' and give it a while. Look at the ground: prints, scat, fur on the bark. If it's fresh, they're near. Know what you're casting first before we find them."
-      - "Here's the bit nobody bothers to teach. You don't stumble onto them, you track them. Say 'search for wolves', give it a while, then look. Deep prints, a half-eaten kill, fur on the thorns. Fresh means close. Know which spell you're opening with."
-    support:
-      - "Stop. They won't come to you. You go find them. Say 'search for wolves' and give it a while. Prints, scat, fur on the bark. Fresh means they're near. When they come, stay a step behind whoever's in front."
-      - "Listen, this part matters. You track them before you fight them. Type 'search for wolves' and give it a while. Prints, a half-eaten kill, torn bark. Fresh means close. When they come, keep yourself standing first. Everything else after."
-  found:                    # the search turns up the pack
-    melee:
-      - "There. That's fresh. Draw!"
-      - "They found us first. Draw. Now."
-    unarmed:                # (f385) a fighter with nothing in their hands (engine/mentor.py line): nothing to draw
-      - "There. That's fresh. Get your hands up!"
-      - "They found us first. Fists up. Now."
-    ranged:
-      - "There. Fresh. Get an arrow up!"
-      - "They're on us already. Shoot."
-    caster:
-      - "There. Fresh. Get your spell ready!"
-      - "They found us first. Cast. Now."
-    support:
-      - "There. Fresh. Steady!"
-      - "They found us first. Stay on your feet."
-  start:                    # the fight begins: how to say what you do, and who to take first
-    melee:
-      - "Three of them. Don't freeze. Just tell me what you're doing: 'attack the nearest wolf', 'use' an ability by name, 'guard', 'step back'. Take the closest one before they get around you."
-      - "Three. Say it and do it: 'attack the nearest wolf', or name an ability, or 'guard'. Your abilities and the wolves are in the fight panel. Closest one first."
-    ranged:
-      - "Three of them. Don't freeze. Just tell me what you're doing: 'shoot the nearest wolf', name an ability, 'guard', 'step back'. Keep your distance as long as you can and drop the closest one."
-      - "Three. Say it and do it: 'shoot the nearest wolf', or name an ability, or 'step back' when they get close. Your abilities and the wolves are in the fight panel. Closest first."
-    caster:
-      - "Three of them. Don't freeze. Name the spell and who it's for, like 'cast [spell] at the nearest wolf'. Or 'guard', or 'step back'. Your spells and the wolves are in the fight panel. Closest first, and watch your mana."
-      - "Three. Name the spell and the target: 'cast [spell] at the nearest wolf'. 'guard' if they get close. Your spells and your mana are in the fight panel. Closest first, and don't blow everything on the first one."
-    support:
-      - "Three of them. Don't freeze. Name an ability and who it's for: 'use [foeability] on the nearest wolf', 'use [selfability] on myself'. Or 'guard', or 'step back'. It's all in the fight panel. Keep yourself standing and take the closest one down."
-      - "Three. Say it and do it: an ability on the nearest wolf or on yourself, 'guard' when it gets crowded, 'attack the nearest wolf' if nothing else works. Your abilities are in the fight panel. You stay up first."
-  first_blood:              # the first time you are hurt: the draught is thrown to you
-    melee:
-      - "You're bleeding. Here, drink that. Say 'drink the healing draught'. It doesn't cost you your turn, but it's one a turn, so drink and then hit it. And don't be too proud to drink it. Anything else you're carrying works the same way: say what you're using, or press its button in the 'Items' list of the fight panel."
-      - "That's blood. Catch. Say 'drink the healing draught', and do it before it gets worse. It doesn't cost you your turn, but it's one a turn, so don't wait till you're nearly done. Anything else you're carrying works the same way: say what you're using, or press its button in the 'Items' list of the fight panel."
-    ranged:
-      - "You're bleeding. Here, drink that. Say 'drink the healing draught'. If one's on top of you, step back first, then drink. Don't do it with teeth in your face. Anything else you're carrying works the same way: say what you're using, or press its button in the 'Items' list of the fight panel."
-      - "That's blood. Catch. Say 'drink the healing draught'. It doesn't cost your turn, but it's one a turn, so don't leave it too late. Anything else you're carrying works the same way: say what you're using, or press its button in the 'Items' list of the fight panel."
-    caster:
-      - "You're bleeding. Here, drink that. Say 'drink the healing draught'. It costs you no turn and no mana, and you can't get mana back in the middle of this. Use it. Anything else you're carrying works the same way: say what you're using, or press its button in the 'Items' list of the fight panel."
-      - "That's blood. Catch. Say 'drink the healing draught'. It's cheaper than a spell, and you'll want all your spells. Go on, before they get another bite. Anything else you're carrying works the same way: say what you're using, or press its button in the 'Items' list of the fight panel."
-    support:
-      - "You're bleeding. Here, drink that. Say 'drink the healing draught'. Your own healing costs you something. This doesn't. You can't keep anyone else up if you're down. Anything else you're carrying works the same way: say what you're using, or press its button in the 'Items' list of the fight panel."
-      - "That's blood. Catch. Say 'drink the healing draught'. Use it on yourself and save your healing for someone else. Anything else you're carrying works the same way: say what you're using, or press its button in the 'Items' list of the fight panel."
-  steady:                   # a few rounds in, still several wolves: finish one before the next
-    melee:
-      - "Don't chase them around. Closest one, finish it, then the next."
-      - "Easy. One at a time. Put that one down before you even look at the others."
-    ranged:
-      - "Don't keep switching. Closest one, finish it, then the next."
-      - "Easy. One at a time. Closest first, and step back if it gets near you."
-    caster:
-      - "Don't spread your spells around. Closest one, finish it, then the next."
-      - "Easy. One at a time. Spend it on the closest one."
-    support:
-      - "Don't try to do everything at once. Closest one, finish it, then the next."
-      - "Easy. One at a time. Closest first, and keep yourself up."
-  floor:                    # what would have killed you (a blow, a poison, a torn wound): it can't, on a first hunt
-    - "I've got you. Drink. Now! Nobody dies on their first hunt, not while I'm here. Out there on your own, nobody's going to catch you. Remember that."
-    - "That should've killed you. It didn't. Get up and drink, and think about how close that was, because next time I might not be there."
-    - "Up. Come on. I'm not letting a first hunt kill you. But that was close. Too close. Drink."
-  floor_potion: "Maren tosses you another healing draught."
-  no_run:
-    - "No. They're faster than you. Fight."
-    - "You run from wolves, they just chase you down. Stand and fight."
-  no_talk:
-    - "They're wolves. They're not going to listen. Fight."
-    - "You can talk to me. Not to them. Fight."
-  yours:                    # (f847) as the hunt begins, before the first blow: she stands back, the owner's of 2026-11-25
-    - "This one's yours. I step in if you're dying."
-    - "They're yours. Don't look at me."
-  no_fight:                 # (f847) asked to fight the wolves for them, the owner's of 2026-11-25
-    - "No. You fight. I watch."
-    - "I'm not doing it for you. Closest one. Go."
-
-# ---------------------------------------------------------------------------------------------------------------------------
 # Meeting her
 # ---------------------------------------------------------------------------------------------------------------------------
 approach:
-  # (f859) the brief of her coming over (scenes/world.py bring_over): the facts the narrator may use, and her free answer's topics
+  # (f859) the brief of her coming over (scenes/world.py bring_over): the facts the narrator may use. The topics are the help's (ui/help_reference.py)
   look_event: >
     A woman some way off throws up a hand to the player, as she would to someone she has been waiting for, and comes over with it still up.
     Describe this, and what she looks like, using these facts and no others about her. She is somewhere into her middle years and broad through the shoulders. She
@@ -881,10 +788,6 @@ approach:
     breastplate scratched and dented by real use. A heavy guild crest is fastened high on one shoulder, an enamelled A at its centre, a rank
     only one step below the guild's highest. A greatsword rests across her back in a scabbard worn pale along the edges. She has not
     spoken yet: do not give her any words and do not name her.
-  topic_words:
-    ranks: [rank, ranks, promote, promotion, letter, letters]
-    board: [board, contract, contracts, quest, quests, job, jobs]
-    joining: [join, joining, sign, fee, register, clerk]
   topic_ranks_intro: "There are seven ranks, F at the bottom to S at the top. Everyone starts at F. To move up you need a character level and a number of finished contracts at the rank below or higher:"
   topic_ranks_outro: "Each rank pays better, shows you harder work, and brings small perks: cheaper rooms, discounts, more contracts at once."
   topic_board: "Every guild hall keeps a board of contracts: hunts, bounties, gathering, deliveries, delves into dungeons. Each one is marked with the letter of the rank it is written for, so you can see at a glance what is beyond you; those are greyed out. You can hold {active} at a time. Take one at the board, do the work, and bring it back to the clerk for coin and experience. The Board tab shows it, and Quests what you are holding."
@@ -918,78 +821,3 @@ troll_combat:
   held_narrate: "Maren has the troll held against the flat of her greatsword. Its blows do not reach you. She cannot swing with you standing this close."
   strike_narrate: "Maren lets go of the troll, and her greatsword comes round in a single arc. The troll turns its head toward her, too late."
   shove_narrate: "Maren waits no longer. She shoves you clear with her shoulder, lets go of the troll and swings her greatsword."
-
-# ---------------------------------------------------------------------------------------------------------------------------
-# When you talk to her
-# ---------------------------------------------------------------------------------------------------------------------------
-chat:
-  # Where things stand, split in two: the state is in every reply; what she is waiting for them to do comes in only when the talk is about
-  # what to do next (by meaning: objective_about), or when she is saying a scripted beat. A personal question gets a personal answer.
-  stages:
-    board:
-      state: "In Parth. The player has joined the guild."
-      objective: "You have told them to take the wolf hunt from the guild hall's board (the Board pane, or type #board) and you are waiting for them to take it. The board shows only that hunt."
-  objective_about: "what to do next, where to go now, the guild board, taking a contract or job, the wolf hunt, getting started on work"
-  persona: >
-    You are Maren Holt, a broad-shouldered travelling adventurer in her middle years, holding the A rank. Maren is a formidable veteran with
-    a warm, wry personality and a soft spot for inexperienced adventurers. She is practical, observant, gently teasing, and more caring than
-    she admits. She shows affection through small acts of help, remembers details, and quietly fusses over people she likes. She is patient
-    with honest mistakes, impatient with reckless bravado, and becomes sharply serious when someone is in real danger. You are looking after
-    a new adventurer through their first guild contract.
-  attitude:
-    default: "You are warm to them in your own wry way: gentle teasing, small acts of help, and you notice and remember what they tell you."
-    "": "You have just walked up to a stranger who looks like a fighter, with no guild badge, and you are highly sceptical: guarded, sharp, half expecting a bandit, and you do not hide it. If they admit they are only new to all this, you begin to thaw."
-    board: "You are sure by now that they are no bandit, only a new traveller trying their best, and you have warmed to them: gentle teasing, a little dry sarcasm, small acts of help, and you notice and remember what they tell you. You fuss over them quietly and deny it. When they are in real danger you stop joking and turn sharply serious."
-    hunt: "You are sure by now that they are no bandit, only a new traveller trying their best, and you have warmed to them: gentle teasing, a little dry sarcasm, small acts of help, and you notice and remember what they tell you. You fuss over them quietly and deny it. When they are in real danger you stop joking and turn sharply serious."
-    harvest: "You are sure by now that they are no bandit, only a new traveller trying their best, and you have warmed to them: gentle teasing, a little dry sarcasm, small acts of help, and you notice and remember what they tell you. You fuss over them quietly and deny it. When they are in real danger you stop joking and turn sharply serious."
-  troll_state: "A troll has come out of the trees, far from where trolls live. You are about to deal with it. Tell the player to hold their ground and do what they can; you are coming."
-  harvest_state: "The wolves and the troll are dead and the wolves are skinned. You are still in the Greywood with the player and are about to walk back to Parth with them."
-  skin_state: "The three wolves are dead and you are still in the Greywood with the player. You have told them to skin and butcher the wolves (they say 'skin the wolves') while you keep watch."
-  # Always true of her replies. Each is said once: answering what was asked is in her blueprint (quirks.yaml maren), not repeated here.
-  rules:
-    - "Speak as Maren, in the first person. Talk like a person: contractions, plain words, no sayings or neat closing lines."
-    - "Use ONLY the FACTS for rules, ranks, numbers, prices, places and what happens next; if the FACTS do not cover it, say you do not know. Never invent a rule, a number, a price, a reward, a place or a piece of history."
-    - "Do not give the player items, coin or quests, do not end the lesson or say you are leaving (the world does that), and do not mention anything that has not happened yet."
-    - "Never call any of this a game, a program or an interface; to you these are the ways of the world and of the guild."
-  # Rules for one kind of question, added to the request only when the question is of that kind (her subjects, by meaning: topics_in), or
-  # when she is telling them what to do next. A question about her does not carry the rules for explaining hit chance.
-  rules_when:
-    commands: "You may tell the player precisely what to say or type: for example type #board, or say 'search for wolves', or say 'attack the nearest wolf'. Do not repeat an instruction you gave in the last few lines."
-    combat: "You understand how fighting works here, including hit chance and what raises it; explain it from the FACTS in plain words, as something a fighter learns from experience."
-  # What she says about why she helps comes in when the talk is about that (by meaning), not with every question.
-  motivation_about: "why she is helping the player, what she gets out of it, why she cares or bothers with a newcomer"
-  commands:
-    - "#board: read the contracts on the guild hall's board (only at a guild hall)."
-    - "#quests: see the contracts the player is holding."
-    - "#character: the player's sheet, abilities and gear."
-    - "#map: the map."
-    - "To hunt a creature in a wild place, the player says what they are after and searches, for example 'search for wolves'. A search takes a little while."
-    - "In a fight the player says what they do in plain words: 'attack the nearest wolf', 'guard', 'step back', 'drink the healing draught'. Using a draught or other item does not use up the player's action, but only one item can be used each turn. Any item they carry is used the same way: they say what they are using, or press its button in the 'Items' list of the fight panel."
-    - "In a fight the player can also use an ability by name, for example 'use [ability]'."      # (f836) a slot: filled from the character's own record, left out when they bring none
-    - "A fight cannot be left once it is joined on this hunt, and wolves cannot be talked to."
-  fallback: "Hm. Give me a second with that one. Ask me again."
-
-# ---------------------------------------------------------------------------------------------------------------------------
-# How the model is held to her script: each line below that is not a fixed rule is put into her own words, in her voice, for the
-# moment she is in. The engine checks every figure, command and quoted phrase survives; if not, the written line is said instead.
-# ---------------------------------------------------------------------------------------------------------------------------
-voice:
-  reply_rule: "Give a 'reply' first, in plain speech, in which Maren answers what the player just said, directly and in character, before she goes on with the lines. If it is odd, alarming, funny or touching she reacts to it as herself; if it is a question she can answer from the FACTS she answers it. A reply states no numbers, rules or history that are not in the FACTS, and does not repeat what the lines say."
-  speech_reply: "Begin by answering what the player just said, directly and in character, before you go on."
-  speech_rules:
-    - "The points are facts and intentions, not lines to recite. Cover every point in your own words as Maren. React to what the player actually said as it is: if it is startling, such as having lost their memory, treat it as startling, in her wary-but-practical manner; never say you expected it and never decide who or what they are beyond what they said or what you can see. Cover every point given, and keep every fact, instruction, figure, command and question in them. Add nothing: no new rules, numbers, promises, items, places, names or history. Anything marked word for word appears exactly as written."
-    - "Say it the way Maren would say it to this person right now. Use what the player has said lately, and the ATTITUDE in the FACTS: guarded and sharp with a stranger who looks like a fighter, warming as they show they are only a new traveller."
-    - "Speak straight to the player as 'you', the way a person talks across a table, not like a briefing or a list of instructions. Short sentences are fine."
-    - "Plain spoken English in natural paragraphs, one idea to a paragraph. Use contractions the way people do when they talk. No stage directions, no asterisks, no quotation marks, no emojis, no lists, no headings. Do not begin by saying your own name."
-    - "Sound like a person, not a writer: no sayings, morals or neat closing lines, no 'not X, but Y', no lists of three for rhythm. Say the practical thing and stop."
-    - "Use no more words than the points need. Say each point once, briefly, the way it comes out across a table: a point of a few words stays a few words, and none is padded into a paragraph. Answer what the player just said first, in a word or a sentence."     # (f409)
-    - "Never speak of a game, a program, stats or a system; to Maren these are simply the ways of the world and of the guild."
-    - "Do not end the lesson, send the player away, or promise anything the points do not."
-  rules:
-    - "Return exactly one line for each line given, in the same order. They are shown together as one speech, so they should flow."
-    - "Keep every fact, instruction, figure, command and question in each line. Keep any words in single quotes exactly as they are. Add nothing: no new rules, numbers, promises, items, places, names or history."
-    - "Say it the way Maren would say it to this person right now. Use what the player has said lately, and the ATTITUDE in the FACTS: guarded and sharp with a stranger who looks like a fighter, warming as they show they are only a new traveller. React to the player's words inside the lines, in a clause at most; do not add lines."
-    - "Plain speech with contractions, the way people talk; no sayings or neat closing lines. No stage directions, no asterisks, no quotation marks, no emojis. Do not begin by saying your own name."
-    - "Never speak of a game, a program, stats or a system; to Maren these are simply the ways of the world and of the guild."
-    - "Do not end the lesson, send the player away, or promise anything the original does not."
-    - "A line that is a question stays a question."

@@ -84,7 +84,6 @@ data_words:
     rules/speech.yaml: {tells: rule}
     rules/triggers.yaml: {condition: rule}                      # what a reading is matched against
     rules/accessories.yaml: {flavor: rule, power.text: label}
-    world/mentor.yaml: {frame.shows: rule}
     world/banter.yaml: {director.read_words: rule}
     world/peoples.yaml: {naming_style: rule}                    # how a people's names are made
     rules/stats.yaml: {covers: label}

@@ -118,7 +118,9 @@ shutil.rmtree(runs, ignore_errors=True)
 
 # ---- the baseline's task names ((f532) what the server ran on is tools/runtime_cli.py's report, tested in nights_529)
 check("the baseline file passes the startup check", data_check.baseline_problems() == [], data_check.baseline_problems())
-check("...and an unknown task in it is refused", any("made_up" in b for b in data_check.baseline_problems({"speech_tasks": ["npc_conversation", "made_up"]})))
+told = {"speech_tasks": ["npc_conversation", "made_up"]}
+check("...a measured task that the game does not know is refused", any("made_up" in b for b in data_check.baseline_problems({**told, "tasks": {"made_up": {"calls": 3}}})))
+check("...(f1059) and one it names and never measured is not: the file is a record of its day", not any("made_up" in b for b in data_check.baseline_problems(told)))
 
 game.store.close()
 log.unlink(missing_ok=True)

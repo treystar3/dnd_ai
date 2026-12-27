@@ -5,8 +5,8 @@ have shown the engine's decisions on the other's screen and opened the debug com
   new set is as the game starts: no debug, the fight's numbers shown, conversations narrated;
 - each command flips the preference of the actor whose turn it is and says so, in the words it used;
 - everything that read a flag reads the preference: the debug lines, the gateway's rejections, the help, #pulse, #world,
-  #levelup, the enchanter's absence, the window's status; the numbers under a round; a townsperson's, the mentor's and a
-  companion's framed words and the party's exchange;
+  #levelup, the enchanter's absence, the window's status; the numbers under a round; a townsperson's and a companion's
+  framed words and the party's exchange;
 - two actors given preferences of their own keep them apart, a command flips its own actor's, and a thread no entry runs on
   has the process's;
 - a preference is the player's for the run, as it was: a campaign's close puts none back and the session's residue names none;
@@ -167,9 +167,6 @@ def dialogue_readers() -> dict:
     ws.on_talk(ActionIntent(kind="talk", target=smith.id, speech="Do you have arrows?"), "Do you have arrows?")
     out["a townsperson's words"] = route[-1:] == ["narrated"]
     ws._framed_here = set()
-    asked.clear()
-    ws.mentor_show("Then let's get you on the board.", reply_to="hello")
-    out["the mentor's"] = "dialogue_frame" in asked
     asked.clear()
     ws.companion_show(hire, "We should move before dark.", reply_to="shall we go?", why=["the player spoke to them"])
     out["a companion's"] = "dialogue_frame" in asked

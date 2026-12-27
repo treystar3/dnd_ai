@@ -207,7 +207,7 @@ class BanterActions:
         if self.combat or self.player.delve or mentor.tutorial_on(self.player) or self.player.party_mode != "with":
             return []
         state = self.player_of(self.acting)
-        return [m for m in state.party if m.get("permanent") and not m.get("story") and rules.stationed_here(state, m.get("station"))]
+        return [m for m in state.party if m.get("permanent") and rules.stationed_here(state, m.get("station"))]
 
     def banter_tick(self) -> None:
         """After every action: a fight just ended, a rest just finished, or the party has arrived somewhere new."""
@@ -519,7 +519,7 @@ class BanterActions:
         the middle of a fight, one outburst each. What it leaves (a mood that lasts, a memory) is left on everyone present, once."""
         from engine import party_director as director
         state = self.player_of(self.acting)
-        crew = [self.quirked(m) for m in state.party if m.get("permanent") and not m.get("story") and state.party_mode == "with" and rules.stationed_here(state, m.get("station"))
+        crew = [self.quirked(m) for m in state.party if m.get("permanent") and state.party_mode == "with" and rules.stationed_here(state, m.get("station"))
                 and m["id"] != concerns and m["id"] not in exclude]
         if not crew:
             return False
@@ -769,7 +769,7 @@ class BanterActions:
 
     def relations_seed(self) -> None:
         """Every pair of hires travelling together has a line on how they are with each other, written once when they first share the road."""
-        crew = [m for m in self.player.party if m.get("permanent") and not m.get("story")]
+        crew = [m for m in self.player.party if m.get("permanent")]
         R = BN["banter"]["relations"]
         for i, a in enumerate(crew):
             for b in crew[i + 1:]:
@@ -849,7 +849,7 @@ class BanterActions:
     def relations_shift(self, m: dict, delta: int) -> None:
         """Something shared moved how this hire is with the others."""
         for other in self.player.party:
-            if other is m or not other.get("permanent") or other.get("story"):
+            if other is m or not other.get("permanent"):
                 continue
             rel = self.player.party_relations.get(rules.pair_key(m["id"], other["id"]))
             if rel:

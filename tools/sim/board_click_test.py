@@ -156,14 +156,13 @@ if len(two) == 2:                                     # (f329) two people with o
           and not any("Joren Crane" in l for l in lines[-4:]), (names, lines[-3:]))
     ws.player.party = [m for m in ws.player.party if m["name"] != "Joren Greaves"]
     ws.party_roster = _roster; ws.player.character.coins = coins0
-from engine import mentor as _m
 ws.player.mentor["stage"] = "board"; ws.player.mentor["since"] = 0
 d = ws.board_data()
 check("(f862) during Maren's lesson no one is for hire, she no more than anyone (f283's closed roster)", d["hires"] == [] and d["lesson"], d["hires"][:2])
 check("...and the typed roster is empty too", ws.party_roster() == [])
-n0 = len(lines)
+n0, names = len(lines), [m.get("name") for m in ws.player.party]
 ws.board_click("#boardhire maren")
-check("...and `#boardhire maren` takes no one, as a stale Hire", not ws.mentor_in_party() and any("The roster has changed" in str(l) for l in lines[n0:]),
+check("...and `#boardhire maren` takes no one, as a stale Hire", [m.get("name") for m in ws.player.party] == names and any("The roster has changed" in str(l) for l in lines[n0:]),
       ([m.get("name") for m in ws.player.party], lines[n0:]))
 
 # ---- (f298) hiring from the pane only inside the hall

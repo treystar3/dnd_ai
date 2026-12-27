@@ -203,7 +203,7 @@ for label in (mentor.M["unnamed"], mentor.NAME):
     old = combat.Combat(fighters=[combat.fighter_from_character(w.player.character)], mentor=True)
     raw = json.loads(FightService.row(old, "wolf"))
     raw["fight"].pop("known_as", None)
-    raw["fight"]["mentor_known"] = {"player": label}
+    raw["fight"].update(mentor_known={"player": label}, mentor_in=True, mentor_line="Stay close.", mentor_saved=1)     # (f1059) all an older fight kept of hers
     back, _c, why = FightService.resume(json.dumps(raw))
     check(f"an old row carrying mentor_known ({label}) loads into the map", back is not None and back.known_as == {"player": {combat.MENTOR: label}},
           (why, back and back.known_as))

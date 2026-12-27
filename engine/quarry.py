@@ -17,8 +17,6 @@ def character_state(scene, owner):
 def hire_ref(member, actor_id):
     if member.get("npc"):
         return "npc:" + member["npc"]
-    if member.get("story") == "maren" or member.get("sheet") == "maren":
-        return "npc:" + mentor.M["npc"]["id"]
     return f"hire:{actor_id}/{member['id']}"
 
 

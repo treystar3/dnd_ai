@@ -937,14 +937,6 @@ def _leave_place(store, npc) -> None:
         store.save_place(old)
 
 
-def take_out(store, npc) -> None:
-    """(f859) A person taken out of their place for a while, not gone: out of its residents, in no place (npc/authored.py in_no_place),
-    saved. The scene's own lists are the caller's to make right in the same operation."""
-    _leave_place(store, npc)
-    npc.location = ""
-    store.save_npc(npc)
-
-
 def journal_gone(store, npc, how: str, t: int, dead: bool, mourned: bool | None = None) -> None:
     """(f664) The one writer of a person's leaving in the journal: whether it was a death is always said, by the one who knows."""
     store.journal(t, "npc_gone", "", npc.id, f"{npc.name} is gone: {how}", {"how": how, "place": npc.location, "dead": bool(dead), "mourned": mourned})

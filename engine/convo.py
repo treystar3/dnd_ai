@@ -1,4 +1,4 @@
-"""What has been asked of a speaker, and what they answered: kept by the engine, for every speaker (Maren and the hires alike).
+"""What has been asked of a speaker, and what they answered: kept by the engine, for every hire.
 
 When the player asks much the same thing again, the speaker is not left to notice it, and repetition is not left to a rule that refuses the
 answer until the model gives up. The engine finds the earlier question by meaning, and the request says so plainly: asked this before, this

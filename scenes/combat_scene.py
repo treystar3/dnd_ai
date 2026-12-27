@@ -1295,12 +1295,13 @@ class CombatScene:
                 continue
             n = len(out)
             m = members.get(a.id) if a.ally_role else None
-            if m is None and a.name == mentor.NAME:
-                m = {"sheet": "maren", "name": a.name, "blurb": "a guild veteran", "people": "human"}
             if m is not None:
                 p = party.pronoun_of(m, ws.store.meta.seed, ws.player.party_used)
                 folk = entities.people_word(ws.world, m.get("people", ""))                      # (f392) and their people
                 out.append(f"{a.name} ({party.pronoun_pair(p)}{', ' + folk if folk else ''}): {m.get('blurb', '').strip()}; fights with {party.fights_as(m)}")
+            elif ws.store.npc_exists(a.id):                                                     # (f1059) a person of the world, by their own record
+                who, seen = entities.identity(ws, a.id), ws.store.load_npc(a.id).description.strip().rstrip(".")
+                out.append(f"{a.name} ({party.pronoun_pair(who.pronoun)}{', ' + who.people if who.people else ''}): {seen}; fights with {mentor.a(a.weapon_name)}")
             elif (c := comps.get(a.id)) is not None and combat.is_companion(a):
                 kind_of = ws.world.bestiary[c.creature].name.lower() if c.creature in ws.world.bestiary else (c.kind or "beast")
                 out.append(f"{a.name} ({party.pronoun_pair(party.companion_pronoun(c))}): the player's own {kind_of}"

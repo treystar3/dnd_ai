@@ -243,7 +243,7 @@ FLOOR_CASES = [
      r"^The blow should have ended Wisp, but a thread of the master's will draws it back from the brink \(Soul Tether\)$"),
     ("Orenna's Last Breath", breathing, None, lambda x, f: x.hp == x.max_hp and not x.breath,
      r"^The blow should have killed you, but a thin, tired warmth catches you, and you rise whole \(Orenna's Last Breath, now spent\)$"),
-    ("the first hunt", low, {"floor_holder": combat.MENTOR}, lambda x, f: x.hp == 1 and f.mentor_saved == 1,      # (f1056)
+    ("the first hunt", low, {"floor_holder": combat.MENTOR}, lambda x, f: x.hp == 1 and simlib.floor_held(f) == 1,      # (f1056)
      r"^The blow should have ended you, but a hand is there before the fall$"),
     ("Deathless", deathless, None, lambda x, f: x.hp == 1,
      r"^The blow should have ended you, but you are held on the threshold and will not fall$"),
@@ -257,7 +257,7 @@ for name, holder, setup, after, line in FLOOR_CASES:
         continue
     f, p, x = got
     check(f"{name} holds a kill outright: the one it holds stands where the floor leaves it", x.alive and after(x, f),
-          (x.hp, x.max_hp, x.counters, f.mentor_saved))
+          (x.hp, x.max_hp, x.counters, simlib.floor_held(f)))
     check(f"{name}: ...told in its own line, naming the harm by its word (the blow carried it)", told(f, line), f.story)
     check(f"{name}: ...no line of death reaching them, no fall told, nobody named", not told(f, REACHES) and not falls(f, x)
           and x.id not in f.felled_by, f.story)

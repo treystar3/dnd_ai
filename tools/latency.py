@@ -91,17 +91,14 @@ def calls_table(rows: list[dict]) -> list[str]:
 # (f475) The speech tasks Bundle D's briefs change, measured before they change (GOALS.md S7: prompt ceilings measured first). The list is
 # the baseline's own (data/measured/bundle_d_baseline.yaml speech_tasks), read when it is there.
 SPEECH = ("npc_conversation", "npc_decide", "npc_parting", "npc_profile", "dialogue_frame", "work_offer_read", "hire_chat", "canon_extract", "canon_check",
-          "exchange", "overheard", "mentor_chat")
+          "exchange", "overheard")
 BASELINE = Path(__file__).resolve().parent.parent / "data" / "measured" / "bundle_d_baseline.yaml"
 
 
 def speech_tasks() -> tuple[str, ...]:
-    try:
-        import yaml
-        got = (yaml.safe_load(BASELINE.read_text(encoding="utf-8")) or {}).get("speech_tasks")
-        return tuple(got) if got else SPEECH
-    except Exception:
-        return SPEECH
+    """The baseline's speech tasks; (f1059) one that is no task of budget.yaml any more is asked by nothing, so it has nothing to measure."""
+    from engine import budget
+    return tuple(t for t in _yaml(BASELINE).get("speech_tasks") or SPEECH if t in budget.TASKS)
 
 
 def prompt_chars(row: dict) -> int | None:

@@ -1,6 +1,6 @@
 # THE TRUTH LAYER (f313, engine/truth.py): what is true at this moment, assembled once a turn, read by every speaker and checker.
 #
-# A fact is a line with a tag saying who can know it. A viewer (a townsperson, a hire, Maren, the narrator, the interpreter, the audit)
+# A fact is a line with a tag saying who can know it. A viewer (a townsperson, a hire, the narrator, the interpreter, the audit)
 # gets a view: the facts they may know, rendered under fixed headers in a fixed order. Prompts refer to these headers by name, so the
 # wording of a header is changed here and nowhere else.
 #
@@ -36,7 +36,6 @@ headers:                                   # header text per facet; the order th
 profiles:                                  # which facets each kind of reader is given
   townsfolk:   [here, present, town, board, happenings, lately, news, player]
   hire:        [here, present, town, board, happenings, lately, news, player, fallen]      # (f386) player: everyone who speaks to them sees them
-  maren:       [here, present, town, board, happenings, player]
   banter:      [here, present, town, happenings, lately, news, player, fallen]
   narrator:    [here, present, happenings, lately, news, fallen]
 

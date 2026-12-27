@@ -444,7 +444,6 @@ def mentor_floor(b: Blow) -> bool:
     """(f1056) A character is caught by whoever holds the fight's floor (engine/combat.py floor_by), in any fight that has a holder."""
     d, combat = b.dfn, b.combat
     if b.landing >= d.hp and d.side == "player" and (holder := C.floor_by(combat)):
-        combat.mentor_saved += 1
         d.hp = 1
         from engine import ground_words
         known = combat.known_as.get(d.id, {}).get(holder)

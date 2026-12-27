@@ -4,8 +4,8 @@ The dialogue frames say what someone does as they speak. Left to itself a small 
 hand on her sword hilt in ten frames of nineteen, because her only example gesture was the hilt and the sword her only prop. Instead of
 policing the habit, the frame is shown what is really there: the speaker's own tools (data/rules/reach.yaml by trade), the place they
 stand in, what they sell and keep in stock, what lies on the ground, what they carry. And it is told the moment: easy, or tense and why
-(a stranger who may be a bandit, someone the watch wants, a captor and their prisoner, a fight). Hands then follow the world: the smith
-works the iron, the clerk stamps a slip, Maren's hand stays near the hilt while she weighs a stranger and comes away once she knows them."""
+(a stranger they distrust, someone the watch wants, a captor and their prisoner, a fight). Hands then follow the world: the smith
+works the iron, the clerk stamps a slip, a hand goes to a hilt when there is something to fear."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -36,13 +36,11 @@ def about(place_type: str) -> list[str]:
     return list(R["about"][place_type])
 
 
-def moment(role: str = "", trust: int | None = None, heat_tier: str = "", fight: bool = False, wary: str = "") -> str:
-    """'easy', or 'tense - why'. `wary` is a reason the caller already knows (Maren weighing a stranger)."""
+def moment(role: str = "", trust: int | None = None, heat_tier: str = "", fight: bool = False) -> str:
+    """'easy', or 'tense - why'."""
     T = R["tense"]
     if fight:
         return "tense - in the middle of a fight"
-    if wary:
-        return f"tense - {wary}"
     if role in T["roles"]:
         return "tense - a prisoner facing the one who holds them"
     if role in T["watch_roles"] and heat_tier in ("confront", "wanted"):

@@ -76,7 +76,7 @@ def bear_fight(*names):
     people = [fighter("player" if not i else f"p{i + 1}", "player", name=n) for i, n in enumerate(names or ("Tamsin Reed",))]
     odo, bear = fighter("odo1057", "ally", dmg=5000, name="Odo Marr", ally_role="mentor"), fighter("e1", "enemy", hp=800, dmg=30, name="the bear")
     f = combat.Combat(fighters=[*people, bear], players=[p.id for p in people], record=True, serial="tr", mentor=True, mentor_troll=True,
-                      floor_holder=odo.id, mentor_ally=odo, mentor_in=True)
+                      floor_holder=odo.id, mentor_ally=odo)
     combat.ensure_field(f)
     f.opened = bear.always_miss = True
     combat.enters(f, odo)

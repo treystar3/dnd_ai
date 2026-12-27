@@ -12,7 +12,7 @@ Maren's record. Held here, by the fault each check catches:
 7. with two characters, one beside them is not enough to keep them; with neither, they leave twice;
 8. a rollback keeps a part of the leaving, or an operation run again after an ask says it twice; drift walks a staying trade on; someone in
    no place leaves from nowhere; someone with no date leaves, or a save from before there were dates does not read;
-9. a written person's own words are not used; Maren's record stays for being protected, or is marked as the old lesson's end marks it;
+9. a written person's own words are not used; Maren's record stays for being protected;
 10. a fault in the data (pulse.yaml stays) goes unseen at start-up.
 Run: python tools/sim/stay_1058_test.py"""
 import random
@@ -288,7 +288,11 @@ try:
 
     ws, store = fresh()
     petra, lives = placed(ws), placed(ws, "Edda Vole", days=0)
-    pulse.take_out(store, store.load_npc(petra))
+    npc, stood = store.load_npc(petra), store.load_place(SQUARE)     # in no place, as one written in data is before the story brings them in
+    stood.residents.remove(petra)
+    store.save_place(stood)
+    npc.location = ""
+    store.save_npc(npc)
     raw = store._db.execute("SELECT json FROM npcs WHERE id = ?", (lives,)).fetchone()[0]
     until(ws, DATE + 90)
     check("8. one taken out of every place leaves from nowhere: they stay on", stays(store, petra, DATE + DAY, at=""), facts(store, petra))
@@ -323,13 +327,6 @@ try:
     until(ws, ends + 90)
     check("9. Maren's record leaves as anyone's does, protected or not, in her own block's words", ends == DATE + 7 * DAY and store.load_npc(her).protected
           and left(store, her, ends) and (store.load_npc(her).gone, news(store, HERS["name"])[0]["text"]) == (HERS["gone"], HERS["news"]), (ends, facts(store, her)))
-    check("9. ...and it is no end of the old lesson", mentor.moved_on_at(store) is None, mentor.moved_on_at(store))
-    ws, store = fresh(SQUARE)
-    for _ in range(2):
-        with ws.operation("test:settle", "the old lesson ends", world=True) as op:
-            ws.mentor_settle()
-    check("9. the old lesson's end is the same leaving, once, from beside the character, and its mark is read", op.state == "committed"
-          and left(store, her, NOON) and mentor.moved_on_at(store) == NOON, (op.failure, facts(store, her), mentor.moved_on_at(store)))
 
     # ---------------------------------------------------------------- 10. the data held at start-up
     load, shipped = data_check._load, pulse.P["stays"]

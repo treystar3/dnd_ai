@@ -39,9 +39,9 @@ kept = {k for k, f in F.items() if actor.KEPT in f.marks}
 check("every field is reset by a new line, put back by a failed operation, both, or kept: one of those, and kept is neither of the others",
       all(f.marks and f.marks <= {actor.LINE, actor.ROLLED, actor.KEPT} and (f.marks == {actor.KEPT} or actor.KEPT not in f.marks) for f in F.values()),
       {k: sorted(f.marks) for k, f in F.items()})
-check("the line owns its twenty-three fields, including the accepted deeds and active operation attribution",
-      {"accepted_deeds", "active_deed"} <= line and len(line) == 23 and len(rolled - line) == 4
-      and len(kept) == 4 and len(F) == 31, (len(line), len(rolled - line), len(kept), len(F)))
+check("the line owns its twenty-four fields, including the accepted deeds and active operation attribution",
+      {"accepted_deeds", "active_deed"} <= line and len(line) == 24 and len(rolled - line) == 4
+      and len(kept) == 4 and len(F) == 32, (len(line), len(rolled - line), len(kept), len(F)))
 check("only a field a new line resets has a fresh value, and only two are given by the scene (where the line began)",
       all(f.fresh is None for k, f in F.items() if k not in line) and {k for k in line if F[k].fresh is None} == {"line_from", "line_log"})
 check("every name a failed operation puts back has a home declared: the turn's, one character's view, or the scene's",
@@ -92,9 +92,9 @@ check("it is the scene's actor's (f632), under no name the session sweeps or rol
 check("before anything has run the step reads as none and the kept fields as the scene set them", ws.step is None and ws.pending == []
       and ws.halted is False and ws.last_failure == "" and ws.last_budget == {}, (ws.pending, ws.halted, ws.last_failure, ws.last_budget))
 made = {k: getattr(ws, k, MISSING) for k in line | {"buffering"}}
+BEGUN = {"line_from", "line_log", "line_losses", "last_notes"}       # there from the first line on
 check("...and the line's fields and the one-passage flag as its constructor leaves them: empty, false, and no line begun",
-      all(made[k] == F[k].fresh() for k in line - {"line_from", "line_log", "line_losses"}) and made["buffering"] is False
-      and all(made[k] is MISSING for k in ("line_from", "line_log", "line_losses")), made)
+      all(made[k] == F[k].fresh() for k in line - BEGUN) and made["buffering"] is False and all(made[k] is MISSING for k in BEGUN), made)
 check("...a field nothing has set is not there, and a default asked for is given", getattr(ws, "ran", MISSING) is MISSING
       and getattr(ws, "ran", []) == [] and not hasattr(ws, "interpret_calls"))
 ws.halted = True
@@ -122,7 +122,7 @@ ws.begin_line()
 store.arm(False)
 check("a new line starts every field the table says it resets as the table says, each list its own",
       all(getattr(ws, k) == F[k].fresh() for k in line if F[k].fresh) and ws.line_from == ws.player.location and isinstance(ws.line_log, int)
-      and len({id(turn.values[k]) for k in line if isinstance(turn.values[k], list)}) == 9, {k: turn.values.get(k) for k in line})
+      and len({id(turn.values[k]) for k in line if isinstance(turn.values[k], list)}) == 10, {k: turn.values.get(k) for k in line})
 check("...and leaves the others as they stood", ws.ran == ["look"] and len(ws.interpret_calls) == 1)
 inside = {}
 with ws.operation("test", "a failing step") as op:

@@ -1,4 +1,4 @@
-"""The meaning checks: with the helper model, repetition, asking again, gestures, Maren's subjects and a clerk's manner are judged by
+"""The meaning checks: with the helper model, repetition, asking again, gestures and a clerk's manner are judged by
 meaning; without it, by the simple fallbacks; and a failing helper turns itself off instead of breaking a turn. A stand-in embedder is used:
 each word is a direction, so lines that share words point the same way."""
 import sys, math, hashlib
@@ -8,14 +8,13 @@ stub = simlib.Stub("warrior", 3)
 simlib.install(stub)
 import config
 from llm import embed
-from engine import banter, mentor, quirks
+from engine import banter, quirks
 bad = []
 def check(n, ok, x=""):
     print(("ok   " if ok else "FAIL ") + n, "" if ok else x)
     if not ok: bad.append(n)
 
 check("without the helper model, nothing is available and the fallbacks answer", not embed.available() and banter.repeats("We should find an inn before dark.", ["That wolf bit deep into my arm."]) == "")
-check("...the word routing still finds Maren's subjects", "combat" in mentor.topics_in("how does hit chance work"))
 
 SYN = {"promoted": "rank", "promotion": "rank", "ranks": "rank", "climb": "rank", "high": "rank", "guild": "rank"}
 def vec(t):

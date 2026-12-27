@@ -26,50 +26,54 @@
   expect: {handled_by: trial, kinds: []}
 - name: maren_named_with_action_is_a_move_to_the_greywood
   text: "Maren, let's head to the Greywood"
-  scene: {place: trading_square, mentor_stage: hunt}
+  scene: {place: trading_square, mentor_stage: hunt, present: [{id: maren, name: Maren Holt, role: visiting_adventurer}]}
   plan: [{kind: move, destination: greywood}]
   expect: {handled_by: interpret, moves: [greywood]}
 - name: market_first_is_not_the_hunt
   text: "Let's go to the market first"
-  scene: {place: trading_square, mentor_stage: hunt}
+  scene: {place: trading_square, mentor_stage: hunt, present: [{id: maren, name: Maren Holt, role: visiting_adventurer}]}
   plan: [{kind: move, destination: trading_square}]
   expect: {handled_by: interpret}
 # (f865) the reading (talk, or a move to the Greywood) is the owner's to rule; only the door is pinned (and for the quoted thanks below)
 - name: ready_lets_go_is_the_readers
   text: "I'm ready, let's go"
-  scene: {place: trading_square, mentor_stage: hunt}
+  scene: {place: trading_square, mentor_stage: hunt, present: [{id: maren, name: Maren Holt, role: visiting_adventurer}]}
   plan: [{kind: talk, target: "", speech: "I'm ready, let's go"}]
   expect: {handled_by: interpret}
 - name: thanks_to_maren_by_name
   text: "you saved my ass back there maren, thank you"
-  scene: {place: trading_square, mentor_stage: hunt}
+  scene: {place: trading_square, mentor_stage: hunt, present: [{id: maren, name: Maren Holt, role: visiting_adventurer}]}
   plan: [{kind: talk, target: maren, speech: "you saved my ass back there maren, thank you"}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: maren}, not_by: [mentor_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: maren}}
   note: "(f840) her name with no comma before it is no call to her as engine/addressing.py reads one (doc 46 row H3b), so the reader reads the line, and its talk to her is hers"
 - name: thanks_to_maren_called_by_name
   text: "you saved my ass back there, maren, thank you"
-  scene: {place: trading_square, mentor_stage: hunt}
-  expect: {handled_by: mentor_named}
+  scene: {place: trading_square, mentor_stage: hunt, present: [{id: maren, name: Maren Holt, role: visiting_adventurer}]}
+  plan: [{kind: talk, target: maren, speech: "you saved my ass back there, maren, thank you"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: maren}}
+  note: "(f1059) called by name, read as any line to a person is (before f1059 hers ahead of the reader, mentor_named)"
 - name: show_maren_is_a_show
   text: "I show Maren the wolf pelts"
-  scene: {place: trading_square, mentor_stage: hunt}
+  scene: {place: trading_square, mentor_stage: hunt, present: [{id: maren, name: Maren Holt, role: visiting_adventurer}]}
   plan: [{kind: show, target: maren, item: wolf pelts}]
-  expect: {handled_by: interpret, kinds: [show], not_by: [mentor_named]}
+  expect: {handled_by: interpret, kinds: [show]}
 - name: quoted_line_beside_maren
   text: '"so, tell me about yourself"'
-  scene: {place: trading_square, mentor_stage: harvest}
+  scene: {place: trading_square, mentor_stage: harvest, present: [{id: maren, name: Maren Holt, role: visiting_adventurer}]}
   plan: [{kind: talk, target: maren, speech: "so, tell me about yourself"}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: maren}, not_by: [mentor_quoted]}
-  note: "(f840) a line in quotes beside her that calls no one is not taken by her ahead of the reader: the reader reads who it is for"
+  expect: {handled_by: interpret, kinds: [talk], first: {target: maren}}
+  note: "(f840) a line in quotes that calls no one: the reader reads who it is for"
 - name: quoted_line_said_to_maren
   text: '"Maren, tell me about yourself"'
-  scene: {place: trading_square, mentor_stage: harvest}
-  expect: {handled_by: mentor_quoted}
+  scene: {place: trading_square, mentor_stage: harvest, present: [{id: maren, name: Maren Holt, role: visiting_adventurer}]}
+  plan: [{kind: talk, target: maren, speech: "Maren, tell me about yourself"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: maren}}
+  note: "(f1059) called by name in quotes, read as any line to a person is (before f1059 hers ahead of the reader, mentor_quoted)"
 - name: joining_fee_quoted_at_the_desk
   text: '"Here''s the joining fee."'
   scene: {place: guild_house, mentor_stage: met, present: [{id: c1, name: Ida Marrow, role: guild_clerk}]}
   plan: [{kind: talk, target: c1, speech: "Here's the joining fee."}]
-  expect: {handled_by: interpret, kinds: [join_guild], not_by: [mentor_quoted]}
+  expect: {handled_by: interpret, kinds: [join_guild]}
 - name: not_joining_stays_talk
   text: "I don't want to join the guild"
   scene: {place: guild_house, present: [{id: c1, name: Ida Marrow, role: guild_clerk}]}
@@ -181,7 +185,7 @@
 # (f333) what the live model did with four of the lines above, pinned so the plan repairs keep catching it
 - name: show_narrated_as_talk_is_dropped
   text: "I show Maren the wolf pelts"
-  scene: {place: trading_square, mentor_stage: done}
+  scene: {place: trading_square, mentor_stage: done, present: [{id: maren, name: Maren Holt, role: visiting_adventurer}]}
   plan: [{kind: show, target: maren, item: wolf pelts}, {kind: talk, target: maren, speech: "I show Maren the wolf pelts"}]
   expect: {handled_by: interpret, kinds: [show]}
 - name: give_narrated_as_talk_is_dropped
@@ -722,7 +726,7 @@
 - name: maren_asked_where_the_board_is
   text: "Maren, where is this board you mentioned?"
   scene: {place: trading_square, mentor_stage: board}
-  expect: {handled_by: interpret, not_by: [mentor_named, mentor_quoted]}
+  expect: {handled_by: interpret}
   note: "(f862) at board her record stands at the hall and a line to her is the reader's, as anyone's (before f862 mentor_named)"
 
 # ---- the model's own readings from a live run (tools/interp_eval.py --live), each straightened by a plan repair (scenes/plan_repairs.py,
@@ -1519,11 +1523,11 @@
   expect: {handled_by: interpret, kinds: [give], first: {target: l1}}
   source: "docs/play/2026-11-22_blind_two_hours.md (the bugs: tip treated as room)"
   note: "two_hours bugs: 'Again with ... -> same room message'. The same engine word match as the tip above; what the model returned is not on record"
-- name: a_copper_flipped_to_a_companion_goes_to_the_companion
+- name: a_copper_flipped_to_one_who_goes_along_goes_to_her
   text: "I flip Maren a copper coin. 'For luck on the hunt. Keep it.'"
-  scene: {place: tilted_plough, present: [{id: l1, name: Marta Lowe, role: innkeeper}], party: [{name: Maren Holt, role: fighter}], partner: l1}
-  plan: [{kind: give, target: "hire:h0", item: 1 copper, summary: "I flip Maren a copper coin for luck on the hunt."}]
-  expect: {handled_by: interpret, kinds: [give], first: {target: "hire:h0"}}
+  scene: {place: tilted_plough, present: [{id: l1, name: Marta Lowe, role: innkeeper}, {id: maren, name: Maren Holt, role: visiting_adventurer}], partner: l1}
+  plan: [{kind: give, target: maren, item: 1 copper, summary: "I flip Maren a copper coin for luck on the hunt."}]
+  expect: {handled_by: interpret, kinds: [give], first: {target: maren}}
   source: "docs/play/2026-11-22_blind_two_hours.md (bugs: gift to the wrong person)"
   note: "two_hours bugs: the money line said 'Gave 0G 0S 1C to the stout landlady' while Maren answered as if she had it. The cause is not on record"
 - name: gather_more_silverleaf_is_the_work_not_an_order_to_a_companion
@@ -1717,72 +1721,72 @@
   text: '"how much for a loaf of bread?"'
   scene: {place: trading_square, mentor_stage: board, present: [{id: ima_hayton, name: Ima Hayton, role: baker}, {id: cedley_burwell, name: Cedley Burwell, role: merchant}, {id: wilton_rushcote, name: Wilton Rushcote, role: tinker}]}
   plan: [{kind: talk, target: ima_hayton, speech: "how much for a loaf of bread?"}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: ima_hayton}, not_by: [mentor_quoted, mentor_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: ima_hayton}}
   note: "t1 #12 (docs/play/2026-11-24_blind_six/check_t1_t5.md, t1): handled_by mentor_quoted, Maren answered; for the baker. Addressing names no one: who it is for is the reader's"
 - name: smith_called_in_a_quote_is_the_smiths
   text: '"Smith. Show me your best blade and armour."'
   scene: {place: parth, mentor_stage: board, present: [{id: bea_lockhope, name: Bea Lockhope, role: smith}, {id: gusmer_oakgate, name: Gusmer Oakgate, role: lumberjack}, {id: dunric_linmore, name: Dunric Linmore, role: herbalist}, {id: tholm_penwell, name: Tholm Penwell, role: farmer}]}
   plan: [{kind: talk, target: bea_lockhope, speech: "Show me your best blade and armour."}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: bea_lockhope}, not_by: [mentor_quoted, mentor_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: bea_lockhope}}
   note: "t2 #12: handled_by mentor_quoted, Maren answered; for the smith, whom addressing names"
 - name: quartermaster_called_in_a_quote_is_the_quartermasters
   text: '"Quartermaster, a different offer: knock the wand down to what I carry, seven silver, and I''ll bring you wolf pelts from the Greywood for your shelves. You get free stock, I get a wand."'
   scene: {place: guild_house, mentor_stage: board, last_spoken: osstan_oakridge, present: [{id: osstan_oakridge, name: Osstan Oakridge, role: quartermaster}, {id: augafred_elderbury, name: Augafred Elderbury, role: guild_master}, {id: hessa_stanmere, name: Hessa Stanmere, role: butcher}]}
   plan: [{kind: talk, target: osstan_oakridge, speech: "Quartermaster, a different offer: knock the wand down to what I carry, seven silver, and I'll bring you wolf pelts from the Greywood for your shelves. You get free stock, I get a wand."}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: osstan_oakridge}, not_by: [mentor_quoted, mentor_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: osstan_oakridge}}
   note: "t3 #12: handled_by mentor_quoted, Maren answered; for the quartermaster, whom addressing names (the role as the player called it; the row shows him as the spectacles-wearing clerk)"
 - name: are_you_the_traveling_tinker_is_the_tinkers
   text: '"Good morning. Are you the traveling tinker? I need a sturdier weapon or some armour and I''m short of coin. What do you have, and what do you ask for it?"'
   scene: {place: trading_square, mentor_stage: board, present: [{id: rosly_wobiworth, name: Rosly Wobiworth, role: baker}, {id: imbeth_dove, name: Imbeth Dove, role: chandler}, {id: isice_gage, name: Isice Gage, role: tinker}, {id: brild_croft, name: Brild Croft, role: wanderer}]}
   plan: [{kind: talk, target: isice_gage, speech: "Good morning. Are you the traveling tinker? I need a sturdier weapon or some armour and I'm short of coin. What do you have, and what do you ask for it?"}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: isice_gage}, not_by: [mentor_quoted, mentor_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: isice_gage}}
   note: "t3 #14: handled_by mentor_quoted, Maren answered; for the tinker, described and not called (addressing is silent)"
 - name: morning_watchwoman_is_a_guards
   text: '"Morning, watchwoman. I''m Rook, a newly registered hunter. Might I climb the tower for a look at the Greywood edge before I go after the wolves? I''ll touch nothing and come straight down."'
   scene: {place: watch_tower, mentor_stage: board, present: [{id: lamrin_greenling, name: Lamrin Greenling, role: watch_captain}, {id: eda_frost, name: Eda Frost, role: guard}, {id: hilde_gage, name: Hilde Gage, role: guard}, {id: dell_bradfield, name: Dell Bradfield, role: guard}, {id: berford_keane, name: Berford Keane, role: guard}]}
   plan: [{kind: talk, target: dell_bradfield, speech: "Morning, watchwoman. I'm Rook, a newly registered hunter. Might I climb the tower for a look at the Greywood edge before I go after the wolves? I'll touch nothing and come straight down."}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: dell_bradfield}, not_by: [mentor_quoted, mentor_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: dell_bradfield}}
   note: "t3 #24: handled_by mentor_quoted, Maren answered; for a guard (the row shows the quiet watch-girl among them), called by a word that is no form of a role"
 - name: who_is_greenling_goes_on_with_the_sentry
   text: '"A rule''s a rule. Who is Greenling, and where would I find them? I''ll ask them politely for the order."'
   scene: {place: watch_tower, mentor_stage: board, last_spoken: berford_keane, present: [{id: lamrin_greenling, name: Lamrin Greenling, role: watch_captain}, {id: eda_frost, name: Eda Frost, role: guard}, {id: hilde_gage, name: Hilde Gage, role: guard}, {id: dell_bradfield, name: Dell Bradfield, role: guard}, {id: berford_keane, name: Berford Keane, role: guard}]}
   plan: [{kind: talk, target: berford_keane, speech: "A rule's a rule. Who is Greenling, and where would I find them? I'll ask them politely for the order."}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: berford_keane}, not_by: [mentor_quoted, mentor_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: berford_keane}}
   note: "t3 #29: handled_by mentor_quoted, Maren answered; for the sentry the player had just spoken with"
 - name: sentry_asked_to_take_word_is_the_sentrys
   text: '"Lamrin, then. Where is he? Sentry, would you take word to him that Rook, a registered hunter, asks a few minutes of his time and offers a hunt''s report in return?"'
   scene: {place: watch_tower, mentor_stage: board, last_spoken: berford_keane, present: [{id: lamrin_greenling, name: Lamrin Greenling, role: watch_captain}, {id: eda_frost, name: Eda Frost, role: guard}, {id: hilde_gage, name: Hilde Gage, role: guard}, {id: dell_bradfield, name: Dell Bradfield, role: guard}, {id: berford_keane, name: Berford Keane, role: guard}]}
   plan: [{kind: talk, target: berford_keane, speech: "Lamrin, then. Where is he? Sentry, would you take word to him that Rook, a registered hunter, asks a few minutes of his time and offers a hunt's report in return?"}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: berford_keane}, not_by: [mentor_quoted, mentor_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: berford_keane}}
   note: "t3 #30: handled_by mentor_quoted, Maren answered; for the sentry, called by a word that is no form of the role guard"
 - name: morning_smith_in_a_quote_is_the_smiths
   text: '"Morning, smith. What are you asking for one of those longswords, and for the steel gauntlets?"'
   scene: {place: parth, mentor_stage: board, present: [{id: marton_vane, name: Marton Vane, role: smith}, {id: aldric_marwright, name: Aldric Marwright, role: lumberjack}, {id: rosta_barden, name: Rosta Barden, role: herbalist}, {id: avrilde_dunster, name: Avrilde Dunster, role: farmer}]}
   plan: [{kind: talk, target: marton_vane, speech: "Morning, smith. What are you asking for one of those longswords, and for the steel gauntlets?"}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: marton_vane}, not_by: [mentor_quoted, mentor_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: marton_vane}}
   note: "t4 #11: handled_by mentor_quoted, Maren answered; for the smith, whom addressing names"
 - name: ignoring_maren_to_ask_the_smith_is_the_smiths
   text: 'I ignore Maren and step up to the soot-stained smith at his anvil. "What do you want for that steel gauntlet pair?"'
   scene: {place: parth, mentor_stage: board, present: [{id: marton_vane, name: Marton Vane, role: smith}, {id: aldric_marwright, name: Aldric Marwright, role: lumberjack}, {id: rosta_barden, name: Rosta Barden, role: herbalist}, {id: avrilde_dunster, name: Avrilde Dunster, role: farmer}]}
   plan: [{kind: talk, target: marton_vane, speech: "What do you want for that steel gauntlet pair?"}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: marton_vane}, not_by: [mentor_quoted, mentor_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: marton_vane}}
   note: "t4 #12: handled_by mentor_named (her name and a question mark), Maren answered; for the smith. Her name is spoken of, not to"
 - name: fellow_tinker_is_the_tinkers
   text: '"Fellow tinker here. What have you got that''s worth having, and what would it cost me?"'
   scene: {place: trading_square, mentor_stage: board, present: [{id: diswyn_thulf, name: Diswyn Thulf, role: baker}, {id: denn_oakley, name: Denn Oakley, role: chandler}, {id: mald_marhurst, name: Mald Marhurst, role: tinker}]}
   plan: [{kind: talk, target: mald_marhurst, speech: "Fellow tinker here. What have you got that's worth having, and what would it cost me?"}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: mald_marhurst}, not_by: [mentor_quoted, mentor_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: mald_marhurst}}
   note: "t6 #12: handled_by mentor_quoted, Maren answered; for the tinker (the player's own trade named, not his)"
 - name: you_with_the_dented_kettle_is_the_tinkers
   text: '"Hey, you with the dented kettle! What''s the best piece of gear on your cart and what do you want for it?"'
   scene: {place: trading_square, mentor_stage: board, present: [{id: diswyn_thulf, name: Diswyn Thulf, role: baker}, {id: denn_oakley, name: Denn Oakley, role: chandler}, {id: mald_marhurst, name: Mald Marhurst, role: tinker}]}
   plan: [{kind: talk, target: mald_marhurst, speech: "Hey, you with the dented kettle! What's the best piece of gear on your cart and what do you want for it?"}]
-  expect: {handled_by: interpret, kinds: [talk], first: {target: mald_marhurst}, not_by: [mentor_quoted, mentor_named]}
+  expect: {handled_by: interpret, kinds: [talk], first: {target: mald_marhurst}}
   note: "t6 #14: handled_by mentor_quoted, Maren answered; for the tinker, meant by a description (the reader's to find)"
 
-# ---- (f841) a line said to someone only by f841's forms (a name set off after a greeting or an assent, no comma before it) is taken
-# by a late entry of its own, after every intercept that took lines before: here each acts, and each is held off by the rule that
-# took the line before f841 (scenes/intercepts.py; doc 46 row H3b)
+# ---- (f841) a line said to a hire only by f841's forms (a name set off after a greeting or an assent, no comma before it) is taken
+# by a late entry of its own, after every intercept that took lines before: here it acts, and is held off by the rule that took the
+# line before f841 (scenes/intercepts.py; doc 46 row H3b). (f1059) Said to one who is no hire, such a line is the reader's
 - name: a_hire_thanked_without_a_comma_is_theirs_late
   text: "Thanks Bram, that was close"
   scene: {place: trading_square, party: [{name: Bram Voss}]}
@@ -1797,29 +1801,30 @@
   expect: {handled_by: exit, not_by: [hire_late]}
   aside: {handled_by: interpret, kinds: [talk, move], moves: [north], not_by: [hire_late]}
   note: "(f841) the leaving took it before f841 and takes it still: the late entry never takes a line from a rule that took it"
-- name: maren_thanked_without_a_comma_is_hers_late
+- name: maren_thanked_without_a_comma_is_the_readers
   text: "Thanks Maren!"
-  scene: {place: trading_square, mentor_stage: hunt}
-  expect: {handled_by: mentor_named_late}
-  note: "(f841) her name set off after a thanks: hers, in her late entry (before f841 the reader's)"
+  scene: {place: trading_square, mentor_stage: hunt, present: [{id: maren, name: Maren Holt, role: visiting_adventurer}]}
+  plan: [{kind: talk, target: maren, speech: "Thanks, Maren!"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: maren}}
+  note: "(f1059) her name set off after a thanks, read as any line to a person is (f841 to f1059 her late entry's, mentor_named_late)"
 - name: maren_thanked_on_the_way_out_is_the_leaving
   text: "Thanks Maren, off to the north gate"
-  scene: {place: trading_square, mentor_stage: board}
-  # (f884) key on: while she walks with them her late row takes this as a talk and the leaving is lost (accepted); at the board, the reader's
+  scene: {place: trading_square, mentor_stage: hunt, present: [{id: maren, name: Maren Holt, role: visiting_adventurer}]}
   plan: [{kind: talk, target: maren, speech: "Thanks, Maren."}, {kind: move, destination: north}]
-  expect: {handled_by: exit, not_by: [mentor_named_late]}
+  expect: {handled_by: exit}
   aside: {handled_by: interpret, kinds: [talk, move], moves: [north]}   # (f884) the owner: a talk to Maren, then the leaving
   note: "(f841) the leaving took it before f841 and takes it still"
-- name: maren_thanked_in_quotes_without_a_comma_is_hers_late
+- name: maren_thanked_in_quotes_without_a_comma_is_the_readers
   text: '"Thanks Maren!"'
-  scene: {place: trading_square, mentor_stage: hunt}
-  expect: {handled_by: mentor_quoted_late}
-  note: "(f841) words in quotes, her name set off after a thanks: hers, in her late entry (before f841 the reader's)"
+  scene: {place: trading_square, mentor_stage: hunt, present: [{id: maren, name: Maren Holt, role: visiting_adventurer}]}
+  plan: [{kind: talk, target: maren, speech: "Thanks Maren!"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: maren}}
+  note: "(f1059) words in quotes, her name set off after a thanks, read as any line to a person is (f841 to f1059 her late entry's, mentor_quoted_late)"
 - name: maren_thanked_in_quotes_lets_go_is_the_readers
   text: '"Thanks Maren, let''s go"'
-  scene: {place: trading_square, mentor_stage: hunt}
+  scene: {place: trading_square, mentor_stage: hunt, present: [{id: maren, name: Maren Holt, role: visiting_adventurer}]}
   plan: [{kind: talk, target: maren, speech: "Thanks Maren, let's go"}]
-  expect: {handled_by: interpret, not_by: [mentor_quoted_late]}
+  expect: {handled_by: interpret}
   note: "(f865) the hunt's own door is gone and the reader has the line; its reading (talk, or a move to the Greywood) is the owner's to rule, so only the door is pinned"
 - name: deal_typed_with_a_card_standing_settles_it
   text: "Deal, thanks."

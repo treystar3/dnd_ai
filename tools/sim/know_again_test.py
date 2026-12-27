@@ -24,6 +24,7 @@ for f in ("narrate", "note", "say", "npc_says", "dialogue", "ledger"):
 from pydantic import ValidationError
 from engine import banter, mentor, quests, recognition
 from llm.contracts import CompanionReply, Exchange
+from npc import authored
 from npc.traits import load_traits
 from scenes import world_prompts as wp
 from scenes.world import WorldScene
@@ -134,7 +135,7 @@ for i in range(60):
 check("the job the party is on is something to talk about", "errand" in kinds and "Hunt 4 griffons" in kinds["errand"], list(kinds))
 
 # ---- Maren, on an older save, is moved on
-store.save_npc(mentor.make_npc(ws.player, ws.minutes, 1, "guild_house").model_copy(update={"gone": ""}))
+store.save_npc(authored.make(mentor.M["npc"], world).model_copy(update={"location": "guild_house"}))
 hall = store.load_place("guild_house"); hall.residents.append("maren"); store.save_place(hall)
 migrations._v7_maren_moves_on(store)
 check("an older save's Maren, waiting at the hall, has left Parth", store.load_npc("maren").gone and "maren" not in store.load_place("guild_house").residents)

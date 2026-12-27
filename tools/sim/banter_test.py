@@ -1,5 +1,4 @@
-"""People talking to each other: how a clerk comes across, the party on the road, hired-Maren talk routing, and the info pane's button
-order."""
+"""People talking to each other: how a clerk comes across, the party on the road, and the info pane's button order."""
 import sys, random, shutil, re
 sys.path.insert(0, ".")
 import simlib
@@ -12,7 +11,7 @@ uc.put("say", lambda t, s="": SAID.append((s, t)))
 uc.put("dialogue", lambda b, s, t, a: SAID.append((s, t)))          # (f325) a companion's framed words count as said under their name
 uc.put("narrate", lambda t: None)
 uc.put("note", lambda m, *a, **k: None)
-from engine import mentor, banter
+from engine import banter
 from engine import party as rules
 from llm.contracts import Exchange
 from pydantic import ValidationError
@@ -98,39 +97,6 @@ w.player.party = []
 w._banter_loc = "greywood"; w._banter_last = -10**9; w.banter_tick()
 check("nobody to talk, nothing said", not SAID)
 stub.exchange = None
-
-check("in Parth her facts say nothing threatens right now (a state, not a ban)", "nothing threatens here right now" in mentor.facts(w.player, "Parth") and "nothing threatens" not in (mentor.facts(type("P", (), {"mentor": {"stage": "hunt"}, "character": w.player.character})(), "Greywood")))
-
-# hired Maren: after she has spoken, a bare question goes to her even though the clerk was the last person spoken to
-from llm.contracts import ActionIntent
-w.player.party = []
-mentor.set_stage(w.player, "hunt")                    # (f862) the old flow carries her from the taking
-w.partner = clerk("Plain.")
-mentor.talked_elsewhere(w.player)
-it = ActionIntent(kind="talk", target="clerk1", speech="Why are you helping me?")
-w.present = []
-orig = w.mentor_with_you
-w.mentor_with_you = lambda: True
-check("with the clerk last spoken to, a bare question is not hers", not w.mentor_wants_talk(it, "Why are you helping me?"))
-mentor.remember_said(w.player, "Hold on to that badge.")
-bare = ActionIntent(kind="talk", target="", speech="Why are you helping me?")
-check("once Maren has spoken of her own accord, a bare question with the clerk's talk open is the clerk's", not w.mentor_wants_talk(bare, "Why are you helping me?"))
-mentor.remember_chat(w.player, "Is the badge worth it?", "It is.")
-check("once the player has talked to her, a bare question is for her, the clerk's talk open or not", w.mentor_wants_talk(bare, "Why are you helping me?"))
-check("...while one the reader aims at the clerk stays the clerk's", not w.mentor_wants_talk(it, "Why are you helping me?"))
-w.mentor_with_you = orig
-check("asked why she helps, her facts carry her motivation, not a line to say", "MOTIVATION" in mentor.facts(w.player, "Parth", "Why are you helping me?") and "die in their first month" not in mentor.facts(w.player, "Parth", "Why are you helping me?"))
-check("...and asked something else, they do not", "MOTIVATION" not in mentor.facts(w.player, "Parth", "Do you have family?"))
-
-# facts are selective: a personal question gets no rules table; a rules question gets the one it asks about
-f0 = mentor.facts(w.player, "Parth", "Why are you helping me?")
-f1 = mentor.facts(w.player, "Parth", "how does hit chance work")
-f2 = mentor.facts(w.player, "Parth", "what does burning do")
-check("a personal question gets no hit table, no commands and no rank ladder", "HIT CHANCE" not in f0 and "COMMANDS" not in f0 and "GUILD RANKS" not in f0 and len(f0.split()) < 400, len(f0.split()))
-check("a hitting question gets the hit facts only", "HIT CHANCE" in f1 and "COMMANDS" not in f1)
-check("a condition question gets the conditions", "burning" in f2.lower() and "HIT CHANCE" not in f2)
-check("the index is always there, short", "YOU KNOW EXACTLY" in f0)
-check("the sceptical attitude and the safe-town rule still hold", "highly sceptical" in mentor.facts(type("P", (), {"mentor": {"stage": ""}, "character": w.player.character})(), "Parth"))
 
 # hooks and wants come from the state
 import random as _r

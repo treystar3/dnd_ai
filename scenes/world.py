@@ -3289,7 +3289,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         def rank(t):
             return (0 if t == here else 1 if t == last else 3 if not t else 2, self.where_name(t).lower())
         out = []
-        crew = [m for m in self.player.party if m.get("permanent") and not m.get("story")]
+        crew = [m for m in self.player.party if m.get("permanent")]
         if crew:                                             # (f299) the people travelling with you, first
             out.append({"town": "Travelling with you", "tag": "", "people": [
                 {"name": m["name"], "role": f"hired {m.get('role', '')}", "place": "with you",
@@ -4544,7 +4544,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def companions_in(self, event: str) -> list[str]:
         """(f349) The hires the GAME EVENT names, so the narrator may show what one of them does; the rest go unmentioned."""
         low = (event or "").lower()
-        return [m["name"] for m in self.player.party if m.get("permanent") and not m.get("story") and m.get("name")
+        return [m["name"] for m in self.player.party if m.get("permanent") and m.get("name")
                 and re.search(rf"\b{re.escape(m['name'].split()[0].lower())}\b", low)]
 
     def opening_passage(self, event: str) -> None:

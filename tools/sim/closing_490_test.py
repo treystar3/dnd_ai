@@ -33,8 +33,12 @@ speech = list(latency.speech_tasks())
 check("every speech task has a ceiling", speech and all(tops.get(t) for t in speech), sorted(set(speech) - set(tops)))
 check("...and the ceilings file passes the startup check", data_check.ceilings_problems() == [], data_check.ceilings_problems())
 check("...which refuses a speech task with none, and a ceiling for a task that is not one",
-      any("no ceiling for the speech task mentor_chat" in b for b in data_check.ceilings_problems({"ceilings": {}, "closing": C.get("closing")}))
+      any("no ceiling for the speech task npc_conversation" in b for b in data_check.ceilings_problems({"ceilings": {}, "closing": C.get("closing")}))
       and any("made_up" in b for b in data_check.ceilings_problems(dict(C, ceilings=dict(C["ceilings"], made_up={"chars": 10})))))
+from engine import budget
+gone = sorted(set(latency._yaml(latency.BASELINE)["speech_tasks"]) - set(budget.TASKS))
+check("(f1059) ...a task the baseline names that the game has no longer is measured by nothing: it needs no ceiling, and may have none",
+      gone and not set(gone) & set(speech) and all(any(g in b for b in data_check.ceilings_problems(dict(C, ceilings=dict(C["ceilings"], **{g: {"chars": 10}})))) for g in gone), gone)
 
 # ---- the briefs a fixture builds fit their ceilings
 log = paths.written("saves/closing_490_calls.jsonl")                 # (f779) where the game writes a log named so: the test's own folder
@@ -46,7 +50,6 @@ ws.enter("guild_house")
 npc = sorted((n for n in ws.present if n.role not in ("guild_clerk", "guild_master")), key=lambda n: n.id)[0]
 ws.inferred_offer(npc, "I'll pay you ten copper to help me load the grain onto the cart.")
 canon.judge("I was born in Parth.", ["I grew up in a fishing village on a cold coast.", "My family were temple servants."])
-ws.mentor_talk("Is the guild hard on newcomers?")
 stub.plan = [{"kind": "talk", "target": npc.id, "speech": "Good morning. Any news in town?"}]
 ws.turn('I say to them, "Good morning. Any news in town?"')
 h1 = {"id": "h1", "name": "Bram Hollin", "role": "fighter", "level": 3, "permanent": True, "temper": ["blunt"], "blurb": "a scarred sellsword",
@@ -62,7 +65,7 @@ built: dict[str, int] = {}
 for r in rows:
     if r.get("task") in tops and isinstance(r.get("chars"), int):
         built[r["task"]] = max(built.get(r["task"], 0), r["chars"])
-check("the fixture builds a brief for the speech tasks no golden makes", {"work_offer_read", "canon_check", "mentor_chat"} <= set(built), sorted(built))
+check("the fixture builds a brief for the speech tasks no golden makes", {"work_offer_read", "canon_check"} <= set(built), sorted(built))
 check("...and for the townsfolk, the hire and the party among themselves", {"npc_conversation", "hire_chat", "exchange"} <= set(built), sorted(built))
 over = {t: (n, tops[t]) for t, n in built.items() if n > tops[t]}
 check("every brief the fixture builds is at or under its task's ceiling", built and not over, over)
@@ -124,7 +127,8 @@ check("a ceiling from the night's p95, rounded up", got["npc_conversation"]["cha
       got["npc_conversation"])
 check("...never under the largest prompt a golden sends", got["hire_chat"]["chars"] >= gold["hire_chat"][0] and got["hire_chat"]["chars"] % 500 == 0,
       (got["hire_chat"], gold["hire_chat"]))
-check("...and a task neither the night nor a golden measures keeps its ceiling", got["mentor_chat"] == C["ceilings"]["mentor_chat"], got.get("mentor_chat"))
+check("...and a task neither the night nor a golden measures keeps its ceiling", "canon_check" not in gold and got["canon_check"] == C["ceilings"]["canon_check"],
+      got.get("canon_check"))
 real = latency.CEILINGS
 latency.CEILINGS = run / "prompt_ceilings.yaml"
 shutil.copy(real, latency.CEILINGS)

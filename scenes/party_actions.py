@@ -15,7 +15,7 @@ from engine.party import P
 from llm.contracts import ActionIntent, CompanionReply, PartyIntent
 from llm.gateway import LLMError, generate
 from scenes import party_prompts as ppr
-from engine import actions, actor, clock, ledger, money, pulse, questions, telling
+from engine import actions, actor, clock, ledger, money, questions, telling
 from ui import console
 
 G = quests.G
@@ -48,7 +48,7 @@ def keyword_party(text: str) -> str | None:
 
 class PartyActions:
     from scenes.intercepts import Intercept as _I
-    INTERCEPTS = (_I("party", 40, "party_turn", "hiring and directing the party, and a friend asked along"),
+    INTERCEPTS = (_I("party", 40, "party_turn", "hiring and directing the party"),
                   _I("hire", 80, "hire_turn", "a line said to a hire by name, or going on with the one who spoke last", kw=(("forms", False),)),
                   _I("hire_late", 108, "hire_turn", "a line said to a hire only by f841's forms", kw=(("forms", True),)))
 
@@ -127,26 +127,6 @@ class PartyActions:
         if kind in ("with", "hold") and self.party_proposal(text):
             return False                                    # (f386) ...and where it says to go, they go
         return True
-
-    # ---------- people who join you because they want to ----------
-
-    def companion_home(self, npc_id: str) -> None:
-        """A companion who leaves the party stays where they were let go, if that is a settlement; else they go back where they came from."""
-        n = self.store.load_npc(npc_id)
-        spot = next((pid for pid in (self.player.location, self.here_top())                   # (f755) f735's one rule of a settlement (review Q15)
-                     if pid and pulse.settled(self.world, pid) and self.store.load_place(pid).populated), "")
-        st = self.store.load_place(spot) if spot else None
-        if st:
-            if n.id not in st.residents:
-                st.residents.append(n.id)
-                self.store.save_place(st)
-            n.location = spot
-            self.store.save_npc(n)
-        else:
-            home = self.store.load_place(n.location)
-            if n.id not in home.residents:
-                home.residents.append(n.id)
-                self.store.save_place(home)
 
     # ---------- the actions ----------
 
@@ -430,7 +410,7 @@ class PartyActions:
         from engine import presence
         out = []
         for m in presence.hires(self, self.acting):
-            if not m.get("permanent") or m.get("story"):
+            if not m.get("permanent"):
                 continue
             rank = m.get("rank") or rules.rank_of(m["level"])
             p = rules.pronoun_pair(rules.pronoun_of(m, self.store.meta.seed, state.party_used))         # (f385) the same she or he every time
@@ -731,7 +711,7 @@ class PartyActions:
             from scenes import world_prompts as wp
             from scenes.voice import fresh
             others = [f"{self.seen_as(n)}: {n.activity}" for n in self.present][:4] + [f"{o['name']}: travelling with the player" for o in self.player.party
-                                                                                 if o is not m and o.get("permanent") and not o.get("story")][:3]
+                                                                                 if o is not m and o.get("permanent")][:3]
             who = entities.identity(self, f"hire:{m['id']}") if m.get("id") else None                # (f392) she, elf: never guessed at
             looks = f"({who.tag() if who else (m.get('people') or 'human').replace('_', '-')}; {m.get('role', '')}, rank {m.get('rank', 'F')}) {m.get('blurb', '')}".strip()
             doing = "in the fight beside the player" if in_fight else "travelling with the player, close at hand"
@@ -764,7 +744,7 @@ class PartyActions:
     def hearers(self, but=None, audience=None) -> list[dict]:
         """(f991) The companions here and awake, all but `but`; only those `audience` names (hire:<id>), when it is given."""
         from engine import presence
-        return [o for o in presence.hires(self) if o is not but and o.get("permanent") and not o.get("story")
+        return [o for o in presence.hires(self) if o is not but and o.get("permanent")
                 and (audience is None or f"hire:{o['id']}" in audience)]
 
     def overheard(self, lines, *, audience=None, to=None) -> None:
@@ -920,9 +900,6 @@ class PartyActions:
         else:
             gone = meant
         gone = self.party_service.dismiss(gone)
-        for m in gone:
-            if m.get("npc") and m.get("stay"):
-                self.companion_home(m["npc"])
         console.note(f"{', '.join(m['name'] for m in gone)} part ways with you. No refund.")
         self.narrate(f"[THE GAME HAS DECIDED: the player sends {', '.join(m['name'] for m in gone)} away; they leave.] Describe it.", text)
 
@@ -931,7 +908,7 @@ class PartyActions:
         hold back. Everyone else, with me" is Kennard's), else those the reading's target names, by name or by role; None when the
         line speaks to everyone, or no one is named: the order is the party's."""
         from engine import addressing
-        party = [m for m in self.player_of(self.acting).party if m.get("name") and m.get("active", True) and not m.get("tutorial")]
+        party = [m for m in self.player_of(self.acting).party if m.get("name") and m.get("active", True)]
         people = {m["id"]: [m["name"].lower(), m["name"].split()[0].lower()] for m in party}
         found = addressing.addressed(text or "", people)
         said = {w for a in found for w in a.who if w != addressing.PARTY      # (f841) read by f841's forms: only where a party order opens the words
@@ -949,7 +926,7 @@ class PartyActions:
     def postable_members(self, me) -> dict[str, str]:
         from engine import presence
         from scenes.combat_scene import service_of
-        members = {f"ally_{m['id']}": m["name"] for m in presence.hires(self) if not m.get("tutorial") and not m.get("held_at")
+        members = {f"ally_{m['id']}": m["name"] for m in presence.hires(self) if not m.get("held_at")
                    and me.party_mode == "with"}
         members.update({c.id: c.name for c in service_of(self).companion_line(me.character)})
         return members
@@ -1087,7 +1064,7 @@ class PartyActions:
             if hard and won:
                 for m, _ in seen:
                     self.relations_shift(m, 1)
-            crew = [m for m, _ in seen if not m.get("story")]
+            crew = [m for m, _ in seen]
             for i, a in enumerate(crew):
                 for b in crew[i + 1:]:
                     carried = [x["name"].split()[0] for x, f in seen if x in (a, b) and f <= 0.05]

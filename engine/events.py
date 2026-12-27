@@ -899,7 +899,7 @@ def fallen_allies(ws, fallen_ids: set[str]) -> None:
 
 def release_allies(ws) -> None:
     """The fight is over; realm-allies go home."""
-    left = [m for m in ws.player.party if m.get("npc") and not m.get("stay")]
+    left = [m for m in ws.player.party if m.get("npc")]
     if not left:
         return
     ws.party_service.dismiss(left, how="home")

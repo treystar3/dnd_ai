@@ -102,7 +102,7 @@ def mourn(members: list[dict], dead: dict, minute: int, place: str, how: str) ->
     """(f412) A companion has died: everyone who travelled with them keeps who it was, where, and by whose hand ('mourns', the last
     six), so they can speak of them days later. (f503) The rule, used by the fight service and the after-fight pass alike."""
     for m in members:
-        if m is dead or not m.get("permanent") or m.get("story") or m.get("id") == dead.get("id"):
+        if m is dead or not m.get("permanent") or m.get("id") == dead.get("id"):
             continue
         kept = m.setdefault("mourns", [])
         if any(x.get("id") == dead.get("id") for x in kept):
@@ -115,7 +115,7 @@ def sync_levels(party: list[dict], player_level: int) -> list[str]:
     """Bring each hire's level up to where their time with you puts them, no higher than the top of their rank. Returns notes."""
     notes = []
     for m in party:
-        if m.get("tutorial") or m.get("npc") or "hired_at" not in m:
+        if m.get("npc") or "hired_at" not in m:
             continue
         rank = m.get("rank") or rank_of(m["level"])
         cap = level_cap(rank)
@@ -219,8 +219,7 @@ def pronoun_of(member: dict, seed=None, used=()) -> str:
     p = member.get("pronoun")
     if p in ("she", "he", "they"):
         return p
-    p = "she" if member.get("sheet") == "maren" else (_drawn_with(member, seed, used)
-                                                       or streams.fixed(member.get('id'), member.get('name')).choice(["she", "he"]))   # (f501) today's seed exactly
+    p = _drawn_with(member, seed, used) or streams.fixed(member.get('id'), member.get('name')).choice(["she", "he"])   # (f501) today's seed exactly
     member["pronoun"] = p
     return p
 
@@ -263,8 +262,6 @@ def pronoun_pair(p: str) -> str:
 
 def fights_as(member: dict) -> str:
     """(f385) How a hire fights, as the narrator must show it (party.yaml roles: fights_as)."""
-    if member.get("sheet") == "maren":
-        return P.get("maren_fights_as", "a greatsword")
     return P["roles"].get(member.get("role", ""), {}).get("fights_as", "")
 
 
@@ -301,11 +298,6 @@ def after_fight(party_survivors: list[tuple[dict, float]], won: bool, hard: bool
 
 
 def fighter(member: dict, fid: str | None = None, minutes: int | None = None) -> combat.Fighter:
-    if member.get("sheet") == "maren":                  # a named companion with a sheet of her own
-        from engine import mentor
-        f = mentor.maren_fighter()
-        f.id = fid or f"ally_{member['id']}"
-        return f
     f = combat.fighter_from_creature(Shape(member), member["level"], "normal", fid or f"ally_{member['id']}", member["name"], "near")
     f.side = "ally"
     f.ally_role = member["role"]

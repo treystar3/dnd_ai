@@ -132,7 +132,7 @@ def pointed(request) -> str:
 
 def people(request) -> list[str]:
     block = re.search(r"^PEOPLE HERE[^\n]*:\n(.*?)(?=^\S)", request, re.M | re.S)[1]
-    return re.findall(r"^  - (.+?): \(", block, re.M)
+    return re.findall(r"^  - (.+?): ", block, re.M)
 
 
 # ---- a town, twice over
@@ -150,8 +150,7 @@ check("a town with nobody in its streets: no person is asked for", directive(eve
 check("the pane's button asks for it as the typed line does", directive(event(told("trading_square", ["#parth"])[0])) == directive(event(told("trading_square", ["parth"])[0])) != "")
 
 # ---- nobody who came with the player is the one the eye falls on
-def maren(ws):
-    mentor.set_stage(ws.player, "hunt")
+HER = mentor.NAME
 
 
 def hire(ws):
@@ -159,12 +158,12 @@ def hire(ws):
     ws.player.party_mode = "with"
 
 
-for name, beside in (("Maren", maren), ("a hire", hire), ("Maren and a hire", lambda ws: (maren(ws), hire(ws)))):
+for name, beside in (("Maren", simlib.goes_along), ("a hire", hire), ("Maren and a hire", lambda ws: (simlib.goes_along(ws), hire(ws)))):
     wild, full = event(told("parth", ["greywood"], before=beside)[0]), event(told("trading_square", ["parth"], before=beside)[0])
     her = "Maren" in name
-    check(f"the empty Greywood with {name}: nobody is asked for", directive(wild) and not pointed(wild) and people(wild) == (["An armored woman"] if her else []), (people(wild), directive(wild)))
-    check(f"...and in Parth it is one of its own people, not {name}", pointed(full) in people(full) and pointed(full) not in ("", "An armored woman", "Bram Voss")
-          and ("An armored woman" in people(full)) == her, (pointed(full), people(full)))
+    check(f"the empty Greywood with {name}: nobody is asked for", directive(wild) and not pointed(wild) and people(wild) == ([HER] if her else []), (people(wild), directive(wild)))
+    check(f"...and in Parth it is one of its own people, not {name}", pointed(full) in people(full) and pointed(full) not in ("", HER, "Bram Voss")
+          and (HER in people(full)) == her, (pointed(full), people(full)))
 with playing("trading_square") as ws:
     walk(ws, "parth")
     crowd = [n.id for n in ws.present]

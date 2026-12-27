@@ -89,7 +89,7 @@ def cast_lines(ws) -> list[str]:
     every writer, so nobody is guessed at: these are the people a passage names without the scene describing them."""
     from engine import along
     refs = sorted(along.kept(ws.store, ws.acting))
-    refs += [f"hire:{m['id']}" for m in ws.player.party if m.get("permanent") and not m.get("story") and m.get("name")]
+    refs += [f"hire:{m['id']}" for m in ws.player.party if m.get("permanent") and m.get("name")]
     refs += [f"companion:{c.id}" for c in getattr(ws.player.character, "companions", None) or [] if c.active and c.name]
     refs += [e.links.get("npc", "") for e in ws.store.find_entities(kind="captive", state=tuple(L["captive"]["present_with_player"]))]
     out = []

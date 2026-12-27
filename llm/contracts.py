@@ -888,30 +888,6 @@ class ResidentSet(BaseModel):
         return self
 
 
-class MentorReply(BaseModel):
-    REPLY: ClassVar[bool] = True         # (f644) someone's spoken answer to the player: when it cannot be written, a reply did not come
-    speech: str
-    gesture: str = ""
-    moves_on: bool = False          # the player was saying they are ready to go on or get moving, not asking or telling her something
-
-    _blank = blank_placeholders("gesture")
-
-    def spoken(self):
-        return [("", self.speech)]
-
-    @model_validator(mode="after")
-    def check(self, info: ValidationInfo):
-        from engine import banter, quirks
-        self.speech = " ".join(self.speech.split())
-        if not self.speech or len(self.speech) > 900:
-            raise ValueError("answer in one to four short sentences")
-        hit = banter.repeats(self.speech, _ctx(info).get("recent", []))
-        if hit:
-            raise ValueError(f"you have said something very like '{hit}' lately: say it differently, or say something else")
-        self.gesture = quirks.keep_gesture(self.gesture, _ctx(info).get("gesture_state", {}), "Maren Holt")
-        return self
-
-
 def misaddressed(speech: str, others: list[str], said: str = "") -> str:
     """(f385) Someone else here spoken to by name in a reply meant for the player ('..., Salith.' or 'Salith, ...'), when the player's
     own words did not bring them up: the model has mixed up who it is talking to. The other's full name, or ''."""
@@ -1046,51 +1022,6 @@ def retells(speech: str, retell: dict) -> str:
     if (others and sims[0] < max(sims[1:])) or (not others and sims[0] < config.SIM_RELEVANT):
         return "tell the thing you decided to tell, in your own words: " + retell["text"]
     return ""
-
-
-def _no_acted_quote(paragraphs: list[str], contract) -> None:
-    """(f848) A paragraph wholly a quotation is said under Maren's name; one whose words are all in brackets would be read as a deed."""
-    from engine import quirks
-    for p in paragraphs:
-        m = re.fullmatch(r'["\u201c](.+)["\u201d]', (p or "").strip())
-        if m and quirks.acts_in(m.group(1)):
-            raise ValueError(bracket_reason(contract))
-
-
-class MentorLines(BaseModel):
-    lines: list[str]
-    reply: str = ""
-
-    @model_validator(mode="after")
-    def check(self, info: ValidationInfo):
-        from engine import mentor
-        self.lines = [" ".join(x.split()) for x in self.lines]
-        self.reply = " ".join(self.reply.split())
-        _no_acted_quote(self.lines + [self.reply], MentorLines)
-        ctx = _ctx(info)
-        if ctx.get("source") is not None:
-            why = mentor.check_voice(ctx["source"], self.lines)
-            if why:
-                raise ValueError(why)
-        if ctx.get("want_reply"):
-            why = mentor.check_reply(self.reply)
-            if why:
-                raise ValueError(why)
-        return self
-
-
-class MentorSpeech(BaseModel):
-    paragraphs: list[str]
-
-    @model_validator(mode="after")
-    def check(self, info: ValidationInfo):
-        from engine import mentor
-        self.paragraphs = [" ".join(x.split()) for x in self.paragraphs if x and x.strip()]
-        _no_acted_quote(self.paragraphs, MentorSpeech)
-        why = mentor.check_speech(self.paragraphs, _ctx(info))
-        if why:
-            raise ValueError(why)
-        return self
 
 
 class NPCProfile(BaseModel):

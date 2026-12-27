@@ -11,8 +11,7 @@ as a second, separate fighter, so an order given to the mentor in the fight neve
 - the troll's script played with the fight rebuilt from its row after every round: its blow shows on her, health given back to
   her in the fight is on the mentor the script reads, and she strikes on the order;
 - in the scene, with each line of the tutorial's fight standing down and running again (the fight resumed from its row, as in
-  play): its blow shows on her bar, the draught the player gives her heals her, the order reaches her, and she ends it on the
-  player's next line.
+  play): its blow shows on her bar, the draught the player gives her heals her, the order reaches her, and she ends it.
 Run: python tools/sim/fight_one_fighter_643_test.py"""
 import random
 import sys
@@ -24,7 +23,7 @@ import simlib
 from types import SimpleNamespace as NS
 stub = simlib.Stub("warrior", 3)
 simlib.install(stub)
-SHOWN = simlib.quiet_console()
+simlib.quiet_console()
 from engine import battlefield as bf
 from engine import combat, mentor
 from engine.combat import Combat, Fighter
@@ -92,7 +91,7 @@ def troll_fight():
     m = mentor.maren_fighter()
     fg.mentor_ally = m
     combat.enters(fg, m)
-    fg.mentor_in = fg.mentor_troll = fg.mentor = True
+    fg.mentor_troll = fg.mentor = True
     bf.engage(fg, m, fg.enemies()[0])
     fg.enemies()[0].always_miss = True
     return fg
@@ -174,14 +173,15 @@ check("the order given to her in the fight is the order the script reads: she st
 
 # ---- in the scene: a line of the tutorial's fight that stands down and runs again
 stub.a_Narration = lambda u, k: {"text": "The fight rages on."}
-stub.a_MentorReply = lambda u, k: {"speech": "Mind your feet."}
 CHOICE = [{"kind": "attack", "target": "e1"}]
 stub.bot = NS(combat_choice=lambda: dict(CHOICE[0]))
 stub.a_CombatIntent = lambda u, k: dict(CHOICE[0])
 game = simlib.campaign("one_fighter_643", cls="warrior", seed=5, location=mentor.M["hunt"]["place"], never_mentor=False)
 ws = game.scene
 ws.enter(mentor.M["hunt"]["place"])
-ws.asked_operation("action:other", "the troll comes", lambda op: ws.mentor_troll())
+simlib.goes_along(ws, "harvest")
+stub.plan = [{"kind": "search"}]
+ws.play("I look for more wolves.")
 check("the troll's fight is on, the mentor in it", ws.combat is not None and ws.combat.fight.mentor_troll and inside(ws.combat.fight, ws.combat.fight.mentor_ally) is not None)
 runs = []
 
@@ -217,22 +217,13 @@ line("I give Maren a healing draught.")
 CHOICE[0] = {"kind": "attack", "target": "e1"}
 f = ws.combat.fight
 her = inside(f, f.mentor_ally)
-check("...the draught the tutorial hands the player, given to her, heals her: her health is up, on the mentor the script reads too, and the draught is spent",
+check("...the draught that rolled over to the player, given to her, heals her: her health is up, on the mentor the script reads too, and the draught is spent",
       carried >= 1 and her.hp > hurt and f.mentor_ally.hp == her.hp and sum(1 for i in ws.player.character.inventory if i.good == potion) == carried - 1,
       (carried, hurt, her.hp, f.mentor_ally.hp))
 stalls = f.mentor_stalls
-op = line("Maren, attack the troll!")
-f = ws.combat.fight if ws.combat else None
-check("told to attack, the order is on the mentor the script reads (an order does not use the turn: the round is the same one)",
-      f is not None and f.mentor_ally.order == "focus" and f.order_round == f.round and f.mentor_stalls == stalls and stalls < 2,
-      f and (f.mentor_ally.order, f.order_round, f.round, f.mentor_stalls, stalls))
-told = len(SHOWN)
-line("I strike at the troll.")
-f = ws.combat.fight if ws.combat else None
-after = " ".join(str(s) for s in SHOWN[told:])
-check("...and on the player's next line she ends it, with no waiting out three rounds",
-      (ws.combat is None or f.mentor_struck or f.over == "victory") and (f is None or f.mentor_stalls <= stalls + 1) and "waiting on your word" not in after,
-      (f and (f.mentor_struck, f.over, f.mentor_stalls), stalls, after[-300:]))
+line("Maren, attack the troll!")
+check("told to attack, the order is on the mentor the script reads: (f1057) she ends it on that line, with no waiting out three rounds",
+      stalls < 2 and ws.combat is None and ws.player.mentor.get("troll_done"), (stalls, ws.combat and ws.combat.fight.mentor_struck))
 
 game.session.close()
 import shutil

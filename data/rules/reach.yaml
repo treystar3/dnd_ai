@@ -1,8 +1,8 @@
 # WITHIN REACH (f344, engine/reach.py) - what a speaker can lay hands on as they speak, built by the engine each time from the world as
 # it is: their trade's own tools, the place they stand in, what they sell and keep in stock, what lies on the ground, what they carry.
 # The dialogue frames are shown this list and THE MOMENT (easy, or tense and why), and told that hands follow what is in reach and what
-# the moment is, never habit. So the smith works the iron while she talks, the clerk stamps a contract, Maren keeps a hand near the
-# hilt while she weighs a stranger who might be a bandit, and lets it be once she knows them.
+# the moment is, never habit. So the smith works the iron while she talks, the clerk stamps a contract, and a hand goes to a hilt
+# when there is something to fear.
 #
 # tools:  by role (data/world/roles.yaml): what that trade keeps to hand. Plain phrases, as the narrator would name them.
 # places: by place type (data/world/places.yaml): what the room or ground itself offers anyone standing there.

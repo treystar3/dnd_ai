@@ -122,7 +122,7 @@ check("...nor any memory a hire holds", len(hired["memories"]) >= 2 and not any(
 
 sc = truth.scene_of(ws)
 townsperson = people[0]
-VIEWERS = {"townsfolk": truth.viewer_for_npc(townsperson, ws.world), "hire": truth.viewer_for_hire(f"hire:{hired['id']}"), "maren": truth.MAREN,
+VIEWERS = {"townsfolk": truth.viewer_for_npc(townsperson, ws.world), "hire": truth.viewer_for_hire(f"hire:{hired['id']}"),
            "banter": truth.PARTY, "narrator": truth.NARRATOR}
 check("every profile of the truth layer has its reader here", set(VIEWERS) == set(truth.T["profiles"]), sorted(set(truth.T["profiles"]) ^ set(VIEWERS)))
 lines = {p: [l for name in truth.T["profiles"][p] for l in sc.view(v, p).lines(name)] + sc.view(v, p).streets() + sc.view(v, p).text().split("\n")

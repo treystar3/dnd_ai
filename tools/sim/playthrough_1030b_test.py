@@ -1,7 +1,7 @@
 """(f406) What a second evening's play showed. In a fight: 'Jorn, heal yourself. I use spark bolt' gave the order and dropped the spell,
 and 'heal yourself' was read as heal me; 'get behind me' moved the player instead of the hire. On the road: a find told of a dropped
-clerk's ledger and the player took wool slippers, and the arrival told the ledger again, lying at the hollow. And: Maren's '"Good hunting."'
-shown as narration; a contract's lead reading 'Word of Four pieces...'; a hire who is he framed as 'they'."""
+clerk's ledger and the player took wool slippers, and the arrival told the ledger again, lying at the hollow. And: a contract's lead
+reading 'Word of Four pieces...'; a hire who is he framed as 'they'."""
 import io, contextlib, shutil, sys, random, types
 sys.path.insert(0, ".")
 import simlib
@@ -165,11 +165,7 @@ check("(f413) ...told with no length set (f375)", "sentences" not in asked[-1], 
 ws.finish_journey([a, b], 20, "I walk on", [])
 check("...a short one is not", "Say little of the road" in asked[-1], asked[-1:])
 
-# ---- Maren's farewell, a lead's name, a hire's pronoun
-said = []
-uc.put("say", lambda text, speaker="": said.append((speaker, text)))
-ws.mentor_narrate('Whatever doubt she had about you seems to have passed. She gives you a small nod.\n\n"Good hunting."')
-check("a quoted line in her scene text is her speaking, under her name", said and said[-1][1] == "Good hunting.", said)
+# ---- a lead's name, a hire's pronoun
 check("a thing's name inside a sentence is not capitalised mid-sentence", ws.mid_sentence("Four pieces of a map to a dragon's hoard")
       == "four pieces of a map to a dragon's hoard" and ws.mid_sentence("Old Brannoch's ring") == "Old Brannoch's ring")
 check("a hire who is he is framed as he, never they", "Jorn is he" in ws.frame_for(jorn, "how they listen") and "never they" in ws.frame_for(jorn, "x"))
@@ -195,8 +191,6 @@ rolled = [voice_profile.culture_feature(member, random.Random(i))[0] for i in ra
 check("...and it is no longer one of the touches rolled per reply", "transfer" not in rolled, set(rolled))
 member["speech"]["fluency"] = "native"
 check("...someone raised on Common has none", voice_profile.manner(member) == "")
-from engine import mentor as _mentor
-check("Maren is told to say each point once, briefly", any("Use no more words than the points need" in r for r in _mentor.M["voice"]["speech_rules"]))
 check("a name run into a word with an underscore is written as words", hygiene.clean("Right_Nickkelly.") == "Right Nickkelly.")
 store.close()
 shutil.rmtree("saves/playthrough_1030b_test", ignore_errors=True)

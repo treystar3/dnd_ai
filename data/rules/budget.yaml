@@ -27,7 +27,7 @@ retention:
 # operation stands down when it reaches one, the call is made with no transaction open, and the operation runs again from its start,
 # given the answer (or the failure) at the same point. A family moves out of the transactions by being named here.
 asked_outside: [npc_conversation, npc_decide, npc_profile, work_offer_read, work_barter_decide, dialogue_frame, npc_parting,
-                hire_chat, mentor_chat, mentor_speech, mentor_voice, canon_extract, canon_check,            # (f488) the hires' and Maren's
+                hire_chat, canon_extract, canon_check,                                                       # (f488) the hires'
                 exchange, overheard, pair_dynamic, persona_details,                                          # (f489) the party among themselves
                 combat_interpret,                                                                            # (f497) the fight's reading of the line
                 combat_opening, combat_narrate, combat_aftermath, goddess_line,                              # (f498) the fight's tellings
@@ -60,9 +60,6 @@ tasks:
   hire_chat:                {need: required, answer_tokens: 110}
   canon_extract:            {need: required, answer_tokens: 120}
   canon_check:              {need: required, answer_tokens: 20}
-  mentor_chat:              {need: required, answer_tokens: 150}
-  mentor_speech:            {need: required, answer_tokens: 400}
-  mentor_voice:             {need: required, answer_tokens: 200}
   ruling:                   {need: required, answer_tokens: 200}
   act_ruling:               {need: required, answer_tokens: 260}     # (f594) an act's ruling and its changes: a first estimate, to measure
   relief_check:             {need: required, answer_tokens: 60}      # (c210) a quote of the line and yes or no: a first estimate, to measure

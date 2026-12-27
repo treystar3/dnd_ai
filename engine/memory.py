@@ -203,7 +203,7 @@ def problems(D: dict | None = None) -> list[str]:
         if holder in ("certainty", "relative_time", "identity", "recall"):
             continue
         for kind, n in (table or {}).items():
-            if kind not in KINDS and holder != "maren":
+            if kind not in KINDS:
                 bad.append(f"memory.yaml {holder}.{kind}: no such kind of memory")
             if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
                 bad.append(f"memory.yaml {holder}.{kind}: needs a whole number above 0")

@@ -16,7 +16,8 @@ SPY = simlib.stand_in(chat=chat, embed=None)
 import ui.console as uc
 for f in ("narrate", "say", "npc_says", "dialogue", "ledger", "note"):
     uc.put(f, lambda *a, **k: None)
-from engine import domain_events, entities, party, quirks, truth
+from engine import domain_events, entities, mentor, party, quirks, truth
+from npc import authored
 from npc.traits import load_traits
 from scenes.world import WorldScene
 from storage.campaign import CampaignStore, PlayerState
@@ -59,6 +60,7 @@ if npc is not None:
           and nid.people == entities.people_word(world, npc.people), (nid, npc.gender, npc.people))
     p = next(x for x in truth.scene_of(ws).present_people() if x.id == npc.id)
     check("...and the truth layer every speaker reads says it", f"({nid.pronoun}, {nid.people})" in p.desc, p.desc)
+store.save_npc(authored.make(mentor.M["npc"], world))        # (f1059) one written whole, met or not, by their own record too
 check("Maren is she, human", entities.identity(ws, "maren").tag() == "she, human")
 lines = entities.cast_lines(ws)
 check("everyone travelling with the player is in the cast, each with pronoun and people",

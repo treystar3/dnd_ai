@@ -1,7 +1,7 @@
 """(f479) A hire's memories on the same record as a townsperson's: rows under hire:<id>, typed (what they lived with the player is
 experienced, a fact the player told them is told), every one kept as a row while the hire's record carries the window of eight the party
 always read; the same key updates its row, the same meaning counts up; a dismissed hire's rows stay; an older save's hire memories come
-forward (v11) and read the same; and Maren's log of what was said keeps one cap, from data."""
+forward (v11) and read the same; and the hires' caps are data, checked at startup."""
 import json
 import shutil
 import sqlite3
@@ -11,7 +11,7 @@ sys.path.insert(0, ".")
 sys.path.insert(0, "tools")
 import simlib
 simlib.install(simlib.Stub("warrior", 2))
-from engine import memory, mentor
+from engine import memory
 from engine import party as rules
 from storage import migrations
 from storage.campaign import CampaignStore, PlayerState, SCHEMA_V1, SCHEMA_V2, SCHEMA_V3
@@ -97,15 +97,7 @@ check("...and the player's record no longer carries them", all("memories" not in
 st.close()
 shutil.rmtree(root, ignore_errors=True)
 
-# ---- Maren's log: one cap, from data
-pl = PlayerState(character=char, location="parth")
-for i in range(40):
-    mentor.remember_chat(pl, f"question {i}", f"answer {i}")
-n_chat = len(pl.mentor["chat"])
-for i in range(40):
-    mentor.remember_said(pl, f"line {i}")
-check("Maren keeps one cap on what was said, whichever way it was added", n_chat == len(pl.mentor["chat"]) == memory.caps()["maren"]["chat"],
-      (n_chat, len(pl.mentor["chat"])))
+# ---- the caps
 check("the hires' caps are checked at startup with the townsfolk's", memory.problems() == [] and memory.cap("hire:x", "experienced") == 60
       and memory.cap("someone", "experienced") == 40)
 

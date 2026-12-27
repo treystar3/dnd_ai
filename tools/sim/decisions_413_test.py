@@ -1,7 +1,7 @@
 """(f413) The owner's recorded decisions, kept. The f395 review found the code still breaking five of them: sentence counts in the road
 writer's and two narrations' prompts against "no length limits" (f375); a long walk left untold when a road happening was on it or the
 place had been seen (f408); dashes in the story the narrator is handed to copy (f403); a companion's errand asked in words straight from
-the data, with no accent (f410); Maren's rest habit on a line of its own (f412)."""
+the data, with no accent (f410). (f1059) A companion's habit at a rest, in the rest's passage (f412), is companions_412_test's."""
 import ast, pathlib, random, re, shutil, sys, types
 sys.path.insert(0, ".")
 import simlib
@@ -89,19 +89,6 @@ ws._narrate_now("Show the finding as it would be seen, and stop there - no concl
 check("...and so does an event in the world", got and "GAME EVENT:" in got[-1] and " - " not in got[-1].split("GAME EVENT:")[1].split("\n")[0], got[-1][-300:])
 check("...and the companions' habits heading carries none", " - " not in wp.HABITS_HEAD)
 
-# ---- f412: Maren's rest habit is in the rest's passage
-ws.mentor_with_you = lambda: True
-ws._habits_due = {}
-for k in range(40):
-    store.meta.minutes = 2000 + k * 17
-    ws.mentor_rest_habit()
-    if ws.__dict__.get("_habits_due", {}).get("rest"):
-        break
-got.clear(); NARR.clear()
-ws._narrate_now("The player rests.")
-check("Maren's small attention at a rest goes into the rest's passage", got and wp.HABITS_HEAD in got[-1] and "Maren" in got[-1].split(wp.HABITS_HEAD)[1][:300],
-      got[-1][-500:] if got else "")
-check("...and is never a line of its own", not any(t.startswith("Maren") for t in NARR), NARR)
 W.fresh = real_fresh
 
 # ---- f410: a companion asks their errand in their own voice

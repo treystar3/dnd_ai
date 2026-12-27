@@ -148,7 +148,7 @@ FLOORS = [
      r"^The curse should have ended Wisp, but a thread of the master's will draws it back from the brink \(Soul Tether\)$"),
     ("Orenna's Last Breath", player_case(lambda p: setattr(p, "breath", True)), lambda x, f: x.hp == x.max_hp and not x.breath,
      r"^The curse should have killed you, but a thin, tired warmth catches you, and you rise whole \(Orenna's Last Breath, now spent\)$"),
-    ("the first hunt", player_case(floor_holder=combat.MENTOR), lambda x, f: x.hp == 1 and f.mentor_saved == 1,      # (f1056)
+    ("the first hunt", player_case(floor_holder=combat.MENTOR), lambda x, f: x.hp == 1 and simlib.floor_held(f) == 1,      # (f1056)
      r"^The curse should have ended you, but a hand is there before the fall$"),
     ("Deathless", foe_case(lambda e: e.legendary.__setitem__("deathless", 1)), lambda x, f: x.hp == 1,
      r"^The curse should have ended the warden, but it is held on the threshold and will not fall$"),
@@ -161,7 +161,7 @@ for name, make, after, line in FLOORS:
     f, x = make()
     turn_start(f, x)
     check(f"{name} holds a curse's gnaw that would end them, and stands where the floor leaves them", x.alive and after(x, f),
-          (x.hp, x.counters, f.mentor_saved, f.story))
+          (x.hp, x.counters, simlib.floor_held(f), f.story))
     check(f"{name}: ...told once, in the floor's own line for the curse", len(lines(f, line)) == 1, f.story)
     check(f"{name}: ...and the same curse's Death's Door takes nothing: no line of death, no fall, nobody named or paid",
           not lines(f, REACHES) and not falls(f, x) and x.id not in f.felled_by and PAID == [], (f.story, f.felled_by, PAID))

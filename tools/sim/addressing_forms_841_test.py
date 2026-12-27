@@ -332,10 +332,7 @@ def through_turn(n, line, hire=False, hunt=False):
     w.refresh_present = lambda assign=True: None
     simlib.view(h, w.acting).name_known = True
     if hunt:
-        from engine import mentor as _mentor
-        w.player.mentor.pop("never", None)
-        _mentor.set_stage(w.player, "hunt")
-        w.mentor_talk = lambda text, who="": None
+        simlib.goes_along(w)
     if hire:
         w.player.party = [{"id": "h0", "name": "Bram Voss", "role": "fighter", "level": 3, "permanent": True, "people": "human", "said": []}]
         w.player.party_mode = "with"
@@ -367,7 +364,7 @@ for n, (line, hire, want) in enumerate((("Thanks Hollis, now we head out the nor
           got_ == want, got_)
 for n, line, who_ in ((20, "Thanks Bram, let's go", "hire_late"), (21, "Okay Bram, let's go to the Greywood", "interpret")):
     got_ = through_turn(n, line, hire=True, hunt=True)
-    check(f"(f865) on the hunt, said to the hire only by the forms, no door of hers sets out: the hire's late door or the reader takes it, and no one walks: {line!r}",
+    check(f"(f865) on the hunt, said to the hire only by the forms, nobody sets out: the hire's late door or the reader takes it, and no one walks: {line!r}",
           got_ == ([who_], "trading_square"), got_)
 
 from llm.contracts import ActionIntent

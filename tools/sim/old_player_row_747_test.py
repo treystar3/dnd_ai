@@ -25,6 +25,8 @@ from engine.session import CampaignSession
 from storage import migrations, playerstable
 from storage import campaign as cmod
 from storage.campaign import DB_NAME, CampaignStore, PlayerState
+from npc import authored
+from world import loader
 
 bad = []
 def check(n, ok, x=""):
@@ -40,8 +42,7 @@ def aged(name: str, maren: bool, record: str) -> tuple[list, str]:
     MADE.append(name)
     old = rows_v16.opened(name, "stub_party.db")
     if maren:
-        p = old.load_player()
-        npc = mentor.make_npc(p, old.meta.minutes, 1, "guild_house").model_copy(update={"gone": "", "voice": "a voice drawn for a townsperson"})
+        npc = authored.make(mentor.M["npc"], loader.authored()).model_copy(update={"location": "guild_house", "voice": "a voice drawn for a townsperson"})
         old.save_npc(npc)
         hall = old.load_place("guild_house")
         hall.residents.append("maren")

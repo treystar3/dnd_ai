@@ -1,17 +1,14 @@
-"""(f755) A stop that leaves the map takes only its own people: whoever walks with a character goes on with them, and a companion is
-never let go at a stop (LONG_SAVE-18, found by the audit fix plan's own check). leave_road took every resident of the stop who was not
-gone, as "moved on along the road", and enter() calls it before bring_prisoners: so a captive taken in a town and walked bound through
-a stop was marked gone in the next town while the registry still had them escorted, and the campaign's check said so. A companion let
-go at a stop (Maren, who joins with `stay`, the one companion_home serves) was kept there, every stop entered being populated, and was
-then removed with it once the walk went on.
+"""(f755) A stop that leaves the map takes only its own people: whoever walks with a character goes on with them (LONG_SAVE-18, found by
+the audit fix plan's own check). leave_road took every resident of the stop who was not gone, as "moved on along the road", and enter()
+calls it before bring_prisoners: so a captive taken in a town and walked bound through a stop was marked gone in the next town while the
+registry still had them escorted, and the campaign's check said so.
 Held here: the case that found it, a captive taken in Parth and walked through a stop to the next town, is still bound at the
 character's side there, among its people, and the campaign's check finds nothing; the one met at the stop still goes with it. Second
-cases of the kind: a captive taken at the stop itself walks on the same way; Maren let go at a stop goes back to her own place and is
-not gone once the stop is left, and let go at a dangerous place goes back too (f735's one rule of a settlement, review Q15); two
-captives walked through two stops in a row; and someone of a kind added to the lifecycles later, walking with a character, is not
-taken with the stop but walks on with the character into the town, the campaign's check finding nothing of them, while one of that
-kind gone is found (nobody walking with a character is gone), and a lifecycle naming a state it does not have as walking with a
-character is refused at startup.
+cases of the kind: a captive taken at the stop itself walks on the same way; two captives walked through two stops in a row; and
+someone of a kind added to the lifecycles later, walking with a character, is not taken with the stop but walks on with the character
+into the town, the campaign's check finding nothing of them, while one of that kind gone is found (nobody walking with a character is
+gone), and a lifecycle naming a state it does not have as walking with a character is refused at startup. (One who goes along, through a
+stop and parted at one, is goes_along_852_test's.)
 Run: python tools/sim/stop_people_755_test.py"""
 import sys
 sys.path.insert(0, ".")
@@ -21,7 +18,7 @@ simlib.install(stub)
 SHOWN = simlib.quiet_console()
 import ui.console as uc
 uc.put("status_block", lambda *a, **k: None)
-from engine import entities, mentor, pulse, roads
+from engine import entities, pulse, roads
 from storage import invariants, saves
 
 bad = []
@@ -99,29 +96,6 @@ def problems(ws, ids) -> list:
     return [str(p) for p in invariants.validate_campaign(ws.store, ws.world) if any(i in str(p) for i in ids)]
 
 
-def maren_along(ws) -> tuple:
-    """Maren back at the guild hall in Parth, as a later story might bring her, and asked along there: (the hall, whether she joined)."""
-    store = ws.store
-    hall = next(p.id for p in ws.world.places.values() if p.type == "guild" and p.parent == "parth")
-    mn = mentor.make_npc(ws.player, store.meta.minutes, store.meta.turn, hall)
-    mn.gone = ""
-    store.save_npc(mn)
-    hp = store.load_place(hall)
-    hp.residents.append("maren")
-    store.save_place(hp)
-    ws.enter(hall)
-    ws.refresh_present()
-    closed = ws.companion_join("Maren, come with me") is False and not any(m.get("npc") == "maren" for m in ws.player.party) and "maren" in store.load_place(hall).residents
-    hp = store.load_place(hall)                                   # (f857) the command is closed: what it did, by hand
-    hp.residents = [r for r in hp.residents if r != "maren"]
-    store.save_place(hp)
-    ws.party_service.join({"id": "npc_maren", "name": mn.name, "role": "fighter", "level": mentor.M["troll_sheet"]["level_mentor"], "rank": "A",
-                           "blurb": "Maren Holt, an A-rank adventurer", "npc": mn.id, "sheet": "maren", "stay": True})
-    store.save_player(ws.player)
-    joined = closed and any(m.get("npc") == "maren" for m in ws.player.party)
-    return hall, joined and "maren" not in store.load_place(hall).residents
-
-
 g = None
 try:
     ESCAPE["chance_per_day"] = ESCAPE["chance_most"] = 0.0        # a long walk: no captive slips their bonds on the way, by the die
@@ -152,48 +126,6 @@ try:
           (state_of(ws, sela), problems(ws, [sela])))
     check("the stop's own person, met there, still goes with it, moved on along the road",
           met and all(store.load_npc(n).gone == MOVED_ON for n in met), [(n, store.load_npc(n).gone) for n in met])
-    g.close()
-
-    # ---- a second case of the kind: Maren let go at a stop
-    g, ws = fresh()
-    store = ws.store
-    hall, joined = maren_along(ws)
-    check("(Maren, asked along at the hall, joins the party)", joined, ws.player.party)
-    failed = walk(ws, dest, stops=True)
-    stop, here = at_stop(ws)
-    check("(the walk is stopped at a stop with someone met there, Maren in the party)",
-          not failed and stop and here and any(m.get("npc") == "maren" for m in ws.player.party), (failed, stop.get("id"), here))
-    ws.party_turn("dismiss Maren")
-    m = store.load_npc("maren")
-    check("(Maren is let go at the stop)", not any(m_.get("npc") == "maren" for m_ in ws.player.party), ws.player.party)
-    check("Maren let go at a stop is not kept there: she goes back to her own place",
-          m.location == hall and "maren" in store.load_place(hall).residents and "maren" not in store.load_place(stop["id"]).residents,
-          (m.location, stop["id"], store.load_place(stop["id"]).residents))
-    walk(ws, dest, stops=False)
-    m = store.load_npc("maren")
-    check("...and is not gone once the stop is left: a person of her own place, there to be found again",
-          not m.gone and m.location == hall and "maren" in store.load_place(hall).residents, (m.gone, m.location))
-    check("...and the campaign's check finds nothing wrong with her", not problems(ws, ["maren"]), problems(ws, ["maren"]))
-    check("the one met at that stop still goes with it", here and all(store.load_npc(n).gone == MOVED_ON for n in here if n != "maren"),
-          [(n, store.load_npc(n).gone) for n in here])
-    g.close()
-
-    # ---- a second case of the kind: Maren let go at a dangerous place, no settlement either (review Q15)
-    g, ws = fresh()
-    store = ws.store
-    hall, joined = maren_along(ws)
-    wild = min(((ws.world.path("parth", p.id) or ([], 10 ** 9))[1], p.id) for p in ws.world.places.values() if not p.parent and p.danger)[1]
-    failed = walk(ws, wild, stops=False)
-    check("(Maren in the party, the character stands in a dangerous place, entered and peopled)",
-          joined and not failed and ws.player.location == wild and not pulse.settled(ws.world, wild) and store.load_place(wild).populated
-          and any(m.get("npc") == "maren" for m in ws.player.party), (joined, failed, ws.player.location, wild))
-    ws.party_turn("dismiss Maren")
-    m = store.load_npc("maren")
-    check("(Maren is let go there)", not any(m_.get("npc") == "maren" for m_ in ws.player.party), ws.player.party)
-    check("Maren let go at a dangerous place is not kept there: she goes back to her own place",
-          not m.gone and m.location == hall and "maren" in store.load_place(hall).residents and "maren" not in store.load_place(wild).residents,
-          (m.gone, m.location, store.load_place(wild).residents))
-    check("...and the campaign's check finds nothing wrong with her", not problems(ws, ["maren"]), problems(ws, ["maren"]))
     g.close()
 
     # ---- a second case of the kind: two captives walked through two stops in a row
