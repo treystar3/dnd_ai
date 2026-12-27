@@ -397,6 +397,10 @@ class FieldActionsBase:
         return bool(camp and camp["loc"] == self.player_of(self.acting).location and camp["until"] > self.minutes
                     and camp["pos"] == self.camp_pos())
 
+    def plain_camped(self) -> bool:
+        """(f1058) Whether the camp here is a plain one, which a wait's chance meeting still finds."""
+        return bool((self.fld.get("camp") or {}).get("plain"))
+
     def plain_camp(self) -> dict:
         """(f716) The plain camp's numbers (field.yaml plain_camp)."""
         return dict(F.get("plain_camp") or {})
@@ -1251,6 +1255,8 @@ class FieldFunctions:
         dest = self.town_behind(self.acting)
         if not dest:
             console.note("There's no town behind you to return to yet.")
+            return None
+        if self.mentor_troll_comes("leaving"):
             return None
         self.advance(F["word_of_recall"]["minutes"])
         self.end_conversation()

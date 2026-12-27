@@ -1,7 +1,7 @@
 """(f828) A move names its zone (docs/design/42 row 2c, the choice), behind data/rules/combat.yaml move_names_zone, shipped off.
 
-- Off: the fight's reading is asked exactly as at 14b98c5 (its system text, its request and its schema, pinned by digest), and the
-  intent carries no zone.
+- Off: the fight's reading is asked exactly as pinned by digest (its request and its schema as at 14b98c5, its system text as f1057 left
+  it, who names whom an item is for), and the intent carries no zone.
 - On: the reading's answer has a zone, a closed list made this round from the zones the move's rule (engine/ways.py ways) allows
   the acting fighter now, a second character's fighter by its id too, "" for none; the request lists those places, each with its
   ground words and how it is reached, read from the Way; a frozen fighter is offered none.
@@ -36,12 +36,12 @@ def check(n, ok, x=""):
 
 
 digest = lambda s: hashlib.sha256(s.encode()).hexdigest()[:16]
-PINNED = {"system": "a128f6a5bee3b9c7", "schema": "5c5054e34d113328", "request": "9c3bb1ff40990a4d"}     # at 14b98c5
+PINNED = {"system": "97164bed4d9067f0", "schema": "5c5054e34d113328", "request": "9c3bb1ff40990a4d"}     # at 14b98c5; the system text at f1057
 SAMPLE = (["a1: Cut (damage)"], ["e1: wolf 1, close"], "I climb", ["healing draught"], ["ally_j: Jorn"])
 
 check("the key ships off, read through its accessor", hasattr(combat, "move_names_zone") and combat.move_names_zone() is False,
       combat.RULES.get("move_names_zone"))
-check("off: the reading's system text, schema and a request are byte for byte those of 14b98c5",
+check("off: the reading's system text, schema and a request are byte for byte those pinned",
       digest(cp.INTERPRET_SYSTEM) == PINNED["system"] and digest(json.dumps(contracts.CombatIntent.model_json_schema(), sort_keys=True))
       == PINNED["schema"] and digest(cp.interpret_request(*SAMPLE)) == PINNED["request"])
 

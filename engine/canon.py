@@ -86,8 +86,8 @@ def first_person(text: str) -> str:
 
 
 def known(member: dict, details: list[str] | None = None) -> list[str]:
-    """Everything already true of them, in their own voice: the details written at hire (or authored, for Maren), the secrets they have
-    told, and what they have said since."""
+    """Everything already true of them, in their own voice: the details written at hire, the secrets they have told, and
+    what they have said since."""
     base = list(member.get("details", []) if details is None else details)
     told = [m["text"].split(": ", 1)[-1] for m in member.get("memories", []) if m.get("text", "").startswith("I told them something I tell nobody")]
     return [first_person(d) for d in base] + told + [c["text"] for c in member.get("canon", []) + member.get("traits", [])]

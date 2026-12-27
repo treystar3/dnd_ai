@@ -93,14 +93,18 @@ def promised(*lines: str) -> bool:
     return any(_has(str(w), said) for w in (rules().get("promise") or {}).get("words") or [])
 
 
+def clause(text: str) -> str:
+    """(f493) The first clause of a field asked for in a few words: a model that has said it goes on, to itself (brief.yaml promise.clause_ends)."""
+    text = str(text or "")
+    for end in (rules().get("promise") or {}).get("clause_ends") or []:
+        text = text.split(str(end))[0]
+    return text.strip().strip(".,;:!?\"'“” ").strip()
+
+
 def promise_kept(text: str) -> str:
     """(f493) What a reply says was promised, as it is kept: its first clause, in a few words, or nothing when it is the model's note to
     itself ('none_given_this_turn', 'empty', 'Wait, let me re-read the rules')."""
-    P = rules().get("promise") or {}
-    text = str(text or "")
-    for end in P.get("clause_ends") or []:
-        text = text.split(str(end))[0]
-    text = text.strip().strip(".,;:!?\"'“” ").strip()
+    P, text = rules().get("promise") or {}, clause(text)
     low = text.lower()
     if (not text or any(c in text for c in P.get("not_in") or []) or any(_has(str(w), low) for w in P.get("not_one") or [])
             or len(text.split()) > int(P.get("max_words") or 0)):

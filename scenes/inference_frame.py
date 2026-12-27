@@ -94,8 +94,6 @@ def build(ws):
               for n in presence.people_for(ws, actor)}
     for hid, name, _, _ in ws.hire_people():
         people[hid] = dict(id=hid, name=name, role="hire")
-    if mentor := ws.mentor_person():
-        people["maren"] = dict(id="maren", name=mentor[0], role="companion")
     rows, goods = typed_market.catalog(ws, actor, refresh=False)
     counters = {}
     for r in rows:

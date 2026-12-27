@@ -1181,3 +1181,81 @@ the save's version alone; nothing was re-recorded.
 clerk's memory of the hand-in, in the codex line and in the closed obligation's row. The clerk's memory can reach a
 character never given her name. Rewriting what a person remembers is a decision, not a migration: left for the owner. And
 `pick_posting` counts a known person's name as words the title must hold; the fix for that class is there.
+
+## f1059: what was left of her old script is deleted, and the older tests hold their rules by the new flow
+
+**What went.** The three model tasks of her own (mentor_chat, mentor_speech, mentor_voice) with their contracts, prompts and
+rows of data, her lessons and topics, the closed way of joining the party with the party row's flags it needed, the filler of
+bracketed slots (engine/slots.py, data/rules/slots.yaml: no written line holds a slot any more), and the old end of her lesson.
+Doc 87 is the plan. A fight saved by the old game still opens (services/fight.py resume); the rest of an older save is doc 87's
+migration.
+
+**Tests rewritten, with the rule each holds.** By typed lines and clicks through the turn, as day_1056_test does.
+
+- acting_character_630, actor_632, line_patterns_648, one_constructor_450: four counts that may only fall, lowered to what is left.
+- actions: the last two doors before the reader are the leaving and the hire's late one.
+- addressing_forms_841: on the hunt, a line said to a hire only by the forms sets nobody out.
+- ally_by_look_853: a fight's row from the old game, with all it kept of hers, is resumed.
+- approach_859: she comes over once, says who she is to whoever stands there, and a name once given stays given.
+- arrivals_1035: the one the eye falls on at an arrival never came with the player.
+- authored_knows_861: a line to her is answered by the ordinary reply, once.
+- authored_person_857: she leaves the town by the world's clock, from the one record there is; asked to come along she is asked as
+  anyone is, and joins no party.
+- board_click: a click to hire her takes no one.
+- carried_faults_781: the two entries for functions that are gone.
+- carrier_773b, floor_1056, floor_holds_772, floor_shown_842, outright_kill_773: how often the floor caught a character is counted from
+  the fight's facts.
+- closing_490, measure_first_475: every speech task has a ceiling and a measure; a task the game no longer has needs neither.
+- corpus_834, interp_eval (data/replay/interp_cases.yaml): a line typed beside her is the reader's, which names her as it names anyone.
+- exit_aside_884, intercept, lets_go_865: no door takes a line to one who goes along before the reader; what is said is said, and only a
+  move walks.
+- fight_one_fighter_643: one fighter for each person in a fight; told to attack, she ends it on that line.
+- ground_drawn_816: every template of the pane's words is reached by a fight, the hunt's four by the hunt.
+- guest_threshold_c122: whoever goes along comes in with the guest.
+- holds_report_f922: one who fights by the id the world has them under is that person in the report.
+- hour_run_819: a script may name the doors that did not take a line, by the doors there are.
+- hunt_rules_847: in the hunt's fights no way out and no words at the foes, told from the first showing; a line to her costs no turn.
+- identity: a person written in data is who their own record says.
+- kept_lines_dash_620, nightrun_review, plain_world, truth: what each reader of a scene is shown; she is one of its people to all of them.
+- know_again, note_kept_986, old_player_row_747, tables_live_640: older saves with a record of her, now made as any written person's is.
+- line_stood_644: the contracts that are someone's reply to the player say so themselves.
+- mentor: the one posting and its terms; its wolves only in its wood and of the character's level; a draught in a fight takes no round;
+  the troll a fight of its own, with no experience and no coin.
+- mentor_addressed_840: a line typed beside her is for whoever it names; a talk at no one goes to the talk that is open, then to the last
+  one spoken to, then to the first person here, and she comes before nobody.
+- page_small_672: the wolves' arrival is told once.
+- page_words_848: a reply shown with no frame carries the gesture, under the name the player has for them; a quotation wholly in
+  brackets is sent back.
+- playthrough3b: she, the town and the place agree on which way the Greywood lies.
+- reach: what is within reach of somebody with gear of their own.
+- regard_480: the places that make a regard outside its module, one fewer.
+- signed_862: the signing, typed or by the pane, is one remark of hers, in her written lines when the call fails, and none when she
+  is not there.
+- skip_at_creation_855: one who skipped her searches the Greywood as anyone does.
+- small_ones_670: a line of hers written for any hour names none.
+- standing_by_863: whoever answers from beside a fight is told how it stands and what they do in it.
+- stay_1058: one who is in no place has no stay to end.
+- troll_1057: the troll's fight, built without the mark that went.
+- turn_context_631, turn_fields_628: every field of the turn is declared, the notes kept for last (f1058) among them.
+- brackets_836 (new): no written line holds a bracket the page would refuse, nor a command that names an ability. It is what still
+  stands of slots_836.
+
+**Parts deleted, the rule gone with what it held or held elsewhere.**
+
+- banter, context, embed, prefs_636, prompt, world_facts: how her own prompts were built, routed and framed.
+- decisions_413, quirk: her habits at a rest, and what she let slip. A companion's habit in the rest's passage is companions_412's.
+- gravity: asked what comes next she is told it, and asked of her family she is not. It is own_voice_1055's.
+- hire_rows_479: the cap of her own log.
+- playthrough1, playthrough_1030b: the wording of her goodbye and of her beats.
+- questions_gone_860: a reader of quotations that was hers alone.
+- stop_people_755: a companion let go at a stop goes home. One who goes along through a stop is goes_along_852's.
+- unsaid_825: her "They told me". She is held to it as every townsperson is, by the same checks.
+
+**Tests deleted.**
+
+- slots_836: a slot in a written line is filled with an ability the character has. No line has one.
+- mentor_voice: her words come from the model inside limits, and a failed answer means the written lines. It is unasked_1054's and
+  approach_859's.
+- mercy_first_hunt_c114: what follows when the first hunt's troll is let live. It never is.
+
+gone_937 now holds that what went stays gone.

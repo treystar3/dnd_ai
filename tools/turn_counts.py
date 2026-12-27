@@ -107,8 +107,7 @@ def refused_by(error) -> str:
         return "bracketed"
     if _starts(text, (purse.P.get("reasons") or {}).values()):
         return "purse"
-    ph = phantoms.reason("\0").split(" (not")[0]
-    if ph and text.startswith(ph + " (not"):
+    if any(text.startswith(phantoms.reason("\0", kind).split("\0")[0]) for kind in ("reason", "elsewhere")):
         return "phantom"
     if _starts(text, (hygiene.H.get("reasons") or {}).values()):
         return "hygiene"

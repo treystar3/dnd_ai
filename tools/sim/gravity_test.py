@@ -198,7 +198,7 @@ check("the cached roll is play state, reset with a new game", "_culture_key" in 
 check("a gesture with no word in it ('u.') is dropped; a one-word one ('shrugs') is kept",
       quirks.keep_gesture("u.", {"gesture_now": True, "gestures": []}, "Maren Holt") == "" and quirks.keep_gesture("shrugs", {"gesture_now": True, "gestures": []}, "Maren Holt") == "shrugs")
 
-# ---- f172: sayings have a gap; a promotion waiting does not cut into a wound; Maren's objective by meaning
+# ---- f172: sayings have a gap; a promotion waiting does not cut into a wound
 sv = {"name": "Isel Quill", "speech": _vp.roll(random.Random(3), "human", "rimelands", "learner"), "said": []}
 sv["speech"]["strength"] = "strong"
 got = []
@@ -209,7 +209,6 @@ for k in range(400):
         got.append(len(sv["said"]))
 gaps = [b - a for a, b in zip(got, got[1:])]
 check("a saying from home, then none until they have said saying_gap more lines", got and all(g >= _vp.S["saying_gap"] for g in gaps), gaps[:10])
-from engine import mentor
 inj = hire(0, 15); inj.update(capped=True, rank="F", hp_frac=0.3, hp_at=w.minutes)
 other = hire(1, 15)
 w.player.party_last_fight = None
@@ -218,14 +217,6 @@ check("with Bram badly hurt at rest, his waiting promotion never takes the talk"
 inj.update(hp_frac=1.0)
 kinds = [w.banter_hook([inj, other], "rest", random.Random(k))[0] for k in range(400)]
 check("...and when nothing presses, it can come up with the small stuff", "promotion" in kinds, set(kinds))
-mentor.set_stage(w.player, "board")
-f_personal = mentor.facts(w.player, "Parth", "do you have family?")
-f_next = mentor.facts(w.player, "Parth", "what should I do next? is there a contract on the guild board?")
-f_beat = mentor.facts(w.player, "Parth", "anything", objective=True)
-check("asked about her family, Maren is not told she is waiting on the wolf hunt", "waiting for them to take it" not in f_personal and "joined the guild" in f_personal)
-check("...asked what to do next, she is", "waiting for them to take it" in f_next)
-check("...and in a beat of her own, always", "waiting for them to take it" in f_beat)
-
 
 # ---- f173: every answer to a re-asked question is exempt; gestures count across speakers; a misspelt given name is mended
 from engine import convo

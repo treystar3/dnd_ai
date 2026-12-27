@@ -34,6 +34,16 @@ check("'I try to persuade Fipen: ...' rolls persuasion",
 check("'I threaten the guard' rolls intimidation", checks_of("I threaten the guard until he talks.") == ["intimidation"])
 check("'I bluff my way past' rolls deception", checks_of('I bluff: "The captain sent me."') == ["deception"])
 check("a word only in what is said aloud rolls nothing", checks_of('"I could never persuade you, could I?" I ask the clerk.') == [])
+STATES = ("I'm scared.", "Do you ever get scared?", "Don't be frightened, I mean no harm.", "I was threatened on the road.",
+          "My daughter is frightened of the wolves. Can you help?", "People here are scared. Why?", "You look a bit frightened.",
+          "She is scared of the wolves. Can you help?", "They're scared.", "Why are the farmers scared?", "I think he's scared.", "I get scared in the dark.")
+check("(f1055) a state is no act: who is scared scares nobody", all(checks_of(x) == [] for x in STATES), [x for x in STATES if checks_of(x)])
+check("...and who scares somebody does", checks_of("I scare him off with a shout.") == ["intimidation"])
+UNTIL = {"I talk to the guard until he is convinced to let us pass.": "persuasion", "I keep at her until she feels threatened.": "intimidation",
+         "I tell him a story and he is slowly persuaded.": "persuasion", "I make sure the guard is frightened.": "intimidation",
+         "I look at him until he is scared.": "intimidation", "I get him frightened enough to talk.": "intimidation",
+         "My wife is scared. I scare him off.": "intimidation"}
+check("...nor does what is to come of it in another take the check away", all(checks_of(x) == [c] for x, c in UNTIL.items()), {x: checks_of(x) for x in UNTIL})
 check("a check already read is kept, not doubled", checks_of("I try to persuade her.", [A(kind="talk", target="n1", checks=["persuasion"])])
       == ["persuasion"])
 check("a line with no such act is left as it was", checks_of("I ask the clerk about the board.") == [])

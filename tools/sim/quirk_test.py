@@ -1,5 +1,5 @@
 """Quirks: every hire rolls them; habits show at their moment; deeds draw a reaction once a day; flaws cost something and are seen; an errand
-is asked once trust is there and answered by the next line; secrets come with trust; the voice pattern is checked; Maren lets things slip."""
+is asked once trust is there and answered by the next line; secrets come with trust; the voice pattern is checked."""
 import sys, random, shutil, re
 sys.path.insert(0, ".")
 import simlib
@@ -12,7 +12,7 @@ uc.put("say", lambda t, s="": SAID.append((s, t)))
 uc.put("dialogue", lambda b, s, t, a: SAID.append((s, t)))          # (f325) a companion's framed words count as said under their name
 uc.put("narrate", lambda t: NARR.append(t))
 uc.put("note", lambda m, *a, **k: NOTES.append(m))
-from engine import quirks, mentor
+from engine import quirks
 from engine import party as rules
 from llm.contracts import CompanionReply
 from pydantic import ValidationError
@@ -220,25 +220,6 @@ ms[1]["bond"] = 70
 SAID.clear(); w.secrets()
 check("...and comes at devoted", SAID and _own[1][:20] in SAID[-1][1] and ms[1]["quirks"]["told"] == 2, SAID)
 check("a secret told is a heavy memory", any(x["weight"] == 3 and "nobody" in x["text"] for x in ms[1]["memories"]))
-
-# Maren: her rest habits, what you told her comes back, and the things she lets slip
-w.player.party = []
-mentor.set_stage(w.player, "hunt")
-w.player.mentor["chat"] = [["Player", "I woke up in a field with no memory of how I got there"], ["Maren", "Hm."]]
-check("what the player told her is on her sheet", "no memory of how I got there" in mentor.facts(w.player, "Greywood"))
-check("no beat makes her let something slip unasked (f289)", all(w.mentor_opening(b) == ("", "", []) for b in ("wolves", "troll", "return")))
-check("...the truths are hers to tell when asked", "brother" in mentor.facts(w.player, "Greywood", "Do you have family back home? A brother or sister?"),
-      mentor.facts(w.player, "Greywood", "Do you have family back home? A brother or sister?")[-400:])
-NARR.clear()
-w.mentor_with_you = lambda: True
-fussed = 0
-for k in range(30):
-    st.meta.minutes = 1800 + k * 13
-    w._habits_due = {}
-    w.mentor_rest_habit()
-    fussed += len(w.habits_due("rest"))
-check("at rests she fusses, now and then, in a visible way", 3 < fussed < 30, fussed)
-check("(f413) ...handed to the rest's passage, never a line of its own", not NARR, NARR)
 
 # the whole-loop hooks exist
 import scenes.world as _w

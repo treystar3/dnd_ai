@@ -93,8 +93,9 @@ class GuildActions:
         if not gid:
             return []
         from engine import mentor
-        if mentor.board_hers(self.player):                                # (f859) from the approach on
-            return mentor.tutorial_board(self.player, self.minutes)       # during the lesson the board holds one posting: her hunt
+        me = self.player_of(self.acting)
+        if self.mentor_board(gid):                                        # (f859) from the approach on, (f1056) while she can go
+            return mentor.tutorial_board(me, self.minutes)                # during the lesson the board holds one posting: her hunt
         state = self.store.load_place(gid)
         day = clock.day(self.minutes)
         if state.board_day < 0 or day >= state.board_day + G["board_refresh_days"]:
@@ -106,6 +107,16 @@ class GuildActions:
             else:                                                     # (f673) inside an operation, posted without its stakes: their model
                 self.refresh_board(gid, state, day, stakes=_op.current() is None)   # call, made inside a hand-over that changes what it
         return state.board                                            # reads, drifted and undid the hand-over
+
+    def posted_for(self, who: str) -> list[str]:
+        """(f1055) What hangs on the board in reach that the character `who` may take by their rank, by title, the lowest letter first. It only
+        reads: of a board that is due to be posted anew (ensure_board) there is nothing to tell yet."""
+        gid, rank = self.hall_here(), self.player_of(who).guild_rank
+        state = self.store.load_place(gid) if gid and rank else None
+        if state is None or not 0 <= clock.day(self.minutes) - state.board_day < G["board_refresh_days"]:
+            return []
+        may = [q for q in state.board if quests.at_or_below(q["letter"], rank)]
+        return [q["title"] for q in sorted(may, key=lambda q: quests.LETTERS.index(q["letter"]))]
 
     def refresh_board(self, gid: str, state, day: int, stakes: bool = True) -> None:
         """The board posted anew: what was kept of the last one, the new postings, their stakes (who asked, and why), saved."""
@@ -190,7 +201,7 @@ class GuildActions:
         return {"hall": self.world.places[hall].name if hall else "", "member": bool(self.rank), "rank": self.rank, "fee": money.fmt(G["joining_fee"]),
                 "fee_ok": c.coins >= G["joining_fee"], "clerk": bool(clerk), "postings": postings, "held": held,
                 "requests": requests, "purse": money.fmt(c.coins), "hires": self.board_hires() if hall else [],
-                "lesson": bool(__import__("engine.mentor", fromlist=["tutorial_on"]).tutorial_on(self.player))}
+                "no_hires": self.nobody_for_hire()}
 
     def board_hires(self) -> list[dict]:
         """Adventurers looking for work at this hall, for the board pane (f281): the week's roster with a Hire button each; none while
@@ -472,7 +483,7 @@ class GuildActions:
             return []
         from engine import mentor
         me = self.player_of(self.acting)                # (f924) by the acting id
-        if mentor.board_hers(me):
+        if self.mentor_board(gid):
             post = me.mentor.get("posting")              # read as stored: tutorial_board would make one
             return [] if mentor.has_contract(me) or not post else [post]
         return self.store.load_place(gid).board
@@ -565,15 +576,16 @@ class GuildActions:
             q["hall"] = gid
             self.start_arc(q)
             self.store.save_player(self.player)
+        self.mentor_taking(self.acting, q)
 
     def on_abandon_quest(self, intent, text: str) -> None:
         q = self.pick_posting(self.player.quests, f"{intent.item} {text}")
         if not q:
             self.refuse("You have no contract like that.")
             return
-        if q.get("mentor"):
-            from engine import mentor
-            self.mentor_say(mentor.line_from(self.player_of(self.acting), mentor.M["board_step"]["no_abandon"], self.minutes))
+        from engine import mentor
+        if q.get("mentor") and mentor.stage(self.player_of(self.acting)) in mentor.WALKS:
+            console.note(mentor.M["hunt"]["kept"])
             console.action_result(facts={"quest": q["id"], "abandoned": False})
             self.halted = True
             return
@@ -700,9 +712,16 @@ class GuildActions:
             return ""
         return next(iter(payers))
 
-    def handin_untaken(self, intent, listener: str) -> list[tuple[str, str, bool]]:
-        """(f694) (title, who pays, whether they are here) for each piece of finished work a talk hands in that this listener does
-        not take: the guild clerk pays for guild work, the asker for a request. Empty when the words hand nothing in."""
+    def desk_opens(self) -> str:
+        """(f1057) When there is a clerk again at the desk of the hall here, where it is shut at this hour; "" where it is not."""
+        opens, _ = hours = self.world.roles["guild_clerk"].hours
+        if not self.hall_here() or clock.in_hours(self.minutes, hours):
+            return ""
+        return clock.clock_time(self.minutes + clock.minutes_until_hour(self.minutes, opens))
+
+    def handin_untaken(self, intent, listener: str) -> list[tuple[str, str, bool, str]]:
+        """(f694) (title, who pays, whether they are here, (f1057) when they will be) for each piece of finished work a talk hands in that this
+        listener does not take: the guild clerk pays for guild work, the asker for a request. Empty when the words hand nothing in."""
         if not re.search(G["handin_words"], f"{intent.speech} {intent.summary}", re.I):
             return []
         me = self.player_of(self.acting)
@@ -718,7 +737,7 @@ class GuildActions:
             else:
                 asker = self.store.load_npc(payer) if payer and self.store.npc_exists(payer) else None
                 who = asker.label(self.acting) if asker else q.get("issuer_name") or G["payer_words"]["asker"]
-            out.append((q["title"], who, payer in here))
+            out.append((q["title"], who, payer in here, self.desk_opens() if q["guild"] else ""))
         return out
 
     def surrender_job(self, to, item, count):
@@ -862,6 +881,8 @@ class GuildActions:
             if levels:
                 console.note(f"LEVEL UP! You are now level {c.level}, with {c.unspent_points} points to spend. Type #allocate.")
             self.promote_if_due()
+            if q.get("mentor"):
+                self.mentor_paid(self.acting)
         self.store.save_player(self.player)
         return handed
 

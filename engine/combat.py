@@ -22,7 +22,7 @@ from core.models import Character
 from core.rules import ATTRIBUTES
 from engine import ability_traits as AT
 from engine import elements, items, pools, stats as _stats
-from engine.battlefield import Battlefield, hostile, is_foe, on_feet
+from engine.battlefield import Battlefield, engaged_pair, hostile, is_foe, on_feet
 from engine import streams
 from engine import effects as _fx
 from engine.effects import ActiveEffect
@@ -112,7 +112,7 @@ class Identity(Part):
     story_id: str = ""                   # (c104) their lasting identity when wounds carry between fights
     ally_role: str = ""                  # a hired party member's role (priests heal)
     can_heal: bool = False               # a story companion who can tend wounds
-    always_miss: bool = False            # the first fight's troll: its blows go wide until the mentor steps in
+    always_miss: bool = False            # the first hunt's troll: its blows go wide, but for the one that lands on her (mentor_script)
 
 
 class Stats(Part):
@@ -421,26 +421,25 @@ class Combat(BaseModel):
     serial: str = ""               # tells this fight's blows apart from another fight's
     hits: list[dict] = []          # this turn's blows: who, how the roll and the damage were worked out, what was dealt
     duel: bool = False             # a trial of rank: its duellists cannot die; the blow that would end one decides it (duellist)
-    mentor: bool = False           # the scripted first hunt: no running, and the player cannot die (a killing blow leaves them on 1)
-    mentor_troll: bool = False     # the scripted troll: one round of its blows going wide, then the mentor steps in and ends it
-    mentor_ally: Fighter | None = None    # the mentor, waiting to step in
-    mentor_in: bool = False        # she has stepped in
-    mentor_line: str = ""          # how she steps in, told to the narrator
-    mentor_strike_line: str = ""   # how she ends it, told to the narrator the round after she steps in
+    mentor: bool = False           # the first hunt's two set fights: no way out of them, and no loss (f1056: what catches a killing blow is floor_holder)
+    mentor_troll: bool = False     # the second: the troll's blow lands on her, she has it held, and ends it (mentor_script, mentor_strikes)
+    mentor_ally: Fighter | None = None    # she who takes that blow, has the troll held and ends it
+    mentor_strike_line: str = ""   # how she ends it on a word, told to the narrator
+    mentor_shove_line: str = Field(default="", exclude_if=lambda value: not value)     # (f1057) how she ends it when no word came
     mentor_struck: bool = False    # she has struck
     item_round: int = 0            # the round the player last used an item (one a turn, and it does not use up the action)
     heals: int = 0                 # how many restorations this fight has recorded, to tell their figures apart
     no_rewards: bool = False       # no experience, coin or loot for this fight (the player did not earn it)
-    mentor_phase: int = 0          # the troll script: 0 it strikes her, 1 she guards you, 2 she waits for your order and ends it
-    mentor_stalls: int = 0         # rounds she has waited for the order to attack
+    mentor_phase: int = 0          # the troll script: 0 its blow is still to land on her, 1 it has, 2 she has it held and waits for a word
+    mentor_stalls: int = 0         # rounds she has held it since, with no word
+    mentor_word: bool = Field(default=False, exclude_if=lambda value: not value)       # (f1057) somebody beside her has said they are clear
     bound_id: str = ""             # the summon ability that holds the player's Bound summon (engine/summons.py)
     bound_fell: bool = False       # the Bound summon was destroyed in this fight: it cannot be made again until the fight is over
     mentor_hurt_line: str = ""     # the blow that lands on her, told to the narrator
-    mentor_guard_line: str = ""    # how she guards the player, told to the narrator
-    mentor_saved: int = 0          # how many times the floor has held
-    floor_holder: str = ""         # (f863) the id of the person (an NPC's) who holds this fight's floor, fighting in it or standing by
-    known_as: dict[str, dict[str, str]] = {}   # (f853) by a player fighter's id, then an ally's: what that character knows the ally as
-    mentor_beats: list[str] = []   # lessons already given
+    mentor_guard_line: str = ""    # how she has it held, told to the narrator each round she does
+    floor_holder: str = ""         # (f863, f1056) the id of the person (an NPC's) who catches a character's killing blow, fighting in it or standing by
+    known_as: dict[str, dict[str, str]] = {}   # (f853) by a player fighter's id, then an ally's (or floor_holder): what that character knows them as
+    mentor_beats: list[str] = []   # (f1056) the rounds she spoke at
     burn_told: bool = False        # (f349) the element on the player's blade has been told to the narrator once; after that it is a figure, not a sentence
     effects: list[ActiveEffect] = []   # (f499) what the fight remembers between rounds (the quarry, a withering's placer, the last heal), on the row
     shown: list[str] = []          # (f499) what the player has read of this fight (the ground, the light, each foe's look): the next telling is told not to describe them again
@@ -516,6 +515,12 @@ class Combat(BaseModel):
         """(c118) Who still has an action to choose before the others can act."""
         return next((f.id for f in self.player_fighters() if f.extra_action == "remaining"), "")
 
+    @property
+    def waits_on_word(self) -> bool:
+        """(f1057) Whether this fight waits on a word that the characters in it are clear: the troll held, her standing and yet to
+        strike. The one thing the scene, the notes and the pane ask of it."""
+        return self.mentor_troll and self.mentor_phase >= 2 and not self.mentor_struck and not self.over and in_fight(self, self.mentor_ally)
+
     def enemies(self) -> list[Fighter]:
         """The foes still in the fight (in_fight): those fighting for the foes' side now (battlefield.is_foe), so never a foe turned."""
         return [f for f in self.fighters if is_foe(f) and in_fight(self, f)]
@@ -565,6 +570,11 @@ def whose(f: Fighter) -> str:
 
 def vb(f: Fighter, you_form: str, other_form: str) -> str:
     return you_form if f.side == "player" else other_form
+
+
+def spoken_to(combat: Combat, f: Fighter) -> bool:
+    """(f1056) Whether the fight is told to this fighter's character, the first of those in it; who, whose and vb say 'you' of each."""
+    return f is combat.player
 
 
 def condition(f: Fighter) -> str:
@@ -1123,8 +1133,9 @@ def hold_in_harm(combat: Combat | None, f: Fighter) -> None:
 
 def takes_turn(combat: Combat | None, f: Fighter) -> bool:
     """(f769) Whether this fighter has a turn: in the fight (in_fight: not down, fled, yielded, tamed, bound or freed). Every way into
-    a turn asks it at the moment of the turn: start_turn, enemy_turn and ally_turn."""
-    return in_fight(combat, f)
+    a turn asks it at the moment of the turn: start_turn, enemy_turn and ally_turn. (f1057) Nor has a foe while the one who has it held waits
+    on a word."""
+    return in_fight(combat, f) and not (combat is not None and combat.waits_on_word and engaged_pair(f, combat.mentor_ally))
 
 
 def duellist(combat: Combat, f: Fighter) -> bool:
@@ -1167,6 +1178,8 @@ def leave(combat: Combat, f: Fighter, how: str, line: str = "", by: Fighter | No
         return False
     from engine import battlefield as bf
     bf.release(combat, f)
+    if fighter_for(combat, combat.floor_holder) is f:
+        combat.floor_holder = ""                          # (f1056) whoever leaves the fight catches no one in it
     if how == "gone":
         combat.fighters[:] = [x for x in combat.fighters if x is not f]
     else:
@@ -1177,7 +1190,6 @@ def leave(combat: Combat, f: Fighter, how: str, line: str = "", by: Fighter | No
 
 
 FOE_EFFECTS = ("damage", "control", "influence")       # (f763) the abilities that need a foe to land on
-SELF_EFFECTS = ("healing", "buff", "defense")           # (f836) what lands on its user when no one else is named (_act_ability)
 
 
 def aim(combat: Combat, att: Fighter, move: Move, target: Fighter | None) -> Fighter | None:
@@ -2635,11 +2647,10 @@ def apply_rider(combat: Combat, att: Fighter, t: Fighter, move: Move, rng: rando
             tell(combat, f"{who(t)} {vb(t, 'are', 'is')} hauled out of {'the back' if t.row != 'front' else 'position'} and into the fight ({r['label']})")
 
 
-def refusal(combat: Combat | None, att: Fighter, move: Move, give: list[Fighter] | None = None, echo: bool = False,
+def refusal(combat: Combat, att: Fighter, move: Move, give: list[Fighter] | None = None, echo: bool = False,
             released: dict | None = None) -> str | None:
     """(f836) Why the fight will not take this ability from this fighter whoever it is aimed at, or None: can_use (unless it is a
-    perk's repeat or a gathering's landing, asked already) and a blessing a Selfless fighter would keep (give: who it is put on).
-    act_ability asks it first; engine/slots.py asks it before an authored line names the ability (combat None: a first round)."""
+    perk's repeat or a gathering's landing, asked already) and a blessing a Selfless fighter would keep (give: who it is put on)."""
     from engine import combat_perks
     problem = None if (echo or released is not None) else can_use(att, move, combat)
     if problem:
@@ -3325,48 +3336,70 @@ def act_flee(combat: Combat, rng: random.Random, who: Fighter) -> bool:
 
 
 def mentor_script(combat: Combat, rng: random.Random) -> None:
-    """The scripted troll, end of each round before she strikes. Round one: its blow lands on her, a recorded blow that takes about two
-    fifths of her health (the player is told to give her a draught). Round two: she guards the player. After that she waits for the player's
-    order to attack (see mentor_strikes); if she is ordered to guard she guards."""
-    m = combat.mentor_ally
-    if not combat.mentor_troll or m is None or combat.mentor_struck or not combat.player.alive or not m.alive:
+    """(f1057) The troll's fight at the end of each round, until she ends it (mentor_strikes). The first round its blow lands on her: a
+    recorded blow that takes so much of her health (troll_combat.takes). From the second she has it held, and waits for a word
+    (waits_on_word), unless nobody is in her way."""
+    from engine import battlefield as bf
+    from engine import facts, mentor
+    if not combat.mentor_troll or combat.mentor_struck:
         return
-    troll = next(iter(combat.enemies()), None)
-    if combat.mentor_phase == 0 and troll is not None:
+    m, troll = combat.mentor_ally, next(iter(combat.enemies()), None)
+    if m is None or troll is None or not in_fight(combat, m):
+        return
+    if combat.mentor_phase == 0:
+        combat.mentor_phase = 1
         tell(combat, combat.mentor_hurt_line or f"the troll's blow lands on {m.name}, not on you")
         probe = raw_damage(troll, 1.0, active_triggers(troll, combat, m), random.Random(0), steady=True)   # a constant, steady: no die (the DICE fence names it)
         one, _ = mitigate(m, probe, troll.damage_type, troll.level, combat, troll)
         held, troll.always_miss = troll.always_miss, False
-        apply_damage(combat, troll, m, max(0.1, m.max_hp * 0.4 / max(1.0, one)), "smashes", rng, can_cleave=False, can_riposte=False, can_flurry=False, reliable=True)
+        apply_damage(combat, troll, m, max(0.1, m.max_hp * mentor.M["troll_combat"]["takes"] / 100 / max(1.0, one)), "smashes", rng, can_cleave=False, can_riposte=False, can_flurry=False, reliable=True)
         troll.always_miss = held
-    elif combat.mentor_phase == 1:
-        m.order = "guard"
-        ward = combat.player
-        from engine import facts
-        facts.write(combat, "guard", m, ward, "interpose", what="mentor", line=f"{m.name} guards {ward.name}")   # (f817) told to guard
-        tell(combat, combat.mentor_guard_line or f"{m.name} guards you")
-    elif combat.mentor_phase >= 2:
-        combat.mentor_stalls += 1
-        if m.order == "guard":
-            from engine import facts
-            facts.write(combat, "turn_lost", m, None, "lost", why="holding", line=f"{m.name} guards {combat.player.name}")   # (f817) waiting on a word
-            tell(combat, f"{m.name} holds her guard in front of you, waiting on your word")
         return
-    combat.mentor_phase += 1
+    if combat.waits_on_word:
+        combat.mentor_stalls += 1
+    else:
+        combat.mentor_phase = 2
+        bf.enter_zone(combat, m, troll.zone_id)
+        bf.release(combat, troll)                         # held, it is on nobody else, and strikes at no one who steps away
+        bf.engage(combat, m, troll)
+        if not in_the_way(combat):
+            mentor_strikes(combat, rng)
+            return
+    facts.write(combat, "turn_lost", m, troll, "lost", why="holding", line=f"{m.name} holds {who(troll)}")            # (f817) waiting on a word
+    tell(combat, combat.mentor_guard_line or f"{m.name} has {who(troll)} held, and cannot swing with you so close")
+
+
+def in_the_way(combat: Combat) -> bool:
+    """(f1057) Whether a character stands where the held one is."""
+    return any(p.zone_id == combat.mentor_ally.zone_id for p in combat.player_fighters() if in_fight(combat, p))
+
+
+def clear_to_strike(combat: Combat) -> bool:
+    """(f1057) Whether the one who has it held may strike: a character has said that they are clear (mentor_word), or got out of every foe's
+    reach since it was last held, or none is in the way."""
+    from engine import battlefield as bf
+    from engine import facts
+    held = facts.last(combat, 0, "turn_lost", by=combat.mentor_ally)
+    stepped = {x.by for x in facts.since(combat, held.n if held else 0) if x.kind == "move" and x.result in ("fell_back", "went", "high_ground")}
+    return (combat.mentor_word or not in_the_way(combat)
+            or any(p.id in stepped and not bf.engaged(combat, p) for p in combat.player_fighters()))
 
 
 @one_action
 def mentor_strikes(combat: Combat, rng: random.Random) -> None:
-    """The round after she steps in, once the player has given their command: her blow, before the troll can act. A real blow, rolled and
-    recorded like any other, that never misses; she swings again if the first somehow leaves it standing."""
-    m = combat.mentor_ally
-    if m is None or combat.mentor_phase < 2 or combat.mentor_struck or not combat.player.alive:
+    """(f1057) Her blow, at the start of the round's end and so before the troll can act: once they are clear (clear_to_strike), else once
+    she has held it for troll_combat.waits rounds, shoving them clear. A real blow, rolled and recorded like any other, that never misses;
+    she swings again if the first somehow leaves it standing."""
+    if not combat.waits_on_word:
         return
-    if m.order != "focus" and combat.mentor_stalls < 3:        # she strikes on the order to attack (or after three rounds of waiting, so it cannot stall)
+    from engine import mentor
+    m, clear = combat.mentor_ally, clear_to_strike(combat)
+    if not clear and combat.mentor_stalls < mentor.M["troll_combat"]["waits"]:
         return
     combat.mentor_struck = True
-    if combat.mentor_strike_line:
-        tell(combat, combat.mentor_strike_line)
+    line = combat.mentor_strike_line if clear else combat.mentor_shove_line
+    if line:
+        tell(combat, line)
     for e in combat.enemies():
         e.always_miss = False
         for _ in range(8):
@@ -3869,23 +3902,23 @@ GUARD_CHANCE = 0.4          # an enemy that would strike the one guarded (the pl
 MENTOR = "maren"            # (f853) the mentor's fighter id (engine/mentor.py maren_fighter): her key in Combat.known_as
 
 
-def mentor_id(combat) -> str:
-    """(f853) The mentor's key in Combat.known_as: her fighter's id, or MENTOR while she stands by and is no fighter."""
-    her = getattr(combat, "mentor_ally", None)
-    return her.id if her is not None else MENTOR
+def floor_by(combat: Combat) -> str:
+    """(f1056) Who catches a character's killing blow in this fight now, by their id, or '' for no one: its floor_holder, standing by it
+    or still in it. One who is down catches no one, and one who leaves is its holder no more (leave)."""
+    at = fighter_for(combat, combat.floor_holder)
+    return combat.floor_holder if at is None or in_fight(combat, at) else ""
 
 
 def holds_floor(combat: Combat, person: str) -> bool:
-    """(f863) Whether this person (an NPC's id) holds the fight's floor: the floor on (`mentor`, what damage.mentor_floor reads) and
-    they its holder. A floor with no holder is held by no one named; a holder with the floor off holds nothing."""
-    return bool(person) and bool(combat.mentor) and combat.floor_holder == person
+    """(f863) Whether this person (an NPC's id) holds the fight's floor now (floor_by)."""
+    return bool(person) and floor_by(combat) == person
 
 
 def fighter_for(combat: Combat, person: str, name: str = "") -> Fighter | None:
-    """(f863) The fighter of this fight that a person of the world (an NPC's id and name) is: the ally made of them
-    (events.recruit_allies' ally_npc_<id>), else the one bearing their name; None for one who is no fighter of it."""
+    """(f863) The fighter of this fight that a person of the world (an NPC's id and name) is: the ally made of them (events.recruit_allies'
+    ally_npc_<id>, or the id itself, as the mentor's is), else the one bearing their name; None for one who is no fighter of it."""
     low = (name or "").lower()
-    return (next((x for x in combat.fighters if x.id == f"ally_npc_{person}"), None)
+    return (next((x for x in combat.fighters if x.id in (person, f"ally_npc_{person}")), None)
             or next((x for x in combat.fighters if low and x.name.lower() == low), None))
 
 
@@ -3926,7 +3959,7 @@ def give_order(combat: Combat, ally: Fighter, kind: str, target_id: str = "", sa
         return "You have already given an order this turn."
     if kind == "heal" and not (ally.ally_role == "priest" or ally.can_heal):
         return f"{called(combat, by, ally, head=True)} has no healing to give."
-    if kind == "hold" and ally.ally_role == "mentor":
+    if kind in ("hold", "back") and ally.ally_role == "mentor":       # (f1057) nor let go of what she has held
         return f"{called(combat, by, ally, head=True)} is not about to stand back from that."
     if kind == "focus":
         t = next((e for e in combat.enemies() if e.id == target_id), None)
@@ -4252,7 +4285,8 @@ def simulate(combat: Combat, rng: random.Random, max_rounds: int = 60) -> Combat
 def danger(combat: Combat, runs: int = 80, seed: int = 0) -> tuple[str, float]:
     """Estimate the fight by simulating it. Returns (label, win rate)."""
     rng = random.Random(seed)                          # a scratch estimate's own die, never the fight's (the DICE fence names it)
-    wins = sum(simulate(combat, rng).over == "victory" for _ in range(runs))
+    alone = combat.model_copy(update={"floor_holder": ""})       # (f1056) the odds are the character's own: nobody catches them
+    wins = sum(simulate(alone, rng).over == "victory" for _ in range(runs))
     rate = wins / runs
     if rate >= 0.97:
         label = "trivial"

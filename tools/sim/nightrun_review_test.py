@@ -144,7 +144,7 @@ for words, want in (("a mountain of a man who beats drums", "he"), ("She is a wa
 c.pronoun, c.concept = "", "a mountain of a man"
 seen = truth.scene_of(ws).view(truth.viewer_for_hire(hids[0]), "hire").text()
 check("a hire sees whether the player is a man or a woman", "is a man" in seen, seen[-300:])
-check("...and so do the townsfolk, Maren and the party among themselves", all("player" in truth.T["profiles"][k] for k in ("townsfolk", "maren", "banter", "hire")))
+check("...and so do the townsfolk and the party among themselves", all("player" in truth.T["profiles"][k] for k in ("townsfolk", "banter", "hire")))
 ws.command("#pronoun they")
 check("'#pronoun they' sets it, and they are then called nothing that says", c.pronoun == "they"
       and "no sir, madam, lad or lass" in truth.scene_of(ws).view(truth.viewer_for_hire(hids[0]), "hire").text())

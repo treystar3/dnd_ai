@@ -101,7 +101,8 @@ FIELDS: dict[str, Field] = {
     "stood": _f(LINE, fresh=type(None)),                   # how the input stood, once settled (f721): True, "part" or False
     "decision": _f(LINE, ROLLED, fresh=type(None)),        # what the engine decided for the line's reply (f724)
     "input_count": _f(LINE, fresh=type(None)),             # the count its input was given, kept across a failed operation (f753)
-    "let_go": _f(LINE, ROLLED, fresh=str, default=""),     # (f833) the question the line left unanswered, for its rows and Maren's tick
+    "let_go": _f(LINE, ROLLED, fresh=str, default=""),     # (f833) the question the line left unanswered, for its rows
+    "last_notes": _f(LINE, fresh=list),                    # (f1058) committed, told once all else of the input is (show_last_notes)
     "remarks": _f(LINE, ROLLED, fresh=list),               # (f850) what someone here is to say at its end (WorldScene.remark_due); none kept past it
     # ---- the step being done
     "step": _f(ROLLED, default=None),                      # the plan's step, while one is
@@ -195,7 +196,7 @@ OPENING: dict[str, Opening] = {
     **_opens(REMADE, "session store world catalog", "made with the scene, over the save"),
     **_opens(REMADE, "actor", "made with the scene, over the save; its caches (f634) start empty, as a campaign's open puts them back"),
     **_opens(REMADE, "rng", "the line's key: every input begins the scene's dice again (engine/streams.py)"),
-    **_opens(REMADE, "residents present _doing_changes _routine_here _routine_cache _streets_cache",
+    **_opens(REMADE, "residents present _doing_changes _held_doings _routine_here _routine_cache _streets_cache",
              "the place's people and streets, read from their rows by the opening's entry"),
     **_opens(REMADE, "first_arrival revisit", "the opening's restore, where the character stood before: no first arrival, and a return "
                                               "where the place's people are written (an arrival only where they never stood)"),

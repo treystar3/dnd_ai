@@ -158,7 +158,7 @@ def problems(cases: list[dict]) -> list[str]:
 
 
 class Bench:
-    """One scene, re-dressed for each case: who is here, who travels with the player, where they stand, what the mentor is up to."""
+    """One scene, re-dressed for each case: who is here, who travels with the player, where they stand, how far the first contract is."""
 
     def __init__(self, live: bool = False, save: str = SAVE, source=None):
         self.zone_key: bool | None = None                      # (f819) a fight's zone key for every case: None, as data has it live and as the case's reading needs it offline
@@ -200,7 +200,6 @@ class Bench:
         self.live = live
         self.ran: list = []
         self.moves: list[str] = []
-        self.talked: list[str] = []
         self.hire: list[tuple] = []
         ws = self.ws
         for k in actions.KINDS:
@@ -216,7 +215,6 @@ class Bench:
         ws.on_move = lambda intent, text: (self.moves.append(intent.destination), self.ran.append(("move", intent)))
         ws.leave_by = lambda gp, text, member=None: self.moves.append((member or gp["members"][0])["to"])       # a way out is recorded as where it leads, not travelled
         uc.put("ask", lambda *a, **k: "")                                                     # nothing in a case may stop to ask the player
-        ws.mentor_talk = lambda t: self.talked.append(t)
         ws.hire_talk = lambda m, t: self.hire.append((m["name"], t))
         quirk_actions.quirks.errand_text = lambda *a, **k: "x"
         quirk_actions.rules.remember = lambda *a, **k: None
@@ -348,12 +346,12 @@ class Bench:
         """The case's line read and run. (f818) `plan` stands in for the case's own: a recorded misread fed through the engine."""
         import config
         if (case.get("scene") or {}).get("place", "trading_square") not in self.world.places:      # (f365) nowhere to stage it
-            return {"handled_by": "unknown place", "kinds": [], "first": {}, "steps": [], "moves": [], "talked": [], "hire": [], "repairs": [], "read": None}
+            return {"handled_by": "unknown place", "kinds": [], "first": {}, "steps": [], "moves": [], "hire": [], "repairs": [], "read": None}
         self.dress(case.get("scene", {}))
         if fight_case(case):
             return self.run_fight(case, plan if plan is not None else case.get("plan"))
         self.plan = [dict(p) for p in ((plan if plan is not None else case.get("plan")) or [{"kind": "look"}])]
-        self.ran.clear(); self.moves.clear(); self.talked.clear(); self.hire.clear(); self.notes.clear(); self.noticed.clear()
+        self.ran.clear(); self.moves.clear(); self.hire.clear(); self.notes.clear(); self.noticed.clear()
         text = case["text"]
         import contextlib, io
         from engine import candidates
@@ -376,7 +374,7 @@ class Bench:
         first = self.ran[0][1].model_dump(exclude_defaults=True) if self.ran else {}
         return {"handled_by": last.get("handled_by", "nothing"), "kinds": [k for k, _ in self.ran], "first": first,
                 "steps": [i.model_dump(exclude_defaults=True) for _, i in self.ran],
-                "moves": list(self.moves), "talked": list(self.talked), "hire": [n for n, _ in self.hire],
+                "moves": list(self.moves), "hire": [n for n, _ in self.hire],
                 "repairs": [r.get("rule", "?") for r in (last.get("repairs") or [])] if last else [],
                 "harmed": [who for what, who in self.noticed if what == "PersonHarmed"],
                 "raw": last.get("raw") if last else None,                       # (f818) the model's reading before any repair
@@ -458,7 +456,7 @@ class Bench:
             self.store.save_combat(None)                                                 # the fight was a stage, not a save's
         intents = rec["acts"] + rec["free"]
         return {"handled_by": "fight", "kinds": [i.kind for i in intents], "first": intents[0].model_dump(exclude_defaults=True) if intents else {},
-                "steps": [i.model_dump(exclude_defaults=True) for i in intents], "moves": [], "talked": [], "hire": [], "repairs": [],
+                "steps": [i.model_dump(exclude_defaults=True) for i in intents], "moves": [], "hire": [], "repairs": [],
                 "orders": rec["orders"], "refused": rec["refused"], "harmed": [], "raw": read[:1] or None, "read": read[0] if read and self.live else None}
 
 
@@ -652,7 +650,7 @@ def _scored(bench: Bench, cases: list[dict], live: bool, quiet: bool) -> dict:
         except LLMError as e:
             # (f533) live, the model gave no reading this case could use, every try (cut off, refused, the server down): the case is
             # wrong and the run goes on, so a setting that fails more is counted for it rather than ending the measure at its first
-            got = {"handled_by": "model_failed", "kinds": [], "first": {}, "steps": [], "moves": [], "talked": [], "hire": [],
+            got = {"handled_by": "model_failed", "kinds": [], "first": {}, "steps": [], "moves": [], "hire": [],
                    "repairs": [], "read": None, "error": str(e)[:200], "aside": bool(candidates.I.get("exit_shortcut_aside"))}
         exp = expected(case, got.get("aside"))
         bad = judge(got, exp)

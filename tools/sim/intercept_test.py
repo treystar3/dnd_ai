@@ -36,19 +36,18 @@ ws = WorldScene(store, world, load_traits(), store.load_player())
 ws.player.mentor["never"] = True
 config.TURN_LOG_PATH = "saves/intercept_test/turns.jsonl"
 config.AUDIT_ENABLED = False                      # the plan runs as read: what matters here is who read the line
-RAN, MOVES, TALKED, HIRE = [], [], [], []
+RAN, MOVES, HIRE = [], [], []
 for k in actions.KINDS:
     setattr(ws, f"on_{k}", lambda intent, text, k=k: RAN.append((k, intent)))
 ws.run_checks = lambda intent, text: False
 ws.on_move = lambda intent, text: MOVES.append(intent.destination)
-ws.mentor_talk = lambda t: TALKED.append(t)
 ws.hire_talk = lambda m, t: HIRE.append((m["name"], t))
 PLAN = [A(kind="look")]
 ws.interpret = lambda text, hint="": [a.model_copy(deep=True) for a in PLAN]      # fresh intents: the rewrites change them in place
 
 def who(text):
     """Run the line; return what took it, from the turn log."""
-    RAN.clear(); MOVES.clear(); TALKED.clear(); HIRE.clear(); NOTES.clear()
+    RAN.clear(); MOVES.clear(); HIRE.clear(); NOTES.clear()
     ws.handle(text)
     rows = [json.loads(l) for l in open(paths.written(config.TURN_LOG_PATH), encoding="utf-8")]
     return rows[-1]["handled_by"] if rows and rows[-1]["text"] == text else "nothing"
@@ -83,23 +82,18 @@ check("'I'd like to take the trial' at the hall still steps into the ring", who(
 ws.combat = None; ws.store.save_combat(None)
 ws.player.location = "trading_square"
 
-# ---- Maren: a line said to her (engine/addressing.py, f840) is hers; an action with her name in it is an action
-mentor.set_stage(ws.player, "hunt")
-check("she is with you on the hunt", ws.mentor_with_you() and ws.mentor_in_town())
+# ---- (f1056) one who goes along has no way in ahead of the reader: a line said to her, or with her name in it, is the reader's like any other
+her = simlib.goes_along(ws)
 PLAN[:] = [A(kind="move", destination="greywood")]
-check("'Maren, let's head to the Greywood' reaches the reader (f865), and its move is the one that walks", who("Maren, let's head to the Greywood") == "interpret" and MOVES == ["greywood"], (MOVES, TALKED))
+check("'Maren, let's head to the Greywood' reaches the reader (f865), and its move is the one that walks", who("Maren, let's head to the Greywood") == "interpret" and MOVES == ["greywood"], MOVES)
 PLAN[:] = [A(kind="look")]
-check("'let's go to the market first' is not the hunt", who("Let's go to the market first") == "interpret" and not MOVES, MOVES)
-check("'I'm ready, let's go' reaches the reader and walks no one (f865)", who("I'm ready, let's go") == "interpret" and not MOVES, MOVES)
-check("'you saved my ass back there, maren, thank you' is said to her", who("you saved my ass back there, maren, thank you") == "mentor_named" and TALKED)
-check("'...back there maren, thank you', her name with no comma, is no call to her as engine/addressing.py reads one: the reader's",
-      who("you saved my ass back there maren, thank you") == "interpret" and not TALKED)
-check("'Maren, how far is it?' is asked of her", who("Maren, how far is it?") == "mentor_named" and TALKED)
-check("'I show Maren the wolf pelts' is a show, not a chat", who("I show Maren the wolf pelts") == "interpret" and not TALKED)
-check("'I buy Maren a drink' is a buy", who("I buy Maren a drink") == "interpret" and not TALKED)
-mentor.set_stage(ws.player, "harvest")
-check("a line wholly in quotes said to her is hers", who('"Maren, tell me about yourself"') == "mentor_quoted" and TALKED == ["Maren, tell me about yourself"], TALKED)
-check("a line wholly in quotes beside her and said to no one is the reader's", who('"so, tell me about yourself"') == "interpret" and not TALKED, TALKED)
+for line in ("Let's go to the market first", "I'm ready, let's go", "I show Maren the wolf pelts", "I buy Maren a drink"):
+    check(f"'{line}' is the reader's, and walks no one", who(line) == "interpret" and not MOVES, MOVES)
+PLAN[:] = [A(kind="talk", target=her, speech="x")]
+for line in ("you saved my ass back there, maren, thank you", "you saved my ass back there maren, thank you", "Maren, how far is it?", '"Maren, tell me about yourself"'):
+    check(f"'{line}' is the reader's, and hers as it reads it", who(line) == "interpret" and RAN and (RAN[0][0], RAN[0][1].target) == ("talk", her), RAN)
+ws.end_going_along(ws.acting, her)
+ws.player.quests.clear()
 
 # ---- at the clerk's desk, the fee is the player's business with the clerk
 clerk = NPC(id="c1", name="Ida Marrow", people="human", role="guild_clerk", location="guild_house", traits=[], trust=50); store.save_npc(clerk)
@@ -107,7 +101,7 @@ ws.player.location = "guild_house"; ws.player.guild_rank = ""
 ws.residents = ws.present = [clerk]                 # residents too: the clock moving re-reads who is present from them
 mentor.set_stage(ws.player, "met")                  # (f859) `met` is where `sign` stood at the desk
 PLAN[:] = [A(kind="talk", target="c1", speech="here you are")]
-check("'\"Here's the joining fee.\"' quoted at the desk pays the clerk, not Maren", who('"Here\'s the joining fee."') == "interpret" and RAN and RAN[0][0] == "join_guild" and not TALKED, (RAN, TALKED))
+check("'\"Here's the joining fee.\"' quoted at the desk pays the clerk, not Maren", who('"Here\'s the joining fee."') == "interpret" and RAN and RAN[0][0] == "join_guild", RAN)
 check("'I hand over the three silver' at the desk still joins", who("I hand over the three silver") == "interpret" and RAN and RAN[0][0] == "join_guild", RAN)
 mentor.set_stage(ws.player, "")
 check("'I don't want to join the guild' stays talk", who("I don't want to join the guild") == "interpret" and RAN and RAN[0][0] == "talk", RAN)

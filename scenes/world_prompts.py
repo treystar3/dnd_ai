@@ -118,7 +118,7 @@ def interpret_request(time_label: str, place_name: str, places: list[tuple[str, 
         f"FOR SALE:\n" + ("\n".join(f"  {w}" for w in wares) or ("  (not listed)" if "wares" in left_out else "  (nothing)")) + "\n"
         f"YOUR ABILITIES:\n" + ("\n".join(f"  {a}" for a in abilities) or ("  (not listed)" if "abilities" in left_out else "  (none)")) + "\n"
         f"YOUR PACK: {', '.join(pack) or ('(not listed)' if 'pack' in left_out else 'empty')}\n"
-        f"KEY ITEMS: {', '.join(keys) or 'none'}\n"
+        f"KEY ITEMS{' (to read one or look at it is use, with its name as item)' if keys else ''}: {', '.join(keys) or 'none'}\n"      # (f1058)
         f"ON THE GROUND HERE: {', '.join(ground) or 'nothing'}\n"
         f"ITEM BOX: {('here - ' + (', '.join(box) or ('(not listed)' if 'stash' in left_out else 'empty'))) if box is not None else 'not here'}\n"
         f"WHO BUYS WHAT: {'; '.join(buyers) or ('(not listed)' if 'buyers' in left_out else 'no one here buys anything')}\n"
@@ -327,7 +327,7 @@ def dialogue_request(time_label: str, place, others: list[str], who: str, looks:
                      reach: list[str] | None = None, moment: str = "easy", why: list[str] | None = None, already: list[str] | None = None,
                      worn: list[str] | None = None, who_is: list[str] = (), exemplars: str = "", in_view: list[str] = ()) -> str:
     """why (f347): the engine's reasons this line gets a frame at all; already: what the player has read about this place this visit;
-    worn (f349): words recent passages leaned on. frame (f375): what the frame shows (a companion's, Maren's), never how long it is."""
+    worn (f349): words recent passages leaned on. frame (f375): what the frame shows (a companion's), never how long it is."""
     visible = "; ".join(place.visible)
     return (
         f"SCENE\nTIME AND WEATHER: {time_label}\nPLACE: {place.name} - {visible}\n"

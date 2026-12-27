@@ -41,7 +41,7 @@ def run():
         scene.present = scene.residents = [ada, bran]
 
         def request(npc):
-            talk = scene.talk_request(npc, who, "Do you recognize me?", convo=[], stance="", decide=False)
+            talk = scene.talk_request(npc, who, "Do you recognize me?", convo=[], stance="")
             request = life.reply_request(npc, game.store, game.world, scene.catalog, **talk.args)
             return request.prompt.render(), request.context["known"]
 

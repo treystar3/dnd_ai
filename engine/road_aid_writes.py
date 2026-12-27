@@ -67,7 +67,7 @@ def reactions(ws, actor_id):
         return {}
     expected = {}
     for member in presence.hires(ws, actor_id):
-        if not member.get("permanent") or member.get("story") or not quirks.need_stance(member, "road_help"):
+        if not member.get("permanent") or not quirks.need_stance(member, "road_help"):
             continue
         count = member.get("quirks", {}).get("deeds_seen", {}).get("road_help", 0)
         strength = quirks._worn(quirks.Q["habituation"]["bond_share"], count)

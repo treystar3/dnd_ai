@@ -34,15 +34,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 PROSE = {"narrate": ("text",), "combat_narrate": ("text",), "combat_opening": ("text",), "combat_aftermath": ("text",),
-         "npc_conversation": ("speech",), "hire_chat": ("speech",), "mentor_chat": ("speech",), "dialogue_frame": ("before", "after")}
-ORDER = ["narrate", "combat_opening", "combat_narrate", "combat_aftermath", "exchange", "dialogue_frame", "npc_conversation", "hire_chat",
-         "mentor_chat"]
+         "npc_conversation": ("speech",), "hire_chat": ("speech",), "dialogue_frame": ("before", "after")}
+ORDER = ["narrate", "combat_opening", "combat_narrate", "combat_aftermath", "exchange", "dialogue_frame", "npc_conversation", "hire_chat"]
 MEASURES = [("passages", "passages", "d"), ("words", "words", "d"), ("phrases_per_k", "repeated phrases /1k", ".2f"),
             ("sentences_per_k", "repeated sentences /1k", ".2f"), ("openings_share", "shared openings", ".0%"),
             ("worn_count", "worn words", "d"), ("worn_per_k", "worn uses /1k", ".2f"), ("stock_per_k", "stock phrases /1k", ".2f")]
 _WORDS = re.compile(r"[a-z']+")
 FIGHT = ("combat_opening", "combat_narrate", "combat_aftermath")
-SIZE = {"narrate": 40, "exchange": 60, "dialogue_frame": 90, "npc_conversation": 30, "hire_chat": 60, "mentor_chat": 20, "fights": 12}
+SIZE = {"narrate": 40, "exchange": 60, "dialogue_frame": 90, "npc_conversation": 30, "hire_chat": 60, "fights": 12}
 DRAWS = 200
 STEADY = [("phrases_per_k", "repeated phrases /1k", ".2f"), ("sentences_per_k", "repeated sentences /1k", ".2f"),
           ("openings_share", "shared openings", ".0%"), ("worn_per_k", "worn uses /1k", ".2f")]

@@ -520,9 +520,9 @@ class Clarify(BaseModel):
     @model_validator(mode="after")
     def in_the_world(self):
         """(f422) The question is asked in the world, never in the game's words: 'end the current quest' reached the page."""
-        from engine import mentor
+        from engine import figures
         low = (self.line or "").lower()
-        hit = sorted(set(re.findall(r"[a-z]+", low)) & (mentor.BANNED_WORDS | {"quest", "action", "command", "input", "intent"}))
+        hit = sorted(set(re.findall(r"[a-z]+", low)) & (figures.BANNED_WORDS | {"quest", "action", "command", "input", "intent"}))
         if hit or re.search(r"(current|active) (quest|task|contract)", low):
             raise ValueError(f"ask it as someone in the world would, in plain words: no '{(hit or ['quest'])[0]}'")
         return self
@@ -888,30 +888,6 @@ class ResidentSet(BaseModel):
         return self
 
 
-class MentorReply(BaseModel):
-    REPLY: ClassVar[bool] = True         # (f644) someone's spoken answer to the player: when it cannot be written, a reply did not come
-    speech: str
-    gesture: str = ""
-    moves_on: bool = False          # the player was saying they are ready to go on or get moving, not asking or telling her something
-
-    _blank = blank_placeholders("gesture")
-
-    def spoken(self):
-        return [("", self.speech)]
-
-    @model_validator(mode="after")
-    def check(self, info: ValidationInfo):
-        from engine import banter, quirks
-        self.speech = " ".join(self.speech.split())
-        if not self.speech or len(self.speech) > 900:
-            raise ValueError("answer in one to four short sentences")
-        hit = banter.repeats(self.speech, _ctx(info).get("recent", []))
-        if hit:
-            raise ValueError(f"you have said something very like '{hit}' lately: say it differently, or say something else")
-        self.gesture = quirks.keep_gesture(self.gesture, _ctx(info).get("gesture_state", {}), "Maren Holt")
-        return self
-
-
 def misaddressed(speech: str, others: list[str], said: str = "") -> str:
     """(f385) Someone else here spoken to by name in a reply meant for the player ('..., Salith.' or 'Salith, ...'), when the player's
     own words did not bring them up: the model has mixed up who it is talking to. The other's full name, or ''."""
@@ -1048,51 +1024,6 @@ def retells(speech: str, retell: dict) -> str:
     return ""
 
 
-def _no_acted_quote(paragraphs: list[str], contract) -> None:
-    """(f848) A paragraph wholly a quotation is said under Maren's name; one whose words are all in brackets would be read as a deed."""
-    from engine import quirks
-    for p in paragraphs:
-        m = re.fullmatch(r'["\u201c](.+)["\u201d]', (p or "").strip())
-        if m and quirks.acts_in(m.group(1)):
-            raise ValueError(bracket_reason(contract))
-
-
-class MentorLines(BaseModel):
-    lines: list[str]
-    reply: str = ""
-
-    @model_validator(mode="after")
-    def check(self, info: ValidationInfo):
-        from engine import mentor
-        self.lines = [" ".join(x.split()) for x in self.lines]
-        self.reply = " ".join(self.reply.split())
-        _no_acted_quote(self.lines + [self.reply], MentorLines)
-        ctx = _ctx(info)
-        if ctx.get("source") is not None:
-            why = mentor.check_voice(ctx["source"], self.lines)
-            if why:
-                raise ValueError(why)
-        if ctx.get("want_reply"):
-            why = mentor.check_reply(self.reply)
-            if why:
-                raise ValueError(why)
-        return self
-
-
-class MentorSpeech(BaseModel):
-    paragraphs: list[str]
-
-    @model_validator(mode="after")
-    def check(self, info: ValidationInfo):
-        from engine import mentor
-        self.paragraphs = [" ".join(x.split()) for x in self.paragraphs if x and x.strip()]
-        _no_acted_quote(self.paragraphs, MentorSpeech)
-        why = mentor.check_speech(self.paragraphs, _ctx(info))
-        if why:
-            raise ValueError(why)
-        return self
-
-
 class NPCProfile(BaseModel):
     personality: str
     voice: str = ""                 # (f350) unused now: how they talk is the engine's voice kit
@@ -1221,6 +1152,7 @@ class NPCAnswer(BaseModel):
     learned_name: str = ""
     remember: str = ""
     they_promised: SkipJsonSchema[str] = ""        # (f493) asked for only in NPCAnswerPromised: here no field the server lets the model fill
+    they_answered: SkipJsonSchema[str] = ""        # (f1055) asked for only of a reply to one, while a question of theirs is open (reply_contract)
     journal_note: str = ""
     offers_work: WorkOffer | None = None
     offers_quest: QuestOffer | None = None
@@ -1252,9 +1184,11 @@ class NPCReply(BaseModel):
     offers_quest: QuestOffer | None = None
     journal_note: str = ""
     they_promised: SkipJsonSchema[str] = ""     # (f486, G4) a promise the one in front of you made you; (f493) asked for only in NPCReplyPromised
+    they_answered: SkipJsonSchema[str] = ""     # (f1055) what the line answers of what you asked them, asked for only while that is open (reply_contract)
+    they_are_clear: SkipJsonSchema[bool] = False      # (f1057) whether the line is the word you wait on in a fight, asked for only while you do
     passage: SkipJsonSchema[str] = ""           # (f1033) the words and what they do as one passage (npc/voiced.py), never asked for here
 
-    _blank = blank_placeholders("gesture", "remember", "learned_player_name", "journal_note", "they_promised")
+    _blank = blank_placeholders("gesture", "remember", "learned_player_name", "journal_note", "they_promised", "they_answered")
     _promise = promise_field()
     _note = note_field()
 
@@ -1265,8 +1199,8 @@ class NPCReply(BaseModel):
         """(f487) The one block of a reply to one character, for the one commit path (npc/life.py apply_answer)."""
         made = NPCAnswerPromised if getattr(self, "ASKS_PROMISE", False) else NPCAnswer        # (f493) a promise asked for is carried
         return [made(to=to, trust_change=self.trust_change, learned_name=self.learned_player_name, remember=self.remember,
-                          they_promised=self.they_promised, journal_note=self.journal_note, offers_work=self.offers_work,
-                          offers_quest=self.offers_quest, gives=self.gives)]
+                          they_promised=self.they_promised, they_answered=self.they_answered, journal_note=self.journal_note,
+                          offers_work=self.offers_work, offers_quest=self.offers_quest, gives=self.gives)]
 
     @model_validator(mode="after")
     def clean_note(self):
@@ -1299,7 +1233,7 @@ class NPCSpeech(BaseModel):
 
 
 def says_name(text: str, name: str) -> bool:
-    """(f850) Whether words give this name: its first word, as a word, case not counting (the gateway's name check, and a remark's)."""
+    """(f850) Whether words give this name: its first word, as a word, case not counting."""
     first = (str(name or "").split() or [""])[0]
     return bool(first) and bool(re.search(rf"(?<![A-Za-z]){re.escape(first)}(?![A-Za-z])", str(text or ""), re.I))
 
@@ -1368,6 +1302,23 @@ class Parting(BaseModel):
         return self
 
 
+class NPCLetter(BaseModel):
+    """(f1058) A letter from a person of the world to a character, whole, held to what its writer was given (npc/letters.py)."""
+    PLAIN: ClassVar[str] = "letter"
+    letter: str
+
+    def spoken(self):
+        """What the check of names reads: the line that a letter opens with ends as a sentence does, so the next word's capital is no name."""
+        return [("", re.sub(r",(?=\s*\n)", ".", self.letter))]
+
+    @model_validator(mode="after")
+    def of_what_was_given(self, info: ValidationInfo):
+        from npc import letters
+        if why := letters.refused(self.letter, " ".join(_ctx(info).get("material") or ())):
+            raise ValueError(why)
+        return self
+
+
 class Narration(BaseModel):
     PLAIN: ClassVar[str] = "text"                   # (f793) its one prose field, for a plain answer (data/rules/prose.yaml)
     text: str
@@ -1428,6 +1379,7 @@ class CombatIntent(BaseModel):
     movement: str = ""        # a movement ability (its id) used on the way, alongside the action (engine/movement.py)
     buff_for: str = ""        # a buff or heal ability's recipient: "" or "self" (the player), or one id from ALLIES (single-target)
     summary: str = ""
+    _blank = blank_placeholders("buff_for")
 
 
 def fight_intent_contract(zones: list[str] | None = None, *, quarry: bool = False, mercy: bool = False):
@@ -2258,7 +2210,7 @@ class PairDynamic(BaseModel):
     @model_validator(mode="after")
     def check(self, info: ValidationInfo):
         import re as _re
-        from engine import mentor
+        from engine import figures
         self.dynamic = " ".join(self.dynamic.split()).strip('"\u201c\u201d')
         self.first_wants = " ".join(self.first_wants.split())[:100]
         self.second_wants = " ".join(self.second_wants.split())[:100]
@@ -2269,14 +2221,14 @@ class PairDynamic(BaseModel):
         for t in (self.first_thinks, self.second_thinks):
             if len(t.split()) > 25 or _re.search(r"\d", t) or "*" in t:
                 raise ValueError("each view is one short line, at most twenty-five words, with no numbers")
-            if set(_re.findall(r"[a-z]+", t.lower())) & mentor.BANNED_WORDS:
+            if set(_re.findall(r"[a-z]+", t.lower())) & figures.BANNED_WORDS:
                 raise ValueError("do not talk about a game or its parts")
         n = len(self.dynamic.split())
         if not 8 <= n <= 45:
             raise ValueError("one or two sentences, 8 to 45 words")
         if _re.search(r"\d", self.dynamic) or "*" in self.dynamic or '"' in self.dynamic:
             raise ValueError("plain words: no numbers, asterisks or quotation marks")
-        if set(_re.findall(r"[a-z]+", self.dynamic.lower())) & mentor.BANNED_WORDS:
+        if set(_re.findall(r"[a-z]+", self.dynamic.lower())) & figures.BANNED_WORDS:
             raise ValueError("do not talk about a game or its parts")
         for name in _ctx(info).get("names", []):
             if name.split()[0].lower() not in self.dynamic.lower():
@@ -2430,7 +2382,7 @@ class PersonaDetails(BaseModel):
     @model_validator(mode="after")
     def check(self, info: ValidationInfo):
         import re as _re
-        from engine import mentor
+        from engine import figures
         w = [str(x or "").lower().strip() for x in (self.weights or [])]
         self.weights = w if len(w) == len(self.details) and all(x in ("light", "personal", "heavy") for x in w) else []
         allowed = set(_ctx(info).get("names", [])) | {"I", "He", "She", "They", "His", "Her", "Their", "It", "A", "An", "The", "When", "As", "On",
@@ -2447,7 +2399,7 @@ class PersonaDetails(BaseModel):
             caps = [w for w in _re.findall(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]+", d) if w not in allowed]
             if caps:
                 raise ValueError(f"no names of people or places ('{caps[0]}'): describe them instead")
-            meta = set(_re.findall(r"[a-z]+", d.lower())) & (mentor.BANNED_WORDS - {"game", "model", "engine", "player"})
+            meta = set(_re.findall(r"[a-z]+", d.lower())) & (figures.BANNED_WORDS - {"game", "model", "engine", "player"})
             if meta:                                       # a game of dice, a carved model, a lute player are all of the world
                 raise ValueError(f"no words about the game itself ('{sorted(meta)[0]}')")
         want = _ctx(info).get("secrets", 0)
@@ -2476,15 +2428,20 @@ class NPCReplyPromised(NPCReply):
     they_promised: str = Field("", json_schema_extra={"maxLength": _PROMISE_CHARS})
 
 
-def reply_contract(promised: bool = False, noted: bool = True):
+def reply_contract(promised: bool = False, noted: bool = True, answered: int = 0, waits: bool = False):
     """(f808) The contract for one townsperson's reply, made for the call as decision_contract is (f726): today's reply, or the
     promised one; with no note due (noted False) the same under the same name and title, journal_note skipped from its schema and
-    grammar and any that comes back dropped (note_field)."""
+    grammar and any that comes back dropped (note_field). (f1055) answered: with a question of theirs open to the one they answer, how long
+    what the line answers may be, held by the server's grammar; 0 asks for none. (f1057) waits: they wait on a word in a fight, so the
+    reply must say whether the line is it."""
     from pydantic import create_model
     base = NPCReplyPromised if promised else NPCReply
-    if noted:
-        return base
-    return create_model(base.__name__, __base__=base, journal_note=(SkipJsonSchema[str], ""), ASKS_NOTE=(ClassVar[bool], False))
+    own = {} if noted else dict(journal_note=(SkipJsonSchema[str], ""), ASKS_NOTE=(ClassVar[bool], False))
+    if answered:
+        own["they_answered"] = (str, Field("", json_schema_extra={"maxLength": answered}))
+    if waits:
+        own["they_are_clear"] = (bool, ...)
+    return create_model(base.__name__, __base__=base, **own) if own else base
 
 
 class _HeardFirst(BaseModel):

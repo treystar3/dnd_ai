@@ -1,7 +1,7 @@
 """The turn log: one row for every line the player typed, whoever handled it, and a summary of the session at the end.
 
 A typed line is read by the model (the interpreter) or claimed before it reaches the model by one of the intercepts in
-scenes/world.py handle(): the mentor stepping in, a companion addressed by name, a camp, a trial, a way out of town. Only the
+scenes/world.py handle(): a companion's errand answered, a companion addressed by name, a camp, a trial, a way out of town. Only the
 interpreted lines used to be logged (by the audit, logs/turns.jsonl), so a line an intercept took left no trace. Now every typed
 line is one row here with `handled_by` naming what took it, and an interpreted line carries every interpreter call made for it in
 full (the request as the model saw it, the catalogues shown and left out, the plan read back), keyed by `turn` so it joins
@@ -60,7 +60,7 @@ def _head() -> dict:
 
 
 def record(turn: int, text: str, handled_by: str, **fields) -> None:
-    """One typed line: `handled_by` is the intercept that took it ("errand", "mentor", "trial", "camp", "exit"...), "combat" in a
+    """One typed line: `handled_by` is the intercept that took it ("errand", "trial", "camp", "exit"...), "combat" in a
     fight, or "interpret" when the model read it (then the audit's fields and every interpreter call ride along)."""
     COUNTS[handled_by] = COUNTS.get(handled_by, 0) + 1
     if not enabled():
@@ -247,7 +247,7 @@ def rewrite(task: str, why: list[str], kept: str, cause: str = "") -> None:
 
 
 def voiced(**ended) -> None:
-    """(f1033) How one townsperson's passage ended: first, second or draft, and why (npc/voiced.py)."""
+    """(f1033) How one person's passage ended: first, second or draft, and why (npc/voiced.py); (f1054) or, said unasked, written."""
     playing = actor.registers().open_turn
     if playing is not None:
         playing["voiced"].append(ended)

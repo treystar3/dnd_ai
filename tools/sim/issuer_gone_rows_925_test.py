@@ -16,7 +16,7 @@ Each case is named by the fault it catches:
 12. the non-acting character's hires' memories and warrants are unchanged by its row's save;
 13. a live record with no saved row is edited and no row is made;
 14. a rollback after the release, and an ask (asked outside) after it: one release, one history line;
-16. the fence: live has no default, and every call of remove_npc, on_kills, town_outcome, _catch_people, apply_effects or apply_one
+16. the fence: live has no default, and every call of remove_npc or of what hands on to it (FENCED: on_kills, town_outcome, a stay's end)
    from a function with a scene in hand passes its live_rows() (one call in drop_prisoner, matched by its text, passes live=());
 17. reopened between the release and a #quests look: the job is absent;
 18. a situation lost whose fallout sends the giver away (read_ends -> lose -> apply_effects): live and reopened the job is gone, the
@@ -609,7 +609,7 @@ def by_name_scope():
 
 
 # ---- 16. the fence --------------------------------------------------------------------------------------------------------------------
-FENCED = {"remove_npc", "on_kills", "town_outcome", "_catch_people", "apply_effects", "apply_one"}
+FENCED = {"remove_npc", "on_kills", "town_outcome", "_catch_people", "apply_effects", "apply_one", "leave_town", "end_stays"}
 EXEMPT = ("scenes/arc_actions.py", 'pulse.remove_npc(self.store, self.world, npc, how, self.minutes, dead=state == "executed", '
           "mourned=False, live=())")       # (f925) saved just before and reloaded just after: no live copy to hand on
 

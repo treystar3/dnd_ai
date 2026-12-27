@@ -173,34 +173,6 @@ class Stub:
                         "description": "A person.", "activity": "going about their work"})
         return {"residents": out}
 
-    def a_MentorLines(self, u, k):
-        first = next((m["content"] for m in k["messages"] if m["role"] == "user"), u)       # a retry's last message is the complaint, not the lines
-        lines = re.findall(r"^\d+\. (.*)$", first.split("LINES TO SAY", 1)[-1], re.M)
-        reply = "Fair enough." if "THE PLAYER JUST SAID" in first else ""
-        if getattr(self, "reply", None) is not None and reply:
-            reply = self.reply
-        if getattr(self, "voice", None):
-            return {"lines": self.voice(lines), "reply": reply}
-        return {"lines": lines, "reply": reply}
-
-    def a_MentorSpeech(self, u, k):
-        first = next((m["content"] for m in k["messages"] if m["role"] == "user"), u)
-        body = first.split("POINTS TO COVER", 1)[-1].split("WORD FOR WORD", 1)[0]
-        pts = re.findall(r"^\d+\. (.*)$", body, re.M)
-        musts = re.findall(r"^  - (.*)$", first.split("WORD FOR WORD", 1)[-1].split("HOW IT ENDS")[0], re.M)
-        if getattr(self, "speech", None):
-            return {"paragraphs": self.speech(pts, musts)}
-        step = 2 if len(pts) <= 4 else 3
-        paras = [" ".join(pts[i:i + step]) for i in range(0, len(pts), step)]
-        have = " ".join(paras)
-        missing = [m for m in musts if m and m not in have]
-        if missing:
-            paras.append(" ".join(missing))
-        ends = first.split("HOW IT ENDS:", 1)[-1] if "HOW IT ENDS:" in first else ""
-        if " asks " in " " + ends.lower() and not paras[-1].rstrip().endswith("?"):
-            paras[-1] = paras[-1].rstrip(". ") + "?"
-        return {"paragraphs": paras}
-
     def a_Exchange(self, u, k):
         first = next((m["content"] for m in k["messages"] if m["role"] == "user"), u)
         names = [x.strip() for x in first.rsplit("speakers from:", 1)[-1].strip().rstrip(".").split(",")]
@@ -244,9 +216,6 @@ class Stub:
                 "first_wants": "to get a rise out of the other", "second_wants": "to see the other eats",
                 "first_thinks": f"thinks {b} fusses, and is secretly glad of it", "second_thinks": f"thinks {a} is kinder than he lets on"}
 
-    def a_MentorReply(self, u, k):
-        return {"speech": "Keep your eyes on the ground and your hand near your weapon."}
-
     def a_NPCProfile(self, u, k):
         motive = "work toward a goal" if "THEY HAVE A MOTIVE: write one" in u else ""
         return {"personality": "Plain.", "voice": "Plain.", "concern": "A small worry.", "motive": motive}
@@ -268,6 +237,10 @@ class Stub:
         said = u.split(before)[1].split("\n")[0] if before in u else "Oh."
         return {"passage": f'"{said}" They nod.'}
 
+    def a_NPCLetter(self, u, k):
+        """(f1058) A letter of the lines it has to say, as they are written."""
+        return {"letter": "\n\n".join(x[2:] for x in u.partition("SAY:")[2].split("\n") if x.startswith("- "))}
+
     def a_NPCDecision(self, u, k):
         """(f725) What a townsperson does with a line: ordinary talk, or what a test planted (decide_extra: the fields, or a
         function of the request that gives them)."""
@@ -282,8 +255,8 @@ class Stub:
         return {"speech": "Quiet enough, most days.", **planted, **((extra(u, k) if callable(extra) else extra) or {})}
 
     def a_NPCRemark(self, u, k):
-        """(f850) What a person present says of what has just happened: plain words, or what a test planted (remark_extra: the fields,
-        or a function of the request that gives them)."""
+        """(f850) What a companion is overheard saying in a camp (f1054): plain words, or what a test planted (remark_extra: the
+        fields, or a function of the request that gives them)."""
         extra = getattr(self, "remark_extra", None)
         return {"speech": "That is something to see.", **((extra(u, k) if callable(extra) else extra) or {})}
 
@@ -1159,6 +1132,30 @@ def stood_beside(ws, actor_id: str, **fields):
     real = ws.player_of
     ws.player_of = lambda who: other if who == actor_id else real(who)
     return other
+
+
+def goes_along(ws, stage: str = "hunt", who: str = "") -> str:
+    """(f1056) Maren at the side of the character `who` (the acting one when none), her name given and her hunt in hand, the wolves of it
+    dead at "harvest": for a test whose subject is somebody who goes along, or a fight of the hunt, not how she came to be there. Her id."""
+    from engine import mentor, pulse, regard
+    from npc import authored
+    M, who = mentor.M, who or ws.acting
+    me, contract = ws.player_of(who), mentor.make_contract(ws.minutes)
+    contract["progress"] = contract["count"] if stage == "harvest" else 0
+    with ws.operation("test", "she goes along"):
+        her = ws.store.load_npc(mentor.ID) if ws.store.npc_exists(mentor.ID) else authored.make(M["npc"], ws.world)
+        me.quests.append(contract)
+        me.mentor.update(stage=stage, at=me.location, given=["draught"])
+        ws.mentor_save(who)
+        regard.meet(her, who, ws.minutes).name_known = True
+        pulse.move_npc(ws.store, her, me.location)
+        ws.begin_going_along(who, her.id, [M["gate"]["place"], M["hunt"]["place"]], mentor.hall_of(ws.world))
+    return her.id
+
+
+def floor_held(fight) -> int:
+    """(f1056) How many blows of this fight whoever holds its floor has caught, by its facts."""
+    return sum(x.kind == "held" and x.what == "mentor_floor" for x in fight.facts)
 
 
 def plain_reading(ws, step):

@@ -3,15 +3,15 @@ decisions in "Who she is in the store"). The class is an authored person: a reco
 data/world/mentor.yaml) by one maker that knows nothing of her (npc/authored.py). Its other case is a person of the test's own, made by
 the same maker from a block the test writes. Held here:
 - a campaign whose character does not carry `never`, opened: one record "maren", of the visiting adventurer's role, "an armored woman",
-  in no place, not gone, with no regard, no memories, protected, with the guild's knowledge; opened again, still one; in no place's
-  residents; the save's own check reports nothing;
+  in no place, not gone, with no regard, no memories, protected, with the guild's knowledge, (f1054) her traits and what weighs on her
+  the block's; opened again, still one; in no place's residents; the save's own check reports nothing;
 - a campaign whose every character carries `never` has none; one with a character of each has her; a campaign with no character none;
-- a save made before this (a kept one, `never` cleared), opened, gets her; one whose lesson is over keeps its record untouched;
+- a save made before this (a kept one, `never` cleared), opened, gets her; one that holds a record of her keeps it untouched;
 - nothing finds her: a name typed, a reading aimed at her id (and at a townsperson of the test's own never met), the journal, the
   people elsewhere, any place's people, and the pulse over days of the world's clock;
-- the old end of the lesson still ends as before from the record that is there: the same record, safe twice, and another character's
-  regard and memories on it left as they were; her label by viewer (doc 45 rule 8);
-- the join command takes no line;
+- (f1058) her stay in the town over, she leaves it for good from the record that is there: the same record, safe twice, and another
+  character's regard and memories on it left as they were; her label by viewer (doc 45 rule 8);
+- asked to come along she is asked as anyone is, and joins no party;
 - the startup check refuses a block with an unknown role, an empty epithet, a dash, a `knows` row with no id.
 Run: python tools/sim/authored_person_857_test.py"""
 import json
@@ -26,7 +26,7 @@ SHOWN = simlib.quiet_console()
 import ui.console as uc
 uc.put("status_block", lambda *a, **k: None)
 uc.put("combat_state", lambda *a, **k: False)
-from engine import data_check, mentor, pulse, regard, retrieval, routines
+from engine import data_check, mentor, pulse, regard, retrieval, routines, turnlog
 from npc import life
 from llm.contracts import ActionIntent as A
 from npc.models import NPC, Memory
@@ -54,10 +54,10 @@ check("the block holds who she is before she has met anyone", N.get("id") == "ma
       and N.get("epithet") == "an armored woman" and N.get("people") == "human" and N.get("tier") == "significant" and N.get("protected") is True
       and bool(N.get("description")) and "gone" in N and "news" in N, {k: N.get(k) for k in ("id", "name", "role", "epithet")})
 knows = N.get("knows") or []
-check("...and what she is handed, K1 to K5, each with an id and its text; K5 the code's own words, with what it is about",
-      [k.get("id") for k in knows] == ["K1", "K2", "K3", "K4", "K5"] and all(isinstance(k.get("text"), str) and k["text"].strip() for k in knows)
-      and knows[0]["text"].startswith("Your party is out of the capital") and knows[3]["text"] == "You will not join anyone's party while you wait for your own."
-      and "seen too many newcomers hurt or killed" in knows[4]["text"] and knows[4].get("about") == M["chat"]["motivation_about"], knows)
+check("...and (f1055) what she knows, each with an id of its own and its text, told of her in the third person, K1 to K5 of doc 48 among them",
+      {"K1", "K2", "K3", "K4", "K5"} <= {k.get("id") for k in knows} and len({k.get("id") for k in knows}) == len(knows)
+      and all(isinstance(k.get("text"), str) and k["text"].strip() for k in knows)
+      and next(k for k in knows if k["id"] == "K4")["text"] == "She will not join anyone's party while she waits for her own.", knows)
 check("the maker exists (npc/authored.py)", authored is not None)
 
 
@@ -92,9 +92,11 @@ check("1. opened, the campaign holds her record", rec is not None)
 if rec is not None:
     check("...one of her, of the visiting adventurer's role, 'an armored woman'", count_hers(store) == 1 and rec.role == VA
           and rec.epithet == "an armored woman" and rec.name == mentor.NAME, (count_hers(store), rec.role, rec.epithet))
-    check("...in no place, not gone, no regard, no memories, no mood, no concern, no motive", rec.location == "" and rec.gone == "" and rec.regard == {}
-          and rec.memories == [] and not simlib.remembered(store, "maren") and rec.mood == "" and rec.concern == "" and rec.motive == "",
-          rec.model_dump(include={"location", "gone", "regard", "mood", "concern", "motive"}))
+    check("...in no place, not gone, no regard, no memories, no mood, no motive", rec.location == "" and rec.gone == "" and rec.regard == {}
+          and rec.memories == [] and not simlib.remembered(store, "maren") and rec.mood == "" and rec.motive == "",
+          rec.model_dump(include={"location", "gone", "regard", "mood", "motive"}))
+    check("...(f1054) her traits and what weighs on her are the block's, never rolled", rec.traits == N["traits"] and rec.traits and rec.concern == N["concern"]
+          and rec.concern_from == "written", (rec.traits, rec.concern, rec.concern_from))
     check("...protected, with the guild's knowledge as a person the world makes has their role's", rec.protected
           and set(world.roles[VA].knowledge_groups) <= set(rec.knowledge_groups) and "everyone" in rec.knowledge_groups, rec.knowledge_groups)
     check("...her description and voice are the block's", rec.description == " ".join(N["description"].split()) and rec.voice == N["voice"]
@@ -209,44 +211,39 @@ def with_record(ws, store, world):
     check("...and three days of the pulse, its movers, drift and routines leave her record as it was", after == held,
           {k: (held[k], after[k]) for k in held if held[k] != after[k]})
 
-    # ---------------------------------------------------------------- 5. the old end of the lesson, from the record that is there
+    # ---------------------------------------------------------------- 5. her stay in the town is over, from the record that is there
     c1, c2 = simlib.two_characters(ws)
     rec = store.load_npc("maren")
     regard.meet(rec, c2.id, 0).name_known = True
     regard.own(rec, c2.id).trust = 41
     rec.memories.append(Memory(day=0, turn=0, text="Watched the second one haggle over a rope.", subject=c2.id))
-    with ws.operation("test", "the second character knew her before"):
+    regard.meet(rec, c1.id, 0).name_known = True
+    hall = next(p.id for p in world.places.values() if p.type == "guild" and p.parent == "parth")
+    with ws.operation("test", "both knew her; she is at the hall, and stays one day more"):
+        pulse.move_npc(store, rec, hall)
+        pulse.stay_for(rec, 1, ws.minutes)
         store.save_npc(rec)
     theirs_before = store.load_npc("maren").regard[c2.id].model_dump()
-    ws.player.mentor.update({"stage": "harvest", "chat": [("Player", "My father was a smith in the hills."), ("Maren", "Was he now.")]})
-    hall = next(p.id for p in world.places.values() if p.type == "guild" and p.parent == "parth")
-    with ws.operation("test", "the old goodbye"):
-        ws.mentor_settle(ws.acting)
+    store.meta.minutes += 2 * 1440
+    with ws.operation("test", "the day comes"):
+        ws.run_pulse()
     mn = store.load_npc("maren")
-    check("5. the old end keeps the record that was there, one of her", count_hers(store) == 1)
-    check("...who remembers what the player told her", any("They told me" in m.text for m in mn.memories)
-          and any("hire me" in m.text.lower() for m in mn.memories), [m.text for m in mn.memories])
-    seen = regard.of(mn, c1.id)
-    check("...likes them, and knows them by name", seen.trust >= 60 and seen.knows_as == c1.name and seen.name_known and mn.protected, seen)
-    check("...has left Parth on the capital's work: gone, and not waiting at the hall", mn.gone and "capital" in mn.gone and mn.location == hall
-          and "maren" not in store.load_place(hall).residents, (mn.gone, mn.location))
-    check("...Parth heard she has gone", any("Maren Holt" in n["text"] and "left Parth" in n["text"] for n in store.load_world_state().get("news", [])))
+    check("5. her leaving keeps the record that was there, one of her", count_hers(store) == 1 and mn.protected)
+    check("...gone, in the block's own words, and not waiting at the hall", mn.gone == N["gone"] and "maren" not in store.load_place(hall).residents,
+          (mn.gone, mn.location))
+    check("...Parth heard she has gone", any(n["text"] == N["news"] for n in store.load_world_state().get("news", [])))
     check("(rule 8) ...the second character's regard and memory on her are as they were", mn.regard.get(c2.id) is not None
           and mn.regard[c2.id].model_dump() == theirs_before and any(m.text.startswith("Watched the second one") for m in mn.memories))
     check("...and the save's own check, with the world, finds nothing of hers", not [p for p in invariants.validate_campaign(store, world)
                                                                                     if "maren" in str(p).lower()])
     kept = store.load_npc("maren").model_dump()
-    rows = len(simlib.remembered(store, "maren"))
-    with ws.operation("test", "the old goodbye again"):
-        ws.mentor_settle(ws.acting)
-    check("...run twice for one character, nothing changes", store.load_npc("maren").model_dump() == kept and len(simlib.remembered(store, "maren")) == rows)
-    simlib.stood_beside(ws, c2.id, mentor={"stage": "harvest"})
-    with ws.operation("test", "the old goodbye for the second"):
-        ws.mentor_settle(c2.id)
-    del ws.player_of
-    check("...run for the second once she is gone, nothing changes either", store.load_npc("maren").model_dump() == kept)
-    check("(f859) ...her journal lists her once: her record's own entry, so the lesson's extra entry is not added", ws.mentor_journal_entry() is None
-          and [p["name"] for grp in ws.journal_data()["groups"] for p in grp["people"]].count(mentor.NAME) == 1)
+    store.meta.minutes += 1440
+    with ws.operation("test", "another day"):
+        ws.run_pulse()
+    check("...a day later nothing of it is done again", store.load_npc("maren").model_dump() == kept
+          and sum(n["text"] == N["news"] for n in store.load_world_state().get("news", [])) == 1)
+    check("(f859) ...the journal of one who has her name lists her once",
+          [p["name"] for grp in ws.journal_data()["groups"] for p in grp["people"]].count(mentor.NAME) == 1)
 
     # her label, by viewer
     fresh_rec = maker(N, world)
@@ -256,9 +253,9 @@ def with_record(ws, store, world):
               and fresh_rec.label(c2.id) == "an armored woman", (fresh_rec.label(c1.id), fresh_rec.label(c2.id)))
         check("...and her regard for the second is blank", c2.id not in fresh_rec.regard and not regard.of(fresh_rec, c2.id).met)
 
-    # ---------------------------------------------------------------- 6. the join command takes no line
+    # ---------------------------------------------------------------- 6. asked to come along, she is asked as anyone is
     mn = store.load_npc("maren")
-    mn.gone = ""
+    mn.gone, mn.stays_until = "", 0
     regard.own(mn, ws.acting).trust = 80
     with ws.operation("test", "she is back at the hall"):
         store.save_npc(mn)
@@ -271,8 +268,13 @@ def with_record(ws, store, world):
     check("6. at the hall she is there", any(n.id == "maren" for n in ws.present), [n.id for n in ws.present])
     check("...a resident of the hall where her record stands, which the save's own check allows", not [p for p in invariants.validate_campaign(store, world)
                                                                                                   if "maren" in str(p).lower()])
-    check("...'Maren, come with me' is not taken by her join command, and she stays where she is", ws.companion_join("Maren, come with me") is False
-          and not ws.player.party and "maren" in store.load_place(hall).residents)
+    LOGGED = []
+    real, turnlog.record = turnlog.record, lambda turn, text, by, **k: LOGGED.append(by)
+    stub.plan = [{"kind": "talk", "target": "maren", "speech": "Maren, come with me."}]
+    ws.play("Maren, come with me")
+    stub.plan, turnlog.record = None, real
+    check("...'Maren, come with me' is a line to her, read as any is, and she joins no party and stays where she is", LOGGED == ["interpret"]
+          and ws.last_spoken == "maren" and not ws.player.party and "maren" in store.load_place(hall).residents, (LOGGED, ws.last_spoken, ws.player.party))
 
 
 if store.npc_exists("maren"):
@@ -320,11 +322,12 @@ check("...opened, with `never` cleared, she is made", g.store.npc_exists("maren"
       and g.store.load_npc("maren").location == "")
 g.close()
 g = kept_save("authored_857_over")
-over = mentor.make_npc(g.player, g.store.meta.minutes, g.store.meta.turn, hall)
+over = maker(N, g.scene.world)
+over.location, over.gone = hall, "went south on other work, long ago"
 g.store.save_npc(over)
 was = g.store.load_npc("maren").model_dump()
 g.scene.open_world()
-check("...one whose lesson is over keeps its record untouched", g.store.load_npc("maren").model_dump() == was and count_hers(g.store) == 1)
+check("...one that holds a record of her, long gone, keeps it untouched", g.store.load_npc("maren").model_dump() == was and count_hers(g.store) == 1)
 g.close()
 
 # ---------------------------------------------------------------- 7. a second authored person, of the test's own

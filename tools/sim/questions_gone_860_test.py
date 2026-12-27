@@ -66,7 +66,7 @@ check("...and a row may say what lets a question go by a bare command or a deed,
       questions.LETS_GO)
 check("...the shared readings stay: a deed past the asker, a deed told now, a deed in the line, the past tense they read",
       all(callable(getattr(questions, n, None)) for n in ("_past_asker", "told_now", "own_deed_in", "moving", "bare_command"))
-      and isinstance((questions.GOING or {}).get("past_tense"), dict) and callable(getattr(WorldScene, "mentor_narrate", None)))
+      and isinstance((questions.GOING or {}).get("past_tense"), dict))
 
 # ---- 2. the questions' data
 Q = questions.Q

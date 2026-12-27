@@ -61,7 +61,7 @@ def old_assign(seed, people, minutes, visiting, place_type):
 
 # ---- some of the rows, held by the test itself, beside the table the game reads
 NEEDS = {"haggling over a pelt": "other", "arguing with a farmer": "farmer", "shooing a child away": "nobody", "talking about the road": "other",
-         "inspecting the watch": "guard", "asking the clerk for news": "guild_clerk", "talking shop with a contractor": "guild_contractor",
+         "inspecting the watch": "guard", "asking the clerk for news": "guild_clerk",
          "talking with the innkeeper": "innkeeper", "talking with the priest": "priest", "playing dice by the hearth": "other",
          "talking with a neighbour": "nobody", "minding a child": "nobody"}
 TABLE = dict(doings.D.get("partners") or {})

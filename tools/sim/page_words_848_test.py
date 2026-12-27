@@ -1012,20 +1012,27 @@ check("...and a caller cannot leave it unsaid: a gesture handed to say() without
       unstated)
 real_pref = actor.prefs().dialogue
 actor.prefs().dialogue = False
-maren_pages = []
+from npc.models import NPC                                                                  # noqa: E402
+from engine import regard                                                                    # noqa: E402
+keeper = NPC(id="pw848", name="Colmer Moorwell", people="human", role="innkeeper", gender="male", location="parth")
+plain_pages = []
 try:
-    for introduced in (False, True):
-        ws5.player.mentor["introduced"] = introduced
+    for named in (False, True):
+        with ws5.operation("test", "whether the player has their name"):
+            regard.own(keeper, ws5.acting).name_known = named
+            g5.store.save_npc(keeper)
+        ws5.present = [keeper]
+        stub.plan, stub.reply_extra = [{"kind": "talk", "target": keeper.id, "speech": "Which way?"}], {"speech": "Walk with me.", "gesture": "taps the doorpost"}
         mp = Own()
         with console.use(mp):
             with actor.bind(ws5.actor):
-                ws5.mentor_show("Walk with me.", gesture="taps the hilt of her sword")
-        maren_pages.append("".join(mp.text))
+                ws5.play("Which way?")
+        plain_pages.append(words("".join(mp.text)))
 finally:
-    actor.prefs().dialogue = real_pref
-check("Maren's unframed line carries her gesture, said of her label before she gives her name and of her name after",
-      words(maren_pages[0]) == f"({_mentor.M['unnamed'][:1].upper()}{_mentor.M['unnamed'][1:]} taps the hilt of her sword.) {_mentor.M['unnamed']}: Walk with me."
-      and words(maren_pages[1]) == "(Maren taps the hilt of her sword.) Maren Holt: Walk with me.", maren_pages)
+    actor.prefs().dialogue, stub.plan, stub.reply_extra = real_pref, None, None
+check("a reply shown with no frame carries their gesture, said of their label before the player has their name and of their name after",
+      all(f'({who} taps the doorpost.) {who}: "Walk with me."' in page for who, page in zip((keeper.label("nobody"), keeper.name), plain_pages))
+      and keeper.name not in plain_pages[0], plain_pages)
 check("...and a speaker's lines that follow each other are one block: their name once, each gesture and its words in order, the silent line too",
       told5.count("the guild clerk:") == 1 and words(told5.split("the guild clerk:")[1]) ==
       "Fee first. (The guild clerk dips the pen.) And a name. (The guild clerk says nothing.)"
@@ -1083,7 +1090,6 @@ g4.close()
 # ---- 14. speech wholly in brackets: the page reads such a paragraph as what someone does (f277), so no speech may hold one
 import types
 from llm import gateway as _gw
-from llm.contracts import MentorSpeech
 
 
 def _refuses(fn) -> bool:
@@ -1094,9 +1100,7 @@ def _refuses(fn) -> bool:
     return False
 
 
-def MentorSpeech_ok(paragraphs):
-    return MentorSpeech.model_validate({"paragraphs": paragraphs}, context={})
-from llm.contracts import GoddessLine, NPCSpeech, PersonaDetails, BRACKETED, bracket_reason
+from llm.contracts import GoddessLine, NPCSpeech, NPCVoice, PersonaDetails, BRACKETED, bracket_reason
 from llm import contracts as _contracts
 
 
@@ -1133,7 +1137,7 @@ check("...each refusal counted where the gateway counts its other send-backs (CH
       _gw.CHECKED["bracketed"] - c0)
 _CSRC = __import__("inspect").getsource(_contracts)
 SAYERS = sorted({n for n, c in vars(_contracts).items() if isinstance(c, type) and issubclass(c, _contracts.BaseModel)
-                 and (hasattr(c, "spoken") or re.search(r"(bracket_reason\(|_no_acted_quote\([^\n]*, )" + n + r"\)", _CSRC))})
+                 and (hasattr(c, "spoken") or re.search(r"bracket_reason\(" + n + r"\)", _CSRC))})
 wrong = []
 for n in SAYERS:
     sch = getattr(_contracts, n).model_json_schema()
@@ -1141,13 +1145,15 @@ for n in SAYERS:
     if ("gesture" in bracket_reason(getattr(_contracts, n))) != ("gesture" in fields):
         wrong.append(n)
 check("every contract whose words are said aloud is refused with a reason naming only the fields it has (" + ", ".join(SAYERS) + ")",
-      {"GoddessLine", "MentorLines", "MentorSpeech", "PersonaDetails", "Exchange"} <= set(SAYERS) and not wrong, (wrong, SAYERS))
+      {"GoddessLine", "PersonaDetails", "Exchange", "NPCVoice"} <= set(SAYERS) and not wrong, (wrong, SAYERS))
 details = ["He hums when he works.", "He keeps a small knife by the bed.", "He hates the smell of tar.", "He once lost a brother at sea.",
            "He saves every copper he can."]
 check("a hire's secret, said aloud when told (scenes/quirk_actions.py secrets), is refused wholly in brackets at its own contract",
       _refuses(lambda: PersonaDetails.model_validate({"details": details, "secrets": ["(he looks away)"]}, context={"secrets": 1}))
       and not _refuses(lambda: PersonaDetails.model_validate({"details": details, "secrets": ["I never went back for him."]}, context={"secrets": 1})))
-check("...and Maren's scene lines that quote her: a quotation wholly in brackets is refused", _refuses(lambda: MentorSpeech_ok(['"(laughs)"'])))
+got, sent = asked("npc_voice", NPCVoice, '"(laughs)"', '"Fine, then."')
+check("...and a passage that quotes what is said: a quotation wholly in brackets is sent back", getattr(got, "passage", "") == '"Fine, then."'
+      and len(sent) == 2 and BRACKETED in str(sent[1][-1]["content"]), (got, len(sent)))
 mine6 = Own()
 with console.use(mine6):
     for t in PROBES:

@@ -16,8 +16,9 @@ import types
 from pathlib import Path
 sys.path.insert(0, ".")
 import simlib
-simlib.install(simlib.Stub("warrior", 2))
-simlib.quiet_console()
+stub = simlib.Stub("warrior", 2)
+simlib.install(stub)
+SHOWN = simlib.quiet_console()
 from engine import checks, loot
 from scenes.shop_actions import ShopActions
 from storage import saves
@@ -46,8 +47,13 @@ loop = main_src[main_src.index("scene.run()"):main_src.index("scene.run()") + 60
 check("8.7: the Continue card's time is stamped when a game is left, not only when it is opened", "saves.touch(name)" in loop
       and loop.index("finally:") < loop.index("saves.touch(name)"))
 
-mentor_src = open("scenes/mentor_actions.py", encoding="utf-8").read()
-check("8.8: the wolves' arrival is told once: the fight is told it was", 'told=M["arrive"]["found_narrate"].strip()' in mentor_src)
+g = simlib.campaign("page_small_672", seed=2, location="greywood")
+simlib.goes_along(g.scene)
+stub.plan = [{"kind": "search"}]
+g.scene.play("I look for the wolves.")
+told = [t for k, t in SHOWN if k == "narrate" and "wolves" in t]
+g.close()
+check("8.8: the wolves' arrival is told once: the fight is told it was, and is not opened with a telling of its own", len(told) == 1, told)
 check("8.9: no dash in a check's label", checks.label("theft", "failure") == "Theft: failure" and chr(0x2014) not in open("engine/checks.py", encoding="utf-8").read())
 check("...'1 more round', and more rounds for more", "more round{'' if" in open("engine/combat.py", encoding="utf-8").read())
 check("...the page's own names on joining, the typed command only in a terminal",

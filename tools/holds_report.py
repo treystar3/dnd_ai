@@ -267,9 +267,7 @@ def _owner_of_fighter(fid: str, name: str, characters: dict[str, str], refs: set
             if f"{kind}:{rest}" in refs:
                 return f"entity:{kind}:{rest}"
         return ""
-    if fid == "maren":
-        return "npc:maren"
-    return ""
+    return f"npc:{fid}" if f"npc:{fid}" in refs else ""        # (f1059) a person of the world who fights by their own id
 
 
 def _character_names(db) -> dict[str, str]:
@@ -293,6 +291,7 @@ def _fight(db, facts, absent):
         return
     characters = _character_names(db)
     refs = {r for r, in db.execute("SELECT ref FROM entities")} if "entities" in _tables(db) else set()
+    refs |= {f"npc:{npc_id}" for npc_id, in db.execute("SELECT id FROM npcs")}
     now = fight.get("round", 1)
     owner = f"fight:{fight.get('serial') or 'combat'}"
     facts.subjects.setdefault(owner, {"owner": owner, "kind": "fight", "id": owner.partition(':')[2], "info": f"round {now} at {fight.get('place', '')}",

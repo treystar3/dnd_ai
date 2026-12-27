@@ -59,7 +59,7 @@ class ExploreActions:
         if place.type in ("road", "dungeon") or self.combat:
             self.refuse("Not from here. Get to a proper place first.")
             return
-        if self.explore_parts(intent, text):                       # (f394) further into this place, or to a part of it
+        if self.mentor_search() or self.explore_parts(intent, text):   # (f1056) her wood's next thing first, as in a search; (f394) a part of this place
             return
         seek = (intent.seek or intent.destination or text).strip()
         data = self.store.load_discoveries()

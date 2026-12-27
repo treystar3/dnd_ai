@@ -11,7 +11,7 @@ sys.path.insert(0, ".")
 import simlib
 simlib.install(simlib.Stub("warrior", 5))
 simlib.quiet_console()
-from engine import battlefield, combat, quirks
+from engine import battlefield, combat, mentor, quirks
 from services.fight import RoundIntent
 
 bad = []
@@ -32,9 +32,9 @@ if lines:
     check("...in what the speaker is offered", "Sparrow" in said and reasons["Sparrow"] in said, lines)
 check("2.15: a cache is told as taken, nothing of it left lying there",
       "nothing of it left lying there" in open("scenes/dungeon_actions.py", encoding="utf-8").read())
-mentor_text = open("data/world/mentor.yaml", encoding="utf-8").read()
-ret = mentor_text.split("\nreturn:", 1)[1].split("\n  info:", 1)[0]
-check("2.17: the walk back to Parth names no hour", not re.search(r"\b(sun is low|dusk|dawn|noon|evening|midday)\b", ret, re.I), ret)
+anytime = [t["line"] for r in mentor.M["day"] if "desk" not in r["when"] for t in (*(r.get("tells") or ()), *((r["asks"],) if r.get("asks") else ()))]
+named = [t for t in anytime if re.search(r"\b(sun is low|dusk|dawn|noon|evening|midday|tonight|this morning)\b", t, re.I)]
+check("2.17: a line of hers written for any hour names none", len(anytime) > 40 and not named, (len(anytime), named))
 
 first = simlib.campaign("small_ones_670_test", seed=5, location="greywood")
 world = first.scene.world

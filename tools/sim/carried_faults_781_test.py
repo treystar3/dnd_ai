@@ -464,7 +464,6 @@ ONE_TO_MEND = {
     ("engine/events.py", "finish"): (1, f"{TF10}: the town's thanks (the owner's choice)"),
     ("engine/events.py", "_player_in"): (1, f"{TF10}: remove the try"),
     ("engine/events.py", "assault_over"): (1, f"{TF10}: the town's thanks (the owner's choice)"),
-    ("engine/mentor.py", "build_of"): (1, f"{TF10}: narrow to KeyError"),
     ("engine/moments.py", "_town_last"): (1, f"{TF10}: remove the try"),
     ("engine/moments.py", "choose"): (1, f"{TF10}: remove the try"),
     ("engine/phantoms.py", "found"): (1, f"{TF10}: carry on with a record (crashlog.carried)"),
@@ -476,7 +475,6 @@ ONE_TO_MEND = {
     ("scenes/law_actions.py", "LawActions.invent_lock"): (1, f"{TF10}: narrow to LLMError"),
     ("scenes/law_actions.py", "LawActions.on_answer_law"): (1, f"{TF10}: narrow to FileNotFoundError"),
     ("scenes/passive_hooks.py", "PassiveHooks.tavern_ear"): (1, f"{TF10}: carry, with LLMError quiet"),
-    ("scenes/quirk_actions.py", "QuirkActions.gesturers"): (1, f"{TF10}: remove the try"),
     ("scenes/road_actions.py", "RoadActions.road_company"): (1, f"{TF10}: remove the try"),
     ("npc/backfill.py", "collect"): (1, "TASK_FAILURE-16: one transaction, carried"),
     ("scenes/dungeon_actions.py", "DungeonActions.void_dungeon_contracts"): (1, "scenes1-13, another workstream's: remove the try"),
@@ -508,7 +506,6 @@ TWO_LEAVE = {
 TWO_TO_MEND = {
     ("engine/events.py", "_leaders"): (1, f"{TF10}: narrow to LLMError"),
     ("engine/field.py", "classify"): (1, f"{TF10}: narrow to LLMError"),
-    ("engine/mentor.py", "empty_handed"): (1, f"{TF10}: narrow to KeyError"),
     ("engine/stakes.py", "_open_matter"): (1, f"{TF10}: narrow to the contract's ValidationError"),
     ("scenes/audit_actions.py", "AuditActions.ask_back"): (1, f"{TF10}: narrow to LLMError"),
     ("scenes/law_actions.py", "LawActions.create_object"): (1, f"{TF10}: narrow to LLMError"),

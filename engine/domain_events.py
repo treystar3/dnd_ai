@@ -87,14 +87,14 @@ class MemberJoined(PartyOrder):
     name: str = ""
     role: str = ""
     fee: int = 0
-    how: str = "hired"            # hired | companion (an npc who joins for a thread) | story (Maren)
+    how: str = "hired"            # hired | companion (an npc who joins for a thread)
 
     @property
     def target(self) -> str:
         return self.member_id
 
     def text(self) -> str:
-        return {"hired": f"{self.name} was hired", "story": f"{self.name} came along"}.get(self.how, f"{self.name} joined the party")
+        return f"{self.name} was hired" if self.how == "hired" else f"{self.name} joined the party"
 
 
 @dataclass(frozen=True)

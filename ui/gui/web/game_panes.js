@@ -352,7 +352,7 @@ function renderBoard(d, side) {
   }
   if (d.hall && d.hires) {
     side.appendChild(el("div", "h2", "ADVENTURERS LOOKING FOR WORK"));
-    if (!d.hires.length) side.appendChild(el("div", "dimrow", d.member ? (d.lesson ? "Nobody else, while Maren is showing you the ropes." : "Nobody is free this week.") : "Join the guild to hire adventurers."));
+    if (!d.hires.length) side.appendChild(el("div", "dimrow", d.member ? d.no_hires : "Join the guild to hire adventurers."));
     for (const h of d.hires) {
       const row = el("div", "shoprow"), info = el("div", "info");
       info.appendChild(el("div", "nm", `${h.name} · ${h.who}, rank ${h.rank}, level ${h.level}`));

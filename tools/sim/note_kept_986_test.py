@@ -16,6 +16,7 @@ simlib.install(stub)
 simlib.quiet_console(("narrate", "say", "note", "ledger", "debug"))
 from engine import mentor, regard, reply
 from llm.gateway import LLMError
+from npc import authored
 import scenes.world as W
 
 bad = []
@@ -209,7 +210,7 @@ asked = say(third, "Is it a busy day?", journal_note=BUSY)
 check("...and the next one is asked for it, and keeps it", due(asked) and view(third).journal_note == BUSY, (due(asked), repr(view(third).journal_note)))
 
 # ---- Maren: her journal lines are written for her
-maren = mentor.make_npc(ws.player_of(me), ws.minutes, store.meta.turn, "trading_square")
+maren = authored.make(mentor.M["npc"], ws.world).model_copy(update={"location": "trading_square"})
 seen = regard.own(maren, me)
 seen.met = seen.name_known = True
 store.save_npc(maren)

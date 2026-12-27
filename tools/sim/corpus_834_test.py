@@ -25,7 +25,7 @@ def check(n, ok, x=""):
 
 
 OUTSIDE = ("a_tip_pressed_into_the_landladys_hand_is_a_gift_not_a_room", "a_tip_said_not_to_be_a_room_is_still_a_gift",
-           "a_copper_flipped_to_a_companion_goes_to_the_companion", "gather_more_silverleaf_is_the_work_not_an_order_to_a_companion",
+           "a_copper_flipped_to_one_who_goes_along_goes_to_her", "gather_more_silverleaf_is_the_work_not_an_order_to_a_companion",
            "setting_out_along_the_road_is_a_move_not_words_to_a_companion", "a_walk_to_a_named_inn_is_a_move_to_that_inn",
            "a_blow_named_for_a_foe_not_here_is_not_aimed_at_a_companion", "an_ability_opening_the_line_at_wisps_is_not_words_to_a_companion",
            "asking_what_the_chandler_sells_is_talk_not_a_haggle", "a_stake_put_on_the_tray_is_a_gamble_not_a_gift")

@@ -53,7 +53,7 @@ class Present:
     label: str                  # what the player knows them as
     desc: str
     doing: str
-    kind: str = "npc"           # npc | maren | hire | wildlife
+    kind: str = "npc"           # npc | hire | wildlife
     note: str = ""              # for the interpreter: an offer they have made, how to speak to them
     role: str = ""              # a townsperson's role
     plain: str = ""             # their description without the people and manner (what the interpreter is shown)
@@ -63,7 +63,7 @@ class Present:
 @dataclass
 class Viewer:
     id: str = ""
-    kind: str = "npc"           # npc | hire | maren | narrator | interpreter | audit | player
+    kind: str = "npc"           # npc | hire | narrator | interpreter | audit | player
     groups: frozenset = frozenset({"everyone"})
     in_party: bool = False
     is_player: bool = False
@@ -212,7 +212,7 @@ class View:
         return [f.text for f in self.scene.facts(name) if (v.sees(f) or (f.id and f.id in self.allow)) and not (f.id and str(f.id) in self.hide)]
 
     def present_lines(self) -> list[str]:
-        """Who is here, as this viewer knows them: a townsperson knows their neighbours by name and sees strangers (Maren, the hires) as
+        """Who is here, as this viewer knows them: a townsperson knows their neighbours by name and sees strangers (the hires) as
         what they look like; the narrator, the interpreter and the audit use what the player knows them as; those travelling with the
         player know everyone's name. (f375) What the others are doing goes only to the narrator and the engine's readers: told everyone's
         chores, the people who speak brought them up as news, and garbled them."""
@@ -224,7 +224,7 @@ class View:
             if v.kind == "npc":
                 who = p.name if (p.kind == "npc" and p.local and p.local in v.groups) else (p.name if p.kind == "npc" else p.desc)
                 out.append(who if p.kind == "npc" else (p.desc if p.kind == "companion" else f"a stranger here with the one in front of you - {who}".strip()))
-            elif v.kind in ("hire", "maren"):                 # (f315) the party knows its own by name, and the townsfolk as the player does - unless they are neighbours
+            elif v.kind == "hire":                            # (f315) the party knows its own by name, and the townsfolk as the player does - unless they are neighbours
                 who = p.name if (p.kind != "npc" or (p.local and p.local in v.groups)) else p.label
                 out.append(f"{who}: {p.desc}".strip().rstrip(":"))
             else:
@@ -287,7 +287,6 @@ def viewer_for_hire(hid: str) -> Viewer:
     return Viewer(id=hid, kind="hire", groups=frozenset({"everyone", "guild"}), in_party=True)
 
 
-MAREN = Viewer(id="maren", kind="maren", groups=frozenset({"everyone", "guild", "parth_locals"}), in_party=True)      # of Parth: she knows its people by name
 PARTY = Viewer(id="party", kind="hire", groups=frozenset({"everyone", "guild"}), in_party=True)                      # the party among themselves (an exchange)
 NARRATOR = Viewer(id="narrator", kind="narrator", groups=frozenset({"everyone"}))
 INTERPRETER = Viewer(id="interpreter", kind="interpreter", groups=frozenset({"everyone"}))
@@ -306,6 +305,7 @@ def their_work(label: str, role: str) -> str:
 
 
 def _present_people(ws) -> list[Present]:
+    from npc import authored
     from npc.life import manner
     out = []
     from engine import entities
@@ -319,14 +319,8 @@ def _present_people(ws) -> list[Present]:
                 "and 'taking the pay' once it is done is part of that work." if job else "")
         out.append(Present(id=n.id, name=n.name or n.label(ws.acting), label=n.label(ws.acting), kind="npc", doing=n.activity or "", role=n.role.replace("_", " "),
                            desc=f"({people}) {n.description} Manner: {manner(n, ws.catalog, ws.store)}." + (f" Lately: {n.mood}." if n.mood else ""),   # (f334) a mood shows
-                           note=note, plain=n.description or "",
+                           note=" ".join(x for x in (note, authored.talks_of(n, ws.acting)) if x), plain=n.description or "",
                            local=ws.world.locals_group(n.location) or ""))
-    her = ws.mentor_person()
-    if her:
-        from engine import mentor as _mentor
-        out.append(Present(id="maren", name=_mentor.NAME, label=her[0],   # (f859) her label as the viewer knows her
-                           desc=her[1].replace("(human)", "(she, human)", 1), doing=her[2], kind="maren",
-                           note="travelling with the player; speech to her is talk with target maren"))
     for hid, name, desc, doing in ws.hire_people():
         out.append(Present(id=hid, name=name, label=name, desc=desc, doing=doing, kind="hire",
                            note=f"hired, {doing.partition(',')[0]}; speech to them is talk with target {hid}"))
@@ -611,7 +605,7 @@ def _player(scene: Scene):
     state = ws.player_of(ws.acting)
     c = state.character
     out = [Fact("player", SEEN_AS[player_pronoun(c)])]
-    from engine import items, public_identity
+    from engine import along, items, public_identity
     masked = public_identity.visible_ref(state, ws.acting) != ws.acting
     if masked:
         disguise = next(it for it in c.equipment.values() if it.base == state.public_persona.disguise)
@@ -624,7 +618,8 @@ def _player(scene: Scene):
     weapon = (c.equipment or {}).get("main_hand")
     if weapon:
         out.append(Fact("player", f"carries a {items.base_of(weapon).name.lower()}"))
-    crew = [p.name for p in scene.present_people() if p.kind in ("hire", "maren")]
+    beside = along.kept(ws.store, ws.acting)
+    crew = [p.label for p in scene.present_people() if p.kind == "hire" or p.id in beside]
     if crew:
         out.append(Fact("player", "travels with " + ", ".join(crew)))
     return out

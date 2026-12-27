@@ -138,16 +138,21 @@ plain:
 # what may pass between them and "you" (npc/passing.py), in what they do and in words of their own finding: nothing but these
 passing:
   on_the_spot: [stool, chair, bench, seat, crate, cup, mug, tankard, bowl, ladle, jug, kettle, water, tea, broth, soup, stew, porridge, ale, beer, cider, wine, milk, plate, meal, food, meat, supper, dinner, breakfast, bread, piece, slice, blanket, cloth, towel, rag, sheet, basin, lamp, lantern, candle, light,       # used where they stand
-                hand, palm, arm, finger, thumb, elbow, shoulder, head, chin, back, face, eye, foot, end, side, corner, look, nod, smile, glance, wave, bow, laugh, shrug, frown, grin, stare, glare, sigh, gesture, expression, silence, attention, voice, heat, air, shimmer, smoke, steam, shadow, distance, moment, minute, time, breath, rest, step, care,          # nothing that can be kept
+                hand, palm, arm, finger, thumb, elbow, shoulder, head, chin, back, face, eye, foot, end, side, corner, look, nod, smile, glance, wave, bow, laugh, shrug, frown, grin, stare, glare, sigh, press, squeeze, tug, gesture, expression, silence, attention, voice, heat, air, shimmer, smoke, steam, shadow, distance, moment, second, minute, time, breath, rest, step, care, half,          # nothing that can be kept
                 table, counter, bar, floor, wall, door, bolt, latch, shutter, window, fire, hearth, stair, room, space, place, gap, way, path, dust, crumb]
-  idle: [well, now, then, here, close, closer, straight, once, twice, again, half, also, still, first, ago, very, too, more, just, please, quite, all, only]      # words that name no thing
-  aims: [points, pointing, waves, waving, shakes, shaking, nods, nodding, looks, looking, glances, watches, watching, studies, eyes, sees, notices, reads, meets, follows, smiles, grins, frowns, blinks, squints, jabs, wags]
+  measures: [short, feet, pace, stride, inch, yard, length, reach, height, hold, grip, work, line, sight, movement]      # nor is any of these a thing that passes: how near, how firmly, what somebody is at
+  idle: [well, now, then, here, close, closer, straight, steady, upright, halfway, got, once, twice, again, also, still, first, ago, very, too, more, just, please, quite, all, only, own]      # words that name no thing
+  like: [small, little, large, big, heavy, light, wooden, final, last, quick, slow, short, long, firm, hard, soft, brief, single, gentle, sharp, crooked, warm, cold, rough, calloused]      # what a thing or a hand is like names neither
+  aims: [points, pointing, waves, waving, shakes, shaking, nods, nodding, smiles, grins, frowns, blinks, squints, jabs, wags]
+  stays: [looks, looking, glances, watches, watching, studies, studying, eyes, sees, notices, noticing, notes, spots, reads, meets, follows, matches, checks, inspects,      # a thing looked at stays where it is
+          look, watch, study, notice, meet, follow, match]
+  touches: [taps, tapping, touches, touching, pats, patting, nudges, nudging, brushes, brushing, straightens, claps, tap, touch, pat, nudge, brush]      # and one touched, unless it is towards you
   shows: [turns, turning, tilts, tilting, angles, opens, opening, shows, showing, spreads]      # a thing turned to you is shown
   lifts: [holds, holding, lifts, lifting, raises, raising]                                     # and one held up is, when it is for you to look at
   looks: [see, look, read, smell, hear, feel, judge]
   gets: [take, pocket, catch, accept, get, keep, receive, find, pick, carry]
   slides: [slides, sliding, pushes, pushing, hands, handing, passes, passing, reaches, reaching, shoves, shoving]
-  goes: [goes, ends, falls, drops, slips, lies, lands, rests, rolls, waits]                          # a thing does these as well as a person
+  goes: [goes, go, ends, falls, fall, drops, drop, slips, slip, lies, lie, lands, rests, rolls, roll, waits]                          # a thing does these as well as a person
   boards: [counter, table, bar, bench, slab, desk, board, stall]
   not_with: [way]
   packed: [packs, packing, wraps, wrapping, bundles]      # then nothing is used on the spot: it is to take along
@@ -265,8 +270,8 @@ unslur:                                # never inside a name or a text in single
 loosen:
   - ['(?<!\bwhat )(?<!\bhow )(?<!\bwhere )(?<!\bwho )(?<!\bwhy )(?<!\bwhen )\b(I) am\b(?=\s+\w)', '\1''m']
   - ['\b(I|you|we|they) have (?=(?:been|never|always|got|had|seen|heard|done)\b)', '\1''ve ']
-  - ['(?<!\bwhat )(?<!\bhow )(?<!\bwhere )(?<!\bwho )(?<!\bwhy )(?<!\bwhen )\b(you|we|they) are\b(?=\s+\w)', '\1''re']
-  - ['(?<!\bwhat )(?<!\bhow )(?<!\bwhere )(?<!\bwho )(?<!\bwhy )(?<!\bwhen )\b(he|she|it|that|there|what|who|where) is\b(?! (?:it|he|she|that|this)\b[?.,])(?=\s+\w)', '\1''s']
+  - ['(?<!\bwhat )(?<!\bhow )(?<!\bwhere )(?<!\bwho )(?<!\bwhy )(?<!\bwhen )\b(you|we|they) are\b(?! to (?:the|a|an|my|your|his|her|its|our|their|me|him|it|us|them)\b)(?=\s+\w)', '\1''re']
+  - ['(?<!\bwhat )(?<!\bhow )(?<!\bwhere )(?<!\bwho )(?<!\bwhy )(?<!\bwhen )\b(he|she|it|that|there|what|who|where) is\b(?! (?:it|he|she|that|this)\b[?.,])(?! (?:I|you|we|they|he|she)\b)(?=\s+\w)', '\1''s']
   - ['\b(do|does|did|is|are|was|were|has|have|had|could|would|should) not\b(?=\s+\w)', '\1n''t']
   - ['\bcannot\b(?=\s+\w)', 'can''t']
   - ['\bwill not\b(?=\s+\w)', 'won''t']
@@ -478,3 +483,140 @@ samples:
     shape: words_act_words
     said: "I've been counting the crows on that roof."
     passage: "\"Have you? What for?\" Alis pegs the last corner of the sheet, and leans out past it to look at the roof herself. \"How many did you get to?\""
+# (f1054) What a person present says unasked, of something that has just happened (npc/unasked.py), whether or not the replies are written
+# this way (enabled). Its sentences are told of "they", and turned to the person's own pronoun.
+#   words         the shape of words with nothing done beside them
+#   shapes        those dealt to a person with none of their own (npc/authored.py own_of)
+#   moods         what an exchange and a moment may be of, beside the everyday: the exchanges of the moment's own are sent nearest to it
+#   samples       exchanges of nobody's, for the same person
+# (f1055) One written in data answers in the same voice: the reply reads the line, decides, and picks what of theirs the answer is made of; the
+# words are found from that:
+#   first         stands before a line of theirs that answered nobody, among the earlier turns
+#   before        said of each of their own exchanges, sent as earlier turns, so that none of it is taken for something the two of them did
+#   decides       told of an answer beside what it is for, by the reply's intent: a sentence for each of the intents above
+#   plainly       of the reply's own words, those of its sentences that hold a name or a figure that nothing of theirs does...
+#   plain_for     ...and, for these kinds of line, all of them when nothing was picked: they tell what only the first call is given
+#   manner        how anyone talks, what they never do: one written in data may have a manner of their own in its place (own.manner)
+#   brings_to     the kinds of line that ask for nothing: when nothing of theirs bears on one, they bring up something of their own, a row of
+#                 `knows` marked `brings` that they have not told yet (one with a `when` first, else the nearest that is near enough), and
+#                 `brings` says so in what it is for
+#   says          a row of `knows` with their own words for it, which they have until they have told it to that character
+#   said_whole    the shapes of an answer in such words: nothing is said after them
+#   nearly        their written lines of a moment, when somebody written in data tells it: nearly the words they use
+#   said_back     the kinds of line that are answered with the same words: a good night, a hello
+#   open_minutes  how long, in the game's minutes, a question of theirs stands open to the character they asked
+#   answer_chars  the length of what it was answered, in the reply's schema: the server's grammar ends it there
+unasked:
+  system: |-
+    You play one person at a time in a fantasy game, and write what they say and do with a stranger, "you". Present tense, third person, their words in double quotes. Plain, as in the passages below: ordinary words, and what they do told with a particular of it, something you could see, hear or smell there, when there is one worth telling. What they do answers you or is part of what they are at, and is never there to fill. A passage gives you something to go on with.
+
+    Each time you are told WHO they are, what is AROUND them, what they KNOW that touches the moment, what the passage is FOR, and its SHAPE. Then either what you say to them, or WHAT HAS HAPPENED, and then they speak of their own accord. Do what FOR says, all of it. Never make up a person, a place or an event that KNOW does not hold.
+
+    {manner}
+    What they do never tells what they say.
+  manner: "Never: comparisons, sayings, talk about life, fear, grief or people in general, a feeling named, a lesson drawn, a description of their voice or breath or of what their eyes or face are like. A nod, a laugh, a frown are things done, and may be told. Never use a dash."
+  brings: "What you said puts them in mind of what they know there, and they tell you it."
+  nearly: 'They say it nearly like this: "{lines}"'
+  says: '{text} These are the words for it, and with them everything is said: "{says}"'
+  said_whole: [words_act, act_words]
+  brings_to: [good_news, other]
+  tells: "They tell you all of this, in their own words: {tells}."
+  asks: "they ask you {what}"
+  last: "Then, last, {asks}."
+  only: "What they say is this: {asks}."
+  answer: "Answer it."
+  before: "This was years ago, with somebody else."
+  decides:
+    withhold: "They do not mean to tell you, and they do not hide that."
+    lie: "What they say is not true, and you are not to notice."
+    bargain: "They want something from you first."
+    help: "They say yes to it."
+    refuse: "They say no to it."
+    threaten: "They warn you off."
+    leave: "They have had enough of this talk, and end it."
+  takes_up: "They had asked you {asked}, and this is your answer to that. They take it up, and they say what they make of it."
+  unsaid: "They had asked you {asked}, and you have not told them."
+  first: "Nobody has spoken to them just now, and they speak."
+  plainly: "Put plainly, the answer has this in it: {answer}"
+  plain_for: [asks_place]
+  said_back: [greeting, leaving]
+  open_minutes: 60
+  answer_chars: 120
+  happened: "WHAT HAS HAPPENED: {happened}"
+  left_out: "They leave out something you were told to have them say: {left}."
+  echoed: "What they say gives your own words back to you. They answer in words of their own."
+  again: "Write it again, whole."
+  words: "words only; nothing is done or told beside them"
+  standing_by:                                                                  # beside a fight, or in it (reply.yaml standing_by)
+    only_speak: "They are not fighting in it. They only speak: they strike no one, they shield no one, and they lead no one away."
+    floor: "They are not fighting in it. They speak, and they catch a blow that would kill you: they strike no one, and they lead no one away."
+    fights: "They are fighting in it themselves, beside you."
+    waits: "They have it held, and cannot strike it while you stand so close. They strike it once you tell them that you are clear, and not before."
+    strikes: "You are clear of it, and they have your word for that. They strike it now, and what they say goes with the blow."
+  shapes: [words_act_words, words_act_words, act_words, words_act]
+  bare: [act_words, words_act]                                                  # of an answer with nothing of theirs to tell: they say one thing
+  moods: [danger, grave]                                                        # a fight or worse; a loss
+  samples:
+    - who: "a thatcher, an old man, slow to speak"
+      gender: male
+      happened: "You are about to climb a ladder with a cracked rung."
+      around: "a ladder, a shed"
+      tells: ["the third rung is cracked", "there is another ladder behind the shed"]
+      shape: words_act_words
+      passage: "\"Not that one. Third rung's gone.\" He puts his boot to the foot of the ladder and leans, till you can hear it. \"There's another behind the shed. It's shorter, but it's all there.\""
+    - who: "a ferrywoman, broad, quick to answer"
+      gender: female
+      happened: "You have come down to the landing just as the rope is thrown off."
+      around: "a rope, a full boat, a bell"
+      tells: ["the boat is full", "the next one goes when the bell rings"]
+      shape: act_words
+      passage: "The ferrywoman stops with the rope over her arm and counts heads, then counts them again with a finger. \"Full. I'd have to put one of these in the water. The next goes when you hear the bell.\""
+    - who: "a potter, a young man, shy"
+      gender: male
+      happened: "You have picked up a bowl from his stall and turned it over."
+      around: "a stall, his apron, a crooked bowl"
+      asks: "what you would keep in it"
+      shape: words_act_words
+      passage: "\"That one came out crooked.\" He gets half a hand out to take it back, and puts the hand in his apron. \"What would you keep in it? If it was yours.\""
+    - who: "a mason, loud"
+      happened: "A stone has come loose at the top of the wall you are standing under."
+      around: "a wall, a stone"
+      tells: ["you are to get away from the wall"]
+      mood: danger
+      shape: words
+      passage: "\"Off the wall! Get off the wall!\""
+# (f1058) A letter somebody leaves (npc/letters.py). The person's own table holds what it may say: "I" its writer, "you" the one it is to.
+#   nameless      what one is called whose name the writer does not know
+#   left_out      the second asking: {left}, the lines that the letter does not hold
+#   refused       why one is sent back, {word} being what it holds: figure, that nobody gave; game, that is of the game (its words below, those
+#                 of engine/mentor.py BANNED_WORDS, or a command)
+#   samples       letters of nobody's, sent as earlier turns in this order
+letters:
+  system: |-
+    You write one letter at a time, as the person who sends it. Plain, as in the letters below: ordinary words, short sentences, things that happened and things you could pick up.
+
+    You are told WHO you are, whom the letter is TO, what you KNOW, and what the letter has to SAY. "I" is you, and "you" is the one it is to, all through. Say all of it. Never make up a person, a place or an event.
+
+    Never: comparisons, sayings, talk about life, fear, grief or people in general, a feeling named, a lesson drawn, a promise. Never use a dash. It starts with the name of the one it is to and ends with your name.
+  nameless: "friend"
+  left_out: "The letter leaves out something that it has to SAY:{left}\nWrite it again, whole."
+  refused:
+    figure: "nobody told you '{word}': use only the figures and amounts you were given"
+    game: "'{word}' is a word about a game: write only of the world you live in"
+  game: [command, commands, panel, panels, pane, panes, menu, menus]
+  samples:
+    - who: "Lisbet Tully, a woman, a clerk who keeps the books and the spoons of a big house. Dry, straight-faced, exact about small things."
+      to: "Merrit, my younger brother"
+      know: ["It has rained here for a week.", "There are eleven spoons, and there were eleven last time.", "Somebody gave me a pie."]
+      say: ["I am well, and it is wet here.", "The food is good.", "Get your boots mended before it freezes."]
+      letter: "Merrit,\n\nIt has rained for a week, and the ledgers are damp, and so am I. I counted the spoons again. There are eleven. There were eleven last time.\n\nSomebody gave me a pie. I had all of it.\n\nGet your boots done before it freezes. You always leave it till there's a hole.\n\nLisbet"
+    - who: "Hobb Gant, a man, a drover with a cart. Slow to speak, fair about money."
+      to: "a farmer I have never met, whose gate I broke"
+      know: ["I fell on the gate while I was chasing a pig."]
+      say: ["I broke your gate.", "The coins are for the gate.", "The pig is in your barn."]
+      letter: "To whoever's gate this was,\n\nI fell on it. There was a pig in front of me and I was looking at the pig.\n\nThe coins are for the gate. The pig is in your barn, and he's had a better afternoon than I have.\n\nHobb Gant"
+    - who: "Berrin Marl, a young man, new to catching rats for a living. Cheerful, hard to put off."
+      to: "Idony Brill, who taught me this work"
+      know: ["I took my first contract on my own today: rats in a cellar. The rats won."]
+      say: ["I am back, and not much hurt.", "I left your second-best knife in the cellar.", "I am going down again tomorrow for it."]
+      letter: "Idony,\n\nI'm back. Nothing's missing but a bit of ear, and I've got another one.\n\nThere were more rats than the man said. I'd say there still are. They have your knife, the second-best one. I put it down to open a door.\n\nI'll go down again tomorrow and ask for it.\n\nBerrin"

@@ -14,7 +14,8 @@ sys.path.insert(0, ".")
 import simlib
 simlib.install(simlib.Stub("warrior", 2))
 simlib.quiet_console()
-from engine import pulse, towns
+from engine import mentor, pulse, towns
+from npc import authored
 
 bad = []
 def check(n, ok, x=""):
@@ -37,10 +38,13 @@ for f in game_files():
 check("one writer of a leaving: no other code writes the journal's row", writers == ["engine/pulse.py:journal_gone"], writers)
 check("every caller of remove_npc says whether it was a death", callers and all(said for *_, said in callers), [c for c in callers if not c[2]])
 check("...and it cannot be left out", inspect.signature(pulse.remove_npc).parameters["dead"].default is inspect.Parameter.empty)
-check("Maren's leaving is written alive", "journal_gone(store, npc, npc.gone, t, dead=False)" in open("engine/mentor.py", encoding="utf-8").read())
 
 g = simlib.campaign("leaving_said_664_test", seed=8, location="trading_square")
 ws, store = g.scene, g.store
+her = authored.make(mentor.M["npc"], ws.world)
+her.location = "trading_square"
+pulse.leave_town(store, ws.world, her, ws.minutes, live=ws.live_rows())                  # (f1058) as anyone's stay in a town ends
+check("Maren's leaving is written alive", [r["data"]["dead"] for r in store.journal_tail(5, kind="npc_gone", target=her.id)] == [False])
 ws.enter("tilted_plough")
 npc = next(n for n in ws.present)
 town = {npc.location}

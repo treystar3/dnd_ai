@@ -1,9 +1,9 @@
 """(f825) A line in which nothing was said leaves no claim in a person's memory (docs/design/42 row R4). What was said aloud is decided
 once for the step (scenes/markup.py spoken()); a person still answers a line that is all deed, but what means "the player said this"
 reads the words said: no told row, no promise heard, no name given (knows_as), nothing a bystander overhears, no deal, audience, Orenna
-or clue told from words inside asterisks; a hire keeps no fact or promise from it and Maren no "They told me". Words said in quotes beside
-a deed are kept as before, and a name that is only in the deed is not; plain indirect speech is something said, as before. The stub's
-replies carry every claim field each time, so what is under test is the engine's guard, not what the model chose to send.
+or clue told from words inside asterisks; a hire keeps no fact or promise from it. Words said in quotes beside a deed are kept as before,
+and a name that is only in the deed is not; plain indirect speech is something said, as before. The stub's replies carry every claim
+field each time, so what is under test is the engine's guard, not what the model chose to send.
 Run: python tools/sim/unsaid_825_test.py"""
 import sys
 sys.path.insert(0, ".")
@@ -12,7 +12,7 @@ import simlib
 stub = simlib.Stub("warrior", 825)
 simlib.install(stub)
 SHOWN = simlib.quiet_console()
-from engine import law, mentor, operation, orenna, regard
+from engine import law, operation, orenna, regard
 from engine import reply as reply_rules
 from npc.models import NPC
 
@@ -29,7 +29,7 @@ real = simlib.below()
 
 def chat(**k):
     t = k["format"].get("title")
-    if t in ("NPCReply", "NPCDecision", "NPCSpeech", "CompanionReply", "MentorReply"):
+    if t in ("NPCReply", "NPCDecision", "NPCSpeech", "CompanionReply"):
         ASKED.append((t, set((k["format"].get("properties") or {}))))
         ASKED_TEXT.append(" ".join(str(m.get("content", "")) for m in k["messages"]))
     return real.chat(**k)
@@ -285,90 +285,7 @@ store.save_player(ws.player)
 del stub.companion
 game.close()
 
-# ---- 8. Maren: a line that said nothing is never "They told me"
-g2 = simlib.campaign("unsaid_825_maren", seed=826, location=PLACE, minutes=700, never_mentor=False)
-w2, s2 = g2.scene, g2.store
-w2.enter(PLACE)
-w2.player.mentor.pop("never", None)
-mentor.set_stage(w2.player, "harvest")
-w2.mentor_tick = lambda *a, **k: None
-w2.present = []
-s2.save_player(w2.player)
-
-
-def maren(text, speech="", **step):
-    ASKED.clear()
-    stub.plan = [{"kind": "talk", "target": "", "speech": speech, **step}]
-    w2.turn(text)
-    stub.plan = None
-
-
-def told_maren():
-    return [m.text for m in mentor.make_npc(w2.player, w2.minutes, 1, PLACE).memories if m.text.startswith("They told me")]
-
-
-MSTAGE = "*I sit on a stump, rub my sore shoulder, and tell her my name is Sefa*"
-maren(MSTAGE)
-check("8. Maren, all deed: she answers", any(t == "MentorReply" for t, _ in ASKED), ASKED)
-check("...and it is never what they told her", not any("stump" in t for t in told_maren()), told_maren())
-check("...nor among what the player has said to her", not any(w == "Player" and "stump" in t for w, t in w2.player.mentor.get("chat", [])),
-      w2.player.mentor.get("chat", [])[-3:])
-check("...while her talk keeps the line she answered", any("stump" in t for _, t in w2.player.mentor.get("chat", [])), w2.player.mentor.get("chat", [])[-3:])
-maren('*I wipe the blade clean* "Where did you learn to swing like that?"')
-check("...deed and words: the words are what they told her", any("Where did you learn" in t for t in told_maren()), told_maren())
-maren("I tell Maren I grew up on a farm past the river")
-check("...indirect speech: told, as before", any("farm past the river" in t for t in told_maren()), told_maren())
-w2.player.mentor["chat"] = []
-ASKED.clear()
-from engine import turnlog
-ROWS = []
-_record = turnlog.record
-turnlog.record = lambda turn, text, by, **f: (ROWS.append((text, by, f.get("final"))), _record(turn, text, by, **f))[1]
-WAVE = "*Maren gets a wave from me while I check the snares?*"
-maren(WAVE)
-turnlog.record = _record
-row = next((r for r in reversed(ROWS) if r[0] == WAVE), None)
-check("...her name in a line of deed (f840: named, not called): the reader takes it, not her intercept; its talk with no words runs "
-      "as read (f887: gesture_only is gone), she answers it, and nothing is what they told her",
-      row is not None and row[1] == "interpret" and [(x.get("kind"), x.get("speech", "")) for x in row[2] or []] == [("talk", "")]
-      and any(t == "MentorReply" for t, _ in ASKED) and not any("snares" in t for t in told_maren()), (row, ASKED, told_maren()))
-maren("*Maren gets a wave from me while I check the snares* Anything out here?", speech="Anything out here?")
-check("...and with words in it, read as talk: answered, and the deed is never what they told her",
-      any(t == "MentorReply" for t, _ in ASKED) and not any("snares" in t for t in told_maren()), (ASKED, told_maren()))
-
-# ---- 8b. (f860) a line that is all deed, answered at `hunt`: kept in her talk under the deed's label
-w2.player.mentor["chat"] = []
-mentor.set_stage(w2.player, "hunt")
-ANSWER = "*I shrug and look past her at the road, saying nothing about it*"
-maren(ANSWER)
-chat_rows = w2.player.mentor.get("chat", [])
-check("8b. a line to her that is all deed is kept in her talk under the deed's label",
-      [getattr(mentor, "DEED", "Player (no words)"), ANSWER] in [list(r) for r in chat_rows], chat_rows[-3:])
-check("...and is not among what they told her, nor in her fact sheet's things they have told her",
-      not any("shrug" in t for t in told_maren()) and "shrug" not in mentor.facts(w2.player, PLACE), (told_maren(), chat_rows[-3:]))
-mentor.set_stage(w2.player, "harvest")
-
-# ---- 8c. a word to Maren in a fight
-w2.player.mentor["chat"] = []
-CHOICE[0] = {"kind": "talk", "target": ""}
-wolf = w2.world.bestiary["wolf"]
-w2.combat = CombatScene.begin(w2, wolf, [combat.fighter_from_creature(wolf, 1, "normal", "e0", name="wolf 1")], "Out of the hedge,")
-w2.combat.fight.mentor = True                                  # her fight, as the hunt's is (scenes/mentor_actions.py mentor_wolves)
-with w2.operation("test", "her fight"):
-    w2.store.save_combat(w2.combat.to_json())
-ASKED.clear()
-w2.turn("*a tired nod toward Maren while I keep my guard up and my name, Sefa, to myself*")
-check("8c. in a fight, Maren given a deed alone answers", any(t == "MentorReply" for t, _ in ASKED), ASKED)
-check("...and it is never what they told her", not any(w == "Player" for w, _ in w2.player.mentor.get("chat", []))
-      and not any("tired nod" in t for t in told_maren()), w2.player.mentor.get("chat", [])[-3:])
-ASKED.clear()
-w2.turn('"Maren, which one do I take first?"')
-check("...with words said, it is", any(t == "MentorReply" for t, _ in ASKED) and any("which one do I take" in t for t in told_maren()),
-      (ASKED, w2.player.mentor.get("chat", [])[-3:]))
-w2.combat = None
-g2.close()
-
-# ---- 9. an audience asked for in a deed opens no door
+# ---- 8. an audience asked for in a deed opens no door
 from engine import court
 g3 = simlib.campaign("unsaid_825_court", seed=827, location="lethoria", minutes=120)
 w3, s3 = g3.scene, g3.store
@@ -387,7 +304,7 @@ def ask_keeper(text):
 
 
 said = ask_keeper("*I bow low to the chamberlain and gesture at the doors of the throne room, asking to see the queen*")
-check("9. an audience asked for in a deed: the keeper answers, the door's own line in what they are told", ASKED and "YOU KEEP THE DOOR" in said, said[-400:])
+check("8. an audience asked for in a deed: the keeper answers, the door's own line in what they are told", ASKED and "YOU KEEP THE DOOR" in said, said[-400:])
 check("...and nothing is granted: no audience kept, no answer of a grant told them", not court.admitted(w3, "lethoria_palace")
       and "lethoria_palace" not in w3.player.audiences and "THE ANSWER IS YES" not in said, (w3.player.audiences, said[-300:]))
 w3.end_conversation()

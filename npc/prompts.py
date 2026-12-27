@@ -124,18 +124,18 @@ Respond only with JSON matching the schema."""            # (f307) townsfolk tal
 
 
 def _part(start: str, end: str) -> str:
-    """(f850) A stretch of CONVERSATION_SYSTEM, from `start` up to `end`: what a remark shares with a reply, never written twice."""
+    """(f850) A stretch of CONVERSATION_SYSTEM, from `start` up to `end`."""
     s = CONVERSATION_SYSTEM
     return s[s.index(start):s.index(end, s.index(start))]
 
 
 def _without(text: str, cuts) -> str:
-    """(f850) The shared text less these stretches, each of which must be there (a reply's wording changed fails loudly here).
+    """(f850) The text less these stretches, each of which must be there (a reply's wording changed fails loudly here).
     (f858) A cut may be a pair (stretch, words): the stretch becomes the words, so a rule is kept whole where it is cut."""
     for cut in cuts:
         old, new = cut if isinstance(cut, tuple) else (cut, "")
         if old not in text:
-            raise ValueError(f"REMARK_SYSTEM: the shared text no longer holds {old[:60]!r}")
+            raise ValueError(f"a reply's system prompt no longer holds {old[:60]!r}")
         text = text.replace(old, "", 1) if not new else text.replace(old, new, 1)
     return text
 
@@ -143,7 +143,8 @@ def _without(text: str, cuts) -> str:
 def plainly(system: str, speech: str) -> str:
     """(f1033) A reply's system prompt with no way of talking in it and no word on length, nor what says against `speech`, which describes
     its words."""
-    return _without(system, (ON_ANSWERING_STYLE[1], " Then stop, or add the one thing that matters to you.",
+    return _without(system, ("- Match the length of what was said to you: a few words get a few words back; small talk is a sentence or two, never a speech.\n",
+                             " Then stop, or add the one thing that matters to you.",
                              ("You may leave the rest,\nask them something back, or talk about your own trouble.", "You may leave the rest."),
                              " unless your own way of speaking says otherwise",
                              " Not 'It is a heavy thing, what you carry' but 'That's a lot to deal with', or less.",      # a judging line, held up as right
@@ -151,34 +152,6 @@ def plainly(system: str, speech: str) -> str:
                              "images and comparisons, ", (_part("HOW YOU TALK, when it is given", "\nWhat you know:"), ""),
                              ("personality, voice and concern", "personality and concern"),
                              (_part("  speech: what you say aloud", "  gesture:"), f"  speech: {speech}\n")))
-
-
-ON_ANSWERING_KNOWLEDGE = (                         # (f850) cut from the voice and knowledge stretch (HOW YOU TALK to Your reply): nothing was said to a remark's speaker
-    "\n  If asked about someone not given to you, you have not heard of them.",
-    " (given when they ask about the town)",
-    ("- If they ask for a kind of place or tradesman (a smith, a healer, an inn), answer from WHAT THIS TOWN HAS: name the one there is, or say\n"
-     "  there is none here and where the nearest one is. Never make up a shop, a craftsman or their name.\n",
-     "- Never make up a shop, a craftsman or their name.\n"),                    # (f858) the half about being asked goes, the rule stays
-    "If what they ask about is not there, you do not know where it is found - say so. ",
-    (" what they have said\n  or done in this conversation and", " what has just happened and"),     # (f858) a remark is handed what has just happened as fact
-)
-ON_ANSWERING_STYLE = (                             # (f850) cut from the shared dialogue style rules (data/rules/quirks.yaml), from DIALOGUE STYLE on
-    "- Answer what was just said, first and plainly, the way a person would: a greeting gets a greeting back, a question its answer, thanks "
-    "a word or a nod. Then stop, or add the one thing that matters to you.\n",
-    "- Match the length of what was said to you: a few words get a few words back; small talk is a sentence or two, never a speech.\n",
-    " every reply",                                 # (f858) the rule then reads "or end on a polished conclusion", not an order to summarise
-    "you are asked or ",
-)
-REMARK_SYSTEM = ("You play one ordinary person in a fantasy role-playing game. Something has just happened in front of you, and you say "
-                 "something about it.\n"
-                 + _part("Stay true to them:", "When THEY SAY")
-                 + "RIGHT NOW YOU ARE, when it is given, is how you are for this conversation. WHAT HAS JUST HAPPENED is fact: what you "
-                   "say keeps to it.\n"
-                 + _without(_part("HOW YOU TALK, when it is given", "Your reply:"), ON_ANSWERING_KNOWLEDGE)
-                 + "What you write:\n  speech: what you say aloud, in your voice. "
-                 + _part("No narration inside it.", "  intent:")
-                 + _without(_part(__import__("engine.quirks", fromlist=["style_block"]).style_block(), "Respond only with JSON"), ON_ANSWERING_STYLE)
-                 + "Respond only with JSON matching the schema.")   # (f850) a remark (npc/life.py remark): voice and knowledge as a reply's, no line to answer
 
 
 SPEAK_SYSTEM = """You play one ordinary person in the fantasy world of Meravia, and you write what they say. The request gives who
@@ -313,6 +286,27 @@ def conversation_request(npc, place, trait_lines: list[str], facts, convo: list[
 PROMISE_ASK = ("they_promised: if what was just said to you promises you something (\"I'll bring the herbs by nightfall\"), what was "
                "promised, in a few words (answering more than one, in the block of the one who promised it); if it promises you nothing, "
                "leave it empty. It is their word, not yet done.")       # (f493) given only when the line may promise something (engine/brief.py promised)
+WRITTEN_OF_YOU = 'In {what}, "{they}" is you, and "you" is the stranger:'                   # (f1055) before what data tells of a person in the third person
+PICKED = "Put into reveals the id of each of these that bears on what was just said to you, one or two of them, and none when none does."      # (f1055) their words are found from those
+ANSWER_ASK = ("they_answered: if what was just said to you answers what you asked, their answer to it, in a few of their own words: {keeps}. "
+              "If it answers something else, or nothing, leave it empty.")                  # (f1055) given only while a question of theirs is open
+
+CLEAR_ASK = ("they_are_clear: true if what was just said to you lets you know that they are out of the way, or tells you to strike. "
+             "false if it is a question, or anything else.")                                # (f1057) given only to one who waits on that word in a fight
+
+
+def written_of(npc, what: str) -> str:
+    """(f1055) How the call that tells the model it is this person reads `what` was written of them."""
+    from engine.entities import GENDER
+    return WRITTEN_OF_YOU.format(what=what, they=GENDER.get(npc.gender, "they"))
+
+
+def written_rows(npc, own) -> list[str]:
+    """(f1055) What one written in data has of their own (npc/authored.py Own), as entries of what they also know: how to read it and what
+    always bears, then what may, each with the id the reply is to pick it by."""
+    always, may = [*(text for i, text in own.rows if not i), *own.stands], [f"[{i}] {text}" for i, text in own.rows if i]
+    whose = written_of(npc, "these")
+    return ["\n    - ".join(x) for x in ([whose, *always], [f"{PICKED} {whose}", *may]) if len(x) > 1]
 
 
 def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[tuple[str, str]],
@@ -321,20 +315,20 @@ def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[t
                         land: list[str] = (), buildings: list[str] = (), truth_text: str = "",
                         stance: str = "", voice_fact: str = "", voice_lines: list[str] = (), material: list[str] = (), unsaid: str = "",
                         worn: list[str] = (), now: int | None = None, *, who: str, work: dict | None = None, pronoun: str = "",
-                        promised: bool = False, exemplars: str = "", source_name=None, remark: bool = False, name_line: str = "", plain: bool = False):
+                        promised: bool = False, exemplars: str = "", source_name=None, plain: bool = False, question: dict | None = None, waits: bool = False):
     """(f347) The request in typed parts (engine/prompt.py), so the gateway can tell an instruction from a fact and send back a reply that
-    lifts the instructions' wording. (f850) remark: `player_text` is what has just happened, standing where what they say stands;
-    name_line, the engine's word that they give their name. stance: how they are for this conversation (engine/voice_rules.roll_stance); voice_fact and
+    lifts the instructions' wording. stance: how they are for this conversation (engine/voice_rules.roll_stance); voice_fact and
     voice_lines: their people and tongue, and this reply's lines on how they talk (engine/voice_profile.resident_lines); material: a
     saying offered to be said as it is; unsaid: what they said lately, so they say something new. who (f480): the id of the character
     in front of them, whose view of them (engine/regard.py) the request reads. promised (f493): what was said may promise them
     something, and the reply's contract asks what (PROMISE_ASK). source_name (f827): how they name whom a remembered thing came from.
-    plain (f1033): nothing of how they talk is told, for a reply whose words are written after (npc/voiced.py)."""
+    plain (f1033): nothing of how they talk is told, for a reply whose words are written after (npc/voiced.py). question (f1055): what they
+    asked the character and is still open (npc/models.py Regard.asked), for the reply to read its answer in the line."""
     from engine.prompt import Prompt
     p = Prompt()
     if plain:
         voice_fact, voice_lines, material = "", (), ()
-        npc = npc.model_copy(update={"voice": ""})
+        npc = npc.model_copy(update={"voice": "", "speech": {}})
     p.fact(_identity(npc, place, trait_lines, time_label, nearby, here_with, people_known, buildings, truth_text, land))
     if stance:
         p.instruction(stance, "RIGHT NOW YOU ARE")
@@ -354,14 +348,14 @@ def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[t
     so_far = "\n".join(f"  {who_}: {what}" for who_, what in convo[-10:]) or "  (this is the start of the conversation)"
     p.history(so_far, "THIS CONVERSATION SO FAR")
     p.instruction(exemplars)                                     # (f583) drawn for this call, near the end: the system stays cached
-    if remark:
-        p.fact(player_text, "WHAT HAS JUST HAPPENED")
-        if name_line:
-            p.instruction(name_line)
-        return p
     p.fact(f'THEY SAY: "{player_text}"')                     # (f375) no length: they say what they would say
     if promised:
         p.instruction(PROMISE_ASK, "A PROMISE?")
+    if question:
+        p.fact(f"{written_of(npc, 'this')} {question['what']}", "WHAT YOU HAVE ASKED THEM, AND THEY HAVE NOT ANSWERED")
+        p.instruction(ANSWER_ASK.format(keeps=question["keeps"]), "AN ANSWER?")
+    if waits:
+        p.instruction(CLEAR_ASK, "ARE THEY CLEAR?")
     return p
 
 

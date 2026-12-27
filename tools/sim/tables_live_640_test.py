@@ -30,9 +30,11 @@ sys.path.insert(0, "tools")
 import rows_v16
 from engine import crashlog, mentor
 from engine.session import CampaignSession
+from npc import authored
 from storage import invariants, migrations, playerstable, saves, statehash, worldrow, worldtables
 from storage import campaign as cmod
 from storage.campaign import DB_NAME, CampaignStore, SaveTooNew
+from world import loader
 
 bad = []
 def check(n, ok, x=""):
@@ -193,8 +195,7 @@ s.close()
 # ---- the older steps still read the player and the world
 old = rows_v16.opened("tables_640_older", "stub_party.db")
 MADE.append("tables_640_older")
-p = old.load_player()
-npc = mentor.make_npc(p, old.meta.minutes, 1, "guild_house").model_copy(update={"gone": "", "voice": "a voice drawn for a townsperson"})
+npc = authored.make(mentor.M["npc"], loader.authored()).model_copy(update={"location": "guild_house", "voice": "a voice drawn for a townsperson"})
 old.save_npc(npc)
 hall = old.load_place("guild_house")
 hall.residents.append("maren")

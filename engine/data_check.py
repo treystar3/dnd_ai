@@ -312,8 +312,9 @@ def budget_problems(B: dict | None = None, found: dict | None = None) -> list[st
 
 
 def baseline_problems(base: dict | None = None) -> list[str]:
-    """(f475) data/measured/bundle_d_baseline.yaml, when it is there: its speech tasks are tasks budget.yaml knows, what it measured is
-    among them, and each measure is a number where one is given. A renamed task would otherwise leave Bundle D's gate comparing nothing."""
+    """(f475) data/measured/bundle_d_baseline.yaml, when it is there: what it measured is a task budget.yaml knows and one of its speech
+    tasks, and each measure is a number where one is given. A renamed task would otherwise leave Bundle D's gate comparing nothing.
+    (f1059) A speech task it names and never measured may be one the game no longer has: the file is a record."""
     path = ROOT / "data" / "measured" / "bundle_d_baseline.yaml"
     if base is None:
         if not path.exists():
@@ -328,9 +329,9 @@ def baseline_problems(base: dict | None = None) -> list[str]:
     listed = list(base.get("speech_tasks") or [])
     if not listed:
         bad.append("bundle_d_baseline.yaml speech_tasks: needs the tasks it measures")
-    stray = sorted(set(listed) - known)
+    stray = sorted(set(base.get("tasks") or {}) - known)
     if stray:
-        bad.append("bundle_d_baseline.yaml speech_tasks: budget.yaml does not know " + ", ".join(stray))
+        bad.append("bundle_d_baseline.yaml tasks: budget.yaml does not know " + ", ".join(stray))
     for task, m in (base.get("tasks") or {}).items():
         if task not in listed:
             bad.append(f"bundle_d_baseline.yaml tasks.{task}: not among its speech_tasks")
@@ -485,6 +486,7 @@ def grammar_problems() -> list[str]:
                                                   ("NPCReplyMany(3, promised)", contracts.many_reply(["a", "b", "c"], promised=True)),
                                                   ("NPCReply(no note)", contracts.reply_contract(False, noted=False)),      # (f808)
                                                   ("NPCReply(promised, no note)", contracts.reply_contract(True, noted=False)),
+                                                  ("NPCReply(answered)", contracts.reply_contract(answered=120)),              # (f1055)
                                                   ("NPCReply(heard)", contracts.heard_contract(contracts.NPCReply, ("a", "b"), ("none",)))]     # (f1033)
     for name, cls in items:
         try:
@@ -495,25 +497,26 @@ def grammar_problems() -> list[str]:
 
 
 def ceilings_problems(ceil: dict | None = None) -> list[str]:
-    """(f490) data/measured/prompt_ceilings.yaml, when it is there: every speech task the baseline names has a ceiling, each a whole number
-    of characters, none for a task the baseline does not name; the closing's marks name speech tasks and are numbers."""
+    """(f490) data/measured/prompt_ceilings.yaml, when it is there: every speech task the baseline names and the game has (f1059) has a
+    ceiling, each a whole number of characters, and no other task has one; the closing's marks name the baseline's tasks and are numbers."""
     if ceil is None:
         if not (ROOT / "data" / "measured" / "prompt_ceilings.yaml").exists():
             return []
         ceil = _load("data/measured/prompt_ceilings.yaml") or {}
     bad: list[str] = []
-    listed = set((_load("data/measured/bundle_d_baseline.yaml") or {}).get("speech_tasks") or [])
+    named = set((_load("data/measured/bundle_d_baseline.yaml") or {}).get("speech_tasks") or [])
+    listed = named & set(_load("data/rules/budget.yaml").get("tasks") or {})
     tops = ceil.get("ceilings") or {}
     for task in sorted(listed - set(tops)):
         bad.append(f"prompt_ceilings.yaml ceilings: no ceiling for the speech task {task}")
     for task, v in tops.items():
         if task not in listed:
-            bad.append(f"prompt_ceilings.yaml ceilings.{task}: not a speech task the baseline names")
+            bad.append(f"prompt_ceilings.yaml ceilings.{task}: not a speech task the baseline names and budget.yaml knows")
         n = (v or {}).get("chars") if isinstance(v, dict) else None
         if not isinstance(n, int) or isinstance(n, bool) or n < 1:
             bad.append(f"prompt_ceilings.yaml ceilings.{task}.chars: a whole number of characters above zero")
     marks = ceil.get("closing") or {}
-    for task in sorted(set(marks.get("first_try_tasks") or []) - listed):
+    for task in sorted(set(marks.get("first_try_tasks") or []) - named):
         bad.append(f"prompt_ceilings.yaml closing.first_try_tasks: {task} is not a speech task the baseline names")
     for k in ("first_try_points", "many_points", "npc_conversation_p95"):
         v = marks.get(k)
@@ -604,7 +607,6 @@ def check() -> list[str]:
     Q = _load("data/rules/quirks.yaml")
     B = _load("data/world/banter.yaml")
     P = _load("data/rules/party.yaml")
-    MT = _load("data/world/mentor.yaml")
     peoples_file = {p["id"] for p in _load("data/world/peoples.yaml")}
     bad: list[str] = []
 
@@ -767,12 +769,6 @@ def check() -> list[str]:
     need(bool(AT.get("rule")) and all(k in (Q.get("subtext") or {}) for k in AT.get("when", [])),
          "quirks.yaml answer_told: needs a rule, and 'when' may name only situations in subtext")
 
-    # ---- Maren: where things stand, and what she waits for, apart
-    ch = MT.get("chat") or {}
-    need(bool(ch.get("objective_about")), "mentor.yaml chat.objective_about: needs what talk about the next step sounds like, for the meaning check")
-    for st, spec in (ch.get("stages") or {}).items():
-        need(bool((spec or {}).get("state")) and bool((spec or {}).get("objective")), f"mentor.yaml chat.stages.{st}: needs a state and an objective")
-
     # ---- banter
     hooks = B.get("banter", {}).get("hooks", {})
     for h in ("hurt", "carried", "hard_fight", "lost_fight", "fallen", "promotion", "warned", "player", "mood", "news", "arrival", "weather",
@@ -831,6 +827,8 @@ def check() -> list[str]:
     _mk = (_pulse_rules.get("effects") or {}).get("marks_keep")
     need(isinstance(_mk, int) and not isinstance(_mk, bool) and _mk > 0,
          f"pulse.yaml effects.marks_keep: the most marks a place or a road keeps must be a whole number above 0 (it is {_mk!r})")   # (f540)
+    from engine import pulse as _pu
+    bad += _held("pulse.yaml stays.", _pu.stays_problems, _pulse_rules.get("stays"))             # (f1058) someone placed in a town for a time
     for p_ in _rx.problems({k for k in _kinds if isinstance(k, str)}, set(Q.get("deeds") or {}), set(_load("data/rules/standing.yaml").get("deeds") or {}),
                            {k for k in (_pulse_rules.get("reputation") or {}) if k != "trust_per_point"}, set((_law.get("heat") or {}).get("gain") or {}),
                            set(_law.get("offenses") or {})):
@@ -1251,7 +1249,7 @@ def check() -> list[str]:
     from engine import ground_words
     bad += ground_words.problems()                                     # (f816) the pane's sentences, held to the code that fills them
     bad += data_words_problems()                                       # (f621) no dash in any word of data/ that is told as true
-    bad += slot_problems()                                             # (f836) no bracket in an authored line but a slot the engine fills
+    bad += bracket_problems()                                          # (f836) no bracket in an authored line
     from engine import voice_rules as _vr
     bad += _vr.pool_problems()                                         # (f583) the exemplar pools: enough lines, none dashed, worn or stock
     bad += tables_problems()                                           # (f504) the fight's tables, both ways
@@ -1264,9 +1262,10 @@ def check() -> list[str]:
     bad += model_problems()                                            # (f527) the model ids name the server's files
     bad += world_caps_problems()                                       # (f589) what the world's state keeps of each list
     bad += authored_problems()                                         # (f857) her record's block, made at a campaign's opening
-    bad += hunt_lines_problems()                                       # (f847) her lines for the first hunt's rules
-    bad += meeting_problems()                                          # (f859) her approach's lines and her journal's
-    bad += stands_problems()                                           # (f861) where her lesson stands, a line by stage
+    bad += meeting_problems()                                          # (f859) her approach's line and her journal's
+    bad += day_problems()                                              # (f1054) what she says unasked, knows, hands over and saw, and the troll's fight
+    bad += stands_problems()                                           # (f861, f1055) where she stands with a character, a line for each way
+    bad += letter_problems()                                           # (f1058) the letter she leaves
     bad += creation_skip_problems()                                    # (f855) the choice to skip the first contract, on creation's last page
     bad += notes_problems()                                            # (f851) the first-time notes, held to their hangs and readings
     bad += audit_log_problems()                                        # (f779) the audit folder's window, and a session file's ceiling
@@ -1277,6 +1276,7 @@ def check() -> list[str]:
     bad += deal_problems()                                             # (f878) the deal card's words
     bad += verdicts_problems()                                         # (f1032) the judging-sentence banks and patterns
     bad += voiced_problems()                                           # (f1033) the townspeople's passages
+    bad += noticing_problems()                                         # (f1056) what a watcher notices in a fight
     from engine import inventory as _inventory
     bad += _inventory.word_problems()                                  # (f845) the gift words and the parting words
     from storage import statehash
@@ -1322,6 +1322,12 @@ def voiced_problems(D: dict | None = None) -> list[str]:
     """(f1033) voiced.yaml: npc/voiced.py's own check, on the table as this check read it."""
     from npc import voiced
     return voiced.problems((_load("data/rules/voiced.yaml") or {}) if D is None else D)
+
+
+def noticing_problems(D: dict | None = None) -> list[str]:
+    """(f1056) noticing.yaml: engine/noticing.py's own check, on the table as this check read it."""
+    from engine import noticing
+    return noticing.problems((_load("data/rules/noticing.yaml") or {}) if D is None else D)
 
 
 def verdicts_problems(V: dict | None = None) -> list[str]:
@@ -1381,12 +1387,22 @@ def world_caps_problems(E: dict | None = None, P: dict | None = None, C: dict | 
     return bad
 
 
+def _held(where: str, check, *table) -> list[str]:
+    """(f1054) What a module's own check says of its table, each after `where`: a shape it cannot read is one thing wrong too."""
+    try:
+        return [f"{where}{x}" for x in check(*table)]
+    except (KeyError, TypeError, AttributeError) as e:
+        return [f"{where.rstrip(' .')}: its shape is broken ({type(e).__name__}: {e})"]
+
+
 def authored_problems(N: dict | None = None) -> list[str]:
     """(f857) The block a person written in data is made from (mentor.yaml npc, npc/authored.py): its id, a role and a people of the
     data, a gender and a tier of those allowed, an epithet and a description, no dash in any of its words, and each row of what they
-    know with an id and its text."""
+    know with an id and its text. (f1054) Its traits are of traits.yaml and go together, its concern has words, and its own voice is
+    sound (npc/unasked.py own_problems)."""
     from engine.entities import GENDER
     import typing
+    from npc import traits, unasked
     from npc.models import NPC
     N = (_load("data/world/mentor.yaml") or {}).get("npc") if N is None else N
     N = N if isinstance(N, dict) else {}
@@ -1411,10 +1427,22 @@ def authored_problems(N: dict | None = None) -> list[str]:
     if not isinstance(rows, list) or not all(isinstance(r_, dict) and isinstance(r_.get("id"), str) and r_["id"].strip()
                                              and isinstance(r_.get("text"), str) and r_["text"].strip() for r_ in rows):
         out.append(f"{at} knows: each row needs an id and its text")
-    if isinstance(rows, list) and any(isinstance(r_, dict) and "about" in r_ and not (isinstance(r_["about"], str) and r_["about"].strip())
-                                      for r_ in rows):
-        out.append(f"{at} knows: a row's `about` is what a line must be about for it to be handed, words, not empty")   # (f861)
-    words = [(k, N[k]) for k in ("name", "epithet", "description", "personality", "voice", "gone", "news") if isinstance(N.get(k), str)]
+    held = [r_ for r_ in rows if isinstance(r_, dict)] if isinstance(rows, list) else []
+    lines = [r_["asked"] for r_ in held if "asked" in r_]
+    if not all(isinstance(x, list) and x and all(isinstance(s, str) and s.strip() for s in x) for x in lines):
+        out.append(f"{at} knows: a row's `asked` is a list of lines that ask for it, each in words")   # (f861)
+    out += [f"{at} knows {r_.get('id')}: `says` is their own words for it" for r_ in held if "says" in r_ and not (isinstance(r_["says"], str) and r_["says"].strip())]
+    out += [f"{at} knows {r_.get('id')}: `brings` is yes, and needs its `asked`" for r_ in held if "brings" in r_ and not (r_["brings"] is True and r_.get("asked"))]   # (f1055)
+    if len({str(r_.get("id")) for r_ in held}) < len(held):
+        out.append(f"{at} knows: each row's id is its own")
+    catalog, given = traits.load_traits(), N.get("traits") or []
+    out += [f"{at} traits: there is no '{t}' in traits.yaml" for t in given if t not in catalog.traits]
+    out += [f"{at} traits: '{t}' does not go with those before it" for i, t in enumerate(given) if not catalog.fits(t, given[:i])]
+    if "concern" in N and not str(N["concern"] or "").strip():
+        out.append(f"{at} concern: what weighs on them, words, not empty")
+    if "own" in N:
+        out += _held(f"{at} own.", unasked.own_problems, N["own"])
+    words = [(k, N[k]) for k in ("name", "epithet", "description", "personality", "voice", "gone", "news", "concern") if isinstance(N.get(k), str)]
     words += [(f"samples {i}", x) for i, x in enumerate(N.get("samples") or []) if isinstance(x, str)]
     words += [(f"knows {r_.get('id', i)}", r_.get("text")) for i, r_ in enumerate(rows if isinstance(rows, list) else [])
               if isinstance(r_, dict) and isinstance(r_.get("text"), str)]
@@ -1441,32 +1469,12 @@ def creation_skip_problems(LK: dict | None = None) -> list[str]:
     return out
 
 
-HUNT_LINES = ("no_run", "no_talk", "yours", "no_fight")
-
-
-def hunt_lines_problems(MT: dict | None = None) -> list[str]:
-    """(f847) What she says of the first hunt's rules (mentor.yaml lessons): why there is no running and no talking to the wolves, that
-    the hunt is the player's, and her answer when asked to fight it for them; each a list of lines, none empty, none dashed."""
-    MT = _load("data/world/mentor.yaml") if MT is None else MT
-    out = []
-    for k in HUNT_LINES:
-        v = (MT.get("lessons") or {}).get(k)
-        if not (isinstance(v, list) and v and all(isinstance(x, str) and x.strip() for x in v)):
-            out.append(f"mentor.yaml lessons.{k}: needs her lines, a list of them, none empty")
-        elif any(DASHED.search(x) for x in v):
-            out.append(f"mentor.yaml lessons.{k}: a dash in words the player reads (owner's rule)")
-    return out
-
-
-MEETING_LINES = (("meeting", "fact"), ("meeting", "fact_unarmed"), ("meeting", "fallback"), ("meeting", "arrived"), ("journal", "lesson"), ("journal", "after"),
-                 ("journal", "known"), ("signed", "fact"), ("signed", "fallback"))
+MEETING_LINES = (("meeting", "arrived"), ("journal", "lesson"), ("journal", "after"), ("journal", "known"), ("hunt", "kept"))
 
 
 def meeting_problems(MT: dict | None = None) -> list[str]:
-    """(f859) Her approach and her journal (mentor.yaml meeting, journal): each a line, none empty, none dashed; the fallback (F1) gives
-    her first name as a word and the fee's {fee}, and the arrival's line names the {label} she is known by. (f862) The signing's (signed):
-    its fact (E2) and fallback (F2) the same, each naming the fee as {fee}."""
-    import re
+    """(f859) Her approach, her journal and (f1056) the refusal to hand the hunt back (mentor.yaml meeting, journal, hunt.kept): each a line, none
+    empty, none dashed; the arrival's line names the {label} she is known by."""
     MT = _load("data/world/mentor.yaml") if MT is None else MT
     out = []
     for block, k in MEETING_LINES:
@@ -1475,36 +1483,50 @@ def meeting_problems(MT: dict | None = None) -> list[str]:
             out.append(f"mentor.yaml {block}.{k}: needs its words, a line, not empty")
         elif DASHED.search(v):
             out.append(f"mentor.yaml {block}.{k}: a dash in words the player reads (owner's rule)")
-    first = str(MT.get("name") or "").split()[0] if str(MT.get("name") or "").split() else "-"
-    fb = str((MT.get("meeting") or {}).get("fallback") or "")
-    if fb and not (re.search(rf"\b{re.escape(first)}\b", fb) and "{fee}" in fb):
-        out.append(f"mentor.yaml meeting.fallback: needs her first name ({first}) as a word, so it gives her name, and the fee as {{fee}}")
-    if re.search(r"\barmed\b", str((MT.get("meeting") or {}).get("fact_unarmed") or "")):
-        out.append("mentor.yaml meeting.fact_unarmed: the fact for one empty-handed does not call them armed")
     if "{label}" not in str((MT.get("meeting") or {}).get("arrived") or "{label}"):
         out.append("mentor.yaml meeting.arrived: needs {label}, how the character knows the one who comes over")
-    out += [f"mentor.yaml signed.{k}: needs the fee as {{fee}}" for k in ("fact", "fallback")
-            if (MT.get("signed") or {}).get(k) and "{fee}" not in str((MT.get("signed") or {}).get(k))]
     return out
 
 
-STANDS = ("", "met", "board", "hunt", "harvest")                      # (f861) her stages with a line of their own; `done` reads harvest's
+def day_problems(MT: dict | None = None) -> list[str]:
+    """(f1054) What she says unasked (mentor.yaml day), with what is handed over and what she saw (f1056) and what she knows (f1055):
+    engine/mentor.py's own check. Her approach gives her name, so the written lines of its rows do."""
+    from engine import mentor
+    from llm.contracts import says_name
+    MT = _load("data/world/mentor.yaml") if MT is None else MT
+    out = _held("mentor.yaml ", mentor.problems, MT)
+    meets = [] if out else [r for r in MT["day"] if (r.get("when") or {}).get("event") == "approach"]
+    return out + [f"mentor.yaml day {r['id']}: needs her name in a line, for when no call gives it" for r in meets
+                  if not says_name(" ".join(t["line"] for t in r.get("tells") or ()), MT["name"])]
+
+
+STANDS = {**dict.fromkeys(("new", "met", "board", "hunt", "harvest", "done", "last_day", "without"), set()), "since": {"when"}, "looks": {"people_a"}, "armed": {"weapon_a"}}      # (f1055) each, and its slots
 
 
 def stands_problems(MT: dict | None = None) -> list[str]:
-    """(f861) Where her lesson stands (mentor.yaml stands, engine/mentor.py stands_line): a line for each of her stages that has one
-    and for no other, none empty, none dashed (the owner's rule holds for what the model is handed too)."""
+    """(f861, f1055) Where she stands with a character (mentor.yaml stands, engine/mentor.py stands): a line for each of the ways it can be and
+    for no other, none empty, with the slots it is filled with and no other, none dashed (the owner's rule holds for what the model is handed too)."""
     MT = _load("data/world/mentor.yaml") if MT is None else MT
     got = (MT or {}).get("stands")
     got = got if isinstance(got, dict) else {}
-    out = [f"mentor.yaml stands: '{k}' is not one of her stages with a line {list(STANDS)}" for k in got if k not in STANDS]
-    for k in STANDS:
+    out = [f"mentor.yaml stands: '{k}' is not one of the ways she stands with a character {list(STANDS)}" for k in got if k not in STANDS]
+    for k, slots in STANDS.items():
         v = got.get(k)
         if not (isinstance(v, str) and v.strip()):
-            out.append(f"mentor.yaml stands.{k or '(not met)'}: needs its line, not empty")
+            out.append(f"mentor.yaml stands.{k}: needs its line, not empty")
         elif DASHED.search(v):
-            out.append(f"mentor.yaml stands.{k or '(not met)'}: a dash in its words (owner's rule)")
+            out.append(f"mentor.yaml stands.{k}: a dash in its words (owner's rule)")
+        elif set(re.findall(r"\{(\w*)\}", v)) != slots:
+            out.append(f"mentor.yaml stands.{k}: a place for each of {', '.join(sorted(slots)) or 'nothing'}, and for nothing else")
     return out
+
+
+def letter_problems(MT: dict | None = None) -> list[str]:
+    """(f1058) The letter she leaves (mentor.yaml letter), held to the words and the slots engine/mentor.py gives it (npc/letters.py)."""
+    from engine import mentor
+    from npc import letters
+    MT = _load("data/world/mentor.yaml") if MT is None else MT
+    return _held("mentor.yaml letter ", letters.table_problems, MT.get("letter"), mentor.LETTER_SLOTS, mentor.LETTER_WHEN)
 
 
 def notes_problems(T: dict | None = None) -> list[str]:
@@ -1530,6 +1552,9 @@ def notes_problems(T: dict | None = None) -> list[str]:
         if not isinstance(reads, str) or reads not in notes.READINGS:
             out.append(f"notes.yaml {nid}.reads: {reads!r} is no reading of engine/notes.py ({', '.join(notes.READINGS)})")
         fills = set(notes.READINGS[reads][1]) if isinstance(reads, str) and reads in notes.READINGS else set()
+        share = r.get("health_share")                # (f1058)
+        if reads in notes.NEEDS_SHARE and not (isinstance(share, (int, float)) and not isinstance(share, bool) and 0 < share <= 1):
+            out.append(f"notes.yaml {nid}.health_share: its reading {reads!r} needs a share of health above 0 and at most 1, not {share!r}")
         for key in ("text", "text_terminal"):
             text = r.get(key)
             if key == "text_terminal" and text is None:
@@ -1638,8 +1663,7 @@ NOT_TOLD = ("label", "rule", "structure", "note")                     # (f621) w
 
 
 def data_docs(root: Path, skip: tuple = ()):
-    """(f836) Every data file under root as (file, what it parses to), the folders in skip left out: the one reader of data/ that
-    data_strings and slot_problems share."""
+    """(f836) Every data file under root as (file, what it parses to), the folders in skip left out."""
     import json
     from core import yamlio
     for f in sorted(root.rglob("*")):
@@ -1724,123 +1748,28 @@ ANY_BRACKET = re.compile(r"\[(?!\s*h\d+\s*\])[^\]\n]*\]")               # (f836)
 
 
 NAMED_COMMAND = re.compile(r"(?<![A-Za-z])'(?:cast|use)\s+(?!(?:a|an|the|your|my|it|this|that|one|some|any)\b)[A-Za-z][^']*'(?![A-Za-z])",
-                           re.I)   # (f836) only 'cast X' and 'use X' in single quotes: see slot_problems
+                           re.I)   # (f836) only 'cast X' and 'use X' in single quotes: see bracket_problems
 
 
-def slot_problems(root: Path | None = None, table: dict | None = None, aims: dict | None = None, where: dict | None = None) -> list[str]:
-    """(f836) An authored line holds no bracket the output gate would refuse unless it is a slot declared in data/rules/slots.yaml (which
-    engine/slots.py fills from a character's record), and a slot stands only under a key that slots.yaml filled_at says is read through
-    the filler (a slot anywhere else would reach its reader as a bracket); a list that holds a slotted line holds one with no slot to say
-    when nothing fills it, or its build falls back (slot_fallback beside it) to a list that does; and aims.foe and aims.self are the
-    fight's own (engine/combat.py FOE_EFFECTS, SELF_EFFECTS).
-    A command the player is told to type should not name an ability outright ('cast fireball ...': abilities are made per character,
-    so a line says [spell] and the engine fills it). That check sees only 'cast X' and 'use X' in single quotes:
-    a command in double quotes, other verbs ('shoot', 'throw') and unquoted commands are not seen, and an item is not told from an
-    ability ('use rope').
-    Every string in data/ is read but the folders storage/statehash.py NOT_GAME names (recordings, measurements, what only the tools
-    read), by two rules and no list: a string with regex syntax no prose writes (an escape, a group's (?:, a negated class, a counted
-    repeat after a class) is a pattern the engine compiles, and a bracket of JSON ([] or one opening with a quote) is the shape of a
-    model's answer. The gate's own test (hygiene.NOTE) judges what is left with the slots taken out, and so does any other bracket:
-    NOTE wants the marks of a note, and a bare [thing] would otherwise pass."""
+def bracket_problems(root: Path | None = None) -> list[str]:
+    """(f836) No line of data/ holds a bracket the output gate would refuse (hygiene.NOTE), nor any other: NOTE wants the marks of a note,
+    and nothing fills a bare [thing] before it reaches the page. A pattern the engine compiles and a bracket of JSON, the shape of a
+    model's answer, are no such line. The folders storage/statehash.py NOT_GAME names are not read.
+    A command the player is told to type should not name an ability outright ('cast fireball ...': abilities are made per character).
+    That check sees only 'cast X' and 'use X' in single quotes: a command in double quotes, other verbs ('shoot', 'throw') and unquoted
+    commands are not seen, and an item is not told from an ability ('use rope')."""
     from engine import hygiene
     from storage import statehash
-    F = _load("data/rules/slots.yaml") if table is None else {}
-    T = (F.get("fills") or {}) if table is None else table
-    A = (F.get("aims") or {}) if aims is None else aims
-    W = (F.get("filled_at") or {}) if where is None else where
     out = []
-    if not isinstance(T, dict) or not T:
-        return ["slots.yaml fills: needs the slots (name: {resource, in_fight, aim, empty})"]
-    from core.models import Effect, Resource, UseContext
-    from engine.combat import FOE_EFFECTS, SELF_EFFECTS
-    for k, code, name in (("foe", FOE_EFFECTS, "FOE_EFFECTS"), ("self", SELF_EFFECTS, "SELF_EFFECTS")):
-        if set(A.get(k) or ()) != set(code):
-            out.append(f"slots.yaml aims.{k}: is the fight's own, {', '.join(code)} (engine/combat.py {name})")
-    for k, v in A.items():
-        if not v or not set(v) <= {e.value for e in Effect}:
-            out.append(f"slots.yaml aims.{k}: needs some of the effects, {', '.join(e.value for e in Effect)}")
-    for name, s in T.items():
-        s = s if isinstance(s, dict) else {}
-        if not re.fullmatch(r"[A-Za-z]+", str(name)):
-            out.append(f"slots.yaml fills.{name}: a slot is one word of letters")
-        if not s.get("resource") or not set(s["resource"]) <= {r.value for r in Resource}:
-            out.append(f"slots.yaml fills.{name}.resource: needs some of {', '.join(r.value for r in Resource)}")
-        if not s.get("in_fight") or not set(s["in_fight"]) <= {c.value for c in UseContext}:
-            out.append(f"slots.yaml fills.{name}.in_fight: needs some of {', '.join(c.value for c in UseContext)}")
-        if s.get("aim") is not None and s["aim"] not in A:
-            out.append(f"slots.yaml fills.{name}.aim: is one of {', '.join(A)} or left out")
-        if s.get("empty") != "drop_line":
-            out.append(f"slots.yaml fills.{name}.empty: needs drop_line (a line nothing fills is left out)")
-    slot = re.compile(r"\[\s*(?:" + "|".join(re.escape(str(n)) for n in T) + r")\s*\]")
-    base = ROOT / "data" if root is None else root
-    skip = tuple(statehash.NOT_GAME)
-
-    def words(s: str) -> bool:
-        return not PATTERN.search(s)
-
-    if not isinstance(W, dict):
-        out.append("slots.yaml filled_at: needs the files and keys read through engine/slots.py (file: [key, ...])")
-        W = {}
-    docs = dict(data_docs(base, skip))
-    for f, keys in W.items():
-        for key in keys or ():
-            node = docs.get(f)
-            for k in str(key).split("."):
-                node = node.get(k) if isinstance(node, dict) else None
-            if node is None:
-                out.append(f"slots.yaml filled_at.{f}: {key} is not in data/{f}: name a key that stands there")
-    filled = {(f, tuple(str(key).split("."))) for f, keys in W.items() for key in (keys or ())}
-
-    for rel, path, s in data_strings(base, skip):
-        if not words(s):
+    for rel, path, s in data_strings(ROOT / "data" if root is None else root, tuple(statehash.NOT_GAME)):
+        if PATTERN.search(s):
             continue
-        left = JSON_BRACKET.sub("", slot.sub("", s))
-        m = hygiene.NOTE.search(left) or ANY_BRACKET.search(left)
-        if m:
-            out.append(f"data/{rel} {'.'.join(path)}: a bracket the output gate would refuse, and no slot in data/rules/slots.yaml is it "
-                       f"({m.group(0).strip()!r}): write the words, or declare the slot")
-        m = slot.search(s)
-        if m and not any(f == rel and path[:len(k)] == k for f, k in filled):
-            out.append(f"data/{rel} {'.'.join(path)}: a slot ({m.group(0)}) where no reader fills it (data/rules/slots.yaml filled_at): it would "
-                       f"reach the page as a bracket; write the words, or read this key through engine/slots.py and add it there")
-        m = NAMED_COMMAND.search(s)
-        if m:
+        left = JSON_BRACKET.sub("", s)
+        if m := hygiene.NOTE.search(left) or ANY_BRACKET.search(left):
+            out.append(f"data/{rel} {'.'.join(path)}: a bracket the output gate would refuse ({m.group(0).strip()!r}): write the words")
+        if m := NAMED_COMMAND.search(s):
             out.append(f"data/{rel} {'.'.join(path)}: a command that may name an ability outright ({m.group(0)}): an ability is a character's "
-                       f"own, so if it is one, say it through a slot; if it is an item or a thing of the world, put it another way, as this "
-                       f"check cannot tell the two apart")
-
-    def lists(x, path):
-        if isinstance(x, dict):
-            for k, v in x.items():
-                if isinstance(v, str) and words(v) and slot.search(v):
-                    yield path + (str(k),), None, x                   # a line on its own: there is no other to say
-                yield from lists(v, path + (str(k),))
-        elif isinstance(x, list):
-            mine = [v for v in x if isinstance(v, str) and words(v)]
-            yield path, [bool(slot.search(v)) for v in mine], None
-            for v in x:
-                yield from lists(v, path)
-
-    def plain(folder, build, seen=()):
-        """Does this build's list, or the one it falls back to, hold a line with no slot?"""
-        held = [isinstance(v, str) and words(v) and not slot.search(v) for v in (folder.get(build) or [])]
-        if any(held):
-            return True
-        nxt = (fall or {}).get(build)
-        return nxt is not None and nxt not in seen and plain(folder, nxt, seen + (build,))
-
-    for rel, doc in docs.items():
-        fall = doc.get("slot_fallback") if isinstance(doc, dict) else None
-        for path, held, alone in lists(doc, ()):
-            if held is not None and not (any(held) and all(held)):
-                continue
-            folder = doc
-            for k in path[:-1]:
-                folder = folder[k] if isinstance(folder, dict) else {}
-            if held is not None and isinstance(folder, dict) and (fall or {}).get(path[-1]) and plain(folder, path[-1]):
-                continue                                              # every line holds a slot, and the fallback has one that does not
-            out.append(f"data/{rel} {'.'.join(path)}: a slotted line with no line without a slot beside it in its list, and no slot_fallback "
-                       f"to a list that has one: a character who brings nothing to fill the slot would have nothing to be told")
+                       f"own, so put it another way; an item or a thing of the world too, as this check cannot tell them apart")
     return out
 
 

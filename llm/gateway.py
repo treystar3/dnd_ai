@@ -170,12 +170,6 @@ def _count(name: str, once: set) -> None:
             CHECKED[name] += 1
 
 
-def _names_in(result, name: str) -> bool:
-    """(f850) Whether the answer's speech gives the name (llm/contracts.py says_name)."""
-    from llm.contracts import says_name
-    return says_name(" ".join(text for _, text in result.spoken()), name)
-
-
 def _tally(task: str, ok: bool, attempts: int) -> None:
     """Each task's calls, failures and tries, and the last few hundred calls' outcomes. (f782) Never costs the call it tallies."""
     from engine import crashlog
@@ -280,7 +274,6 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
     purse_sent = False                          # (f797) ...or for coin the purse does not show moving
     passage_sent = False                        # (c149) evidence checks on the same draft share one ordinary retry
     stiff_sent = False                          # (f714) speech sent back once already for reading stiff
-    name_sent = False                           # (f850) ...or for a name the speaker was told to give
     counted: set = set()                        # (f719) what this call has added to CHECKED
     transport = False                           # (f449) whether the call itself failed (a timeout, the server), as against every answer refused
     failure = ""                                # (f516) the last try's failure kind, '' when it was answered (and the answer refused)
@@ -405,13 +398,12 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                         kind, found = hygiene.problem(task, result)
                         if kind:
                             reason = f"{hygiene.reason(kind)} (not '{found}')"
-                        elif not phantom_sent and attempt < retries:     # (f701) a creature not here: sent back once, never the telling lost
+                        elif not phantom_sent and attempt < retries:     # (f701) a creature or (f1058) a person not here: sent back once, never the telling lost
                             from engine import phantoms
                             if task in hygiene.NARRATOR:
                                 _count("told", counted)
-                            ghost = phantoms.found(task, _told(result), str(request))
-                            if ghost:
-                                reason, phantom_sent = phantoms.reason(ghost), True
+                            if ghost := phantoms.problem(task, _told(result), str(request)):
+                                reason, phantom_sent = ghost, True
                                 _count("phantom", counted)
                     if cat:
                         reason = f"{guard.script_reason() if cat == 'script' else guard.reason(cat)} (not '{hit}')"   # (f370) the word named, or the model writes it again
@@ -436,10 +428,6 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                     if any(hygiene.stiff_speech(text) for who, text in result.spoken() if who not in easy):
                         reason, stiff_sent = hygiene.stiff_reason(), True
                         _count("stiff", counted)
-            named = str((validation_context or {}).get("gives_name") or "")        # (f850) the engine told them to give their name
-            bare = bool(named) and not reason and not relaxed and hasattr(result, "spoken") and not _names_in(result, named)
-            if bare and not name_sent and attempt < retries:                          # sent back once; the next answer stands
-                reason, name_sent, bare = f"you were to give them your name, {named.split()[0]}, and what you say does not", True, False
             checks = (validation_context or {}).get("passage_check")
             if checks:
                 from llm import passage_checks
@@ -447,12 +435,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                 if correction:
                     reason, passage_sent = correction, True
             if not reason:
-                if bare:
-                    _debug(f"{task}: the answer stood without the name {named.split()[0]!r} it was told to give")
-                extra = {"name_stood": "without the name"} if bare else {}
-                if passage_rows:
-                    extra["passage_checks"] = passage_rows
-                with tagged(**extra) if extra else contextlib.nullcontext():
+                with tagged(passage_checks=passage_rows) if passage_rows else contextlib.nullcontext():
                     _log(task, attempt, elapsed, messages, raw, None, usage, shape=form, **earlier)
                 audit.record(task, attempt, elapsed, messages, raw, None, typed, config.MODEL, **earlier)
                 from engine import guard, hygiene, names

@@ -18,7 +18,7 @@ def audience_contract(refs):
 def visible_people(ws, actor):
     people = {n.id: addressing.forms_of(n, actor) for n in ws.present if not n.gone}
     for p in truth.scene_of(ws).present_people():
-        if p.kind in ("hire", "maren", "companion"):
+        if p.kind in ("hire", "companion"):
             people[p.id] = addressing.called(p.label, p.name, p.role)
     return people
 

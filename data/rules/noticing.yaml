@@ -1,0 +1,10 @@
+# (f1056) What someone watching a fight can see a fighter do (engine/noticing.py): how much of a thing is worth a word. A share is of that
+# fighter's own whole health. Checked at startup (engine/data_check.py noticing_problems).
+
+low: 0.35              # at or under this share of their health, with something to drink carried
+split_rounds: 2        # two foes struck within this many rounds, the round just fought counted: going from one to the next
+unused_rounds: 3       # this many rounds of plain blows before an ability left unused is noticed
+open_hits: 3           # this many blows taken, from two foes or more, by one who has never guarded...
+open_rounds: 2         # ...within this many rounds, the round just fought counted
+hardly: 0.15           # a fight whose blows took less than this share of their health hardly touched them
+badly: 0.5             # and one whose blows took this share or more hurt them badly

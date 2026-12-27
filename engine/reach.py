@@ -4,8 +4,8 @@ The dialogue frames say what someone does as they speak. Left to itself a small 
 hand on her sword hilt in ten frames of nineteen, because her only example gesture was the hilt and the sword her only prop. Instead of
 policing the habit, the frame is shown what is really there: the speaker's own tools (data/rules/reach.yaml by trade), the place they
 stand in, what they sell and keep in stock, what lies on the ground, what they carry. And it is told the moment: easy, or tense and why
-(a stranger who may be a bandit, someone the watch wants, a captor and their prisoner, a fight). Hands then follow the world: the smith
-works the iron, the clerk stamps a slip, Maren's hand stays near the hilt while she weighs a stranger and comes away once she knows them."""
+(a stranger they distrust, someone the watch wants, a captor and their prisoner, a fight). Hands then follow the world: the smith
+works the iron, the clerk stamps a slip, a hand goes to a hilt when there is something to fear."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -31,13 +31,16 @@ def within(role: str = "", place_type: str = "", carries: list[str] | None = Non
     return out[:R["most"]]
 
 
-def moment(role: str = "", trust: int | None = None, heat_tier: str = "", fight: bool = False, wary: str = "") -> str:
-    """'easy', or 'tense - why'. `wary` is a reason the caller already knows (Maren weighing a stranger)."""
+def about(place_type: str) -> list[str]:
+    """(f1055) The small things of such a place that are not anyone's to work with."""
+    return list(R["about"][place_type])
+
+
+def moment(role: str = "", trust: int | None = None, heat_tier: str = "", fight: bool = False) -> str:
+    """'easy', or 'tense - why'."""
     T = R["tense"]
     if fight:
         return "tense - in the middle of a fight"
-    if wary:
-        return f"tense - {wary}"
     if role in T["roles"]:
         return "tense - a prisoner facing the one who holds them"
     if role in T["watch_roles"] and heat_tier in ("confront", "wanted"):
@@ -52,6 +55,8 @@ def problems(roles: set[str], place_types: set[str]) -> list[str]:
     bad = [f"reach.yaml tools: '{r}' is not a role" for r in R["tools"] if r not in roles]
     bad += [f"reach.yaml tools: the role '{r}' has nothing listed to hand" for r in sorted(roles) if not R["tools"].get(r)]
     bad += [f"reach.yaml places: '{t}' is no place's type" for t in R["places"] if t not in place_types]
+    bad += [f"reach.yaml about: '{t}' is no place's type" for t in R["about"] if t not in place_types]
+    bad += [f"reach.yaml about: the place type '{t}' needs what is around in it" for t in sorted(place_types) if not R["about"].get(t)]
     bad += [f"reach.yaml tense: '{r}' is not a role" for r in R["tense"]["roles"] + R["tense"]["watch_roles"] if r not in roles]
     if not isinstance(R.get("most"), int) or R["most"] < 1:
         bad.append("reach.yaml most: needs a whole number of at least 1")

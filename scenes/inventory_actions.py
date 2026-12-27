@@ -344,7 +344,7 @@ class InventoryActions:
                     if any(re.search(r"(?<!\w)" + re.escape(v) + r"\s+(?:it|them)\b", clause, re.I) for v in verbs):
                         return False
                     if index and kind == plan[index - 1].kind == "sell":
-                        from engine.mentor import WORD_NUM
+                        from engine.figures import WORD_NUM
                         # (c273) "Two more to her" repeats the immediately preceding offer.
                         head = re.split(r"\b(?:to|for)\b", clause.casefold(), maxsplit=1)[0].strip().removesuffix(" more")
                         if head.isdecimal() or head in WORD_NUM:
@@ -442,28 +442,38 @@ class InventoryActions:
         self.refuse_for(self.acting, self.HOLD_OFF, needed_by_rest=False, shown=not told)
         return True
 
-    def to_pack(self, item: Item, why: str = "") -> Stowed:
-        """Add to the pack; anything that does not fit is left on the ground here. (f417) It says which, and the turn's record keeps both,
-        so no passage pockets what lies on the ground: a night's after-fight passage slid an amulet into a pocket a line after the game
-        had left it on the ground, and the player reached for it later and was told it was not there."""
+    def to_pack(self, item: Item, who: str = "") -> Stowed:
+        """Add to the pack of the character `who` (f1056, by id; the acting one when none is named); anything that does not fit is left on
+        the ground there. (f417) It says which, and the turn's record keeps both, so no passage pockets what lies on the ground: a night's
+        after-fight passage slid an amulet into a pocket a line after the game had left it on the ground, and the player reached for it
+        later and was told it was not there."""
         # (c270) An award names the actual pack slots that received it.
-        credited = {}
-        leftover = inv.add(self.pack, item, self.pack_slots(), credited=credited)
+        who, credited = who or self.acting, {}
+        me = self.player_of(who)
+        leftover = inv.add(me.character.inventory, item, self.pack_slots() if who == self.acting else R["pack_slots"], credited=credited)
         kept = None
         if credited:
             kept = item.model_copy(update={"uid": next(iter(credited)), "quantity": sum(credited.values())})
-            row = ledger.add("gained", item=kept.uid, lots=list(credited), quantities=credited, of=self.acting,
+            row = ledger.add("gained", item=kept.uid, lots=list(credited), quantities=credited, of=who,
                              say=inv.gained_say(inv.label(kept)))
-            operation.transfer(self.acting, "in", inv.label(kept), row)
+            operation.transfer(who, "in", inv.label(kept), row)
         if leftover:
-            state = self.store.load_place(self.player.location)
+            state = self.store.load_place(me.location)
             inv.leave_on_ground(state, leftover, self.minutes)
             self.store.save_place(state)
-            console.note(f"No room in your pack, so you leave {inv.label(leftover)} on the ground here.")
-            where = self.world.places[self.player_of(self.acting).location].name      # (f891) the place named: "here" is stale elsewhere
-            ledger.add("left", item=leftover.uid, of=self.acting, say=left_lying_fact(leftover, where))
-            operation.transfer(self.acting, "left", inv.label(leftover))
+            if who == self.acting:
+                console.note(f"No room in your pack, so you leave {inv.label(leftover)} on the ground here.")
+            where = self.world.places[me.location].name      # (f891) the place named: "here" is stale elsewhere
+            ledger.add("left", item=leftover.uid, of=who, say=left_lying_fact(leftover, where))
+            operation.transfer(who, "left", inv.label(leftover))
         return Stowed(kept, leftover, tuple(credited))
+
+    def to_keys(self, key: KeyItem, who: str = "") -> None:
+        """(f1056) A key item is the character `who`'s from here on (by id; the acting one's when none is named), and the turn's record has it
+        come in, as it has what goes in the pack."""
+        who = who or self.acting
+        self.player_of(who).character.key_items.append(key)
+        operation.transfer(who, "in", key.name)
 
     def ground_here(self) -> list[Item]:
         """(f492) What lies here, read and never written: the understanding asks it outside any operation, with the write fence armed (a
@@ -515,25 +525,27 @@ class InventoryActions:
         gift = {"family": item.origin, "mechanics": mechanics} if mechanics else {}
         return gift if gift != c.gift else {}
 
+    def named_key(self, name: str) -> KeyItem | None:
+        """(f1058) The kept thing of exactly this name. Asked before the pack, whose search takes a badge of rank F for meat of rank F."""
+        asked = (name or "").strip().lower()
+        return next((k for k in self.player_of(self.acting).character.key_items if k.name.lower() == asked), None)
+
     def find_key(self, name: str) -> KeyItem | None:
-        asked = name.strip().lower()
-        bare = re.sub(r"^(?:the|my|a|an)\s+", "", asked)
+        if key := self.named_key(name):
+            return key
+        bare = re.sub(r"^(?:the|my|a|an)\s+", "", name.strip().lower())
         words = [w.rstrip("s") for w in name.lower().split() if w not in ("the", "my", "a", "an", "of")]
         best, score = None, (False, 0)
         for k in self.player_of(self.acting).character.key_items:
             label = k.name.lower()
-            if label == asked:
-                return k
             hit = (label == bare, sum(1 for w in words if w and w in label))
             if hit > score:
                 best, score = k, hit
         return best
 
-    def refuse_key(self, name: str, what: str) -> bool:
-        """If the player names a key item for something key items can't do, say so. Returns True if refused."""
-        if inv.find(self.pack, name):
-            return False
-        key = self.find_key(name)
+    def refuse_key(self, name: str, what: str, named=False) -> bool:
+        """If the player names a key item for something key items can't do, say so. Returns True if refused. named: only by its own name."""
+        key = self.named_key(name) if named else None if inv.find(self.pack, name) else self.find_key(name)
         if key:
             self.refuse(f"{cap_first(key.name)} is a {'quest' if key.kind == 'quest' else 'key'} item. You can't {what} it.")
             return True
@@ -590,13 +602,13 @@ class InventoryActions:
         """(f545's review) How many of a thing the player asks to hand over: the understanding's own count when it gives one, else a figure
         in the item's own words ("3 candles", "three candles"); 1 otherwise - never a figure the line says of something else ("the 2nd
         guard", "I paid twenty copper", "at ten bells"), nor one in the name of the thing `held` (f980: the Blade of Seven Stars)."""
-        from engine import mentor
+        from engine import figures
         n = int(getattr(intent, "count", 1) or 1)
         if n > 1:
             return min(int(R["most_at_once"]), n)
         own = set(re.findall(r"[a-z]+", items.display_name(held).lower())) if held is not None else ()
         for w in re.findall(r"\d+|[a-z]+", re.sub(r"\s+x\d+\s*$", "", (intent.item or "").lower())):   # "draught x3" is what is carried
-            k = int(w) if w.isdigit() else mentor.WORD_NUM.get(w)
+            k = int(w) if w.isdigit() else figures.WORD_NUM.get(w)
             if k and w not in own:
                 return max(1, min(int(R["most_at_once"]), k))
         return 1
@@ -604,7 +616,7 @@ class InventoryActions:
     @staticmethod
     def counted(item, n: int) -> str:
         """A thing handed over, as a person would say it: "a candle"'s name alone for one, "three candles" for more."""
-        from engine import items as _items, mentor
+        from engine import figures, items as _items
         from engine import quests
         name = _items.display_name(item)
         if n <= 1:
@@ -612,9 +624,8 @@ class InventoryActions:
         good = inv.GOODS.get(item.good or "")
         if (good is not None and good.mass) or item.base == "raw_material":
             return f"some {name}"                                       # (f545's review) "some salt", "some raw iron"
-        word = next((w for w, k in mentor.WORD_NUM.items() if k == n), str(n))
         head, of, rest = name.partition(" of ")                         # "three tomes of the second circle"
-        return f"{word} {head if head.endswith('s') else quests.plural(head)}{of}{rest}"
+        return f"{figures.in_words(n)} {head if head.endswith('s') else quests.plural(head)}{of}{rest}"
 
     def delivery_for(self, key, actor_id: str):
         """(f545's review) The delivery a key item is carried for, when it is one of the character's jobs (f845: the character's, by id)."""
@@ -688,11 +699,22 @@ class InventoryActions:
             self.refuse("You don't have that to show.")
             return
         if not npc or npc not in self.present:
+            if key and not intent.target:
+                self.look_over(key)                                # (f1058)
+                return
             self.narrate(f"The player takes out {thing} and looks it over.", text)
             return
         intent.target = npc.id
         intent.speech = (intent.speech.strip() + " " if intent.speech.strip() else "") + f"[They show you {thing}.]"
         self.on_talk(intent, text)
+
+    def look_over(self, key: KeyItem) -> None:
+        """(f1058) A kept thing in the hand: what it is, and what stands written on it, word for word."""
+        words = key.description or f"{cap_first(key.name)}."
+        console.action_result(facts={"item": key.id, "consumer": None, "consumed": False})
+        console.narrate(words)
+        self.remember_receipt({"type": "narration", "text": words})
+        self._wrote_turn = True
 
     # ---------- actions ----------
 
@@ -706,6 +728,9 @@ class InventoryActions:
             item = inv.by_uid(pack, lot_uid)
         else:
             if not item_words and self.held_off(intent, text):
+                return
+            if key := self.named_key(intent.item):
+                self.look_over(key)                                # (f1058)
                 return
             text = text if item_words else self.lot_words(intent, text, with_recipient=True)
             clause = text if item_words else self.lot_address(intent, text)[0]
@@ -902,7 +927,7 @@ class InventoryActions:
         return None
 
     def on_drop(self, intent, text: str, *, missing="You aren't carrying that.") -> None:
-        if self.held_off(intent, text):
+        if self.held_off(intent, text) or self.refuse_key(intent.item, "drop", named=True):
             return
         player = self.player_of(self.acting)
         clause = self.lot_words(intent, text)
@@ -1593,7 +1618,7 @@ class InventoryActions:
             self.on_talk(intent, text)
 
     def on_store(self, intent, text: str) -> None:
-        if self.held_off(intent, text):
+        if self.held_off(intent, text) or self.refuse_key(intent.item, "store", named=True):
             return
         player = self.player_of(self.acting)
         pack = player.character.inventory
@@ -1973,7 +1998,7 @@ class InventoryActions:
     def on_sell(self, intent, text: str) -> None:
         if self.taken_in(self.acting, intent):                         # (f878) asked first: the line's claims would steer its find
             return
-        if self.held_off(intent, text):
+        if self.held_off(intent, text) or self.refuse_key(intent.item, "sell", named=True):
             return
         clause = self.lot_words(intent, text)
         choice = self.sale_selection(self.acting, intent.item, clause=clause)

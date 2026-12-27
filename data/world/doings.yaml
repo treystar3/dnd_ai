@@ -59,7 +59,6 @@ partners:
   "showing a door": other
   "passing a cap round": other
   "telling a story": other
-  "talking shop with a contractor": guild_contractor
   # a visitor's (data/rules/routines.yaml, doings)
   "arguing about prices": other
   "talking with the innkeeper": innkeeper
@@ -420,12 +419,9 @@ by_role:
     - {text: "unrolling a bedroll", when: [evening, night]}
 
 by_person:
-  maren:
-    - "oiling a greatsword"
-    - "reading the board"
-    - "watching the door"
-    - {text: "eating a late breakfast", when: [morning]}
-    - {text: "eating stew", when: [midday, evening]}
-    - "writing a letter"
-    - "talking shop with a contractor"
-    - "checking a plate strap"
+  maren:                                    # (f1056) waiting for her own party; what she is at while she goes along is mentor.yaml's activities
+    - "carving a bit of kindling"
+    - {text: "watching the carts come in", at: [town, square, guardpost]}
+    - {text: "watching the door", at: [guild, inn]}
+    - {text: "nursing a mug", at: [guild, inn]}
+    - {text: "writing a letter", when: [evening, night], at: [guild], weight: 3}

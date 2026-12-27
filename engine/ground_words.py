@@ -29,11 +29,12 @@ SLOTS: dict[str, frozenset] = {
     "now.taken": frozenset({"taker", "meant"}), "now.moved": frozenset({"taker"}), "now.out_of_reach": frozenset({"taker"}),
     "now.gone": frozenset(), "coming_cover": frozenset({"cover", "outcome"}), "coming_escapable": frozenset(),
     "coming_trapped": frozenset(), "mark_flanked": frozenset({"moves"}), "mark_pack": frozenset({"percent"}),
-    "floor_rest": frozenset({"mentor"}), "floor_aside": frozenset({"mentor", "attacker", "bite"}),     # (f842) the recap's, engine/damage.py
+    "floor_rest": frozenset({"mentor"}), "floor_aside": frozenset({"mentor", "attacker", "bite"}),     # (f842) the recap's, engine/damage.py held_line
     "no_flight": frozenset(),                                    # (f847) a fight that cannot be fled (scenes/combat_scene.py)
+    "stands_by": frozenset({"mentor"}), "no_words": frozenset(), "not_in_it": frozenset({"name"}), "no_hands": frozenset({"name"}), "for_whom": frozenset(),           # (f1056) the first contract's fights
     **{f"cannot_move.{k}": frozenset() for k in (*CANNOT, "other")},
 }
-PLAIN = ("list_sep", "note_sep", "you", *(f"titles.{t}" for t in TITLES))        # words with no slot
+PLAIN = ("list_sep", "note_sep", "you", "floor_unnamed", *(f"titles.{t}" for t in TITLES))        # words with no slot
 
 
 def flat(p: dict) -> dict:

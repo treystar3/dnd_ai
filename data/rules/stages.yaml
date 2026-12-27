@@ -30,7 +30,7 @@ floors:
   tether:          [blow, dot_tick, tear, rebound, outright]     # the Soul Tether: survived once
   boss_last_stand: [blow, dot_tick, tear, rebound, outright]     # the first killing harm does not kill a boss
   breath:          [blow, dot_tick, tear, rebound, outright]     # Orenna's Last Breath: restored in full, once
-  mentor_floor:    [blow, dot_tick, tear, rebound, outright]     # the first hunt: the player cannot die
+  mentor_floor:    [blow, dot_tick, tear, rebound, outright]     # (f1056) whoever holds the fight's floor (Combat.floor_holder) catches a character
   deathless:       [blow, dot_tick, tear, rebound, outright]     # will not fall
   deathward:       [blow, dot_tick, tear, rebound, outright]     # once a fight
   yields_floor:    [blow, dot_tick, tear, rebound, outright]     # a foe that yields never dies

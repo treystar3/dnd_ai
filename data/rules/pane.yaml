@@ -62,8 +62,17 @@ coming_trapped: "No move listed here makes it miss."
 mark_flanked: "Flanked, so these hit harder: {moves}."
 mark_pack: "Pack: its blows are {percent} percent stronger with company."
 # (f842) The recap's words for a blow the mentor's floor held (engine/damage.py held_line), the owner's of 2026-11-25: after the
-# blow's own line when some of it landed; in its place when none did and the blow is its weapon's.
+# blow's own line when some of it landed; in its place when none did and the blow is its weapon's. (f1056) {mentor} is whoever holds
+# the fight's floor, as the character knows them, or floor_unnamed when the fight holds nothing for them.
 floor_rest: "{mentor} blocks the rest."
 floor_aside: "{mentor} knocks the {attacker}'s {bite} aside."
+floor_unnamed: "a hand"
 # (f847) A fight that cannot be fled, from its first showing and on a flight typed in it (the owner's, 2026-11-25).
 no_flight: "You can't run from this one."
+# (f1056) The first contract's two fights (docs/design/48 P1 to P3): she will not fight the pack; no talking to a foe that cannot be
+# talked to; and a shield asked of somebody present who has no part in the fight.
+stands_by: "{mentor} stands back and will not fight this one."
+no_words: "This one can't be talked out of."
+not_in_it: "{name} is not in this fight."
+no_hands: "{name} cannot take anything from you."
+for_whom: "Say by name whom that is for."

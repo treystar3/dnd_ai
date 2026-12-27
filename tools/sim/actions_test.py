@@ -40,7 +40,7 @@ check("the intercepts the mixins declare make a consistent table", intercepts.pr
 check("they run in their declared order, the errand first, (f879) then a deal card's words, and the way out of town last of those that "
       "read a line as typed; after it (f841) only those that take a line said to someone by f841's forms alone",
       [i.name for i in WorldScene.INTERCEPT_TABLE][:3] == ["errand", "deal", "trial"]
-      and [i.name for i in WorldScene.INTERCEPT_TABLE][-4:] == ["exit", "mentor_quoted_late", "mentor_named_late", "hire_late"], [i.name for i in WorldScene.INTERCEPT_TABLE])
+      and [i.name for i in WorldScene.INTERCEPT_TABLE][-2:] == ["exit", "hire_late"], [i.name for i in WorldScene.INTERCEPT_TABLE])
 from scenes import plan_repairs
 check("the plan repairs the mixins declare make a consistent table", plan_repairs.problems(WorldScene) == [], plan_repairs.problems(WorldScene))
 check("they run in their declared order, markup first and the harvest rule last", WorldScene.REPAIR_TABLE[0].name == "scrub_markup" and WorldScene.REPAIR_TABLE[-1].name == "one_harvest", [r.name for r in WorldScene.REPAIR_TABLE])

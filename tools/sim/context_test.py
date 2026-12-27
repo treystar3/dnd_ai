@@ -12,7 +12,7 @@ uc.put("say", lambda t, s="": SAID.append((s, t)))
 uc.put("dialogue", lambda before, who, speech, after="": SAID.append((who, speech)))     # a hire's reply comes framed (console.dialogue)
 uc.put("narrate", lambda t: None)
 uc.put("note", lambda m, *a, **k: None)
-from engine import banter, canon, context, mentor, quirks
+from engine import banter, canon, context, quirks
 from engine import party as rules
 from llm.contracts import CompanionReply
 from scenes.world import WorldScene
@@ -80,7 +80,7 @@ said = ["I want my rank raised, and the fee paid.", "The guild fee is owed today
 r = banter.unsaid_rule(said, "how are the wolves this year?")
 check("a recent line off the topic is not in the prompt", "fee" not in r and "wolves" in r, r)
 check("with nothing on topic, no recent lines at all", banter.unsaid_rule(said[:2], "is it going to rain?") == "")
-check("without a query (Maren's summaries) the last lines are all there", "fee" in banter.unsaid_rule(said))
+check("without a query the last lines are all there", "fee" in banter.unsaid_rule(said))
 
 # ---- after a hard fight with the promotion due, the banter about it does not carry the promotion
 bram["hp_frac"], bram["hp_at"] = 0.35, w.minutes
@@ -246,11 +246,6 @@ isel["speech"] = voice_profile.roll(random.Random(1), "human", "rimelands", "lea
 n0 = len(isel.get("canon", []))
 canon.keep(isel, ["I grew up speaking the tongue of the Rimelands of the far north."], [], 4)
 check("saying again only what they were given (their home and tongue) is not kept as canon", len(isel.get("canon", [])) == n0, isel.get("canon"))
-
-# ---- Maren
-sysm = mentor.chat_system()
-check("Maren's chat answers what was asked, said once (in how she speaks), not three times over", "Answers what was asked" in sysm and "ANSWER FIRST" not in sysm and sysm.count("unless they ask what to do next") == 0)
-check("Maren's way of speaking has no example to copy about drinking", "drink" not in " ".join(quirks.Q["maren"]["blueprint"]).lower())
 
 shutil.rmtree("saves/ctx", ignore_errors=True)
 print("\nFAILED: " + ", ".join(bad) if bad else "\nALL PASS")

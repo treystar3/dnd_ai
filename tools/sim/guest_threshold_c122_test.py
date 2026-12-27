@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import simlib
 from core.models import Ability
 from engine import combat, court, invitations, mentor, pulse
+from npc import authored
 from scenes import character_controls
 
 
@@ -33,8 +34,10 @@ def run():
             assert invitations.refusal(ws, actor, door) and not invitations.knock(ws, actor, door)
             assert state.location == "lethoria" and not game.store.load_place("lethoria_palace").populated
         reader.plan = [{"kind": "ability", "ability": spell.id, "item": door}]
-        state.mentor["stage"] = "hunt"
-        game.store.save_player(state, actor)
+        with ws.operation("test", "Maren goes along"):       # (f1059) whoever goes along comes in with them
+            her = authored.make(mentor.M["npc"], ws.world)
+            pulse.move_npc(game.store, her, state.location)
+            ws.begin_going_along(actor, her.id, ["lethoria", "lethoria_palace"], "lethoria")
         with patch.object(combat, "resolve_chance", return_value=100):
             ws.play("I knock on the palace door and cast The Expected Guest.")
         assert ws.stood and ws.player_of(actor).location == "lethoria" and not game.store.load_invitations(), ws.last_failure
@@ -52,7 +55,7 @@ def run():
             ws.play(dict(pane="character", action="use_ability", choice=token))
         assert ws.stood and ws.player_of(actor).location == "lethoria_palace" and court.admitted(ws, "lethoria_palace"), ws.last_failure
         record, = game.store.load_invitations()
-        assert "npc:" + mentor.M["npc"]["id"] in record["guests"]
+        assert "npc:" + her.id in record["guests"]
         assert game.store.load_npc(record["host"]).role == "chamberlain"
         assert invitations.refusal(ws, actor, door)
         assert any(n.role == "monarch" for n in ws.present)

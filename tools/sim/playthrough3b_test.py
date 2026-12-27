@@ -8,9 +8,9 @@
   is kept (and an older save's hires get theirs back). A hire called the player by another hire's name: that is sent back.
 - A sahuagin that yielded was let go with nobody asked: a foe that yields now waits on the player's word. Fenris died and the talk
   after it never named him; a beast that only went down was talked over as dead.
-- Parth's crowd line came back in every passage; the Greywood was north, west and west-north-west; Maren told an empty-handed player
-  to draw; a beast-master built around a heavy bludgeon woke with no weapon; a hire asked a question back after nearly every reply."""
-import json, random, shutil, sys, types
+- Parth's crowd line came back in every passage; the Greywood was north, west and west-north-west; a beast-master
+  built around a heavy bludgeon woke with no weapon; a hire asked a question back after nearly every reply."""
+import json, random, re, shutil, sys, types
 sys.path.insert(0, ".")
 import simlib
 stub = simlib.Stub("warrior", 2)
@@ -32,7 +32,7 @@ uc.put("note", lambda m, *a, **k: NOTES.append(str(m)))
 from pathlib import Path
 from pydantic import ValidationError
 from core.models import Companion
-from engine import combat, exits, mentor, party, refusals, turnlog
+from engine import combat, exits, party, refusals, turnlog
 from llm.contracts import CompanionReply, Exchange, Narration
 from npc.traits import load_traits
 from scenes import combat_prompts as cp, voice
@@ -241,21 +241,10 @@ check("...and again on the next visit", streets_given())
 check("Parth's crowd has no drivers eating in the inn", "drivers" not in world.places["parth"].crowd["market"])
 way = exits.sector_of(exits._heading(world, "parth", "greywood"))
 check("the Greywood is where the map puts it: northwest of Parth", way == "northwest", way)
-said = open("data/world/mentor.yaml").read() + open("data/world/towns/parth.yaml").read() + open("data/world/places.yaml").read()
-check("...Maren, the town and the place agree with it", "half an hour west of" not in said and "To the north, the dark edge" not in said
-      and "conversation about the north" not in said and said.count("half an hour northwest of Parth") == 1)   # (f862) board_step.go; joined.go went with the board speech
-armed_p = ws.player.model_copy(deep=True)                  # (f859) before the hands are emptied
-ws.player.character.equipment.pop("main_hand", None)
-ws.player.mentor["said"] = {}
-check("Maren tells an empty-handed player to get their hands up, not to draw", mentor.empty_handed(ws.player.character)
-      and all("Draw" not in mentor.line(ws.player, "found", s) for s in range(4)))
-fact, fb = mentor.meeting_lines(ws.player, "square")
-said_y = open("data/world/mentor.yaml", encoding="utf-8").read()
-check("...and nobody is called armed for it (f859): the empty-handed are handed her approach's fact without 'armed', and no fallback; "
-      "the armed, E1; and 'armed stranger' stands in her data in that one form and in the general sentence about Parth (f861), nowhere else",
-      fact == mentor.M["meeting"]["fact_unarmed"] and "armed" not in fact and fb == "" and mentor.meeting_lines(armed_p, "square")[0] == mentor.M["meeting"]["fact"]
-      and said_y.count("armed stranger") == 2 and "armed stranger" in mentor.M["meeting"]["fact"]
-      and "An armed stranger with no guild badge gets taken" in mentor.M["stands"][""], (fact, fb))
+said = "".join(open(f"data/world/{f}", encoding="utf-8").read() for f in ("mentor.yaml", "towns/parth.yaml", "places.yaml"))
+ways = re.findall(r"half an hour(?:'s walk)?,? (\w+) of", said)
+check("...Maren, the town and the place agree with it", ways and set(ways) == {way} and "To the north, the dark edge" not in said, ways)
+check("...and nobody is an 'armed stranger' anywhere in her data (f1055)", "armed stranger" not in said)
 from character import kit
 check("a beast-master built around a heavy bludgeon carries one", {"club", "mace", "warhammer"} == {b.id for b in kit.weapon_named(
       "Heavy bludgeon and rhythmic intimidation Beast-Breaker Bard", kit.weapon_options())})

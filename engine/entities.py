@@ -34,7 +34,7 @@ class Identity:
     name: str
     pronoun: str                # he | she | they | it
     people: str                 # the people's word ("elf", "half-elf"), or the creature for a beast ("grey wolf")
-    kind: str                   # player | maren | hire | companion | captive | npc
+    kind: str                   # player | hire | companion | captive | along | npc
     note: str = ""              # what they are to the player, in a few words
 
     def tag(self) -> str:
@@ -53,17 +53,12 @@ def people_word(world, pid: str) -> str:
 
 
 def identity(ws, ref: str) -> Identity | None:
-    """Who this is, by the id the scene knows them by: 'player', 'maren', 'hire:<id>', 'companion:<id>', or a person's id."""
-    from engine import party, truth
+    """Who this is, by the id the scene knows them by: 'player', 'hire:<id>', 'companion:<id>', or a person's id."""
+    from engine import along, party, truth
     world = ws.world
     if ref == "player":
         c = ws.player.character
         return Identity("player", c.name, truth.player_pronoun(c), people_word(world, getattr(c, "people", "")), "player", "the player")
-    if ref == "maren":
-        from engine import mentor
-        known = ws.knows_her_name(ws.acting) if hasattr(ws, "knows_her_name") else True     # (f859) as the viewer knows her
-        name = mentor.NAME if known else mentor.M["npc"]["epithet"]
-        return Identity("maren", name, "she", "human", "maren", "the mentor travelling with the player")
     if ref.startswith("hire:"):
         m = ws.hire_by_id(ref) if hasattr(ws, "hire_by_id") else None
         if m is not None:
@@ -80,6 +75,8 @@ def identity(ws, ref: str) -> Identity | None:
     npc = next((n for n in getattr(ws, "present", []) if n.id == ref), None)
     if npc is None and ws.store.npc_exists(ref):
         npc = ws.store.load_npc(ref)
+    if npc is not None and npc.id in along.kept(ws.store, ws.acting):       # (f1056) named as the player knows them
+        return Identity(ref, npc.label(ws.acting), GENDER.get(npc.gender, "they"), people_word(world, npc.people), "along", "travelling with the player")
     if npc is not None:
         held = ws.store.load_entity(f"captive:{npc.id}")
         return Identity(ref, npc.name or npc.label(ws.acting), held.pronoun if held else GENDER.get(npc.gender, "they"), people_word(world, npc.people),
@@ -90,10 +87,9 @@ def identity(ws, ref: str) -> Identity | None:
 def cast_lines(ws) -> list[str]:
     """Everyone travelling with the player, and who they are: 'Thavathiel: he, elf - a hired mage, travelling with the player'. Given to
     every writer, so nobody is guessed at: these are the people a passage names without the scene describing them."""
-    refs = []
-    if any(m.get("story") == "maren" for m in ws.player.party) or (hasattr(ws, "mentor_with_you") and ws.mentor_with_you()):
-        refs.append("maren")
-    refs += [f"hire:{m['id']}" for m in ws.player.party if m.get("permanent") and not m.get("story") and m.get("name")]
+    from engine import along
+    refs = sorted(along.kept(ws.store, ws.acting))
+    refs += [f"hire:{m['id']}" for m in ws.player.party if m.get("permanent") and m.get("name")]
     refs += [f"companion:{c.id}" for c in getattr(ws.player.character, "companions", None) or [] if c.active and c.name]
     refs += [e.links.get("npc", "") for e in ws.store.find_entities(kind="captive", state=tuple(L["captive"]["present_with_player"]))]
     out = []
@@ -109,7 +105,7 @@ def who_is_who(ws, also=()) -> list[str]:
     out = []
     for r in also:
         who = identity(ws, r) if r else None
-        if who is not None and who.kind not in ("hire", "companion", "maren", "captive"):
+        if who is not None and who.kind not in ("hire", "companion", "along", "captive"):
             out.append(f"{who.name}: {who.tag()}")
     return out + [x for x in cast_lines(ws) if x not in out]
 
@@ -220,6 +216,13 @@ def walking(store) -> list[Entity]:
         if spec.get("present_with_player"):
             out += store.find_entities(kind=kind, state=tuple(spec["present_with_player"]))
     return out
+
+
+def attached(store) -> set[str]:
+    """(f1058) The people attached to a character, any character, by id: of every kind that can walk with one, those in any state but a
+    final one (going along, waiting, bound at their side or where they were left)."""
+    return {e.links.get("npc", "") for kind, spec in L.items() if spec.get("present_with_player")
+            for e in store.find_entities(kind=kind) if not final(e)} - {""}
 
 
 def _publish(e: Entity, was: str, now: str, minute: int, why: str) -> None:

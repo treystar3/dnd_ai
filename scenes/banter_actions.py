@@ -21,11 +21,10 @@ class BanterActions:
     # ---------- the model writes an exchange ----------
 
     def exchange_view(self, people) -> "truth.View":
-        """The ground an exchange stands on, from the truth layer (engine/truth.py, f315): the party's view of the moment - Maren's when she
-        takes part, since she knows Parth's people by name - with the speakers themselves left out of WHO IS HERE (PEOPLE introduces them)."""
+        """The ground an exchange stands on, from the truth layer (engine/truth.py, f315): the party's view of the moment, with the speakers
+        themselves left out of WHO IS HERE (PEOPLE introduces them)."""
         from engine import truth
-        viewer = truth.MAREN if mentor.NAME in people else truth.PARTY
-        view = truth.scene_of(self).view(viewer, "banter").without(*people)
+        view = truth.scene_of(self).view(truth.PARTY, "banter").without(*people)
         console.debug("truth view for the exchange: " + ", ".join(f"{h.split(' (')[0].lower()} {len(l)}" for h, l in view.sections()))
         return view
 
@@ -36,7 +35,7 @@ class BanterActions:
                  first_speaker: str = "", moment: bool = False, silent_ok: tuple = (), must_name: str = "",
                  *, labelled: tuple) -> list[tuple[str, str]] | None:
         """The model writes a short exchange between these people (name -> who they are); None if it fails or is turned off."""
-        if not getattr(config, "VOICED_MENTOR", True):
+        if not config.HIRES_TALK:
             return None
         from engine import canon
         self._last_claims = []
@@ -143,9 +142,7 @@ class BanterActions:
         for who, text in merged:
             if severity.is_silent(text):                         # a gesture or silence: nothing was said to remember saying
                 continue
-            if who == mentor.NAME:
-                mentor.remember_said(self.player_of(self.acting), text, at=self.mentor_at())
-            elif who in by_name:
+            if who in by_name:
                 rules.said(by_name[who], text)
         if after:
             console.narrate(after)
@@ -169,7 +166,7 @@ class BanterActions:
 
     def exchange_frame(self, merged: list[list[str]]) -> tuple[str, str]:
         """(f325) How the party falls into talking and how it ends, from the narrator - one call for the whole exchange. ('', '') without it."""
-        if not merged or not actor.prefs().dialogue or not getattr(config, "VOICED_MENTOR", True):
+        if not merged or not actor.prefs().dialogue or not config.HIRES_TALK:
             return "", ""
         from llm.contracts import DialogueFrame
         from scenes import world_prompts as wp
@@ -180,9 +177,7 @@ class BanterActions:
         by_name = {m["name"]: m for m in self.player.party if m.get("permanent")}
         speakers = []
         for who in sorted(speaking):                                   # (f439) the same order in every process
-            if who == mentor.NAME:
-                speakers.append(f"{who}: an A-rank adventurer travelling with the player")
-            elif who in by_name:
+            if who in by_name:
                 m = by_name[who]
                 speakers.append(f"{who}: {m.get('blurb', '')}, {self.temper_text(m)}; travelling with the player")
             else:
@@ -212,7 +207,7 @@ class BanterActions:
         if self.combat or self.player.delve or mentor.tutorial_on(self.player) or self.player.party_mode != "with":
             return []
         state = self.player_of(self.acting)
-        return [m for m in state.party if m.get("permanent") and not m.get("story") and rules.stationed_here(state, m.get("station"))]
+        return [m for m in state.party if m.get("permanent") and rules.stationed_here(state, m.get("station"))]
 
     def banter_tick(self) -> None:
         """After every action: a fight just ended, a rest just finished, or the party has arrived somewhere new."""
@@ -524,7 +519,7 @@ class BanterActions:
         the middle of a fight, one outburst each. What it leaves (a mood that lasts, a memory) is left on everyone present, once."""
         from engine import party_director as director
         state = self.player_of(self.acting)
-        crew = [self.quirked(m) for m in state.party if m.get("permanent") and not m.get("story") and state.party_mode == "with" and rules.stationed_here(state, m.get("station"))
+        crew = [self.quirked(m) for m in state.party if m.get("permanent") and state.party_mode == "with" and rules.stationed_here(state, m.get("station"))
                 and m["id"] != concerns and m["id"] not in exclude]
         if not crew:
             return False
@@ -774,7 +769,7 @@ class BanterActions:
 
     def relations_seed(self) -> None:
         """Every pair of hires travelling together has a line on how they are with each other, written once when they first share the road."""
-        crew = [m for m in self.player.party if m.get("permanent") and not m.get("story")]
+        crew = [m for m in self.player.party if m.get("permanent")]
         R = BN["banter"]["relations"]
         for i, a in enumerate(crew):
             for b in crew[i + 1:]:
@@ -803,7 +798,7 @@ class BanterActions:
     def pair_dynamic(self, a: dict, b: dict, history: list[str] | None = None, words: str = "") -> tuple[str, dict, dict] | None:
         """(the line on how two hires are with each other, {id: what each tends to want from the other}, {id: what each thinks of the other}),
         or None if the model fails."""
-        if not getattr(config, "VOICED_MENTOR", True):
+        if not config.HIRES_TALK:
             return None
         from engine import canon
         self._last_claims = []
@@ -854,7 +849,7 @@ class BanterActions:
     def relations_shift(self, m: dict, delta: int) -> None:
         """Something shared moved how this hire is with the others."""
         for other in self.player.party:
-            if other is m or not other.get("permanent") or other.get("story"):
+            if other is m or not other.get("permanent"):
                 continue
             rel = self.player.party_relations.get(rules.pair_key(m["id"], other["id"]))
             if rel:

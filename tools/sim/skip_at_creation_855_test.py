@@ -251,12 +251,18 @@ board = ws.ensure_board()
 check("...the guild's board is the ordinary board, not her one posting", board and not any(p.get("mentor") for p in board)
       and not ws.player.mentor.get("posting"), board[:1])
 ws.enter(mentor.M["hunt"]["place"])
-check("...in the Greywood her hunt never comes, and no troll", ws.mentor_search() is False and (ws.mentor_skinned() or ws.combat is None))
+stub.plan = [{"kind": "search", "seek": "wolves"}]
+ws.play("I search for wolves.")
+stub.plan = None
+check("...in the Greywood a search is an ordinary one: neither her hunt nor her troll comes", ws.combat is None or not ws.combat.fight.mentor, ws.combat)
+ws.combat = None
 from engine import combat as _combat
 from scenes.combat_scene import CombatScene
 beast = ws.world.bestiary[mentor.M["hunt"]["creature"]]
 ws.combat = CombatScene.begin(ws, beast, [_combat.fighter_from_creature(beast, 1, "normal", "e1", "wolf 1", "near")], "In the trees,")
-check("...and a first fight has no floor: the fight's mentor flag is unset", not ws.combat.fight.mentor, ws.combat.fight.mentor)
+first = ws.combat.fight
+check("...and a first fight has no floor: no one holds it (f1056), and it is no set fight", not first.floor_holder and not first.mentor,
+      (first.floor_holder, first.mentor))
 ws.combat = None
 g.close()
 
@@ -285,7 +291,7 @@ g3 = simlib.campaign("skip_855_rule8", cls="warrior", seed=855, location="parth"
 w3 = g3.scene
 vessa = simlib.stood_beside(w3, "vessa", mentor={"skipped": True, "stage": "done"})
 check("rule 8: she may appear to the scene's own new character and not to the one who skipped",
-      mentor.may_appear(w3.player, w3.minutes, "parth", None) and not mentor.may_appear(w3.player_of("vessa"), w3.minutes, "parth", None))
+      mentor.may_appear(w3.player) and not mentor.may_appear(w3.player_of("vessa")))
 mentor.set_stage(w3.player, "board")
 check("...the stage and the lesson read each record apart", mentor.stage(w3.player) == "board" and mentor.tutorial_on(w3.player)
       and mentor.stage(vessa) == "done" and not mentor.tutorial_on(w3.player_of("vessa")) and vessa.mentor.get("skipped") is True)

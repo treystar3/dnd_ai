@@ -1,11 +1,10 @@
 """The intercepts: what reads a typed line before the model does, declared in one ordered table.
 
-A few things claim a line before the interpreter sees it: the mentor stepping in on a newcomer's first move, the answer to a companion's
-errand, a word about your own trial, a party order, a camp approached, a line said to Maren or to a hire, a way out
-of town. They used to be wired by hand in handle(), in an order nobody could see. Now each mixin declares the intercepts it owns
-(its INTERCEPTS tuple), the scene gathers them in order, handle() tries them one after another, and the first that takes the line ends
-the turn under its name: the turn log says which (engine/turnlog.py), --debug prints it, and data_check refuses to start a game whose
-table is inconsistent (a method missing, a name or an order used twice).
+A few things claim a line before the interpreter sees it: the answer to a companion's errand, a word about your own trial, a party
+order, a camp approached, a line said to a hire, a way out of town. They used to be wired by hand in handle(), in an order nobody could
+see. Now each mixin declares the intercepts it owns (its INTERCEPTS tuple), the scene gathers them in order, handle() tries them one after
+another, and the first that takes the line ends the turn under its name: the turn log says which (engine/turnlog.py), --debug prints it,
+and data_check refuses to start a game whose table is inconsistent (a method missing, a name or an order used twice).
 
 An intercept is a scene method `fn(text) -> bool`: it acts on the line and returns True when the line was its to take. `after` names a
 method run once it has (the camp: dungeons and the pulse). The combat turn is not here: a fight reads every line with its own reader
@@ -25,7 +24,7 @@ class Intercept:
     kw: tuple = ()             # (f841) keyword arguments the method is called with, as (name, value) pairs: ("forms", True)
 
 
-ASIDE = ("exit", "hire_late")   # (f884) take no line while interpret.yaml exit_shortcut_aside is on; Maren's rows stay (owner, 2026-11-24)
+ASIDE = ("exit", "hire_late")   # (f884) take no line while interpret.yaml exit_shortcut_aside is on
 
 
 def gather(scene_class) -> tuple[Intercept, ...]:

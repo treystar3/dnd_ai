@@ -10,6 +10,7 @@ for fn in ("narrate", "say", "npc_says", "dialogue", "ledger", "note"):
     uc.put(fn, lambda *a, **k: None)
 uc.put("panel", lambda name, data: False)
 from engine import combat, quirks
+from npc.models import NPC
 from npc.traits import load_traits
 from scenes import combat_scene as cs
 from scenes.world import WorldScene
@@ -90,11 +91,14 @@ for e in foes:
     e.hp = 0
 f.over = "victory"
 asked.clear()
+ws.present = [NPC(id="looker", name="Tam Oster", people="human", role="shepherd", location=ws.player.location)]
 sc.victory()
 after = next((r for t, r in asked if t == "combat_aftermath"), "")
 feet = re.search(r"ON THEIR FEET \([^)]*\): (.*)", after).group(1) if "ON THEIR FEET" in after else ""
 check("the passage after the fight is told who is still on their feet, and how hurt", feet == "Odly Garth, badly wounded", feet or after[:400])
 check("...told as a fact, not a pose each", "not a pose each" in after)
+check("(f1057) ...and who only looked on, as the player knows them, and that nothing of the fight is on them",
+      re.findall(r"LOOKED ON \(.*unhurt, clean and not out of breath\): (.*)", after) == ["the shepherd"], after[:900])
 
 ws.combat = None
 cs.fresh = real_fresh

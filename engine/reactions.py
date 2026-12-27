@@ -80,7 +80,7 @@ class Reactions:
         if e is not None:
             return e
         m = next((x for x in ws.player.party if str(x.get("id")) == str(member_id)), None)
-        if m is None or m.get("story"):
+        if m is None:
             return None
         return entities.begin(ws.store, "hire", ref, m["name"], ws.minutes, pronoun=party.pronoun_of(m, ws.store.meta.seed, ws.player.party_used),
                               people=m.get("people", ""), owner=ws.acting, data={"role": m.get("role", ""), "note": f"a hired {m.get('role', 'companion')}"})
@@ -94,8 +94,7 @@ class Reactions:
             return
         ent.data.update(how=e.text(), place=self.ws.player.location, place_name=self.ws.place.name if self.ws.place else "",
                         note=f"a hired {ent.data.get('role', 'companion')} who fell travelling with the player",
-                        knew=sorted(str(m["id"]) for m in self.ws.player.party if m.get("id") and str(m["id"]) != str(e.member_id)
-                                    and not m.get("story")))   # (f488, S4) who travelled with them: only they grieve them
+                        knew=sorted(str(m["id"]) for m in self.ws.player.party if m.get("id") and str(m["id"]) != str(e.member_id)))   # (f488, S4) who travelled with them: only they grieve them
         entities.move(self.ws.store, ent, "dead", e.minute or self.ws.minutes, e.text())
         self.ws.line_losses = getattr(self.ws, "line_losses", 0) + 1     # (f583) a death this line: the grief pool
         self._let_go(e.member_id, "hire_died")

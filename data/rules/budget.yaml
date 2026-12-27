@@ -27,7 +27,7 @@ retention:
 # operation stands down when it reaches one, the call is made with no transaction open, and the operation runs again from its start,
 # given the answer (or the failure) at the same point. A family moves out of the transactions by being named here.
 asked_outside: [npc_conversation, npc_decide, npc_profile, work_offer_read, work_barter_decide, dialogue_frame, npc_parting,
-                hire_chat, mentor_chat, mentor_speech, mentor_voice, canon_extract, canon_check,            # (f488) the hires' and Maren's
+                hire_chat, canon_extract, canon_check,                                                       # (f488) the hires'
                 exchange, overheard, pair_dynamic, persona_details,                                          # (f489) the party among themselves
                 combat_interpret,                                                                            # (f497) the fight's reading of the line
                 combat_opening, combat_narrate, combat_aftermath, goddess_line,                              # (f498) the fight's tellings
@@ -35,7 +35,8 @@ asked_outside: [npc_conversation, npc_decide, npc_profile, work_offer_read, work
                 situation_parts, situation_agree,                                                            # (f546) a situation's parts, at its birth
                 act_ruling,                                                                                  # (f594) an act's ruling
                 event_judge,                                                                                 # (f597) a situation's ruling
-                npc_voice,                                                                                   # (f1033) a reply's words as a passage
+                npc_voice,                                                                                   # (f1033) a reply's words as a passage; (f1054) what is said unasked
+                npc_letter,                                                                                  # (f1058) a letter somebody leaves
                 npc_remark, read_trade_passage,                                                              # (c128) the reading of a proposed trade passage
                 relief_check]                                                                                # (c210) whether a line could relieve a road need
 asked_max: 48                 # (f489) the most calls one operation may ask outside it (each one runs the operation again from its start)
@@ -59,9 +60,6 @@ tasks:
   hire_chat:                {need: required, answer_tokens: 110}
   canon_extract:            {need: required, answer_tokens: 120}
   canon_check:              {need: required, answer_tokens: 20}
-  mentor_chat:              {need: required, answer_tokens: 150}
-  mentor_speech:            {need: required, answer_tokens: 400}
-  mentor_voice:             {need: required, answer_tokens: 200}
   ruling:                   {need: required, answer_tokens: 200}
   act_ruling:               {need: required, answer_tokens: 260}     # (f594) an act's ruling and its changes: a first estimate, to measure
   relief_check:             {need: required, answer_tokens: 60}      # (c210) a quote of the line and yes or no: a first estimate, to measure
@@ -85,7 +83,8 @@ tasks:
   persona_details:          {need: optional, later: deferred, answer_tokens: 350}
   moment:                   {need: optional, later: dropped, answer_tokens: 200}
   npc_parting:              {need: optional, later: dropped, answer_tokens: 120}
-  npc_voice:                {need: optional, later: dropped, answer_tokens: 90}      # (f1033) dropped, the draft is shown
+  npc_voice:                {need: optional, later: dropped, answer_tokens: 90}      # (f1033) dropped, the draft is shown; (f1054) the written lines are
+  npc_letter:               {need: optional, later: dropped, answer_tokens: 130}     # (f1058) dropped, its lines stand as written: a first estimate, to measure
   npc_remark:               {need: optional, later: dropped, answer_tokens: 120}     # (f850) a moment passed is worse than none: never put off
   arc_story:                {need: optional, later: deferred, answer_tokens: 1200}
   event_judge:              {need: optional, later: dropped, answer_tokens: 350}     # (f547) with a situation's changes, part by part

@@ -93,29 +93,44 @@ def _v5_lethoria(store) -> None:
 
 def _v6_maren_voice(store) -> None:
     """(f374) Maren, once the lesson is over, is a person written by hand: her record takes her own personality, voice and rank and a
-    speech profile with no drawn habits (engine/mentor.py own_voice), replacing the townsperson's voice kit an older build drew for her.
-    A save where she is not yet a person of the world is untouched."""
+    speech profile with no drawn habits (engine/voices.py own), replacing the townsperson's voice kit an older build drew for her, with
+    lines she has said to this player or, when there are few, lines written in her voice. A save where she is not yet a person of the
+    world is untouched."""
     if not store.npc_exists("maren"):
         return
-    from engine import mentor
+    import re
+    from engine import mentor, voices
     player = store.load_player() if store.player_exists() else None     # (f747) a record that does not read stops the step
-    store.save_npc(mentor.own_voice(store.load_npc("maren"), player))
+    npc, written = store.load_npc("maren"), mentor.M["npc"]
+    npc.personality, npc.voice, npc.rank = " ".join(written["personality"].split()), written["voice"], written.get("rank", "")
+    said = [" ".join(t.split()) for who, t in (player.mentor.get("chat", ()) if player else ()) if who == "Maren"]
+    said = [t for t in said if "#" not in t and not re.search(r"(?<![A-Za-z])'[^']{3,60}'(?![A-Za-z])", t) and 8 <= len(t.split()) <= 45]   # not a command taught
+    npc.speech = voices.own(said[-4:] + [s for s in written.get("samples", ()) if s not in said])
+    store.save_npc(npc)
 
 
 def _v7_maren_moves_on(store) -> None:
     """(f382) Maren no longer waits at the guild hall once the lesson is over: she has left Parth on the capital's work. A save where she
-    was made a person of the world by an older build (f374 to f381) has her taken out of the hall's residents and marked gone."""
+    was made a person of the world by an older build (f374 to f381) has her taken out of the hall's residents and marked gone. (f1058) In
+    lines of its own: what anyone's leaving ties off now (engine/pulse.py leave_town) is in the registry, which comes with v9."""
     if not store.npc_exists("maren"):
         return
-    from engine import mentor
+    from engine import mentor, pulse
     from world.loader import authored                 # (f451) the one parse of the written world, never a second
     npc = store.load_npc("maren")
     if npc.gone:
         return
     npc.gone = mentor.M["npc"]["gone"]
     store.save_npc(npc)
+    stood = store.load_place(npc.location)
+    if npc.id in stood.residents:
+        stood.residents.remove(npc.id)
+        store.save_place(stood)
     minutes = getattr(store.meta, "minutes", 0) or 0
-    mentor.moved_on(store, authored(), npc, minutes)
+    pulse.journal_gone(store, npc, npc.gone, minutes, dead=False)
+    state = store.load_world_state()
+    pulse.add_news(state, mentor.M["npc"]["news"], pulse.town_of(authored(), mentor.M["gate"]["place"]), minutes, ["everyone"])
+    store.save_world_state(state)
 
 
 def _v8_hire_pronouns(store) -> None:
@@ -301,7 +316,7 @@ def _v17_tables(store) -> None:
 
 
 def _v18_maren_talked(store) -> None:
-    """(f840) Maren's mark `last_voice` (she had spoken last) gives way to one of the player's own talk to her (engine/mentor.py TALKED):
+    """(f840) Maren's mark `last_voice` (she had spoken last) gives way to one of the player's own talk to her:
     the old mark is dropped from every character's record and the new one starts unset, so nothing she said of her own accord is read
     as the player's talk. No player, a record with no mentor, or a second run: nothing to do."""
     import json
@@ -316,11 +331,8 @@ def _v18_maren_talked(store) -> None:
 def _v19_maren_approach(store) -> None:
     """(f859) Her meeting is one approach that holds no question: an open question of hers is cleared, a character at the old stages
     `invite` or `sign` is at `met` (the signing then moves them on as it does from `met`), and the keys only those stages kept (`since`,
-    `walked_off`) are dropped. Her leaving alive is the campaign's mark now (engine/mentor.py MOVED_ON), never her `gone` words: a save
-    whose record of her is gone is marked (before this commit only the old end could make it gone: before f857 it was made only
-    there, and since f857 it stood in no place, where nothing reaches it). A second run: nothing to do."""
+    `walked_off`) are dropped. A second run: nothing to do."""
     import json
-    from engine import mentor
     asked = store.load_question() or {}
     if asked.get("kind") == "mentor":
         store.clear_question()
@@ -337,12 +349,6 @@ def _v19_maren_approach(store) -> None:
             m.pop(k, None)
         if m != was:
             store._players.put(body, who)
-    nid = mentor.M["npc"]["id"]
-    ended = store.npc_exists(nid) and bool(store.load_npc(nid).gone)        # (f859) her record, never a character's stage
-    state = store.load_world_state() if ended else {}
-    if ended and mentor.MOVED_ON not in state:
-        state[mentor.MOVED_ON] = getattr(store.meta, "minutes", 0) or 0
-        store.save_world_state(state)
 
 
 def _v20_maren_board(store) -> None:
@@ -405,6 +411,80 @@ def _v22_posting_title(store) -> None:
             store._db.execute("UPDATE entities SET json = ? WHERE ref = ?", (json.dumps(e, ensure_ascii=False), ref))
 
 
+# (f1056) what the old lesson kept on the character, and nothing after it reads
+OLD_LESSON = ("briefed", "found", "chat", "spoke_at", "said", "opened", "troll", "spared_wolves", "convo", "since_gesture", "talked_to_her")
+
+
+def _v23_maren_goes_along(store) -> None:
+    """(f1056) She goes along as herself (docs/design/87, "Older saves"). In the middle of the old lesson she was a row in the character's
+    party and her record stood in no place: the row goes, and she stands beside them and goes along by a row of her own, in a fight as
+    out of one; of two characters at it, with the first. One whose party a death let go in the middle of it has no such row: she waits for
+    them at the guild house. What she has handed over is marked, so that it is not handed over twice. Who had her name by the old lesson's
+    own mark (`introduced`) has it by her record, at any step. Her traits and what is on her mind are as she is written, where they had been
+    rolled, and standing in the town she has the days there that a meeting gives her. What a character told her in a lesson that is not over
+    is hers to remember, as the old end of it kept it: the first four things. With her gone only the party's row goes, and what the old
+    lesson kept for itself. A save from before f857 has no record of her: where a character has met her it gets here the one its opening
+    would have made."""
+    import json
+    from core.models import Entity
+    from engine import along, circumstance, clock, memory, mentor, pulse, regard
+    from npc import authored
+    from world.loader import authored as world
+    minute = store.meta.minutes
+    beats = json.loads(store.load_combat() or "{}").get("fight", {}).get("mentor_beats", [])
+    given = ["draught", *(i for beat, i in (("floor", "second"), ("hurt", "hers")) if beat in beats)]
+    walks = store.load_entity("goes_along:maren") is not None
+    # by id, in the order they were first saved: whether they have her name; how she goes along, and where she stands; what they told her
+    met, hunts, told = {}, {}, {}
+    for who in store._players.ids():
+        text = store._players.text(who)
+        body = json.loads(text) if text else {}
+        me, lesson = (body.get("character") or {}).get("id", who), body.get("mentor") or {}
+        party, named = body.get("party") or [], bool(lesson.get("introduced"))
+        others = [x for x in party if not (isinstance(x, dict) and x.get("story") == "maren")]
+        if lesson.get("stage") != "done" and any(key in lesson for key in OLD_LESSON):
+            told[me] = [t for by, t in lesson.get("chat", []) if by == "Player" and t.strip()][:4]
+            body["mentor"] = {k: v for k, v in lesson.items() if k not in OLD_LESSON}
+            store._players.put(body, who)
+        if named or told.get(me) or len(others) < len(party):
+            met[me] = named
+        if len(others) == len(party):
+            if lesson.get("stage") in mentor.WALKS and not walks:
+                hunts[me] = ("waiting", "guild_house")
+            continue
+        hunts[me] = ("along", body["location"])
+        body["party"] = others
+        if not others:
+            body["party_mode"] = "with"                       # as when the last of a party leaves it (services/party.py dismiss)
+        body["mentor"].update(at=body["location"], given=given)      # they stand there already: the opening is no arrival
+        store._players.put(body, who)
+    block, kept = mentor.M["npc"], store.npc_exists("maren")
+    if not (met or kept):
+        return
+    her = store.load_npc("maren") if kept else authored.make(block, world())
+    if her.gone:
+        return
+    for who, named in met.items():
+        seen = regard.own(her, who)
+        seen.met, seen.name_known = True, seen.name_known or named
+    for who, words in told.items():
+        for t in words:
+            memory.keep(her, f"{{them}} told me: {t[:160]}", day=clock.day(minute), minute=minute, turn=store.meta.turn, kind="told", subject=who, source=who)
+    her.traits = list(block["traits"])
+    circumstance.set_concern(her, block["concern"], "written")
+    if her.location and her.id not in along.held(store) and any(seen.met for seen in her.regard.values()):
+        pulse.stay_for(her, mentor.M["stays"]["met"], minute)
+    store.save_npc(her)
+    if not hunts:
+        return
+    who = min(hunts, key=lambda me: hunts[me][0] != "along")
+    state, place = hunts[who]
+    pulse.move_npc(store, her, place)
+    store.save_entity(Entity(ref="goes_along:maren", kind="goes_along", name=her.name, pronoun="she", people=her.people, state=state, since=minute,
+                             place=place, owner=who, links={"npc": "maren"}, data={"range": ["parth", "greywood"], "set_down": "guild_house"},
+                             history=[[minute, "", state, "brought forward from an older save"]]))
+
+
 MIGRATIONS: list[tuple[int, str, callable]] = [
     (1, "one SQLite file per campaign, with an index over people", _v1_initial),
     (2, "memories as rows (npc_memory) with a window on the record; the event journal", _v2_memory_rows),
@@ -425,10 +505,11 @@ MIGRATIONS: list[tuple[int, str, callable]] = [
     (17, "the world's matters, deeds, news and effects, and the player's record, kept in tables of their own", _v17_tables),   # (f640)
     (18, "Maren's older mark last_voice is dropped from every player's mentor record; the player's talk to her is a mark of its own, "
          "and starts unset", _v18_maren_talked),   # (f840)
-    (19, "Maren's meeting holds no question: hers is cleared, the stages invite and sign are met, and their keys go; her record gone marks her as moved on", _v19_maren_approach),   # (f859)
+    (19, "Maren's meeting holds no question: hers is cleared, the stages invite and sign are met, and their keys go", _v19_maren_approach),   # (f859)
     (20, "a character waiting to take Maren's hunt has her party row and her reminder's keys dropped: she stands at the hall", _v20_maren_board),   # (f862)
     (21, "each character keeps the outcomes of their recent screen inputs", _v21_input_outcomes),   # (c138)
     (22, "Maren's posting, the contract held for it and its obligation lose the old '(with her name)' from their title", _v22_posting_title),   # (f867)
+    (23, "Maren is no longer a row in the party of a character on her hunt: she stands beside them and goes along", _v23_maren_goes_along),   # (f1056)
 ]
 
 CURRENT = MIGRATIONS[-1][0]

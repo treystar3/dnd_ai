@@ -143,7 +143,7 @@ for name in ("engine/act.py", "engine/ruling.py", "engine/targets.py"):
     check(f"{name} reads the scene's player nowhere", not players_read(trees[name], ("ws", "scene")), players_read(trees[name], ("ws", "scene")))
 
 READS = {                                                # ws.player read in the engine, per file: a count only falls
-    "engine/entities.py": 6, "engine/events.py": 27, "engine/features.py": 4,
+    "engine/entities.py": 5, "engine/events.py": 27, "engine/features.py": 4,
     "engine/matters.py": 16, "engine/moment_prompts.py": 1, "engine/moments.py": 7, "engine/obligations.py": 2,
     "engine/reactions.py": 10, "engine/situation_parts.py": 4, "engine/stakes.py": 6, "engine/stay.py": 2, "engine/truth.py": 15,
 }
@@ -152,7 +152,7 @@ over, fell = unrecorded(reads["scene"], READS)
 check("the engine reads the scene's player in the recorded places and no more (new code takes an id and asks player_of)", not over, over)
 check("...and a count that fell is lowered here", not fell, fell)
 FIGHT_READS = {                                          # (f748) combat.player read in the engine, per file: a count only falls
-    "engine/battlefield.py": 1, "engine/bosses.py": 7, "engine/combat.py": 21, "engine/combat_perks.py": 1,
+    "engine/battlefield.py": 1, "engine/bosses.py": 7, "engine/combat.py": 18, "engine/combat_perks.py": 1,
     "engine/parley.py": 1, "engine/relics.py": 1, "engine/summons.py": 3, "engine/techniques.py": 2,
 }
 over, fell = unrecorded(reads["fight"], FIGHT_READS)
@@ -191,8 +191,8 @@ LITERALS = {                                             # the string "player" o
     # ---- the saved row's key, which M1's migration re-keys (the owner, 2026-11-14)
     "storage/playerstable.py": 1, "storage/saves.py": 2,                               # (f638) named once; the save list
     # ---- a word, not an id: a key of a prompt's context, a word the model may write, a name in a table, an attribute's name
-    "engine/banter.py": 1, "engine/battlefield_builder.py": 1, "engine/data_check.py": 1, "engine/hygiene.py": 4,
-    "engine/mentor.py": 1, "engine/situation_parts.py": 1, "engine/situations.py": 4, "engine/worn.py": 1, "scenes/combat_scene.py": 1, "scenes/part_actions.py": 1, "scenes/party_actions.py": 1,
+    "engine/banter.py": 1, "engine/battlefield_builder.py": 1, "engine/data_check.py": 1, "engine/figures.py": 1, "engine/hygiene.py": 4,
+    "engine/situation_parts.py": 1, "engine/situations.py": 4, "engine/worn.py": 1, "scenes/combat_scene.py": 1, "scenes/part_actions.py": 1, "scenes/party_actions.py": 1,
     "scenes/quirk_actions.py": 1, "llm/contracts.py": 6,
 }
 words = {}

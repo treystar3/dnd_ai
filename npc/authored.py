@@ -3,9 +3,21 @@ every such person, by a maker that knows nothing of any one of them. The record 
 what happens to them later is written by what happens."""
 from __future__ import annotations
 
+from typing import NamedTuple
+
+import config
 from npc.models import NPC
 
 TEXTS = ("name", "people", "role", "gender", "tier", "rank", "epithet", "description", "personality", "voice")
+
+
+class Own(NamedTuple):
+    """(f1055) What a person written in data has of their own to answer a line with."""
+    rows: tuple[tuple[str, str], ...] = ()       # what they know that may bear on it, by the id a reply picks it by; "", what bears whatever is said
+    asked: frozenset[str] = frozenset()          # those of them that the line asks for outright, picked or not
+    stands: tuple[str, ...] = ()                 # where they stand with the one who said it
+    brings: tuple[str, str] = ("", "")           # what they bring up of their own when the line asks for nothing, its id and its text
+    says: dict[str, str] = {}                    # their own words for what they know, by its id, while this character has not heard it
 
 
 def in_no_place(npc) -> bool:
@@ -14,11 +26,11 @@ def in_no_place(npc) -> bool:
 
 
 def written() -> list[tuple[dict, object]]:
-    """(f861) Every person written in data, each as (their block, the reader of where they stand with a character: a function of
-    that character's record and the person's regard for them, or None): the one list the talk step finds a block by id in. Today
-    one: data/world/mentor.yaml `npc`, with her lesson's reader."""
+    """(f861) Every person written in data, each as (their block, their reader or None): the one list the talk step finds a block by id in.
+    (f1055) The reader gives the lines they have of their own to answer from, as lines_for asks it; with none, their block's `knows` alone.
+    Today one: data/world/mentor.yaml `npc`."""
     from engine import mentor
-    return [(mentor.M["npc"], mentor.stands_line)]
+    return [(mentor.M["npc"], mentor.knows)]
 
 
 def written_as(npc_id: str) -> tuple[dict, object] | tuple[None, None]:
@@ -26,30 +38,63 @@ def written_as(npc_id: str) -> tuple[dict, object] | tuple[None, None]:
     return next(((b, s) for b, s in written() if b.get("id") == npc_id), (None, None))
 
 
-def known_lines(block: dict, line: str | None) -> list[str]:
-    """(f861) What a person written in data knows of their own (their block's `knows`), as lines a reply is handed: a row without
-    `about` always; a row with `about` only when `line`, what was said to them, is about it (engine/relevance.py pick); with no
-    line (a remark), never."""
+def own_of(npc_id: str) -> dict | None:
+    """(f1054) The voice of a person written in data, their block's `own` (who, carries, shapes, exchanges); None for anyone without one."""
+    block, _ = written_as(npc_id)
+    return (block or {}).get("own")
+
+
+def talks_of(npc, who: str) -> str:
+    """(f1055) What a person written in data talks of, for the reader of a line of the character `who`, who has met them; "" for anyone else."""
+    from engine import regard
+    block, _ = written_as(npc.id)
+    return (block or {}).get("talks_of", "") if regard.of(npc, who).met else ""
+
+
+def lines_for(npc, line: str, player, seen, world, minute: int, **around) -> Own:
+    """(f1055) What a person written in data has of their own to answer `line` with, said by the character whose record is `player`; `seen` is
+    their regard for that character. `around`: `beside`, the fight they stand by and that character's fighter in it, and `posted`, the titles on
+    the board there that this character may take. Nothing for anyone the world made."""
+    block, reader = written_as(npc.id)
+    if block is None:
+        return Own()
+    return reader(line, player, seen, npc, world, minute, **around) if reader else known_lines(block, line)
+
+
+def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots: dict[str, str] | None = None) -> Own:
+    """(f861) What a person written in data knows of their own (their block's `knows`) that may bear on `line`, what was said to them: a row
+    without `asked` always, and with no id; then those with it that the line may ask for, as the lines in `asked` do (engine/relevance.py
+    asked_for), the nearest first, each with its id, for the reply to say whether it does. (f1055) One is asked for outright when the line is
+    one of its own said again (config.SIM_ASKED), and is as near as the nearest, or nearly. A row whose `when` is not true is not known
+    (npc/unasked.py holds: `now` the words of this moment, `told` the ids of the rows they have said); `slots` fill its text. Of the rows
+    marked `brings` that they have not told this character, the nearest to the line is theirs to bring up when it is near
+    (config.SIM_BRINGS), and before it, however far, one that is true only now (it has a `when`). What a row `says` is their own words for
+    it, had until they have told it."""
     from engine import relevance
-    out = []
-    for row in block.get("knows") or []:
-        about = str(row.get("about") or "").strip()
-        if about and not (line and relevance.pick(line, [about], 1)):
-            continue
-        out.append(" ".join(str(row["text"]).split()))
-    return out
+    from npc import unasked
+    rows = {r["id"]: r for r in block.get("knows") or () if unasked.holds(r, now or {}, told)}
+    says = {i: unasked.fill(r["text"], slots or {}) for i, r in rows.items()}
+    near = relevance.asked_for(line, {i: [says[i], *r["asked"]] for i, r in rows.items() if "asked" in r})
+    outright = max(config.SIM_ASKED, max(near.values(), default=0) - config.SIM_NEARLY)
+    mine = {i: r["asked"] for i, r in rows.items() if r.get("brings") and i not in told}
+    today = {i: x for i, x in mine.items() if "when" in rows[i]}
+    own = next(iter(relevance.asked_for(line, today or mine, 1, 0 if today else config.SIM_BRINGS)), "")
+    words = {i: unasked.fill(r["says"], slots or {}) for i, r in rows.items() if "says" in r and i not in told}
+    return Own((*(("", says[i]) for i, r in rows.items() if "asked" not in r), *((i, says[i]) for i in near)),
+               frozenset(i for i, v in near.items() if v >= outright), brings=(own, says.get(own, "")), says=words)
 
 
 def make(block: dict, world, npc_id: str | None = None) -> NPC:
     """The record of the person `block` writes (its `id`, or `npc_id` when given): in no place, not gone, no regard, no memories, and the
     knowledge groups a person the world makes is given from their role (npc/life.py inner_life). A block with `voice` or `samples` keeps
-    the voice it was written with (no kit habits, no rolled stance), as a person written by hand does."""
-    from engine import voices
+    the voice it was written with (no kit habits, no rolled stance), as a person written by hand does. (f1054) Its `traits` and `concern`
+    are theirs, never rolled."""
+    from engine import circumstance, voices
     fields = {k: " ".join(str(block[k]).split()) for k in TEXTS if block.get(k) is not None}
     groups = ["everyone", *world.roles[fields["role"]].knowledge_groups]
-    npc = NPC(id=npc_id or block["id"], location="", protected=bool(block.get("protected")),
+    npc = NPC(id=npc_id or block["id"], location="", protected=bool(block.get("protected")), traits=list(block.get("traits") or ()),
               knowledge_groups=list(dict.fromkeys(g for g in groups if g)), **fields)
+    circumstance.set_concern(npc, block.get("concern") or "", "written")
     if block.get("voice") or block.get("samples"):
-        npc.speech = {"own_voice": True, "kit": {axis: voices.unmarked(axis) for axis in voices.AXES},
-                      "samples": [" ".join(s.split()) for s in (block.get("samples") or [])][:5]}
+        npc.speech = voices.own(block.get("samples") or ())
     return npc

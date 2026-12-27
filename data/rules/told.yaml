@@ -14,6 +14,14 @@ search_failed:       # a search off the known ways that found nothing new
   - "You spend {hours} looking for {seek} and find nothing new."
   - "{hours} of searching, and no sign of {seek}."
   - "You search for {seek} for {hours}. All you find is more of {place}."
+set_down:            # (f1056) somebody going along with the character goes no further than this, and waits
+  - "This is as far as {name} goes with you. You will find {name} at {place}."
+  - "{name} turns back here, and will be waiting at {place}."
+  - "{name} comes no further than this. Look for {name} at {place}."
+taken_up:            # (f1056) ...and comes along again
+  - "{name} is with you again."
+  - "{name} falls in beside you again."
+  - "{name} has been waiting for you, and comes along."
 flight_odds:         # a flight tried: how likely it was, in words, never a figure
   - "Getting away was {odds}."
   - "Breaking off was {odds}."
@@ -67,6 +75,10 @@ handin_away:         # (f694) finished work handed in where the one who pays for
   - "Only {who} pays for {titles}, and {who} isn't here."
   - "Nobody here can take {titles}. You'll need {who}."
   - "You can't hand in {titles} without {who}, who isn't here."
+handin_shut:         # (f1057) ...and will be at an hour
+  - "Only {who} pays for {titles}, and won't be in before {when}."
+  - "Nobody here can take {titles} until {who} is in, at {when}."
+  - "You can't hand in {titles} before {when}, when {who} is in."
 handin_other:        # (f694) finished work handed in to someone here who does not pay for it, while the one who does is here
   - "That's not who pays for {titles}. Find {who}."
   - "Nothing is handed in. For {titles} you need {who}."

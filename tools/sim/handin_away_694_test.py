@@ -5,7 +5,8 @@ the desk by day, and the player was never told. Words with no deed.
 Held here: a talk whose words hand in finished work this listener does not take tells the player who pays, and whether they are
 here (told.yaml handin_away, handin_other), and the listener is told nothing was handed in or paid: the payer away, the payer here
 but not spoken to (a named listener), and the rest of a mixed hand-in; two titles for one payer are one line; a hand-in to the one
-who pays says nothing of the kind; a talk that hands nothing in, or with nothing finished, says nothing of it either.
+who pays says nothing of the kind; a talk that hands nothing in, or with nothing finished, says nothing of it either; (f1057) where the desk
+is shut by the hour, both are told when it opens (the first live plays of her day slept until six and could not be paid), and by day no hour is.
 Run: python tools/sim/handin_away_694_test.py"""
 import re
 import shutil
@@ -19,7 +20,7 @@ import ui.console as uc
 AWAY = re.compile(r"\b(?:is ?n.t|not) here\b", re.I)        # (f712) the told lines say "isn't here" now
 NOTES = []
 uc.put("note", lambda m, *a, **k: NOTES.append(str(m)))
-from engine import quests
+from engine import clock, quests
 import scenes.world as W
 from npc.models import NPC
 
@@ -37,7 +38,8 @@ ws.player.mentor["never"] = True
 store.save_npc(NPC(id="n694", name="Norvald Balarakk", people="dwarf", role="guild_contractor", location="guild_house"))
 store.save_npc(NPC(id="c694", name="Bimnob Zump", people="gnome", role="guild_clerk", location="guild_house"))
 nor, clerk = store.load_npc("n694"), store.load_npc("c694")
-M0 = store.meta.minutes
+at = lambda hour: store.meta.minutes + clock.minutes_until_hour(store.meta.minutes, hour)
+M0 = DAY = at(12)
 HEARD = []
 real_converse = W.converse
 W.converse = lambda npc, store_, world, catalog, convo, speech, ctx, **k: (HEARD.append(speech), real_converse(npc, store_, world, catalog, convo, speech, ctx, **k))[1]
@@ -67,6 +69,18 @@ notes, heard = talk("I hand in the pegasus bounty.", "n694", [nor])
 check("with the clerk away, the player is told who pays and that they are not here", "clerk" in notes.lower() and "pegasus" in notes.lower(), notes)
 check("...the listener is told nothing was handed in or paid", "nothing is handed in" in heard, heard[-300:])
 check("...and the contract is still held", len(ws.player.quests) == 1)
+check("...by day, with no hour given", not re.search(r"\d:\d\d", notes + heard), (notes, heard[-300:]))
+M0 = at(6)                                                # the desk opens at eight
+for title, paid_by in (("pegasus", "clerk"), ("herbs", "farmer")):
+    if title == "herbs":
+        store.save_npc(NPC(id="m695", name="Hesper Vane", people="human", role="farmer", location="ironvein"))
+        ws.player.quests = [{**quests._quest("gather", "F", "Bring the herbs", ws.minutes, guild=False, issuer="m695", issuer_name="Hesper Vane", good="herbs", count=0), "progress": 1}]
+        store.save_player(ws.player)
+    notes, heard = talk("I hand in my work.", "n694", [nor])
+    check(f"(f1057) with the desk shut, the hour it opens is told for what the clerk pays, and for nothing else ({title})", paid_by in notes and title in notes
+          and ("8:00 AM" in notes) == ("not here before 8:00 AM" in heard) == (paid_by == "clerk"), (notes, heard[-300:]))
+M0 = DAY
+ready()
 notes, heard = talk("How are the mines?", "n694", [nor])
 check("a talk that hands nothing in says nothing of it", "clerk" not in notes.lower() and "nothing is handed in" not in heard, (notes, heard[-200:]))
 ws.player.quests = []

@@ -4,18 +4,17 @@ head down the salt road" never bought or lit the torch, "Take both things lying 
 and in Frostholm "take the north rd" left north by the Cloud Stair though the North Road leaves south. No fact the engine holds tells a
 line of one act from a line of several before it is read; only the reader can, and with f880 a reading's move to a way out leaves as the
 shortcut did. With data/rules/interpret.yaml exit_shortcut_aside on, the exit row and the hire's late row (a line said to a hire only by
-f841's forms, the owner's Q13) take no line; Maren's rows stay (the owner, 2026-12-06: no model read added for each line typed while she
-is beside the player, the decision of 2026-11-24); exit_request itself, and the pane's #goroad, are untouched.
+f841's forms, the owner's Q13) take no line; exit_request itself, and the pane's #goroad, are untouched. (f1059) A line to one who goes
+along is the reader's with the key on or off, as to any person.
 Held here, the class away from the found towns first (Riverhaven, Redstone, Frostholm), the found lines of Parth and the Greywood last:
 the key ships on (f1048); with it off the shortcut takes what it took; with it on no intercept takes a leaving line, a stubbed reading of
 each line of several acts runs its steps in order and leaves last (a second character standing beside the first, untouched), "take
 the north rd" read as the North Road leaves south, "Thanks Bram, off to the north gate" read as a word then a move does the word first,
-then the move; Maren's rows still take a line said to her while she walks with them (the leaving in it lost, the cost the owner
-accepted); a row before the exit (a hire spoken to by name) still takes its line, exit_request called directly still leaves and
-refuses, and #goroad ends where it did; the startup check refuses the key on while ways_out_shown is off, and a name in
-scenes/intercepts.py ASIDE that is no row; tools/interp_eval.py --exit-aside sets the key (and ways_out_shown) for a run, the corpus's
-cases tied to the key read right both ways, the four lines the owner ruled (Q16) among them, and with the key off today's stage is
-held out of the count and listed with what the shortcut did.
+then the move, and the same of one who goes along; a row before the exit (a hire spoken to by name) still takes its line,
+exit_request called directly still leaves and refuses, and #goroad ends where it did; the startup check refuses the key on while
+ways_out_shown is off, and a name in scenes/intercepts.py ASIDE that is no row; tools/interp_eval.py --exit-aside sets the key (and
+ways_out_shown) for a run, the corpus's cases tied to the key read right both ways, the four lines the owner ruled (Q16) among them,
+and with the key off today's stage is held out of the count and listed with what the shortcut did.
 Run: python tools/sim/exit_aside_884_test.py"""
 import contextlib
 import io
@@ -65,8 +64,8 @@ def keyed(aside, ways=None):
 def played(where: str, line: str, plan: list, aside, name: str, ground=(), hire=False, second=False, maren=False) -> dict:
     """One line through the game's own turn on a fresh save, the reader stubbed with `plan`: which intercept took it, what ran in what
     order (the steps before a leaving recorded, a word to a hire or to Maren too, a pick-up done for real), where the character ends and
-    what was asked. `second`: a second character stands beside the first (simlib.stood_beside), both here at once. `maren`: she walks
-    with them (the hunt)."""
+    what was asked. `second`: a second character stands beside the first (simlib.stood_beside), both here at once. `maren`: she goes
+    along with them."""
     g = simlib.campaign(name, seed=5, location=where, minutes=600)
     ws = g.scene
     ws.enter(where)
@@ -78,10 +77,8 @@ def played(where: str, line: str, plan: list, aside, name: str, ground=(), hire=
         before = (beside.location, len(beside.character.inventory), 2)
     took, order, talked = [], [], []
     if maren:
-        from engine import mentor as _mentor
-        ws.player.mentor.pop("never", None)
-        _mentor.set_stage(ws.player, "hunt")
-        ws.mentor_talk = lambda text, who="": (talked.append(("Maren", text)), order.append(("talk", "Maren")))
+        simlib.goes_along(ws)
+        ws.on_talk = lambda intent, text, *a, **kw: (talked.append((intent.target, text)), order.append(("talk", intent.target)))
     real_took = ws.took
     ws.took = lambda text, by: (took.append(by), real_took(text, by))[1]
     for k in ("buy", "sell", "use"):
@@ -157,7 +154,7 @@ r = played("frostholm", "Buy a torch, then take the Weather Road",
            [{"kind": "buy", "ware": "torch"}, {"kind": "move", "destination": "weather_road"}], True, "exit_aside_884_frost_two")
 leaves_last("key on, Frostholm, 'Buy a torch, then take the Weather Road'", r, [("buy", "torch")], ("leave", "west", "whitehaven"))
 
-# ---- the hire's late row stands aside too (Q13); Maren's rows stay; a row before the exit still takes its line
+# ---- the hire's late row stands aside too (Q13); a line to one who goes along is the reader's; a row before the exit still takes its line
 r = played("trading_square", "Thanks Bram, off to the north gate",
            [{"kind": "talk", "target": "hire:h0", "speech": "Thanks, Bram."}, {"kind": "move", "destination": "north"}], True,
            "exit_aside_884_bram", hire=True)
@@ -170,14 +167,13 @@ check("key on: a thanks to a hire by f841's forms alone goes to the reader, not 
 r = played("trading_square", "Bram, how are you holding up?", [{"kind": "look"}], True, "exit_aside_884_hire", hire=True)
 check("key on: a hire spoken to by name is still the hire row's (a row before the exit stays)", r["took"] == ["hire"] and r["talked"], r)
 for line in ("Thanks Maren!", '"Thanks Maren!"'):
-    r = played("trading_square", line, [{"kind": "look"}], True, f"exit_aside_884_maren_{len(line)}", maren=True)
-    check(f"key on, Maren walking with them: {line!r} is still her late row's (her rows stay)",
-          r["took"] in (["mentor_named_late"], ["mentor_quoted_late"]) and r["talked"], r)
+    r = played("trading_square", line, [{"kind": "talk", "target": "maren", "speech": "Thanks, Maren!"}], True, f"exit_aside_884_maren_{len(line)}", maren=True)
+    check(f"key on, Maren going along: {line!r} goes to the reader, and is a word to her", r["took"] == [] and r["order"] == [("talk", "maren")], r)
 r = played("trading_square", "Thanks Maren, off to the north gate",
            [{"kind": "talk", "target": "maren", "speech": "Thanks, Maren."}, {"kind": "move", "destination": "north"}], True,
            "exit_aside_884_maren_leave", maren=True)
-check("key on, Maren walking with them: 'Thanks Maren, off to the north gate' is her late row's talk and the leaving is lost (the cost "
-      "the owner accepted)", r["took"] == ["mentor_named_late"] and r["order"] == [("talk", "Maren")] and not r["asked"], r)
+check("key on, Maren going along: 'Thanks Maren, off to the north gate' is the word to her first, then the move, neither lost",
+      r["took"] == [] and r["order"] == [("talk", "maren"), ("leave", "north", None)] and r["asked"] == "fork", r)
 r = played("trading_square", "Thanks Maren, off to the north gate", [], False, "exit_aside_884_maren_leave_off", maren=True)
 check("...with the key off the shortcut takes it and leaves, as before", r["took"] == ["exit"] and r["order"] == [("leave", "north", None)], r)
 
@@ -223,8 +219,7 @@ check("...refuses a key that is not true or false", any(KEY in p for p in odd))
 check("...and finds nothing in it as shipped", not any(KEY in p for p in data_check.check()))
 from scenes import intercepts
 from scenes.world import WorldScene
-check("the rows that stand aside are the exit and the hire's late row; Maren's rows are not among them",
-      intercepts.ASIDE == ("exit", "hire_late"), intercepts.ASIDE)
+check("the rows that stand aside are the exit and the hire's late row", intercepts.ASIDE == ("exit", "hire_late"), intercepts.ASIDE)
 check("...each a row of the table: the startup guard finds nothing as shipped", not [p for p in intercepts.problems(WorldScene) if "aside" in p])
 was_aside = intercepts.ASIDE
 intercepts.ASIDE = was_aside + ("exit_renamed_884",)
@@ -266,7 +261,7 @@ NEW = {"buying_a_torch_lighting_it_then_the_salt_road_runs_in_order": ("trading_
 SHORTCUT = {"a_road_by_name_is_the_way_out": ["kings_road"], "a_gate_by_direction_is_the_way_out": ["north"],
             "goodbye_said_then_a_gate_taken_is_the_way_out": ["north"], "a_hire_thanked_on_the_way_out_is_the_leaving": ["north"]}
 LATE = "a_hire_thanked_without_a_comma_is_theirs_late"
-MAREN = ("maren_thanked_without_a_comma_is_hers_late", "maren_thanked_in_quotes_without_a_comma_is_hers_late")
+MAREN = ("maren_thanked_without_a_comma_is_the_readers", "maren_thanked_in_quotes_without_a_comma_is_the_readers")
 MAREN_LEAVING = "maren_thanked_on_the_way_out_is_the_leaving"
 wrong_new = [n for n, (p, t, kinds, moves, today) in NEW.items() if n not in by or by[n]["scene"].get("place") != p or by[n]["text"] != t
              or [s["kind"] for s in by[n].get("plan") or []] != kinds or (by[n].get("expect") or {}).get("handled_by") != "interpret"
@@ -283,17 +278,13 @@ late = by.get(LATE) or {}
 check("the hire's late thanks is the reader's talk to him with the key on (`aside`), its right reading the plan",
       late.get("plan") == [{"kind": "talk", "target": "hire:h0", "speech": "Thanks, Bram, that was close."}]
       and late.get("aside") == {"handled_by": "interpret", "kinds": ["talk"], "first": {"target": "hire:h0"}}, (late.get("plan"), late.get("aside")))
-check("Maren's two late cases carry no `aside`: her rows take them with the key on as with it off",
-      all(n in by and "aside" not in by[n] for n in MAREN), [by.get(n, {}).get("aside") for n in MAREN])
+check("the two thanks to Maren carry no `aside`: the reader's, a talk to her, with the key on as with it off",
+      all(n in by and by[n]["expect"] == {"handled_by": "interpret", "kinds": ["talk"], "first": {"target": "maren"}} and "aside" not in by[n]
+          for n in MAREN), [by.get(n) for n in MAREN])
 leaving = by.get(MAREN_LEAVING) or {}
-check("(f884) at the board, where she does not walk with them, her thanks on the way out is the owner's reading with the key on: a "
-      "talk to Maren, then the move north",
+check("(f884) her thanks on the way out is the owner's reading with the key on: a talk to Maren, then the move north",
       leaving.get("plan") == [{"kind": "talk", "target": "maren", "speech": "Thanks, Maren."}, {"kind": "move", "destination": "north"}]
       and leaving.get("aside") == {"handled_by": "interpret", "kinds": ["talk", "move"], "moves": ["north"]}, (leaving.get("plan"), leaving.get("aside")))
-raw = Path("data/replay/interp_cases.yaml").read_text(encoding="utf-8")
-block = raw[raw.find(f"- name: {MAREN_LEAVING}"):][:600]
-check("...and 'Thanks Maren, off to the north gate' says in an (f884) line what the key on costs while she walks with them",
-      "\n  # (f884) key on: while she walks with them her late row takes this as a talk and the leaving is lost" in block, block[:300])
 check("the corpus has no problem", interp_eval.problems(cases) == [], interp_eval.problems(cases)[:3])
 TIED = [by[n] for n in list(NEW) + list(SHORTCUT) + [LATE] + list(MAREN) if n in by]
 SEEN = []
@@ -316,7 +307,7 @@ try:
 finally:
     interp_eval.Bench.run = real_run
 on, off, unset = outs[True][0], outs[False][0], outs[None][0]
-check("--exit-aside on: every tied case reads right, none taken by the exit or the hire's late row, Maren's by hers, ways_out_shown on for each",
+check("--exit-aside on: every tied case reads right, none taken by the exit or the hire's late row, ways_out_shown on for each",
       on["wrong"] == [] and on["cases"] == len(TIED) and all(a is True and w is True for _, a, w in outs[True][1]), (on.get("wrong"), outs[True][1][:3]))
 held = {t["name"]: t for t in off.get("shortcut_took") or [] if isinstance(t, dict)}
 check("--exit-aside off: the rest as today, right; the four judged on today's stage and held out of the count",

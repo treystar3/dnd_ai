@@ -3,13 +3,15 @@
 Everything the model proposes is checked here before it touches saved state.
 """
 
+import dataclasses
 import random
 from collections import Counter
+from contextlib import suppress
 import re
 import config
 
-from llm.contracts import NPCProfile, NPCReply, ResidentSet
-from llm.gateway import generate
+from llm.contracts import NPCProfile, NPCReply, ResidentSet, says_name
+from llm.gateway import LLMError, generate
 from npc import land, names, prompts
 from npc.models import NPC, Memory
 from npc.traits import TraitCatalog, assign_traits, npc_rng
@@ -419,10 +421,11 @@ def _brief(npc, store, world, convo, player_text, rng, who, decision=None):
 
 
 def _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun, promised=False, exemplars="",
-             remark=False, name_line="", face="", plain=False):
+             face="", plain=False, question=None, waits=False):
     """(f487) A townsperson's request for one reply, whichever contract it goes under: the lore for the line, how they talk, what they
-    sell, the request itself; promised (f493): what was said may promise them something, so the reply asks what. Returns (prompt,
-    facts, recent). (f850) remark: `player_text` is what has just happened (npc/prompts.py conversation_prompt)."""
+    sell, the request itself; promised (f493): what was said may promise them something, so the reply asks what; question (f1055): theirs
+    and still open, so it asks what the line answers; waits (f1057): they wait on a word, so it asks whether the line is it. Returns
+    (prompt, facts, recent)."""
     from engine import banter, brief
     b = _brief(npc, store, world, convo, player_text, rng, who)
     extra = list(extra) + ([b.index] if b.index else [])
@@ -437,7 +440,9 @@ def _request(npc, store, world, catalog, convo, player_text, extra, truth_text, 
             unsaid=banter.unsaid_rule(list(npc.said), player_text), worn=list(worn), now=store.meta.minutes, who=who,
             work=_offered(store, npc, who, face), pronoun=pronoun, promised=promised, exemplars=exemplars,
             source_name=source_names(npc, store, world),                                     # (f827) how they name whom a memory came from
-            remark=remark, name_line=name_line, plain=plain,                                  # (f1033)
+            plain=plain,                                                                      # (f1033)
+            question=question,                                                                # (f1055)
+            waits=waits,                                                                      # (f1057)
         )
     return prompt, b.picked, b.recent
 
@@ -452,52 +457,38 @@ def carries(speech: str, text: str) -> bool:
 def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, convo: list[tuple[str, str]], player_text: str,
                   extra: list[str] = (), truth_text: str = "", known=frozenset(), stance: str = "", rng: random.Random | None = None,
                   worn: list[str] = (), house=(), wares: list[str] | None = None, *, who: str, pronoun: str = "", given_also: list[str] = (),
-                  exemplars: str = "", noted: bool = False, said: str | None = None, remark: bool = False, gives_name: bool = False,
-                  perceived=None, face: str = "", voice=None, **_):
+                  exemplars: str = "", noted: bool = False, said: str | None = None, perceived=None, face: str = "", voice=None,
+                  beside: tuple[str, ...] = (), **_):
     """(f850) The request one reply is asked by, built and not asked (converse asks it): the system prompt, the typed request, the
-    contract and the checks' context. remark: `player_text` is what has just happened in front of them, standing where the line would,
-    under a system prompt of its own and the speech alone (remark); gives_name, the engine has decided they give their name, and the
-    gateway checks the words for it. voice (f1033): the words are to be written as a passage after, so the reply also says what kind
-    of line it answers (npc/voiced.py). The rest of what converse takes (a decision, the story's rules) is no part of the request."""
+    contract and the checks' context. voice (f1033): the words are to be written as a passage after, so the reply also says what kind
+    of line it answers (npc/voiced.py). beside (f1057): what they do in the fight they are at. The rest of what converse takes (a decision,
+    the story's rules) is no part of the request."""
     import types
-    from engine import brief
-    from engine import reply as _reply, voices
+    from engine import brief, regard, voices
     from llm import contracts
-    promised = not remark and brief.promised(player_text) and (said is None or bool(said.strip()))   # (f493) only when the line may make one
-    name_line = str(_reply.R["tells"]["name"]) if remark and gives_name else ""
+    from npc import unasked
+    aloud = said is None or bool(said.strip())
+    promised = brief.promised(player_text) and aloud                   # (f493) only when the line may make one
     npc = perceived or npc
+    question = unasked.open_to(regard.of(npc, who), store.meta.minutes) if aloud else {}      # (f1055) theirs, still open to the one who speaks
+    waits = aloud and beside[:1] == ("waits",)                                                # (f1057) on a word, and this line may be it
     prompt, facts, recent = _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun,
-                                     promised, exemplars, remark=remark, name_line=name_line, face=face, plain=voice is not None)
+                                     promised, exemplars, face=face, plain=voice is not None, question=question, waits=waits)
     context = {"known": known, "recent": recent, "last": npc.said[-1] if npc.said else "",      # (f349) last: no opener twice running
                "given_also": list(given_also),              # (f486) the town's list, for the checks, given or not
                "kit": voices.kit_of(npc.speech), "house": set(house), "worn": list(worn),      # (f350) their kit; how everyone here talks; the worn words
                "uncontracted_ok": _plain_ok(npc)}                                                                   # (f714)
-    relaxed = {"known": known}
-    if remark:
-        system, contract = prompts.REMARK_SYSTEM, contracts.NPCRemark
-        if gives_name:
-            context["gives_name"] = npc.name                # (f850) the gateway's name check, sent back once
-    else:
-        system = prompts.CONVERSATION_SYSTEM
-        contract = contracts.reply_contract(promised, noted)           # (f1029) with a place for a note and none to write, a reply ran on in it
-        if voice is not None:                               # (f1033)
-            from npc import voiced
-            system = voiced.system_for(system)
-            contract = contracts.heard_contract(contract, tuple(voiced.V["kinds"]), tuple(voiced.V["needs"]))
-            context.update(kit={}, uncontracted_ok=[])      # (f1033) no kit was told, so none is asked of the words
-        context["wage_minute"] = relaxed["wage_minute"] = store.meta.minutes
+    system = prompts.CONVERSATION_SYSTEM
+    # (f1029) with a place for a note and none to write, a reply ran on in it
+    contract = contracts.reply_contract(promised, noted, unasked.U["answer_chars"] if question else 0, waits)
+    if voice is not None:                                   # (f1033)
+        from npc import voiced
+        system = voiced.system_for(system)
+        contract = contracts.heard_contract(contract, tuple(voiced.V["kinds"]), tuple(voiced.V["needs"]))
+        context.update(kit={}, uncontracted_ok=[])          # (f1033) no kit was told, so none is asked of the words
+    context["wage_minute"] = store.meta.minutes
     return types.SimpleNamespace(system=system, prompt=prompt, contract=contract, context=context, facts=facts,
-                                 relaxed=relaxed)
-
-
-def remark(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, convo: list[tuple[str, str]], player_text: str, *,
-           who: str, gives_name: bool = False, **request):
-    """(f850) What a person present says of what has just happened (`player_text`, plain sentences to them), to the character `who`:
-    asked from the request a reply is asked by (reply_request), the words alone. Raises LLMError when it is dropped or fails; nothing
-    is written here (scenes/world.py remark commits what is shown)."""
-    req = reply_request(npc, store, world, catalog, convo, player_text, who=who, remark=True, gives_name=gives_name, **request)
-    return generate("npc_remark", req.system, req.prompt, req.contract, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS,
-                    validation_context=req.context, relaxed_context=req.relaxed)
+                                 relaxed={"known": known, "wage_minute": store.meta.minutes})
 
 
 def draft_reply(request, reason: str = ""):
@@ -505,6 +496,17 @@ def draft_reply(request, reason: str = ""):
     return generate("npc_conversation", request.system + reason, request.prompt, request.contract,
                     temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS,
                     validation_context=request.context, relaxed_context=request.relaxed)
+
+
+def in_their_part(draft, beside: tuple[str, ...]):
+    """(f1055) A reply of someone standing by a fight, asked for once more when it promises to act in it as the game has not decided (GOALS.md;
+    engine/reply.py oversteps). What they say then stands."""
+    from engine import reply as _reply
+    reply = draft("")
+    if over := _reply.oversteps(reply.speech, *beside):
+        with suppress(LLMError):
+            return draft(f" {over}")
+    return reply
 
 
 def converse(
@@ -537,6 +539,7 @@ def converse(
     face: str = "",
     seller_publication=None,
     voice=None,
+    beside: tuple[str, ...] = (),
 ) -> tuple[NPCReply, list[str]]:
     """One conversation turn. Returns the reply and the ids of facts the player learned. truth_text is this person's view of the moment
     from the truth layer (engine/truth.py, f313): who is here, what the town has, the board, happenings, news; known is the words of the
@@ -545,28 +548,34 @@ def converse(
     sell at what the game will charge (scenes/inventory_actions.py wares_said); without it, the list's own prices. noted (f808): a
     journal note is due (scenes/world.py note_due). said (f825): the words said aloud in the step, "" when none (scenes/markup.py
     spoken); None, the line is the words. voice (f1033): what the scene hands over for the words to be written as a passage
-    (scenes/world.py voice_for), None for a reply shown as it is decided."""
+    (scenes/world.py voice_for), None for a reply shown as it is decided. beside (f1055): the fight they stand by (beside_fight)."""
     from engine import brief
     promised = brief.promised(player_text) and (said is None or bool(said.strip()))   # (f493) only when the line may make one; (f825) said
     if decision is not None:                                # (f726) decide, then speak: the words are asked for with the decision made
         return speak(npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who, pronoun,
                      given_also, exemplars, decision, story, fair, promised, said, page_review, perceived, face, seller_publication)
     req = reply_request(perceived or npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who=who,
-                        pronoun=pronoun, given_also=given_also, exemplars=exemplars, noted=noted, said=said, face=face, voice=voice)
+                        pronoun=pronoun, given_also=given_also, exemplars=exemplars, noted=noted, said=said, face=face, voice=voice, beside=beside)
     def draft(reason):
         return draft_reply(req, reason)
 
-    reply = page_review.choose(draft) if page_review else draft("")
+    reply = page_review.choose(draft) if page_review else in_their_part(draft, beside)
     if seller_publication:
         reply, _ = seller_publication.review(reply, reply)
     facts = req.facts
+    if reply.they_are_clear:                                # (f1057) the word they wait on in a fight is said, never asked
+        from npc import unasked
+        reply.they_are_clear = not unasked.all_questions(player_text if said is None else said)
     if voice is not None:                                   # (f1033) decided; the words written before anything reads them
         from npc import voiced
+        if voice.own:                                       # (f1055) a fact of the world is theirs to answer from as well
+            voice = dataclasses.replace(voice, know=(*voice.know, *((f.id, " ".join(f.text.split())) for f in facts)))
         if text := voiced.passage(npc, reply, voice, req.context):
             reply.passage, reply.speech, reply.gesture = text, voiced.words(text), ""
+            if voice.own:                                   # (f1055) in words found again a name may be given that the reply did not give, or not be
+                reply.told_own_name = says_name(reply.speech, npc.name)
     from engine import partings
     if page_review and page_review.turn_account:
-        from llm.contracts import says_name
         reply = page_review.spoken_answer(reply)
         reply.told_own_name = says_name(reply.speech, npc.name)
     else:
@@ -574,11 +583,14 @@ def converse(
 
     by_id = {f.id: f for f in facts}
     revealed = [r for r in reply.reveals if r in by_id and carries(reply.speech, by_id[r].text)]
-    dropped = [r for r in reply.reveals if r not in revealed]
+    dropped = set(reply.reveals) - set(revealed) - {i for i, _ in (voice.know if voice else ())}
     if dropped:
-        console.debug(f"ignored reveals {npc.name} does not know: {dropped}")
+        console.debug(f"ignored reveals {npc.name} does not know: {sorted(dropped)}")
 
-    step, seen = apply_answer(npc, store, reply.answers(who)[0], who, player_text, reply.intent, reply.told_own_name, reply.speech, said, face=face)
+    step, seen = apply_answer(npc, store, reply.answers(who)[0], who, player_text, reply.intent, reply.told_own_name, reply.speech, said, face=face,
+                              earlier=[words for h, words in convo if h == "Stranger"])
+    if voice and reply.passage:                             # (f1055) what they bring up, or have their own words for, they tell once
+        seen.told = list(dict.fromkeys([*seen.told, *(i for i in reply.reveals if i in voice.says or i == voice.brings[0])]))
     store.save_npc(npc)
 
     console.debug(
@@ -656,7 +668,6 @@ def decide(npc: NPC, store: CampaignStore, world: World, convo: list[tuple[str, 
     from engine import memory as _memory
     from engine import reply as _reply
     from llm import contracts
-    from llm.gateway import LLMError
     G = _reply.R["decide"]
     could, forced = _reply.offered(decision), _reply.must(decision)
     free = [c.id for c in could if c.id not in forced]
@@ -678,11 +689,12 @@ def decide(npc: NPC, store: CampaignStore, world: World, convo: list[tuple[str, 
 
 
 def apply_answer(npc: NPC, store: CampaignStore, ans, who: str, words: str, intent: str, told_own_name: bool, speech: str,
-                 said: str | None = None, *, face: str = ""):
+                 said: str | None = None, *, face: str = "", earlier: list[str] = ()):
     """(f487) What one reply means for one character `who`, the one commit path of NPCReply (its one block) and NPCReplyMany (a block
     each): their trust, their meeting, the name they gave in their own words, when they last spoke, the names the speech mentioned to
     them, what they promised, what to remember of them. Returns (the trust step, their view). (f825) said: the words said aloud, ""
-    when none: the claims (a name given, a promise, what they were told) are read from them alone; None, `words` are what was said."""
+    when none: the claims (a name given, a promise, what they were told) are read from them alone; None, `words` are what was said. (f1055) earlier: what they
+    said before in this talk, for an answer to what this person asked is often read a line late."""
     import types as _types
     from engine import regard, trust as _trust
     observed = face or who
@@ -719,6 +731,9 @@ def apply_answer(npc: NPC, store: CampaignStore, ans, who: str, words: str, inte
         from engine import memory
         memory.keep(npc, ans.remember.strip(), day=clock.day(store.meta.minutes), turn=store.meta.turn, kind="told", subject=observed,
                     source=observed, minute=store.meta.minutes)
+    from npc import unasked                                 # (f1055) what they answered of what this person asked them, and that question closed
+    if (question := unasked.open_to(seen, store.meta.minutes)) and (kept := unasked.answered(ans.they_answered, heard, *earlier)):
+        seen.answers, seen.asked = {**seen.answers, question["id"]: {"words": kept, "minute": store.meta.minutes}}, {}
     return step, seen
 
 

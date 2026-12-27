@@ -5,8 +5,8 @@ have shown the engine's decisions on the other's screen and opened the debug com
   new set is as the game starts: no debug, the fight's numbers shown, conversations narrated;
 - each command flips the preference of the actor whose turn it is and says so, in the words it used;
 - everything that read a flag reads the preference: the debug lines, the gateway's rejections, the help, #pulse, #world,
-  #levelup, the enchanter's absence, the window's status; the numbers under a round; a townsperson's, the mentor's and a
-  companion's framed words and the party's exchange;
+  #levelup, the enchanter's absence, the window's status; the numbers under a round; a townsperson's and a companion's
+  framed words and the party's exchange;
 - two actors given preferences of their own keep them apart, a command flips its own actor's, and a thread no entry runs on
   has the process's;
 - a preference is the player's for the run, as it was: a campaign's close puts none back and the session's residue names none;
@@ -168,9 +168,6 @@ def dialogue_readers() -> dict:
     out["a townsperson's words"] = route[-1:] == ["narrated"]
     ws._framed_here = set()
     asked.clear()
-    ws.mentor_show("Then let's get you on the board.", reply_to="hello")
-    out["the mentor's"] = "dialogue_frame" in asked
-    asked.clear()
     ws.companion_show(hire, "We should move before dark.", reply_to="shall we go?", why=["the player spoke to them"])
     out["a companion's"] = "dialogue_frame" in asked
     asked.clear()
@@ -300,7 +297,7 @@ CAUGHT = {
 PASSED = {
     "the preference": "from engine import actor\nif actor.prefs().debug:\n    actor.prefs().numbers = False\n",
     "another module's DEBUG": "import logging\nlevel = logging.DEBUG\n",
-    "another setting of config": "import config\nconfig.MAX_TOKENS = 900\nx = getattr(config, 'VOICED_MENTOR', True)\n",
+    "another setting of config": "import config\nconfig.MAX_TOKENS = 900\nx = getattr(config, 'HIRES_TALK', True)\n",
     "a word in a docstring": '"""config.DEBUG was the switch"""\n',
 }
 check("the fence catches every way one of the three is loaded or stored", all(uses(s) for s in CAUGHT.values()), [k for k, s in CAUGHT.items() if not uses(s)])

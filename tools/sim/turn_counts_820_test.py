@@ -158,7 +158,7 @@ check("...the count of `parts.append(` in the rewrite is a tripwire only (a reas
 check("a refused try is named by the words data gave as its reason: the output gate's, the content guard's, the purse's, the creature check's, stiff speech's; no other is",
       all(turn_counts.refused_by(hygiene.reason(k) + " (not 'x')") == "hygiene" for k in hygiene.H["reasons"])
       and all(turn_counts.refused_by(s["reason"] + " (not 'x')") == "guard" for s in guard.G["categories"].values() if s.get("reason"))
-      and all(turn_counts.refused_by(r) == "purse" for r in purse.P["reasons"].values()) and turn_counts.refused_by(phantoms.reason("bat")) == "phantom"
+      and all(turn_counts.refused_by(r) == "purse" for r in purse.P["reasons"].values()) and all(turn_counts.refused_by(phantoms.reason("bat", kind)) == "phantom" for kind in ("reason", "elsewhere"))
       and turn_counts.refused_by(hygiene.stiff_reason()) == "stiff" and turn_counts.refused_by("the answer was cut off") == "" and turn_counts.refused_by(None) == "",
       list(hygiene.H["reasons"]))
 check("...and a gate's fallback wording (its data lacks the kind) is named as unknown, never as nothing",
@@ -203,7 +203,7 @@ def narr(u, k):
     return orig_narr(u, k)
 stub.a_Narration = narr
 _use = phantoms.use                                       # the scene says which creatures its place holds as it opens: here it is these
-phantoms.use = lambda source: _use(lambda: ["awakened_tree", "wolf", "bat"])
+phantoms.use = lambda source, away=None: _use(lambda: ["awakened_tree", "wolf", "bat"], away)
 atexit.register(setattr, phantoms, "use", _use)
 CLEAN = {"text": "The carvings are worn smooth by hands, and a bee works the cracks."}
 BAT = {"text": "Among the carvings a bat drops from the well's lip and is gone."}

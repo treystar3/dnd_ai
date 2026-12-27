@@ -75,15 +75,22 @@ def doing_for(npc, seed, minutes: int, taken=(), moment: dict | None = None, pla
 
 
 def assign(store, people: list, minutes: int, moment: dict | None = None, save: bool = True, visiting=(), place_type: str = "",
-           held=()) -> list[tuple]:
+           held: dict | None = None) -> list[tuple]:
     """Give each present person their doing, no two alike; the record is saved when it changed. Returns [(npc, before, after)] for
     those that changed (a revisit's 'what has changed' line is built from them). (f352) `visiting`: the ids of those here on their
-    routine, who do what people do at a place of this kind rather than their trade. (c210) `held`: ids whose doing a situation holds
-    for one person (a road need); STILL is the other way a doing is kept, for every person of a role the story sets."""
+    routine, who do what people do at a place of this kind rather than their trade. (c210) `held`: by id, what a situation has one
+    person at (a road need; f1056, the first contract), theirs to change and no news of a return; STILL is the other way a doing is
+    kept, for every person of a role the story sets."""
     from engine import clock, routines
-    taken, changed = set(), []
+    taken, changed, held = set(), [], held or {}
     for n in sorted(people, key=lambda x: x.id):
-        if n.role in STILL or n.id in held:
+        if n.id in held:
+            if n.activity != held[n.id]:
+                n.activity = held[n.id]
+                if save:
+                    store.save_npc(n)
+            continue
+        if n.role in STILL:
             continue
         others = {x.role for x in people if x.id != n.id}          # (f998) who else is here
         if n.id in visiting and not override(moment, n.role):

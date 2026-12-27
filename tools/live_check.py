@@ -130,6 +130,8 @@ import simlib
 from engine import banter, mentor, quirks
 from engine import party as rules
 from engine.session import CampaignSession
+from llm.contracts import ActionIntent
+from npc import authored
 from npc.traits import load_traits
 from scenes.banter_actions import BanterActions
 from storage.campaign import PlayerState
@@ -221,9 +223,7 @@ FRESH = tuple(__import__("engine.canon", fromlist=["HELD"]).HELD) + ("convo", "r
 
 def reset_state():
     """Independent runs: each is a separate game. Nobody has said anything yet, been asked anything, or said anything about themselves."""
-    w.player.mentor["chat"], w.player.mentor["gestured"] = [], []
-    for k in FRESH:
-        w.player.mentor.pop(k, None)
+    w.partner, w.convo = None, []
     for m in w.player.party:
         m["said"], m["talk"], m["gestured"] = [], [], []
         for k in FRESH:
@@ -600,15 +600,17 @@ for mode in modes:
     out.append("")
     w.player.party = []
 
-    # Maren after the hire
+    # Maren after the hire, asked as anyone is (f1059)
     mentor.set_stage(w.player, "board")
-    mentor.talked_to(w.player)
-    orig_with = w.mentor_with_you
-    w.mentor_with_you = lambda: True
+    def _ask_her(q):
+        if mode == "independent" or w.mentor_record() is None:      # a separate game: her record as a campaign opens with it
+            her = authored.make(mentor.M["npc"], w.world)
+            her.location = w.player.location
+            store.save_npc(her)
+            w.residents = w.present = [her]
+        w.on_talk(ActionIntent(kind="talk", target=mentor.ID, speech=q), q)
     for q in ("Why are you helping me?", "What is your rank?", "Are you worried about the wolves?", "Do you have family?"):
-        scenario(mode, f"Maren in Parth answers: {q}", lambda q=q: w.mentor_talk(q), maren_q=True)
-    scenario(mode, "Maren in Parth answers a rules question: how does hit chance work?", lambda: w.mentor_talk("How does hit chance work?"))
-    w.mentor_with_you = orig_with
+        scenario(mode, f"Maren in Parth answers: {q}", lambda q=q: _ask_her(q), maren_q=True)
 
 MISSING = re.compile(r"\b(fail(ed|s)? to use|did not use|didn't use|does not use|doesn't use|without (using|any)|no (curse|oath)|lack(s|ed)?|never uses?)\b.*\b(curses?|oaths?|swear\w*|native|home tongue|tongue words?)\b", re.I)
 
@@ -664,8 +666,6 @@ for (mode, title, who), lines in lines_by.items():
                 notes.append(f"[independent] {title}: {who} reuses a phrase in {max(runs_with[g] for g in common)} of {len(lines)} lines across separate runs: "
                              + "; ".join("'" + " ".join(g) + "'" for g in sorted(common, key=lambda g: -runs_with[g])[:3]))
 
-out.append(f"- Maren's facts for 'Why are you helping me?': {len(mentor.facts(w.player, 'Parth', 'Why are you helping me?').split())} words "
-           f"(for 'how does hit chance work': {len(mentor.facts(w.player, 'Parth', 'how does hit chance work').split())})")
 out += ["", "## Prose (the judge's reading of every scenario it judged)",
         f"- judged: {PROSE['judged']}  ·  vivid (a specific detail only this person would say): {PROSE['vivid']}  ·  "
         f"stock phrases: {PROSE['stock_phrase']}  ·  flat or generic: {PROSE['flat']}"]

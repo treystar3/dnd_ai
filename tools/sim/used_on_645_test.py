@@ -1,6 +1,6 @@
 """(f645) An item used on someone goes to them (docs/design/21_play_faults_plan.md, A3; found in play:
 docs/play/2026-11-15_play_findings.md 2.1). 'I use a healing draught on Raerei' healed the player while the story had her drink:
-using an item never read whom it was for. Held here, outside a fight (in one, scenes/combat_scene.py ally_for_item reads it):
+using an item never read whom it was for. Held here, outside a fight (in one, the fight's reader names whom, scenes/combat_scene.py handed_to):
 - the engine acts for someone else only when the reading of the line and the line's own words agree on who: then a companion who
   is hurt takes what restores health (a draught, a bandage, food, by what the data says), their health rises, the player's does
   not, it leaves the pack and they remember it; and someone of the town who is here is handed it, as giving does;

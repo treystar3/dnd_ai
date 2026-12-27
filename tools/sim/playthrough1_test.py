@@ -1,8 +1,7 @@
-"""(f373) What the first logged playthrough (a dragoon, the tutorial and back to the hall) showed, each fixed: Maren said goodbye and was
-standing in the hall a minute later, telling the player off for 'their' late companions, who were hers; hiring narrated the party walking
-out of the hall; 'sure go for it' to a hire's question went to the clerk; her four-line beats were refused for four paragraphs; wolves
-were told as wearing plate mail; Lance Volley was told as a thrown volley with magic humming; Beast Command used on a wolf was answered
-as idle chat; 'uhh okay then, I head to the clerk' made the clerk answer 'uhh okay then' before the player reached her."""
+"""(f373) What the first logged playthrough (a dragoon, the tutorial and back to the hall) showed, each fixed: hiring narrated the party
+walking out of the hall; 'sure go for it' to a hire's question went to the clerk; wolves were told as wearing plate mail; Lance Volley was
+told as a thrown volley with magic humming; Beast Command used on a wolf was answered as idle chat; 'uhh okay then, I head to the clerk'
+made the clerk answer 'uhh okay then' before the player reached her."""
 import random, re, shutil, sys, types
 sys.path.insert(0, ".")
 import simlib
@@ -12,7 +11,7 @@ import ui.console as uc
 NOTES, SAID = [], []
 uc.put("note", lambda m, *a, **k: NOTES.append(str(m)))
 from core.models import UseContext
-from engine import combat, martial as MA, mentor
+from engine import combat, martial as MA
 from llm.contracts import ActionIntent as A
 from npc.models import NPC
 from npc.traits import load_traits
@@ -26,18 +25,8 @@ def check(n, ok, x=""):
     print(("ok   " if ok else "FAIL ") + n, "" if ok else x)
     if not ok: bad.append(n)
 
-# ---- Maren: her goodbye says she is going on her way (f382: she leaves Parth on the capital's work), and her party is hers
-ret = mentor.M["return"]
-check("her farewell says she is leaving Parth on her own work", "capital" in ret["speech"][1] and "on the road" in ret["speech"][1]
-      and "road out of town" in ret["leave"] and any("you leave Parth today" in i for i in ret["info"]), ret["speech"][1])
-char, _ = simlib.make_character("warrior", random.Random(1))
-pl = PlayerState(character=char, location="parth")
-npc = mentor.make_npc(pl, 600, 3, "guild_house")
-check("as a person of the world her party is her own, and she knows the stranger came alone", "capital" in npc.concern
-      and any("not the stranger's" in m.text and "came alone" in m.text and "My own party" in m.text for m in npc.memories) and npc.gone,
-      (npc.concern, [m.text for m in npc.memories][-1:]))
-
 # ---- a scene at the hall
+char, _ = simlib.make_character("warrior", random.Random(1))
 world = load_world()
 shutil.rmtree("saves/playthrough1_test", ignore_errors=True)
 store = CampaignStore.open_or_create("playthrough1_test")
@@ -76,13 +65,6 @@ ws.player.character.coins = 10 ** 6
 if pick:
     ws.party_hire(pick["name"], f"hire {pick['name']}", offered, exact=pick)
 check("a hire is narrated as joining the player here, not as the party setting out", told and "setting out" not in told[-1] and "Nobody leaves or goes anywhere" in told[-1], told[-1:] if told else "no narration")
-
-# ---- her beats: her script comes back in as many paragraphs, as long, as she needs (f375: no count, no word cap)
-spoke = []
-ws.mentor_speak = lambda lines, beat, **k: spoke.append(k) or True
-long_line = "One more thing. " + "word " * 72
-ws.mentor_say(["A short line of hers here.", "Another line, with a bit more in it.", "A third one for the board.", long_line], beat="beat")
-check("her beat is given no paragraph count and no word cap", spoke and "paragraphs" not in spoke[-1] and "max_words" not in spoke[-1], spoke[-1:])
 
 # ---- a wolf has hide, a soldier armor
 def fighter(fid, side, category=""):
