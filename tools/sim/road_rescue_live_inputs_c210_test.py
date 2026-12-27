@@ -243,7 +243,8 @@ def default_check_switch(where):
     assert not Path(where).exists()
 
     chosen = []
-    with patch.object(live, "prepare", lambda out, inputs, **kw: chosen.append(kw)), patch.dict(os.environ):
+    # (c1122) Restoring the whole process environment loses empty Git settings on Windows.
+    with patch.object(live, "prepare", lambda out, inputs, **kw: chosen.append(kw)), patch.object(os, "environ", os.environ.copy()):
         for flag in ([], ["--no-default-check"]):
             out = Path(tempfile.mkdtemp(prefix="c210_switch_")) / "out"
             with patch.object(sys, "argv", ["road_rescue_live.py", "--prepare-only", "--out", str(out), *flag]):
