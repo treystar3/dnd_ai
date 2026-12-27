@@ -59,10 +59,12 @@ OWN = {"id": "own_1055", "name": "Joss Tern", "people": "human", "role": "ferrym
        "epithet": "the man with the wet rope", "description": "A long man in a tarred coat.", "personality": "He counts everything twice.",
        "voice": "Plain and slow.", "samples": ["Boat's full. Boat's always full."], "traits": ["stubborn", "calm"], "concern": "his boat has sprung a plank",
        "knows": [{"id": "plank", "asked": ["Is there a crossing today?", "What is wrong with your boat?"], "text": "His boat has sprung a plank, and he crosses all the same, for {fare}."},
-                 {"id": "flood", "asked": ["Is the crossing safe?"], "when": {"flood": True}, "text": "The river is over the landing."},
+                 {"id": "flood", "asked": ["Is the crossing safe?"], "when": {"flood": True}, "text": "The river is over the landing.", "brings": True},
                  {"id": "dry", "asked": ["Is the crossing safe?"], "when": {"flood": False}, "text": "The landing is dry to the last step."},
-                 {"id": "hats", "asked": ["Is that your only hat?"], "text": "He has nine hats at home."}],
+                 {"id": "hats", "asked": ["Is that your only hat for the summer?"], "text": "He has nine hats at home.", "brings": True, "says": "Nine hats, and one head."},
+                 {"id": "swim", "asked": ["Did you ever learn to swim in the river?"], "text": "He has never learned to swim.", "brings": True}],
        "own": {"who": "{who}, a man, thirty years a ferryman. Long, slow, and never once in the water himself.",
+               "manner": "He counts things out loud, and he jokes about the river.",
                "carries": ["a tar brush", "a wet rope"], "shapes": ["words_act"],
                "exchanges": [
                    {"said": "Is it far across?", "around": "a landing, a rope", "shape": "words_act",
@@ -87,7 +89,7 @@ def his(line, player, seen, npc, world, minute, beside=None, posted=()):
 
 _written = authored.written
 written = lambda *people: setattr(authored, "written", lambda: [*_written(), *people])
-written(({**OWN, "knows": OWN["knows"][3:]}, None))           # first as the least that can be written: his rows, and no reader of what is true now
+written(({**OWN, "knows": OWN["knows"][3:4]}, None))           # first as the least that can be written: his rows, and no reader of what is true now
 
 ORDER = []                                                    # what reached the page, in order: (how it was shown, whose it is, the words, what is done beside)
 console.put("narrate", lambda t, speaker="", **k: ORDER.append(("passage" if speaker else "narrate", speaker, str(t), "")))
@@ -236,8 +238,9 @@ check("...nor in anybody else's voice: the earlier turns are his own exchanges a
       sorted(b for _, b in turns(v)) == sorted(SAMPLES) and turns(v)[-1][1] == SAMPLES[0], turns(v))
 check("...in his own `who`, in each of them and in the asking, and nothing beside it of how the first call tells him",
       last(v).startswith(f"WHO: {WHO} ") and all(a.startswith(f"WHO: {THEN}\n") for a, _ in turns(v)) and "counts everything" not in whole(v), last(v))
-check("...under the system text of what is said unasked, for one writer writes both, with the world's rules as every speaker has them",
-      v.messages[0]["content"] == voiced.told(U["system"]) and v.messages[0]["content"].startswith(U["system"]) and WORLD_RULES in v.messages[0]["content"])
+HIS = U["system"].format(manner=OWN["own"]["manner"])
+check("...under the system text of what is said unasked, for one writer writes both, in his own manner in place of anybody's, with the world's rules as every speaker has them",
+      v.messages[0]["content"] == voiced.told(HIS) and v.messages[0]["content"].startswith(HIS) and U["manner"] not in HIS and WORLD_RULES in v.messages[0]["content"])
 check("...each of them told as somebody else's, long ago, and what is asked now is not", U["before"] not in last(v), last(v))
 check("...he knows what the reply picked, its slots filled, and nothing else; where he stands with them is told of him", know(v) == [PLANK, DRY] and who_of(v).endswith(" He has met you."), last(v))
 check("...it is to answer what was said, which comes last", part(v, "FOR", "SHAPE") == U["answer"] and last(v).endswith('\n\nYou say: "Is the crossing safe today?"'), last(v))
@@ -282,6 +285,43 @@ for what, line, draft, kind, plain in (
 seat(joss)
 r = say(joss, "Do you like a windy day?", {"speech": "Not much."}, '"Not since the boathouse, no." Joss sighs at the river.', '"Not since the boathouse, no." Joss spits into the river.')
 check("...one that sighs is asked for once more, as what he says unasked is", len(r.voices) == 2 and r.shown.endswith("Joss spits into the river."), (len(r.voices), r.shown))
+ASIDE = {"speech": "Is that so?"}
+HATS, SWIM = (r["text"] for r in OWN["knows"][3:])
+OPENS = f'{U["answer"]} {entities.gendered(U["brings"], "he")}'
+seat(teller := ferryman())
+said = [say(teller, line, draft, '"Just so." Joss dips the brush.', kind=kind) for line, draft, kind in (
+    ("I lost my only hat on the way here.", ASIDE, "other"), ("Is there a bench by that oven?", ASIDE, "asks_place"), ("I heard the crossing is safe.", {**ASIDE, "reveals": ["dry"]}, "other"),
+    ("The river is cold for a swim.", ASIDE, "good_news"), ("The river is cold for a swim.", ASIDE, "other"),
+    ("I saw a crow on the mill.", ASIDE, "other"))]
+HATS_SAID = U["says"].format(text=HATS, says="Nine hats, and one head.")
+check("...to a line that asks for nothing he brings up something of his own, the nearest to it, and is told that he does",
+      know(said[0].voices[0]) == [HATS_SAID] and part(said[0].voices[0], "FOR", "SHAPE") == OPENS, last(said[0].voices[0]))
+check("...not to one that asks, nor where something of his was picked", not any(x in know(r.voices[0]) for r in said[1:3] for x in (HATS, SWIM)), [know(r.voices[0]) for r in said[1:3]])
+check("...once: the next time it is another, and then there is none left", know(said[3].voices[0]) == [SWIM] and know(said[4].voices[0]) == [V["nothing"]]
+      and said[4].seen.told.count("hats") == said[4].seen.told.count("swim") == 1, ([know(r.voices[0]) for r in said[3:]], said[4].seen.told))
+seat(teller := ferryman())
+r = say(teller, "Is that your only hat?", {**ASIDE, "reveals": ["swim", "hats"]}, '"Just so." Joss dips the brush.')
+check("...of two that were picked, where the nearest has words of its own, he tells that one, and the other keeps",
+      know(r.voices[0]) == [HATS_SAID] and r.seen.told.count("hats") == 1 and "swim" not in r.seen.told, (know(r.voices[0]), r.seen.told))
+seat(teller := ferryman())
+r = say(teller, "Is that your only hat? Did you ever learn to swim?", {**ASIDE, "reveals": ["swim", "hats"]}, '"Just so." Joss dips the brush.')
+check("...but a line that asks twice is told both", sorted(know(r.voices[0])) == sorted([HATS_SAID, SWIM]), know(r.voices[0]))
+seat(teller := ferryman())
+FAIL[:] = [True] * 4
+said = [say(teller, "Is that your only hat?", {**ASIDE, "reveals": ["hats"]})]
+FAIL.clear()
+said.append(say(teller, "Is that your only hat?", {**ASIDE, "reveals": ["hats"]}, '"Just so." Joss dips the brush.'))
+check("...and what no call found the words for is not told: he has them still", said[0].seen.told == [] and know(said[1].voices[0]) == [HATS_SAID] and said[1].seen.told == ["hats"],
+      (said[0].seen.told, know(said[1].voices[0]), said[1].seen.told))
+seat(teller := ferryman())
+said = [say(teller, "Is that your only hat?", {**ASIDE, "reveals": ["hats"]}, '"Just so." Joss dips the brush.') for _ in range(2)]
+check("...he is given his own words for what he knows until he has told it, and the first writer never is", [know(r.voices[0]) for r in said] == [[HATS_SAID], [HATS]]
+      and not any("one head" in whole(r.replies[0]) for r in said), [know(r.voices[0]) for r in said])
+RIVER["flood"] = True
+seat(teller := ferryman())
+r = say(teller, "I lost my hat on the way here.", ASIDE, '"Just so." Joss dips the brush.', kind="other")
+check("...and what is true only now comes before what always is, however near", know(r.voices[0]) == [FLOOD], know(r.voices[0]))
+RIVER["flood"] = False
 stranger = ferryman(known=False)
 seat(stranger)
 r = say(stranger, "Is the crossing safe today?", {"speech": "It is. No horses, though."}, SAFE)
@@ -594,6 +634,7 @@ r = shout("help me!", [BOLD, STAY], '"Feet under you first!"', kind="other")
 check("...a reply that decides to is sent back once too, and he answers by what comes back", len(r.replies) == 2 and "I'll take the left one" in whole(r.replies[1]) and whole(r.replies[1]).startswith(whole(r.replies[0])[:400])
       and part(r.voices[0], "FOR", "SHAPE") == "Answer it. He says no to it." and r.shown == '"Feet under you first!"', (len(r.replies), r.shown))
 r = shout("do something!", BOLD, '"You have a leg to stand on. Use it!"', kind="other")
+check("...where he brings up nothing of his own", know(r.voices[0]) == [ONLY], know(r.voices[0]))
 check("...once, and no more", len(r.replies) == 2 and r.shown == '"You have a leg to stand on. Use it!"', (len(r.replies), r.shown))
 WOLF = unasked.Moment("wolf", "A wolf has come at the counter.", tells=(unasked.Tell("what he saw it do"),))
 r = remark(joss, WOLF, '"It came over the counter. I\'ll hold it off!"', '"It came straight over the counter!"', w=w)
@@ -728,11 +769,11 @@ check("10. Maren answers in her own voice: after her own exchanges, in her own `
       and last(v).startswith("WHO: Maren Holt, an adventurer of the A rank") and "One of mine" not in turns(v)[-1][0] and turns(v)[-1][1].startswith('"I took you for one of mine.'), turns(v)[-1])
 TODAY = S["since"].format(when="today")
 check("...knowing who she waits for, where the two of them stand and since when, what she sees of them, and nothing she was not asked about",
-      know(v) == [K["K1"]["text"]] and all(x in who_of(v) for x in mentor.stands(ws.player, regard.of(her, ws.acting), ws.minutes)) and S["met"] in who_of(v) and TODAY in who_of(v)
+      know(v) == [U["says"].format(**{k: K["K1"][k] for k in ("text", "says")})] and all(x in who_of(v) for x in mentor.stands(ws.player, regard.of(her, ws.acting), ws.minutes)) and S["met"] in who_of(v) and TODAY in who_of(v)
       and not any(K[k]["text"] in whole(v) for k in ("K1_last", "K5", "brother", "love")), know(v))
 check("...the first call told who she is in it", 'In these, "she" is you, and "you" is the stranger:' in last(r.replies[0]) and K["K1"]["text"] in last(r.replies[0]) and "HOW YOU SOUND" not in last(r.replies[0]))
 r = say(her, "Where could I earn some money?", {"speech": "See the clerk.", "reveals": ["next_met"]}, '"The clerk. Then the board." Maren tips her head at the desk.', w=ws)
-fee = K["next_met"]["text"].replace("{fee}", money.words(mentor.G["joining_fee"]))
+fee = U["says"].format(**{k: K["next_met"][k] for k in ("text", "says")}).replace("{fee}", money.words(mentor.G["joining_fee"]))
 check("...asked what comes next, she is told it, with the fee that is asked", fee in know(r.voices[0]) and not any(K[k]["text"] in whole(r.voices[0]) for k in ("next_board", "next_work")), know(r.voices[0]))
 
 
@@ -749,6 +790,10 @@ MORE = "Is there more work on the board?"
 check("...what the board has for them is told by title, while it has anything", has("next_work", "next_none", asked=MORE, stage="done", posted=("Hunt 4 boars",)) == [True, False]
       and has("next_work", "next_none", asked=MORE, stage="done") == [False, True], (has("next_work", "next_none", asked=MORE, stage="done", posted=("Hunt 4 boars",)), has("next_work", "next_none", asked=MORE, stage="done")))
 check("...thanks are even once they got the draught into her", has("thanks", "thanks_even", stage="done", gave_draught=True) == [False, True] and has("thanks", "thanks_even", stage="done") == [True, False])
+asks = lambda *ids, **state: has(*ids, stage="harvest", saw={**noticing.UNSEEN, **state})
+check("...what she says of the wolves is true of how they went", asks("needed", "needed_caught", "control", "control_whole") == [True, False, False, True]
+      and asks("needed", "needed_caught", "control", "control_whole", downs=1, hurt=0.9) == [False, True, True, False], asks("needed", "needed_caught", "control", "control_whole"))
+check("...asked along, she comes on the first hunt, and joins nobody after it", has("K4", "company_first", stage="hunt") == [False, True] and has("K4", "company_first", stage="done") == [True, False])
 g_, w_ = fight("own_voice_1055_row")                          # nothing in it is worth a word yet
 f_, me_ = w_.combat.fight, w_.combat.fight.player
 in_it = lambda *ids: has(*ids, stage="hunt", beside=(f_, me_))
@@ -831,6 +876,9 @@ for what, change, word in (("a word no moment holds", {"when": {"weather": "rain
                            ("a row of the day that is not there", {"when": {"told": {"nobody": True}}}, "nobody"), ("a question nobody asks", {"when": {"answered": "nothing"}}, "nothing"),
                            ("a slot nothing fills", {"text": "It costs {price}."}, "price")):
     check(f"...and refused for {what}", any(word in p for p in hers(change)), hers(change))
+person = lambda change: data_check.authored_problems({**OWN, "knows": [{"id": "K", "asked": ["Is it far?"], "text": "It is far.", **change}]})
+check("...his own words for a row are words, and one he brings up has lines that ask for it", person({}) == person({"says": "Far enough.", "brings": True}) == []
+      and any("says" in p for p in person({"says": 3})) and any("brings" in p for p in person({"brings": True, "asked": []})) and any("brings" in p for p in person({"brings": "no"})), person({"says": 3}))
 stands = lambda change: data_check.stands_problems({**M, "stands": {**S, **change}})
 check("...where she stands has its line for each state, and each its places", stands({}) == [] and all(stands({k: " "}) for k in S) and stands({"looks": "You are here."})
       and stands({"done": "She calls you {name}."}) and stands({"left": "She has gone."}) and stands({"met": f"She has met you {chr(0x2014)} once."}), stands({}))

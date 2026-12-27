@@ -236,8 +236,8 @@ r = says(baker, moment(who="Odile Marsh"), GOOD)
 check("2. asked for once, outside any transaction, as plain text, and it is the line's last call", len(r.calls) == 1 and r.calls[0].op is None
       and r.calls[0].plain == "passage" and r.all[-1].title == "NPCVoice", [(x.title, x.op) for x in r.all])
 v = r.calls[0]
-check("...under the system text of a passage unasked, and with no request for a line of words beside it",
-      v.messages[0]["content"].strip().startswith(U["system"].strip()) and not [x for x in r.all if x.title in ("NPCRemark", "NPCReply")],
+check("...under the system text of a passage unasked, with the manner of anybody without one of their own, and with no request for a line of words beside it",
+      v.messages[0]["content"].strip().startswith(U["system"].format(manner=U["manner"]).strip()) and not [x for x in r.all if x.title in ("NPCRemark", "NPCReply")],
       v.messages[0]["content"][:200])
 heads = [ln.split(":")[0] for ln in last(v).splitlines() if ln]
 check("...who she is, what is around and known, what it is for, its shape, and then what has happened; nothing else",

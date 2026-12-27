@@ -123,6 +123,11 @@ def left_out(moment: Moment, passage: str) -> list[Tell | Asks]:
 
 # ---------- the request
 
+def system_for(voice) -> str:
+    """(f1055) What the call that finds their words is told, with their own manner of talking where they are written in data with one."""
+    return voiced.told(U["system"].format(manner=(voice.own or {}).get("manner") or U["manner"]))
+
+
 def _of_them(key: str, they: str, **slots) -> str:
     """A sentence of the table told of the person, by their pronoun, then filled."""
     from engine import entities
@@ -136,6 +141,7 @@ def _asking(row: dict, who: str, they: str, must: str = "") -> str:
     tells, asks = "; ".join(each(row.get("tells"))), row.get("asks")
     for_ = [_of_them("tells", they, tells=tells)] if tells else []
     for_ += [_of_them("last" if tells else "only", they, asks=_of_them("asks", they, what=asks))] if asks else []
+    for_ += [_of_them("nearly", they, lines=row["lines"])] if row.get("lines") else []
     know, for_ = (voiced.V["nothing"], voiced.V["kept_for"]) if must else (voiced.listed(each(row.get("know"))), " ".join(for_) or answer)
     said = voiced.line_said(row["said"]) if row.get("said") else U["happened"].format(happened=row["happened"])
     shape = U["words"] if row["shape"] == ALONE else voiced.V["shapes"][row["shape"]]["text"]
@@ -165,7 +171,7 @@ def turns(voice, moment: Moment, dice, kept: bool = False) -> list[tuple[str, st
 def request(voice, moment: Moment, dice) -> str:
     """What is asked of this moment, in a shape dealt from its own or from the person's."""
     row = dict(said=moment.said, decided=moment.decided, happened=moment.happened, around=moment.around, know=moment.know, tells=[t.tell for t in moment.tells],
-               asks=moment.asks and moment.asks.what, shape=dice.choice(moment.shape or (voice.own or U)["shapes"]))
+               asks=moment.asks and moment.asks.what, lines=voice.own and lines_of(moment), shape=dice.choice(moment.shape or (voice.own or U)["shapes"]))
     return _asking(row, voice.who(), voice.pronoun)
 
 
@@ -224,7 +230,14 @@ def answer(npc, reply, voice, context: dict) -> str:
     from llm.gateway import LLMError
     dice = streams.keyed("voiced", npc.id, npc.id, len(voice.talk))
     near = [*([] if voice.doing else [dice.choice(voice.own["carries"])]), *voiced.dealt(voice, dice)][:int(voiced.V["around"])]
-    bears = [text for i, text in voice.know if i and (i in reply.reveals or i in voice.asked)]
+    if brings := bool(voice.brings[0] and reply.heard_as in U["brings_to"] and reply.intent not in U["decides"]
+                      and not (voice.beside or voice.asked or reply.they_answered or {*reply.reveals} & {i for i, _ in voice.know})):
+        reply.reveals = [voice.brings[0]]                    # nothing was asked and nothing decided: something of their own
+    tells = {i: text for i, text in (*voice.know, *[voice.brings] * brings) if i and (i in reply.reveals or i in voice.asked)}
+    if next(iter(tells), "") in voice.says:                  # words of their own: the nearest, or one for each question; the rest keeps
+        tells = dict(list(tells.items())[:max(1, voice.said.count("?"))])
+    reply.reveals = [*(i for i in reply.reveals if i not in {*dict(voice.know), *tells}), *tells]
+    bears = [U["says"].format(text=text, says=voice.says[i]) if i in voice.says else text for i, text in tells.items()]
     know = [*bears, *(text for i, text in voice.know if not i)]
     if reply.they_are_clear:                                 # all else they knew of it was true until that word
         know = [standing_by("strikes", npc.gender)]
@@ -233,8 +246,9 @@ def answer(npc, reply, voice, context: dict) -> str:
     if plain := " ".join(s for s in voiced.sentences(reply.speech) if whole or truth.coined(s, names) or new_figures(s, figures)):
         know.append(U["plainly"].format(answer=plain))
     asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know or reply.they_answered else U["unsaid"])
-    moment = Moment(reply.heard_as, said=voice.said, around="; ".join(near), know=tuple(know), shape=voice.shape or tuple(() if know else U["bare"]),
-                    decided=" ".join(entities.gendered(x, voice.pronoun) for x in (asked.format(asked=voice.awaits), U["decides"].get(reply.intent, "")) if x))
+    moment = Moment(reply.heard_as, said=voice.said, around="; ".join(near), know=tuple(know), shape=voice.shape or tuple(U["said_whole"] if {*tells} & {*voice.says} else () if know else U["bare"]),
+                    decided=" ".join(entities.gendered(x, voice.pronoun) for x in
+                                     (U["brings"] if brings else "", asked.format(asked=voice.awaits), U["decides"].get(reply.intent, "")) if x))
     try:
         return passage(npc, moment, voice, context, reply.intent)
     except LLMError:
@@ -262,7 +276,7 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
     text, came, ask, more = "", "", first, []
     for n in range(int(voiced.V["tries"])):
         try:
-            raw = generate("npc_voice", voiced.told(U["system"]), ask, NPCVoice, retries=1, validation_context=checks, max_tokens=config.PROSE_MAX_TOKENS,
+            raw = generate("npc_voice", system_for(voice), ask, NPCVoice, retries=1, validation_context=checks, max_tokens=config.PROSE_MAX_TOKENS,
                            _quiet=True, turns=before + more).passage.strip()
         except LLMError as e:
             why.append(f"try {n + 1}: no answer ({e})")
@@ -359,15 +373,15 @@ def problems(section: dict) -> list[str]:
     """What is wrong with the shapes and the samples of nobody's (voiced.yaml unasked), and (f1055) with what is told of what a reply decided."""
     told = section.get("decides") or {}
     return (_shown_problems(section, "samples") + [f"samples {i}: needs who speaks in it" for i, s in enumerate(each(section.get("samples")), 1) if not is_text(s.get("who"))]
-            + [f"bare: {x}" for x in _shapes_problems(each(section.get("bare")))]
+            + [f"{k}: {x}" for k in ("bare", "said_whole") for x in _shapes_problems(each(section.get(k)))]
             + unmet((set(told) == set(voiced.V["decides"]) and all(map(is_text, told.values())), f"decides: a sentence for each of {', '.join(voiced.V['decides'])}, and no other"),
-                     *((set(each(section.get(k))) <= set(voiced.V["kinds"]), f"{k}: kinds of the table") for k in ("plain_for", "said_back"))))
+                     *((set(each(section.get(k))) <= set(voiced.V["kinds"]), f"{k}: kinds of the table") for k in ("plain_for", "brings_to", "said_back"))))
 
 
 def own_problems(own: dict) -> list[str]:
     """What is wrong with the voice of a person written in data (their block's `own`)."""
     who = str(own.get("who") or "")
-    return (unmet(("{who}" in who, "who: needs {who}, how they are known")) + [f"who: nothing fills {{{s}}}" for s in _slots(who) - {"who"}]
+    return (unmet(("{who}" in who, "who: needs {who}, how they are known"), ("manner" not in own or is_text(own["manner"]), "manner: words")) + [f"who: nothing fills {{{s}}}" for s in _slots(who) - {"who"}]
             + _shown_problems(own, "exchanges") + dashed(own))
 
 

@@ -95,6 +95,8 @@ class Voice:
     own: dict | None = None                          # (f1054) the shapes and the exchanges of one written in data (npc/authored.py own_of)
     know: tuple[tuple[str, str], ...] = ()           # (f1055) what one written in data has to answer from, by the id a reply picks it by (npc/authored.py Own)...
     asked: frozenset[str] = frozenset()              # ...and what of it was asked for outright
+    brings: tuple[str, str] = ("", "")               # ...and what they bring up when nothing is asked, by its id
+    says: dict[str, str] = field(default_factory=dict)               # ...and their own words for it, by its id
     awaits: str = ""                                 # (f1055) what they had asked the one they answer, while it stands open
     shape: tuple[str, ...] = ()                      # the shapes their answer may take; none, one of their own is dealt
     beside: tuple[str, ...] = ()                     # the fight they stand by (scenes/world.py beside_fight), and nothing for one by none
@@ -578,7 +580,7 @@ def problems(D: dict | None = None) -> list[str]:
         for k, slots in {"kept": ["said"], "gift": ["gift"], "handed": ["what"], "tells": ["line"], "marks": [], "retells": ["what"], "judged": ["line"],
                          "empty": [], "unknown": ["name"], "stock": ["words"], "repeats": ["words"], "write": [], "only_do": [], "do": []}.items():
             holds(f"again.{k}", D["again"][k], *slots)
-        for k, slots in {"system": [], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
+        for k, slots in {"system": ["manner"], "manner": [], "brings": [], "says": ["text", "says"], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
                          "again": [], "words": [], "only": ["asks"], "first": [], "before": [], "plainly": ["answer"],
                          "takes_up": ["asked"], "unsaid": ["asked"], "echoed": []}.items():
             holds(f"unasked.{k}", D["unasked"][k], *slots)

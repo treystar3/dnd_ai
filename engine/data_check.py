@@ -1431,6 +1431,8 @@ def authored_problems(N: dict | None = None) -> list[str]:
     lines = [r_["asked"] for r_ in held if "asked" in r_]
     if not all(isinstance(x, list) and x and all(isinstance(s, str) and s.strip() for s in x) for x in lines):
         out.append(f"{at} knows: a row's `asked` is a list of lines that ask for it, each in words")   # (f861)
+    out += [f"{at} knows {r_.get('id')}: `says` is their own words for it" for r_ in held if "says" in r_ and not (isinstance(r_["says"], str) and r_["says"].strip())]
+    out += [f"{at} knows {r_.get('id')}: `brings` is yes, and needs its `asked`" for r_ in held if "brings" in r_ and not (r_["brings"] is True and r_.get("asked"))]   # (f1055)
     if len({str(r_.get("id")) for r_ in held}) < len(held):
         out.append(f"{at} knows: each row's id is its own")
     catalog, given = traits.load_traits(), N.get("traits") or []

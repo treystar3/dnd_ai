@@ -222,7 +222,7 @@ check("...and nothing of a reply's request", not any(w in user(got[0]) for w in 
 system = str(got[0][2][0].get("content", ""))
 ANSWERING = ("Answer what was just said", "a greeting gets a greeting back", "Match the length", "a few words get a few words back")
 check("...its system prompt its own, with none of the reply's rules on answering what was said or on its length, which the reply keeps",
-      system.strip().startswith(voiced.V["unasked"]["system"].strip()) and not any(w in system for w in (*ANSWERING, "THEY SAY", "trust_change"))
+      system.strip().startswith(voiced.V["unasked"]["system"].format(manner=voiced.V["unasked"]["manner"]).strip()) and not any(w in system for w in (*ANSWERING, "THEY SAY", "trust_change"))
       and all(w in prompts.CONVERSATION_SYSTEM for w in ANSWERING), system[:300])
 check("...and the contract of a line overheard in a camp (scenes/camp_actions.py) stays the words and a gesture, held as speech",
       set(contracts.NPCRemark.model_fields) == {"speech", "gesture"} and contracts.NPCRemark.SPEAKS and not getattr(contracts.NPCRemark, "REPLY", False))

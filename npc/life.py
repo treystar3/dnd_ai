@@ -589,6 +589,8 @@ def converse(
 
     step, seen = apply_answer(npc, store, reply.answers(who)[0], who, player_text, reply.intent, reply.told_own_name, reply.speech, said, face=face,
                               earlier=[words for h, words in convo if h == "Stranger"])
+    if voice and reply.passage:                             # (f1055) what they bring up, or have their own words for, they tell once
+        seen.told = list(dict.fromkeys([*seen.told, *(i for i in reply.reveals if i in voice.says or i == voice.brings[0])]))
     store.save_npc(npc)
 
     console.debug(

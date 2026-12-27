@@ -6003,7 +6003,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                    around=reach.about(self.place.type) if voice.own else self.reach_of(npc)[0], sights=sights,
                                    helpers=self.voice_helpers(npc, args["given_also"], [w for _, w in voice.talk]),
                                    decided=decided, things=[w.name for w in self.wares_of(npc)] + [re.split(r"[:(]", x)[0] for x in args["wares"] or () if not x.startswith("commissions:")],
-                                   gift=self.voice_gift(npc), asked=talk.own.asked, shape=(unasked.ALONE,) if beside else (),
+                                   gift=self.voice_gift(npc), asked=talk.own.asked, brings=talk.own.brings, says=talk.own.says, shape=(unasked.ALONE,) if beside else (),
                                    know=(*talk.own.rows, *((("", unasked.standing_by(beside[0], npc.gender)),) if beside else ())),
                                    awaits=unasked.open_to(regard.of(args.get("perceived") or npc, who), self.minutes).get("what", ""))
 

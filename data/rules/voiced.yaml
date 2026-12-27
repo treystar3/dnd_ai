@@ -496,6 +496,13 @@ samples:
 #   decides       told of an answer beside what it is for, by the reply's intent: a sentence for each of the intents above
 #   plainly       of the reply's own words, those of its sentences that hold a name or a figure that nothing of theirs does...
 #   plain_for     ...and, for these kinds of line, all of them when nothing was picked: they tell what only the first call is given
+#   manner        how anyone talks, what they never do: one written in data may have a manner of their own in its place (own.manner)
+#   brings_to     the kinds of line that ask for nothing: when nothing of theirs bears on one, they bring up something of their own, a row of
+#                 `knows` marked `brings` that they have not told yet (one with a `when` first, else the nearest that is near enough), and
+#                 `brings` says so in what it is for
+#   says          a row of `knows` with their own words for it, which they have until they have told it to that character
+#   said_whole    the shapes of an answer in such words: nothing is said after them
+#   nearly        their written lines of a moment, when somebody written in data tells it: nearly the words they use
 #   said_back     the kinds of line that are answered with the same words: a good night, a hello
 #   open_minutes  how long, in the game's minutes, a question of theirs stands open to the character they asked
 #   answer_chars  the length of what it was answered, in the reply's schema: the server's grammar ends it there
@@ -505,8 +512,14 @@ unasked:
 
     Each time you are told WHO they are, what is AROUND them, what they KNOW that touches the moment, what the passage is FOR, and its SHAPE. Then either what you say to them, or WHAT HAS HAPPENED, and then they speak of their own accord. Do what FOR says, all of it. Never make up a person, a place or an event that KNOW does not hold.
 
-    Never: comparisons, sayings, talk about life, fear, grief or people in general, a feeling named, a lesson drawn, a description of their voice or breath or of what their eyes or face are like. A nod, a laugh, a frown are things done, and may be told. Never use a dash.
+    {manner}
     What they do never tells what they say.
+  manner: "Never: comparisons, sayings, talk about life, fear, grief or people in general, a feeling named, a lesson drawn, a description of their voice or breath or of what their eyes or face are like. A nod, a laugh, a frown are things done, and may be told. Never use a dash."
+  brings: "What you said puts them in mind of what they know there, and they tell you it."
+  nearly: 'They say it nearly like this: "{lines}"'
+  says: '{text} These are the words for it, and with them everything is said: "{says}"'
+  said_whole: [words_act, act_words]
+  brings_to: [good_news, other]
   tells: "They tell you all of this, in their own words: {tells}."
   asks: "they ask you {what}"
   last: "Then, last, {asks}."

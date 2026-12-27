@@ -119,7 +119,7 @@ check("...the search finds as many wolves as the contract is for, who do not los
 check("...she stands by and holds the floor", f.floor_holder == HER and f.mentor and not any(x.id == HER for x in f.fighters), (f.floor_holder, f.mentor))
 P1 = ground_words.say("stands_by", mentor=mentor.NAME)
 check("...the pane's line that she will not fight this one is told before anything she says", P1 in words(got, "note")
-      and words(got).index(P1) < words(got).index("This one's yours. I step in if you're dying."), got)
+      and words(got).index(P1) < words(got).index("I step in if you're dying."), got)
 check("...and she says where she is", lines_of(row("found")) in by_her(got), got)
 got = until_held(ws, 1)
 check("...a killing blow is caught, and she says to drink the draught they carry", told(ws)[-1] == "floor" and lines_of(row("floor", draught=True)) in by_her(got), (told(ws), got))
@@ -139,7 +139,7 @@ check("...the pack dead, the lesson's stage is the hides", ws.combat is None and
 saw = ws.player.mentor["saw"]
 check("...what she saw of the fight is on the character's own record", saw["downs"] == 2, saw)
 check("...she tells what they did best, what to do better, and of the hides", told(ws)[-1] == "wolvesdown" and "I had to catch you twice." in by_her(got)
-      and "upwind" in by_her(got), by_her(got))
+      and "Upwind." in by_her(got), by_her(got))
 got = skin(ws); COUNT.append(here(ws))
 f = ws.combat.fight
 check("...the hides off, the troll comes, and she is a fighter of it", f.mentor_troll and f.mentor_ally.id == HER and f.floor_holder == HER and f.no_rewards
@@ -176,7 +176,7 @@ got = paid(ws)
 check("...paid, the lesson is over", stage(ws) == "done" and 0 <= ws.minutes - ws.player.mentor["paid"] < 60 and not mentor.has_contract(ws.player),
       (stage(ws), ws.player.mentor.get("paid"), ws.minutes, got))
 check("...the keepsake is the one their own fight earned, in the pack and in her words", ws.player.mentor["keepsake"] == "hare"
-      and "You have a small wooden hare." in words(got, "note") and "It's a hare, and it's yours. You went down twice" in by_her(got), (ws.player.mentor.get("keepsake"), got))
+      and "You have a small wooden hare." in words(got, "note") and "It's a hare. It's yours. It was going to be better. You went down twice" in by_her(got), (ws.player.mentor.get("keepsake"), got))
 kept = [i for i in ws.player.character.key_items if "hare" in i.name]
 check("...one thing, which says why", len(kept) == 1 and "you went down twice" in kept[0].description, kept)
 check("...she stays some days yet", clock.day(hers(ws).stays_until) == clock.day(ws.minutes) + M["stays"]["done"], (hers(ws).stays_until, ws.minutes))

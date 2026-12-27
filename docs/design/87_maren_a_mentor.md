@@ -9,13 +9,14 @@ The owner asked for this work on 26 December 2026. “She often barely works and
 completely forgettable. ... The player should both learn about the game and ideally create some lasting affection for Maren before
 she leaves.”
 
-**Status.** Claude built f1054 through f1059 on claude/project-thread-0mgz12, based on main at cd315f95. Codex continued on
-codex/maren-mentor from d1c73f0e. The game code last changed at 44eadc0e. c1122 corrected two tests. This work remains on the
-branch. The owner has yet to decide the seven choices in section 4 or authorise updating recordings or merging.
+**Status.** Built as f1054 to f1059 and merged into main with the owner's yes of 27 December 2026 (section 4). Claude built it on
+claude/project-thread-0mgz12, Codex checked it on Windows and scored it on codex/maren-mentor (c1122 corrected two tests), and
+Claude then gave her words of her own (section 5, "Her own words"). The owner is playing it and will come back with feedback.
 
-**Before a merge.** On Windows 1,013 of 1,026 checks passed. The 13 failures involve saved recordings. Two strict replays stopped
-at a mismatch. A new stamp means regenerating the approved records for the reviewed build. Strict replay and the full suite still
-need to pass on the intended merge tree.
+**What the figures are of.** The eight games and the readings of section 2 are of her voice before those words. After them two
+whole games were played on the real model and read by Claude alone: both paid with her there, the hug at the goodbye, the letter.
+No blind reading of the newest voice has been made. The recordings were stamped again at the merge, each difference explained in
+the commit.
 
 Sections 1 to 4 describe the experience and choices. Sections 5 to 7 cover implementation, tests and limitations. The original
 agreement is in [doc 48](48_maren_refined.md). This work continues it. Doc 48's hire list proposal depends on choice 5. Two other
@@ -171,7 +172,13 @@ unexplained. The hand-in is no farewell and she asks no favour there. Characters
 receive their own carvings. Only the contract holder gets the money and experience. The approved game notes S1, T1, W1, W2, P1 to
 P3, D1, C1, C2 and J1 to J3 remain in force.
 
-## 4. Seven choices for the owner
+## 4. Seven choices, and the owner's answer
+
+**The owner's answer, 27 December 2026.** Of eight samples of the newest voice from the game: "these are much better. Push to main
+and i'll play with this maren then come back with feedback". Then, on a card that named three changes to earlier rulings, "Push
+all of it". The three were the ordinary interpreter for lines to her (choice 6), the replaced sentences of November (choice 1) and
+her teacher's name (choice 2). The later item notes (choice 4) were named beside them. Choices 3, 5 and 7 and the rest of 4 went
+in as built and were not put to the owner one by one, so each is still open to question. The choices as they were written follow.
 
 These seven choices describe one build. You can accept or question individual parts. The branch would need changes and another
 check before a partial approval could be merged. An answer about the design alone gives no permission to stamp or merge. Asking
@@ -280,7 +287,7 @@ writing code has tests with other characters.
 | `troll`, `troll_combat` | How the encounter starts, round rules and text |
 
 engine/mentor.py:73 `now` reads the current stage, location, desk hours, draught, trust, days since pay and saved answers.
-engine/mentor.py:87 `true_of` adds event-specific facts. At startup engine/mentor.py:441 `problems` checks conditions,
+engine/mentor.py:87 `true_of` adds event-specific facts. At startup engine/mentor.py:443 `problems` checks conditions,
 placeholders and punctuation in the data.
 
 engine/noticing.py:25 `notices` reads the fight record each round. engine/noticing.py:48 `review` assesses the result when the
@@ -302,21 +309,37 @@ that she said it. Game notes come last.
 
 ### How the words are written
 
-npc/unasked.py:203 `passage` uses the same `npc_voice` call as a townsperson's reply. It supplies sample exchanges, recent
+npc/unasked.py:209 `passage` uses the same `npc_voice` call as a townsperson's reply. It supplies sample exchanges, recent
 conversation, the speaker, surroundings, relevant facts, points to convey and the shape of the passage.
 
 If a point is missing, a name is new, a gift never changed hands or the speaker promised to fight beyond their role, the game asks
 again. The last answer that arrived stands. When an action in the passage fails the checks, the game can keep just the spoken
-words (npc/unasked.py:251 `_tried`). If the initial call fails even after a gateway retry, an unsolicited remark falls back to the
+words (npc/unasked.py:265 `_tried`). If the initial call fails even after a gateway retry, an unsolicited remark falls back to the
 written lines in its row.
+
+### Her own words
+
+The owner's blind choices (two sets, 26 December) went against the first new voice, and jokes left to the model were liked least.
+The owner then described her: "a mix of brienne of Tarth from game of thrones and Kelsier from mistborn", with teasing that has
+"to come across as genuine and from a good place". What holds the two together is that she does not save things for later, because
+her teacher died with a full draught on her belt.
+
+So a row of `npc.knows` may say in the person's own words what it holds (`says`). The first call still picks what bears on the
+line. npc/unasked.py:223 `answer` hands the second call those words for the nearest row, or for one row a question, and the call
+fits them to what was said and adds what she does. Once a character has been told, they get the fact without the words, so nothing
+is recited twice. A row marked `brings` is a story she tells of her own accord when a line asks for nothing and comes near it
+(config.SIM_BRINGS). `own.manner` is how one person talks, in place of the rule for everybody. The written lines of a day's moment
+are handed over as nearly what she says. All of it is for anyone written in data. The tests use a ferryman.
+
+A line for which nothing is written is still the model's own, and plainer.
 
 ### How she answers
 
 Once the ordinary action interpreter has selected Maren as the listener, two more calls produce her answer.
 
-1. npc/authored.py:62 `known_lines` filters her facts to those true now and ranks them by relevance to the player's words. The
+1. npc/authored.py:64 `known_lines` filters her facts to those true now and ranks them by relevance to the player's words. The
 first call, `npc_conversation`, decides how to answer, drafts a plain reply and selects relevant facts by ID.
-2. scenes/world.py:5981 `voice_for` and npc/unasked.py:217 `answer` supply the second call, `npc_voice`, with those facts and any
+2. scenes/world.py:5981 `voice_for` and npc/unasked.py:223 `answer` supply the second call, `npc_voice`, with those facts and any
 near matches to the questions attached to a row. They also supply her relationship with the speaker and her role in a fight. When
 the player gives the signal to strike, that new situation takes precedence.
 3. Usually the second call gets only sentences from the draft with a name or number missing from the supplied facts. When the
@@ -327,7 +350,7 @@ Claude found that supplying the entire draft could produce a flat repetition, wh
 the wrong fact. The current approach can still omit a needed fact.
 
 A question she actually asked stays open for an hour of game time. The first call identifies the answer. The game keeps it if the
-player's line contains all its words or at least half its significant word stems (npc/unasked.py:304 `answered`, npc/life.py:689
+player's line contains all its words or at least half its significant word stems (npc/unasked.py:318 `answered`, npc/life.py:691
 `apply_answer`). A table of roles and promises in `data/rules/reply.yaml` applies to anyone beside a fight, both in replies and in
 unsolicited remarks (engine/reply.py:287 `oversteps`).
 
@@ -353,7 +376,7 @@ someone who starts walking away (GOALS.md line 215).
 acting.
 3. A question or ordinary talk costs no round. If she understands speech, including an order, as the signal that you are clear,
 the game plays a round with you guarding and she strikes. A line recognised as all questions cannot be the signal
-(npc/unasked.py:298 `all_questions`).
+(npc/unasked.py:312 `all_questions`).
 4. Before the hold the game refuses flight. During the hold it converts flight to a backwards move within the fight. Moving out of
 reach can let her strike in that round.
 5. If the player remains in the way without signalling through rounds three and four, she pushes them clear and strikes in round
@@ -406,7 +429,7 @@ staff explain the board and combat. M26 would have people who came looking for y
 
 | What | Where |
 |---|---|
-| Authored voices in unsolicited speech and replies | npc/authored.py:39 `own_of`, scenes/world.py:6010 `voice_of` |
+| Authored voices in unsolicited speech and replies | npc/authored.py:41 `own_of`, scenes/world.py:6010 `voice_of` |
 | A fallback for unnamed speech looks for a previous listener present, excluding people walking along | scenes/world.py:4908 `last_talked` |
 | Choosing the recipient of an item in combat | scenes/combat_scene.py:1448 `handed_to`, and `buff_for` in scenes/combat_prompts.py |
 | Detecting people described in the wrong location | engine/phantoms.py:119 `elsewhere` |
@@ -460,6 +483,9 @@ the November wording comparison. The report's 3/5 assessed the lines on their ow
 sequences of play. The owner has yet to approve the changed wording.
 
 ## 7. Known limitations
+
+Of the newest voice: a thank-you is now and then read as "I didn't need you"; "What do we do now?" by the fire can miss what comes
+next; and an answer to her own question ("What's the first thing you'll buy?") has no words written for it.
 
 The live cases are in section 2. Claude also reported the following during development.
 

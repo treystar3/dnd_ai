@@ -92,6 +92,7 @@ SIM_NEARLY = 0.05                            # (f1055) of several that a line as
 SIM_TOPIC = 0.60                             # a line touches a concern, or asks about the person, when at least this close
 SIM_RELEVANT = 0.55                          # a piece of what a character knows about themselves is sent only when this close to the moment
 SIM_ASKS = 0.60                              # (f1055) a line may ask for a thing when this close to the thing, or to a line that asks for it
+SIM_BRINGS = 0.75                            # (f1055) a line that asks for nothing brings a thing of one's own to mind when this close to a line that asks for it
 SIM_RESTATE = 0.80                           # a claim this close to what they were given to begin with (home, work, motive) is not new
 SIM_STANDOUT = 0.06                          # a moment is close to one person's own life only when it is this much closer to their records than to anyone else's present
 SIM_ANSWER_MARGIN = 0.05                     # an opening is sent back as not answering only when something else in the scene is clearly closer

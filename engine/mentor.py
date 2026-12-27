@@ -60,10 +60,10 @@ SLOTS = {"who": {}, "fee": {}, "weapon": {"armed": True}, "weapon_a": {"armed": 
          **{k: {"handed": "keepsake"} for k in ("animal", "animal_a", "animal_why", "animal_words", "animal_line")}}
 # (f1055) what a row of what she knows may ask for: the words of now(), those of the fight she stands by, `fight` no by none, what is kept of the
 # hunt, and whether the board has work for them; and what it may name
-KNOWS_WHEN, FIGHTS = (*NOW, *EVENTS["round"], "gave_draught", "downs", "posted"), ("wolves", "troll", "other")
-KNOWS_SLOTS = {"fee": {}, "pay": {"stage": ("board", *WALKS)}, "best": {"stage": "harvest"}, "worst": {"stage": "harvest"},
+KNOWS_WHEN, FIGHTS = (*NOW, *EVENTS["round"], "gave_draught", "downs", "touched", "posted"), ("wolves", "troll", "other")
+KNOWS_SLOTS = {"fee": {}, "pay": {"stage": ("board", *WALKS)}, **dict.fromkeys(("best", "best_line", "worst", "worst_line"), {"stage": "harvest"}),
                "left_things": {"fight": FIGHTS}, "hurt": {"fight": FIGHTS}, "unused": {"unused": True}, "rounds": {"unused": True}, "bites": {"open": True},
-               "posted": {"posted": True}, **dict.fromkeys(("animal", "animal_a", "animal_why"), {"keepsake": True}),
+               "posted": {"posted": True}, **dict.fromkeys(("animal", "animal_a", "animal_why", "animal_line"), {"keepsake": True}),
                **dict.fromkeys(("e_level", "e_done", "board_active", "hire", "lands"), {})}
 # (f1058) what a line of her letter may ask for: the words of now(), what she has told them, and what is kept of the hunt; and what it may name
 LETTER_WHEN = (*NOW, "told", "gave_draught", "downs")
@@ -166,8 +166,10 @@ def _ruled() -> dict[str, str]:
 
 
 def kept_of_hunt(player) -> dict:
-    """(f1058) What is kept of a character's hunt with her: whether they got the draught into her, and how often she caught them."""
-    return {"gave_draught": bool(player.mentor.get("gave_draught")), "downs": (player.mentor.get("saw") or noticing.UNSEEN)["downs"]}
+    """(f1058) What is kept of a character's hunt with her: whether they got the draught into her, how often she caught them, and how hard
+    the wolves had been on them."""
+    saw = noticing.words(player.mentor.get("saw") or noticing.UNSEEN)
+    return {"gave_draught": bool(player.mentor.get("gave_draught")), **{k: saw[k] for k in ("downs", "touched")}}
 
 
 def knows(line: str, player, seen, npc, world, minute: int, beside=None, posted=()):
