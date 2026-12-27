@@ -1,488 +1,222 @@
-"""The mentor in play: she comes over in Parth, takes the player on a first contract, teaches
-tracking and the fight, can be talked to throughout, and a troll that should not be there turns up. The rules and the state are in
-engine/mentor.py; the fixed words are in data/world/mentor.yaml. Her free answers come from the model with a locked fact sheet, so
-she can't invent a rule. The first hunt can't be lost: the player's health holds at 1."""
-from engine import entities
-from engine import actor, combat, encounters, inventory, mentor, pools, pulse, regard, slots, voice_rules
-from npc import authored
-import config
-import re
-from llm.contracts import MentorLines, MentorReply, MentorSpeech
-from llm.gateway import LLMError, generate
+"""The mentor in play (docs/design/87_maren_a_mentor.md): she comes over in Parth, goes along on the first contract, stands by the wolves,
+fights the troll, and stays some days at the guild house after. She is one of the people here, spoken to as anyone is. What is hers alone
+goes through one door, mentor_event: something has happened beside her, and she hands over what is due at it and has the first thing to say
+of it that is true. What and when is in data/world/mentor.yaml and engine/mentor.py. Neither of the lesson's two fights is lost or left."""
+from engine import along, battlefield, clock, combat, encounters, entities, ground_words, inventory, memory, mentor, noticing, presence, public_identity, pulse, regard
+from engine.facts import decided
+from engine.names import cap_first
+from npc import unasked
 from ui import console
 
-M = mentor.M
-NAME = mentor.NAME
+M, ID = mentor.M, mentor.ID
 
 
 class MentorActions:
-    from scenes.intercepts import Intercept as _I
-    INTERCEPTS = (_I("mentor_quoted", 60, "mentor_quoted_turn", "a line wholly in quotes said to her, as engine/addressing.py reads it",
-                     kw=(("forms", False),)),
-                  _I("mentor_named", 70, "mentor_named_turn", "any other line said to her, as engine/addressing.py reads it", kw=(("forms", False),)),
-                  # (f841) said to her only by f841's forms: taken after every rule that took lines before, the leaving last of those
-                  _I("mentor_quoted_late", 106, "mentor_quoted_turn", "a line wholly in quotes said to her only by f841's forms", kw=(("forms", True),)),
-                  _I("mentor_named_late", 107, "mentor_named_turn", "any other line said to her only by f841's forms", kw=(("forms", True),)))
 
-    def mentor_view(self, text: str = ""):
-        """Her view of the moment from the truth layer (engine/truth.py, f315): the same scene everyone reads, as she may know it - Parth's
-        people by name, the board as it is, what the town has and lacks."""
-        from engine import truth
-        view = truth.scene_of(self).view(truth.MAREN, "maren").asking(text)                  # (f375) the streets when asked
-        console.debug("truth view for Maren: " + ", ".join(f"{h.split(' (')[0].lower()} {len(l)}" for h, l in view.sections()))
-        return view
+    # ---------- where she is, and who with ----------
 
     def mentor_label(self, who: str = "") -> str:
         """What her lines are shown under: her name once she has given it, and until then what you can see of her (f273). (f842) who:
         the character whose knowing it is, by id; none, the scene's own."""
-        return NAME if self.knows_her_name(who or self.acting) else M["unnamed"]      # (f859) her record's regard for them
+        return mentor.NAME if self.knows_her_name(who or self.acting) else M["unnamed"]
 
     def knows_her_name(self, who: str) -> bool:
-        """(f859) Has the character `who` been given her name? Her record's regard for them says so (the remark sets it); for a save from
-        before, the lesson's own mark (`introduced`) counts too."""
-        nid = M["npc"]["id"]
-        if self.store.npc_exists(nid) and regard.of(self.store.load_npc(nid), who).name_known:
-            return True
-        return bool(self.player_of(who).mentor.get("introduced"))
+        """(f859) Has the character `who` been given her name? Her record's regard for them says so (the remark sets it)."""
+        her = self.mentor_record()
+        return her is not None and regard.of(her, who).name_known
 
-    def mentor_unplaced(self) -> bool:
-        """(f859) The old flow's her stands beside a character only while her record stands in no place (doc 48 "Order"): there is
-        none, it is in no place (npc/authored.py in_no_place), or she left alive at the old end (the campaign's mark, mentor.moved_on).
-        Never once her record has died."""
-        nid = M["npc"]["id"]
-        if not self.store.npc_exists(nid):
-            return True
-        n = self.store.load_npc(nid)
-        return authored.in_no_place(n) or (bool(n.gone) and mentor.moved_on_at(self.store) is not None)
+    def mentor_record(self):
+        """(f1056) Her record: the scene's own while she is here, so that what is written on it is what the scene saves next; None when the
+        campaign has none."""
+        here = next((n for n in (*self.present, *self.residents) if n.id == ID), None)
+        return here or (self.store.load_npc(ID) if self.store.npc_exists(ID) else None)
 
-    def mentor_show(self, speech: str, reply_to: str = "", gesture: str = "", who: str = "") -> None:
-        """Her words on the page the way anyone else's are (f274): the narrator frames them with what she is doing as she speaks, a
-        sentence or two before and after (scenes/world.py narrate_dialogue), under her label. Without the narrator, the words alone.
-        (f374) Like anyone else's, a frame is the exception (f347): her first words, the first in each stage of the lesson in each place,
-        and the first once she has stopped weighing a stranger. The first playthrough framed every line she said, thirty frames in half
-        an hour, and her hands went to the pommel and her weight shifted in a third of them. (f847) who: the character she says it to
-        (the acting one when none is named), whose knowing of her names her."""
-        label = self.mentor_label(who)
-        speech = speech.strip()
-        introduced = self.knows_her_name(who or self.acting)
-        moment = f"maren:{mentor.stage(self.player) or 'meeting'}:{introduced}"
-        narrated = actor.prefs().dialogue and getattr(config, "VOICED_MENTOR", True) and not self.combat
-        if narrated and moment in self.__dict__.setdefault("_framed_here", set()):         # (a new place clears it: scenes/world.py enter)
-            g = voice_rules.short_gesture(gesture or "")
-            console.npc_says(label, speech, g)
-            self.remember_narration(f'{label}: "{speech}"', {"type": "says", "speaker": label, "speech": speech, "gesture": g})
-            return
-        if narrated:
-            self._framed_here.add(moment)
-            from llm.contracts import DialogueFrame
-            from scenes import world_prompts as wp
-            from scenes.voice import fresh
-            looks = M["frame"]["looks"]
-            manner = M["frame"]["manner_warm"] if introduced else M["frame"]["manner_cold"]
-            doing = M["frame"]["doing"].get(mentor.stage(self.player) or "meeting", M["frame"]["doing"]["meeting"])
-            others = [f"{self.seen_as(n)}: {n.activity}" for n in self.present][:5]
-            from engine import reach                         # (f344) her own gear and the place's things; tense while she weighs a stranger
-            within = reach.within("", self.place.type, carries=M["frame"].get("carries", []))
-            moment = reach.moment(wary="" if introduced else M["frame"].get("wary", "she does not yet know whether the stranger is a bandit"),
-                                  fight=bool(self.combat))
-            try:
-                frame = fresh("dialogue_frame", wp.DIALOGUE_SYSTEM,
-                              wp.dialogue_request(self.time_label(), self.place, others, label, looks, doing, manner, not introduced,
-                                                  reply_to or "(listening)", speech, gesture, False, self.recent_narration, M["frame"]["shows"],
-                                                  reach=within, moment=moment, already=self.shown_lines(), in_view=self.in_view(),
-                                                  why=["the first words between them" if not introduced else "a moment of her walking the player through the guild"],
-                                                  who_is=entities.who_is_who(self, also=["maren"]),        # (f392)
-                                                  exemplars=self.exemplars("narration")),
-                              DialogueFrame, self.recent_narration, fields=("before", "after"), max_tokens=config.PROSE_MAX_TOKENS,
-                              context={"speaker": [mentor.NAME, label, "the woman", "she"], "others": self.other_names(mentor.NAME), "speech": speech})
-                before, after = frame.before, frame.after
-                if not introduced:                            # she has not given her name: the frame must not either
-                    before, after = (re.sub(r"\bMaren( Holt)?\b", "the woman", x) for x in (before, after))
-                console.dialogue(before, label, speech, after)
-                self.remember_narration(" ".join(t for t in (before, after) if t.strip()),
-                                        {"type": "dialogue", "before": before, "speaker": label, "speech": speech, "after": after})
-                return
-            except LLMError:
-                pass
-        from engine import quirks
-        console.say(speech, label, gesture=quirks.gesture_words(gesture, mentor.NAME, "she"), named=introduced)   # (f848) her label before her name
+    def mentor_beside(self, who: str) -> bool:
+        """(f862) Is she there with the character `who`, as anyone is (engine/presence.py): about and awake, or going along with them?"""
+        return any(n.id == ID for n in presence.people_for(self, who))
 
-    def mentor_say(self, *parts, beat: str = "", reply_to: str = "", who: str = "") -> None:
-        """Everything she says without being interrupted, as one block under one name: a line, a list of lines, or several of either.
-        What she says is written for her; the model puts it in her own words for the moment, inside the limits the engine checks.
-        Lines marked Fixed (the guild's rules and figures) and very short ones are said exactly as written. who: the character she says
-        it to (the acting one when none is named), whose record her facts are read from."""
-        out, written, words = [], [], {}
-        for part in parts:
-            for x in ([part] if isinstance(part, str) else list(part)):
-                if x and str(x).strip():
-                    out.append((str(x), isinstance(part, mentor.Fixed) or len(str(x).split()) < 5))
-                    written.append(getattr(x, "source", "") or str(x))      # (f836) the line as written: a filled name never breaks a quote
-                    words.update(getattr(x, "words", {}))
-        if not out:
-            return
-        if getattr(config, "FREE_MENTOR", True) and not any(isinstance(part, mentor.Fixed) for part in parts) and sum(len(x.split()) for x, _ in out) >= 12:
-            lines = [x for x, _ in out]
-            as_written = " ".join(written)
-            keep = list(dict.fromkeys(re.findall(r"#\w+", as_written) +
-                                      [slots.put(q, words) for q in re.findall(r"(?<![A-Za-z])'([^']{3,60})'(?![A-Za-z])", as_written)]))
-            if self.mentor_speak(lines, beat, must=keep, reply_to=reply_to, who=who):          # (f375) as many paragraphs, as long, as she needs
-                return
-        source = [x for x, fixed in out if not fixed]
-        reply, voiced = self.mentor_voice(source, beat, reply_to, who) if source else ("", None)
-        said, n = ([reply] if reply and voiced is not None else []), 0
-        for x, fixed in out:
-            if fixed or voiced is None:
-                said.append(x)
-            else:
-                said.append(voiced[n])
-                n += 1
-        self.mentor_show("\n".join(said), reply_to, who=who)
-        mentor.remember_said(self.player_of(who or self.acting), " ".join(said), at=self.mentor_at())
+    def mentor_along(self) -> str:
+        """(f1056) The character she goes along with, or waits for, by id; "" for none."""
+        row = self.store.load_entity(along.ref_of(ID))
+        return "" if row is None or entities.final(row) else row.owner
 
-    def mentor_speak(self, points: list[str], beat: str, must=(), reply_to: str = "", ends: str = "", ends_question: bool = False,
-                     who: str = "") -> bool:
-        """She says this in her own paragraphs, not line by line: the points are what to cover, the must lines are said word for word, and
-        the engine checks the facts. True if the model's speech was used; False means nothing was said and the written lines should be."""
-        if not getattr(config, "VOICED_MENTOR", True):
-            return False
-        points = [str(x) for x in points if x and str(x).strip()]
-        me = self.player_of(who or self.acting)                 # (f836) her facts are of the character she speaks to
-        try:
-            r = generate("mentor_speech", mentor.speech_system(me),
-                         mentor.speech_request(me, self.place.name, beat, points, list(must), (reply_to or "").strip(), ends, minute=self.minutes),
-                         MentorSpeech, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, retries=1,
-                         validation_context={"material": points, "must": list(must), "ends_question": ends_question})
-        except LLMError:
-            return False
-        self.mentor_show("\n\n".join(r.paragraphs), reply_to, who=who)
-        mentor.remember_said(me, " ".join(r.paragraphs), at=self.mentor_at())
-        return True
+    def mentor_free(self) -> bool:
+        """(f1056) Could she go along with a character: is she still in the story, and with none already?"""
+        her = self.mentor_record()
+        return her is not None and not her.gone and not self.mentor_along()
 
-    def mentor_voice(self, source: list[str], beat: str, reply_to: str = "", who: str = "") -> tuple[str, list[str] | None]:
-        """(her answer to what the player just said, the written lines in her words), or ("", None) to say them as written (a failed or
-        refused answer never stops the scene)."""
-        if not getattr(config, "VOICED_MENTOR", True):
-            return "", None
-        reply_to = (reply_to or "").strip()
-        me = self.player_of(who or self.acting)                 # (f836) her facts are of the character she speaks to
-        try:
-            r = generate("mentor_voice", mentor.voice_system(me),
-                         mentor.voice_request(me, self.place.name, beat, source, reply_to, minute=self.minutes),
-                         MentorLines, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, retries=1,
-                         validation_context={"source": source, "want_reply": bool(reply_to)})
-        except LLMError:
-            return "", None
-        return (r.reply if reply_to else ""), r.lines
+    def mentor_together(self, who: str) -> list[str]:
+        """(f1056) The character `who`, then every other of the scene's who stands with them at the same step: they take the lesson
+        together (doc 48)."""
+        def at(cid):
+            return self.player_of(cid).location, mentor.stage(self.player_of(cid))
+        return [who, *(c.id for c in self.characters() if c.id != who and at(c.id) == at(who))]
 
-    def mentor_settle(self, who: str = "") -> None:
-        """The tutorial is over for the character `who` (the acting one when none): her record, the one the campaign holds (f857), keeps
-        what she remembers of them, and (f382) she leaves Parth on the work the capital sent her to do; she is in no place, and the town
-        hears she has gone. Once she has gone it does nothing."""
-        from npc import authored
-        me = self.player_of(who or self.acting)
-        nid = M["npc"]["id"]
-        npc = self.store.load_npc(nid) if self.store.npc_exists(nid) else authored.make(M["npc"], self.world)   # (f857) a save made before her record
-        if npc.gone:
-            return
-        hall = mentor.hall_of(self.world) or me.location
-        npc = mentor.lesson_ended(npc, me, self.minutes, self.store.meta.turn, hall)
-        self.store.save_npc(npc)
-        mentor.moved_on(self.store, self.world, npc, self.minutes)
-
-    def mentor_journal_entry(self):
-        """While the old flow carries the viewer's lesson her record is in no place, so the journal has her here, for a viewer given her
-        name and only when her record's own entry is not listed for them (f859: one entry): (town, entry) or None."""
-        me = self.player_of(self.acting)
-        if mentor.stage(me) not in ("board", *mentor.OLD_FLOW, "met") or not self.knows_her_name(self.acting):   # (f862) `board` kept
-            return None                                      # (f859) at `met` too: a save from before, her name kept by `introduced`
-        nid = M["npc"]["id"]
-        if self.store.npc_exists(nid):
-            n = self.store.load_npc(nid)
-            seen = regard.of(n, self.acting)
-            if not authored.in_no_place(n) and seen.met and seen.name_known:
-                return None                                  # (f859) her record's own entry is the one listed
-        from engine import pulse
-        town = pulse.town_of(self.world, M["gate"]["place"])
-        return town, {"name": mentor.NAME, "role": "A-rank adventurer", "place": self.where_name(town) if town else "", "line": mentor.journal_text(me)}
-
-    def mentor_person(self):
-        """She as one of the people here while the lesson runs (she is not an NPC of the world yet): (label, description, what she is doing) or None."""
-        if not self.mentor_with_you() or self.combat:
-            return None
-        return (self.mentor_label(self.acting), "(human) A broad-shouldered woman in her middle years in dark plate with gold detailing and a greatsword on her back, "
-                             "an A-rank adventurer. Manner: warm and wry, self-assured, observant, gently teasing, with an obvious soft spot for newcomers.",
-                "travelling with the player, keeping watch beside them")
-
-    def mentor_in_party(self) -> bool:
-        return any(m.get("story") == "maren" for m in self.player.party)
-
-    def mentor_join_party(self, how: str = "") -> None:
-        """She is in the party for the whole hunt, free. She sits out the wolves and fights in the troll fight after the first round."""
-        if self.mentor_in_party():
-            return
-        lvl = max(1, self.player.character.level)
-        self.party_service.join({"id": "npc_maren", "name": mentor.NAME, "role": "fighter", "level": M["troll_sheet"]["level_mentor"], "rank": "A", "blurb": "Maren Holt, an A-rank adventurer",
-                                 "story": "maren", "tutorial": True, "free": True}, how="story")
-        self.store.save_player(self.player)
-        console.note(how or f"{self.mentor_label(self.acting)} joins your party. (Free: she is showing you how it works.)")   # (f859) as they know her
-
-    def mentor_leave_party(self) -> None:
-        if self.mentor_in_party():
-            self.party_service.dismiss([m for m in self.player.party if m.get("story") == "maren"], how="home")
-            self.store.save_player(self.player)
-
-    def mentor_narrate(self, text: str) -> None:
-        """Scene text written in several paragraphs: each is narrated on its own, so the window spaces them like any other passage. (f406)
-        A paragraph that is all a quotation is her saying it, shown under her name ('"Good hunting."' was shown as narration)."""
-        for para in str(text).strip().split("\n"):
-            p = para.strip()
-            if not p:
-                continue
-            spoken = re.fullmatch(r'["\u201c](.+)["\u201d]', p)
-            if spoken:
-                console.say(spoken.group(1).strip(), self.mentor_label())
-            else:
-                console.narrate(p)
-
-    def mentor_in_town(self, who: str = "") -> bool:
-        """In Parth or one of its parts, out of a fight and a delve: the character `who` (the acting one when none is named, f840)."""
-        me = self.player_of(who or self.acting)
-        p = self.world.places.get(me.location)
-        return not self.combat and not me.delve and p is not None and not p.danger and M["gate"]["place"] in (p.id, p.parent)
-
-    def mentor_with_you(self) -> bool:
-        """Is the old flow's her close enough to talk to? On the road with you, from the taking of the hunt."""
-        return self.mentor_with(self.acting)
-
-    def mentor_with(self, who: str) -> bool:
-        """(f840) mentor_with_you for the character `who`, read from their record alone: their stage, their delve, where they stand."""
+    def mentor_wood(self, who: str) -> bool:
+        """(f1056) Is the character `who` with her in the wood of the hunt, between the taking and leaving it with the troll dead? Nothing is
+        met there by chance then, and a search finds the lesson's own next thing."""
         me = self.player_of(who)
-        st = mentor.stage(me)
-        if me.delve:
+        return (mentor.stage(me) in mentor.WALKS and me.location == M["hunt"]["place"] and not me.mentor.get("out")
+                and self.mentor_beside(who))
+
+    def catches(self, who: str) -> str:
+        """(f1056) Who holds the floor of a fight that begins here for the character `who`, by id: hers in any fight in that wood."""
+        return ID if self.mentor_wood(who) else ""
+
+    def mentor_doing(self) -> dict[str, str]:
+        """(f1056) What she is at while she goes along with the acting character, by her id (engine/doings.py assign). Home again in the guild
+        house with the troll dead, she does what she does of a day."""
+        me = self.player_of(self.acting)
+        home = me.mentor.get("troll_done") and me.location == mentor.hall_of(self.world)
+        if home or self.mentor_along() != self.acting or not self.mentor_beside(self.acting):
+            return {}
+        return {ID: mentor.doing(me, self.combat.fight if self.combat else None)}
+
+    # ---------- the one door ----------
+
+    def mentor_event(self, event: str, who: str, also=(), **brought) -> bool:
+        """(f1056) Something has happened to the character `who`, and to those `also` with them, that she may have a word for: `event` is one
+        of engine/mentor.py EVENTS, `brought` its words. Beside them, she hands each what is due at it, and the first thing she has to say of
+        it is noted (remark_due). Elsewhere nothing happens, and what was due waits for the next event it fits. True when she speaks."""
+        if not self.mentor_beside(who):
             return False
-        return st in mentor.OLD_FLOW and self.mentor_unplaced()     # (f859) one of her: only while her record stands nowhere; (f862) not at `board`
+        handed = [self.mentor_gives(event, cid, **brought) for cid in (who, *also)]
+        moment = self.mentor_moment(event, (who, *also), **brought, handed=handed[0])
+        if moment is not None:
+            self.remark_due(ID, moment, of=who, also=also)
+        return moment is not None
 
-    def mentor_seed(self):
-        return self.store.meta.seed
+    def mentor_moment(self, event: str, ids, **brought):
+        """(f1054) What she says unasked at `event` to the characters `ids`, who stand together, or None (engine/mentor.py moment_of)."""
+        her, them = self.mentor_record(), [self.player_of(cid) for cid in ids]
+        seen = regard.of(her, public_identity.face_of(self, ids[0]))
+        return mentor.moment_of(mentor.true_of(event, seen, her, self.world, self.minutes, *them, **brought), her.label(ids[0]), seen, them[0])
 
-    def mentor_line(self, key: str, seed, who: str = "") -> str:
-        """(f836) A lesson's line for the character `who` (the acting one when none is named), its slots filled from their own record."""
-        return mentor.line(self.player_of(who or self.acting), key, seed, minute=self.minutes)
-
-    # ---------- talking to her ----------
-
-    def mentor_talk(self, text: str, who: str = "") -> bool:
-        """Anything the player says to her: the model answers as Maren from the engine's fact sheet. True if what they said meant they are
-        ready to move on (the model's reading of it). who: the character speaking (the acting one when none is named)."""
-        me = self.player_of(who or self.acting)                 # (f836) her facts, and what she remembers, are this character's
-        text = (text or "").strip()
-        reply, moves_on = "", False
-        from engine import banter, quirks
-        mine = [t for w, t in me.mentor.get("chat", []) if w == "Maren"]
-        pm = me.mentor
-        gesture = ""
-        from engine import convo
-        before = convo.find(pm, text)
-        manner = "wryly; you are never unkind about anything painful"
-        fix = ""
-        view = self.mentor_view(text)
-        told = self.mentor_fight_told(who)
-        for attempt in range(2):
-            ctx = {"recent": convo.others_lately(mine, before), "gesture_state": quirks.gesture_state(pm, self.gesturers(pm)), "known": view.scene.known_words()}
-            try:
-                r = generate("mentor_chat", mentor.chat_system(),
-                             mentor.chat_prompt(me, self.place.name, text, " ".join(told.lines) if told else "",
-                                                unsaid=banter.unsaid_rule(mine, text) if not before else "",
-                                                props=quirks.scene_props(None, self.place), leaned=quirks.leaned_on(pm),
-                                                again=convo.again_fact(before) if before else "",
-                                                again_how=convo.again_rule(manner) if before else "", fix=fix, truth_text=view.text(),
-                                                minute=self.minutes, about=told.held if told else None),
-                             MentorReply, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, validation_context=ctx, relaxed_context=dict(ctx, recent=[] if before else mine[-1:]))
-            except LLMError:
-                topic = mentor.pick_topic(text)
-                if topic:
-                    reply = " ".join(mentor.topic_text(topic))
-                break
-            from engine import canon
-            fix = canon.settle(mentor.read_claims(me, r.speech, text, self.minutes // 1440), attempt) or mentor.check_figures(text, r.speech)
-            console.debug(f"talk -> Maren (stage {mentor.stage(me)!r}): moves_on={r.moves_on} topics={sorted(mentor.topics_in(text))}" + (f" redraft: {fix}" if fix else ""))
-            if fix:
-                if attempt == 1 and mentor.check_figures(text, r.speech):      # a rule she keeps getting wrong: the rule itself, as written
-                    reply = " ".join(mentor.topic_text(mentor.pick_topic(text)))
-                    break
-                continue
-            reply, gesture, moves_on = r.speech, r.gesture, r.moves_on
-            break
-        if reply:
-            convo.record(pm, text, reply, self.minutes)
-        reply = reply or M["chat"]["fallback"]
-        self.mentor_show(reply, text, quirks.bare_gesture(" ".join((gesture or "").split()).rstrip("."), NAME), who=who)
-        quirks.note_line(pm, gesture)
-        mentor.remember_chat(me, text, reply)
-        if (who or self.acting) == self.acting:
-            self.store.save_player(me)
+    def mentor_gives(self, event: str, who: str, **brought) -> str:
+        """(f1056) The first thing due to the character `who` at this event that they have not had (mentor.yaml gives), theirs from here on and
+        told on their own page. Its id, "" for none."""
+        her, me = self.mentor_record(), self.player_of(who)
+        seen, given = regard.of(her, public_identity.face_of(self, who)), me.mentor.get("given", [])
+        true = mentor.true_of(event, seen, her, self.world, self.minutes, me, **brought)
+        row = unasked.pick(M["gives"], true, given)
+        if row is None:
+            return ""
+        me.mentor["given"] = [*given, row["id"]]
+        slots = mentor.slots_of(true, her.label(who), seen, me)
+        if who == self.acting:
+            console.note(unasked.fill(row["note"], slots))
+        if row["item"] == "keepsake":
+            me.character.key_items.append(mentor.keepsake(me, self.minutes))
+            me.mentor["keepsake"] = slots["animal"]
+            self.mentor_keeps(who, "paid", animal=slots["animal"])
         else:
-            self.store.save_player(me, who)                     # (f836) another character's record, under their own id (f736)
-        return bool(moves_on)
+            self.to_pack(inventory.make_good(row["item"]), who=who)
+        self.mentor_save(who)
+        return row["id"]
 
-    def mentor_fight_told(self, who: str = ""):
-        """(f863) What she is told of the fight: what everyone standing by is told (CombatScene.standing_by), for the fight of the
-        character `who` (the acting one when none); None with no fight."""
-        return self.combat.standing_by(M["npc"]["id"], who or self.acting) if self.combat else None
+    def mentor_keeps(self, who: str, what: str, **slots) -> None:
+        """(f1056) She keeps a thing the character `who` did, on her own record as it happens (mentor.yaml remembers)."""
+        her = self.mentor_record()
+        memory.keep(her, unasked.fill(M["remembers"][what], {"them": "{them}", **slots}), day=clock.day(self.minutes), minute=self.minutes,
+                    turn=self.store.meta.turn, subject=public_identity.face_of(self, who), importance=2)
+        self.store.save_npc(her)
 
-    def mentor_fight_facts(self, who: str = "") -> str:
-        """Who is in the fight and what is on them, so she can answer 'what does burning do?' about the thing the player is looking at.
-        (f863) The telling of mentor_fight_told, for the character `who`."""
-        told = self.mentor_fight_told(who)
-        return " ".join(told.lines) if told else ""
+    def mentor_stays(self, why: str = "") -> None:
+        """(f1056) The day her stay in the town ends: so many from now by `why` (mentor.yaml stays), a later one left standing; none at all
+        while she is out with somebody (no `why`)."""
+        her = self.mentor_record()
+        if why:
+            pulse.stay_for(her, M["stays"][why], self.minutes)
+        else:
+            her.stays_until = 0
+        self.store.save_npc(her)
 
-    FORMS = [NAME.lower(), NAME.split()[0].lower()]           # her name, whole and first, as addressing reads a name
-
-    def mentor_addresses(self, text: str, who: str = "") -> list:
-        """(f840) The clauses of the line said to someone, read by engine/addressing.py over the people here as the character `who` (the
-        acting one when none is named) knows them, with her among them as "maren"."""
-        from engine import addressing
-        if (text or "").lstrip().startswith(("#", "/")):
-            return []
-        return addressing.addressed(text or "", {**self.addressees_here(who or self.acting), "maren": self.FORMS})
-
-    def mentor_addressed(self, text: str, who: str = "") -> bool:
-        """(f840) Is this line said to her? The one question, asked as the fight, the party, hiring and the leaving ask it: every clause
-        the line says to someone is said to her alone. Never her name anywhere in the line, nor the shape of a quote. Whether she is here
-        to hear it is the caller's (mentor_with)."""
-        found = self.mentor_addresses(text, who)
-        return bool(found) and all(a.who == ("maren",) for a in found)
-
-    def mentor_at(self) -> int:
-        """(f840) The line her words are said on, to tell the next line from a later one: in the tail the turn is already counted."""
-        from engine import operation
-        op = operation.current()
-        # (f840) her words are said inside a line; said outside any, they would be stamped with the next line's number
-        return self.store.meta.turn - (1 if op is not None and op.kind == "tail" else 0)
-
-    def mentor_wants_talk(self, intent, text: str, who: str = "") -> bool:
-        """Is this line, said as talk, meant for her? (f840) The one the reader names stands, she among them. Else the line is hers when
-        all it says to anyone it says to her. A talk that names no one and says nothing to anyone: hers when the player's last talk was
-        to her; else the open partner's; else hers when she spoke on the line just before; else the talk's own rule (on_talk: the one
-        last spoken to, else the first one here), she one of those here and first only when nobody else is. (f847) who: the character
-        whose line it is (the acting one when none is named)."""
-        who = who or self.acting
-        if not self.mentor_with(who):
-            return False
-        target = intent.target if intent.target not in ("", "none", "null") else ""
-        if target == "maren":
-            return True
-        if target and (any(n.id == target for n in self.present) or self.hire_by_id(target) or self.store.npc_exists(target)):
-            return False
-        found = self.mentor_addresses(text, who)
-        if found:
-            return all(a.who == ("maren",) for a in found)
-        m = self.player_of(who).mentor
-        if mentor.talked_last(self.player_of(who)):
-            return True
-        if self.partner:
-            return False
-        if m.get("spoke_at") == self.store.meta.turn - 1:
-            return True
-        return not self.present
-
-    # ---------- the steps ----------
+    # ---------- after every action ----------
 
     def mentor_tick(self, ids=None, approach: bool = True) -> None:
         """After every action: has the next step come due? (f859) First where she is, the campaign's (mentor_place); then, on a typed
-        line's tail (`approach`), her approach to every character here she may come over to (mentor_comes_over); then the acting
-        character's own step. `ids`: the characters of the scene (characters()) when none are handed."""
+        line's tail (`approach`), her approach to every character here she may come over to (mentor_comes_over); then each character's own
+        step. `ids`: the characters of the scene (characters()) when none are handed."""
         ids = [c.id for c in self.characters()] if ids is None else list(ids)
         self.mentor_place(ids)
         self.mentor_known(ids)
         came = self.mentor_comes_over(ids) if approach else []
-        if self.acting not in came:                        # (f859) approached this tail: her record stays beside them for her words
-            self.mentor_step(self.acting)
+        for cid in ids:
+            if cid not in came:                            # (f859) approached this tail: her words of it are due
+                self.mentor_step(cid)
 
     def mentor_step(self, who: str) -> None:
-        """The old flow's next step for the character `who`, from `met` on. (f862) At `met`, a badge gained other than by signing (the
-        signing is mentor_signing's): the engine's half, no words (mentor_signed), or the hunt already taken (mentor_taken)."""
+        """The next step of the character `who`, from `met` on: (f862) a badge gained other than by signing here (mentor_signing) moves them on
+        without words; (f1056) so does their contract's last wolf killed without her; and each place they come to is an event, once for
+        all who come to it together."""
         me = self.player_of(who)
         st = mentor.stage(me)
-        if st in ("", "done") or self.combat or me.delve:
+        if not st:
             return
-        m = me.mentor
-        if st == "met":
-            if me.guild_rank and self.mentor_in_town(who):
-                if mentor.has_contract(me):
-                    self.mentor_taken()                    # (f859) the posting taken at `met`: she is put in the party as at `board`
-                else:
-                    self.mentor_signed(who)
-                    self.mentor_save(who)
+        if st == "met" and me.guild_rank and self.mentor_in_town(who):
+            self.mentor_signed(who)
+            self.mentor_save(who)
+        elif st == "hunt" and mentor.has_contract(me) and not mentor.owed(me):
+            mentor.set_stage(me, "harvest")
+            self.mentor_save(who)
+        came = [cid for cid in self.mentor_together(who) if self.player_of(cid).mentor.get("at") != me.location]
+        if who not in came:
             return
-        if st == "board":
-            if mentor.has_contract(me):
-                self.mentor_taken()
-            return
-        if st == "harvest":
-            if self.mentor_in_town(who) and not self.partner:
-                self.mentor_return()
-            return
-        if st == "hunt" and me.location == M["hunt"]["place"] and not m.get("briefed") and not m.get("found"):
-            self.mentor_brief()
+        for cid in came:
+            self.player_of(cid).mentor["at"] = me.location
+            self.mentor_save(cid)
+        if not self.combat:                                # come upon in a fight, there is no coming in to speak of
+            self.mentor_event("hall" if me.location == mentor.hall_of(self.world) else "arrived", who, came[1:])
 
     def mentor_characters(self, ids) -> list:
         """(f859) Every character of the campaign, by record: the scene's own as the scene holds them (their stage is saved at the tail's
         end), then the rest from the save."""
-        got = {}
-        for cid in [self.acting, *ids]:
-            if cid not in got:
-                got[cid] = self.player_of(cid)
+        got = {cid: self.player_of(cid) for cid in ids}
         for p in self.store.characters():
             got.setdefault(p.character.id, p)
         return list(got.values())
 
     def mentor_place(self, ids) -> None:
-        """(f859) Where her record stands, the campaign's, each tail: out of its place while any character is at a stage the old flow
-        carries (doc 48 "Order"); back at the hall when none is; and, standing where no character stands, gone back to the hall."""
-        nid = M["npc"]["id"]
-        if not self.store.npc_exists(nid):
+        """(f859) Where her record stands, the campaign's, each tail: (f1056) wherever going along has her (engine/along.py); beside a character
+        while they stay; else back at the hall. Gone, she has no part in anyone's lesson."""
+        her = self.mentor_record()
+        if her is None:
             return
-        npc = self.store.load_npc(nid)
-        if npc.gone:
-            self.mentor_released(ids)
-            return
-        them = self.mentor_characters(ids)
-        if any(mentor.stage(p) in mentor.OLD_FLOW for p in them):
-            if npc.location:
-                self.mentor_take_out(npc)
+        if her.gone:
+            for cid in ids:
+                if mentor.stage(self.player_of(cid)) in ("met", "board", *mentor.WALKS):
+                    self.mentor_over(cid)
             return
         hall = mentor.hall_of(self.world)
-        if hall and npc.location != hall and (not npc.location or not any(p.location == npc.location for p in them)):
-            self.mentor_put(npc, hall)                     # she stays while they stay, then goes to the hall
+        if hall and her.location != hall and not self.mentor_along() and not any(p.location == her.location for p in self.mentor_characters(ids)):
+            self.mentor_put(her, hall)
 
-    def mentor_released(self, ids) -> None:
-        """(f859) Her record gone (left, or dead): a character at `met` is released (doc 48 "After"): stage `done`, her posting dropped,
-        the ordinary board, no line."""
-        for cid in dict.fromkeys([self.acting, *ids]):
-            me = self.player_of(cid)
-            if mentor.stage(me) == "met":
-                me.mentor.pop("posting", None)
-                mentor.set_stage(me, "done")
-                self.mentor_save(cid)
+    def mentor_over(self, who: str) -> None:
+        """(f1056) The lesson of the character `who` is over without her: her posting is off the board, and a contract of hers they hold is one
+        like any other."""
+        me = self.player_of(who)
+        me.mentor.pop("posting", None)
+        mentor.set_stage(me, "done")
+        self.mentor_save(who)
 
     def mentor_known(self, ids) -> None:
         """(f859) A character at stage "" she has already met (a talk begun without her approach: her record's regard has `met`) is not
         approached as a stranger: at `met`, or at `board` with a badge by the signing's own step, with no passage, row or remark."""
-        nid = M["npc"]["id"]
-        if not self.store.npc_exists(nid):
+        her = self.mentor_record()
+        if her is None or her.gone:
             return
-        npc = self.store.load_npc(nid)
-        for cid in dict.fromkeys([self.acting, *ids]):
+        for cid in ids:
             me = self.player_of(cid)
-            if mentor.stage(me) or me.mentor.get("never") or me.mentor.get("skipped") or not regard.of(npc, cid).met:
-                continue
-            if me.guild_rank:
-                self.mentor_signed(cid)
-            else:
-                mentor.set_stage(me, "met")
-            self.mentor_save(cid)
+            if not (mentor.stage(me) or me.mentor.get("never") or me.mentor.get("skipped")) and regard.of(her, cid).met:
+                self.mentor_met(cid)
+
+    def mentor_met(self, who: str) -> None:
+        """(f859) The character `who` has met her: at `met`, or with a badge at `board`, her hunt posted as at the signing."""
+        if self.player_of(who).guild_rank:
+            self.mentor_signed(who)
+        else:
+            mentor.set_stage(self.player_of(who), "met")
+        self.mentor_save(who)
 
     def mentor_save(self, cid: str) -> None:
         """(f859) A character's record saved under its own id (f836)."""
@@ -498,19 +232,9 @@ class MentorActions:
         pulse.move_npc(self.store, npc, place_id)
         self.mentor_moved(npc, was)
 
-    def mentor_take_out(self, npc=None) -> None:
-        """(f859) Her record taken out of its place (engine/pulse.py take_out) while the old flow carries her, the scene made right."""
-        nid = M["npc"]["id"]
-        npc = npc if npc is not None else (self.store.load_npc(nid) if self.store.npc_exists(nid) else None)
-        if npc is None or not npc.location:
-            return
-        was = npc.location
-        pulse.take_out(self.store, npc)
-        self.mentor_moved(npc, was)
-
     def mentor_moved(self, npc, was: str) -> None:
-        """(f859) The people here after her record moved: gone from here, the talk with her ends without a word (she has not left the
-        page: the old flow stands her there, or nobody was with her); come here, she is among them."""
+        """(f859) The people here after her record moved: gone from here, the talk with her ends without a word (nobody was with her); come
+        here, she is among them."""
         here = self.player_of(self.acting).location
         if was != here and npc.location != here:
             return
@@ -523,355 +247,222 @@ class MentorActions:
         self.reread_here()
         self.refresh_present()
 
-    def mentor_may_approach(self, who: str) -> bool:
-        """(f859) May she come over to the character `who` now: one she may approach (mentor.may_appear), in Parth or a part of it, out
-        of a fight and a delve."""
+    # ---------- she comes over, and they sign ----------
+
+    def mentor_in_town(self, who: str) -> bool:
+        """Is the character `who` in Parth or a part of it, out of a fight and a delve (f840)?"""
         me = self.player_of(who)
         p = self.world.places.get(me.location)
-        if self.store.npc_exists(M["npc"]["id"]) and regard.of(self.store.load_npc(M["npc"]["id"]), who).met:
-            return False                                   # (f859) met already: no stranger's approach (mentor_known)
-        return self.mentor_in_town(who) and mentor.may_appear(me, self.minutes, me.location, p.parent if p else None)
+        return not self.combat and not me.delve and p is not None and not p.danger and M["gate"]["place"] in (p.id, p.parent)
 
-    def mentor_moment(self, event: str, ids):
-        """(f1054) What she says unasked at `event` to the characters `ids`, who stand together, or None (engine/mentor.py moment_of)."""
-        from engine import public_identity
-        them, npc = [self.player_of(cid) for cid in ids], self.store.load_npc(M["npc"]["id"])
-        seen = regard.of(npc, public_identity.visible_ref(public_identity.state_for(self, ids[0]), ids[0]))
-        return mentor.moment_of(event, npc.label(ids[0]), seen.told, self.world.places[them[0].location], *them)
+    def mentor_may_approach(self, who: str) -> bool:
+        """(f859) May she come over to the character `who` now: one she has not met (mentor_known) and may approach (mentor.may_appear), in
+        Parth or a part of it, out of a fight and a delve."""
+        me = self.player_of(who)
+        p = self.world.places.get(me.location)
+        return (not regard.of(self.mentor_record(), who).met and self.mentor_in_town(who)
+                and mentor.may_appear(me, self.minutes, me.location, p.parent if p else None))
 
     def mentor_comes_over(self, ids) -> list:
         """(f859) Her one approach (doc 48 beat 1), at the end of a typed line, while she is about and free and the one here is not in
         the middle of a talk: she comes over once to every character standing together whom she may approach (bring_over), with what she
-        then says (f1054) and her name. Each is at `met` on their own record, or at `board` with a badge, the posting made as at the
-        signing. The ids approached."""
-        nid = M["npc"]["id"]
-        if self.combat or self.partner is not None or not self.store.npc_exists(nid):
-            return []
-        npc = self.store.load_npc(nid)
-        if not mentor.about_and_free(npc, self.minutes, self.world):
+        then says (f1054) and her name. (f1056) Her stay in the town is dated from it. The ids approached."""
+        if self.combat or self.partner is not None or not self.mentor_free() or not mentor.about_and_free(self.mentor_record(), self.minutes, self.world):
             return []
         may = [cid for cid in ids if self.mentor_may_approach(cid)]
-        if not may:
-            return []
-        at = self.player_of(may[0]).location
-        them = [cid for cid in may if self.player_of(cid).location == at]
-        moment = self.mentor_moment("approach", them)
+        them = [cid for cid in may if self.player_of(cid).location == self.player_of(may[0]).location]
+        moment = self.mentor_moment("approach", them) if them else None
         if moment is None:
             return []
-        self.bring_over(nid, them[0], brief=M["approach"]["look_event"], moment=moment, gives_name=True, say=M["meeting"]["arrived"], also=them[1:])
+        self.bring_over(ID, them[0], brief=M["approach"]["look_event"], moment=moment, gives_name=True, say=M["meeting"]["arrived"], also=them[1:])
+        self.mentor_stays("met")
         for cid in them:
-            me = self.player_of(cid)
-            if me.guild_rank:
-                self.mentor_signed(cid)
-            else:
-                mentor.set_stage(me, "met")
-            self.mentor_save(cid)
+            self.mentor_met(cid)
         return them
 
     def mentor_signed(self, who: str) -> None:
-        """(f859) What the signing does for the engine, without her words: the hunt posted for the character `who`, stage `board`; or
-        `hunt` when they hold it already."""
+        """(f859) What the signing does for the engine, without her words: the hunt posted for the character `who`, stage `board`."""
         me = self.player_of(who)
-        if mentor.has_contract(me):
-            me.mentor.pop("posting", None)
-            mentor.set_stage(me, "hunt")
-            me.mentor.update({"briefed": False, "found": False})
-            return
         me.mentor["posting"] = mentor.make_contract(self.minutes)
         mentor.set_stage(me, "board")
 
     def mentor_signing(self, who: str) -> None:
-        """(f862) The character `who` has signed the register (doc 48 beat 2): at `met`, the engine's half (mentor_signed) and, where her
-        record stands beside them, what she says of it (f1054), at the end of the input that signed. With her away the stage moves all the
-        same and nothing is said; signed outside her town, the stage stays `met` and the tick's poll moves it, without words, once they
-        are back in it."""
+        """(f862) The character `who` has signed the register (doc 48 beat 2): at `met`, the engine's half (mentor_signed), and she has her say
+        if she is there. Signed outside her town, the stage stays `met` and the tick moves it, without words, once they are back in it."""
+        if mentor.stage(self.player_of(who)) == "met" and self.mentor_in_town(who):
+            self.mentor_signed(who)
+            self.mentor_save(who)
+            self.mentor_event("signed", who)
+
+    # ---------- the hunt is taken, and she goes along ----------
+
+    def mentor_taking(self, who: str, contract: dict) -> None:
+        """(f1056) The character `who` has taken this contract off a guild's board with the lesson still ahead of them. Hers, and she free to
+        go: she is with them from here on (engine/along.py), come over from wherever in the town she was, and those who stand with them at
+        the same step take the lesson with them. Any other work, or hers with her out with somebody: they have started without her."""
         me = self.player_of(who)
-        if mentor.stage(me) != "met" or mentor.has_contract(me) or not self.mentor_in_town(who):
-            return                                                 # (f862) only where the poll at `met` would move them
-        self.mentor_signed(who)
-        moment = self.mentor_moment("signed", [who]) if self.mentor_beside(who) else None
-        self.mentor_save(who)
-        if moment:
-            self.remark_due(M["npc"]["id"], moment, of=who)
+        if mentor.stage(me) not in ("met", "board"):
+            return
+        if not (contract.get("mentor") and self.mentor_free()):
+            self.mentor_over(who)
+            return
+        them = self.mentor_together(who)
+        for cid in them:
+            self.player_of(cid).mentor.pop("posting", None)
+            mentor.set_stage(self.player_of(cid), "hunt")
+            self.mentor_save(cid)
+        if not self.mentor_beside(who):
+            her = self.mentor_record()
+            console.note(M["meeting"]["arrived"].format(label=cap_first(her.label(who))))
+            if her.location != me.location:
+                self.mentor_put(her, me.location)
+        self.begin_going_along(who, ID, [M["gate"]["place"], M["hunt"]["place"]], mentor.hall_of(self.world))
+        self.mentor_stays()
+        self.mentor_event("taken", who, them[1:])
 
-    def mentor_beside(self, who: str) -> bool:
-        """(f862) Does her record stand where the character `who` stands, about and free (mentor.about_and_free), read from the records?"""
-        nid = M["npc"]["id"]
-        if not self.store.npc_exists(nid):
-            return False
-        npc = self.store.load_npc(nid)
-        return npc.location == self.player_of(who).location and mentor.about_and_free(npc, self.minutes, self.world)
+    def mentor_left(self, who: str, place_id: str) -> None:
+        """(f1056) The character `who` goes from where they stand to this place, the troll dead: the wood they leave is a wood like any other
+        again, and the guild house they leave without her."""
+        me = self.player_of(who)
+        if place_id == me.location or mentor.stage(me) != "harvest" or not me.mentor.get("troll_done"):
+            return
+        if me.location == M["hunt"]["place"]:
+            me.mentor["out"] = True
+        elif me.location == mentor.hall_of(self.world) and self.mentor_along() == who:
+            self.end_going_along(who, ID)
 
-    def mentor_spoken_to(self, text: str, who: str, forms: bool = True) -> bool:
-        """(f840) Is the line of the character `who` hers to take ahead of the reader? She is with them (mentor_with), it is said to her
-        (mentor_addressed), and it is only words, as a line to a hire is (words_only), with no step put to her. Its handlers hand it the
-        acting character."""
-        if not self.mentor_with(who) or self.combat or not self.mentor_addressed(text, who):
-            return False
-        found = self.mentor_addresses(text, who)
-        if found.by_forms and not forms:
-            return False                                     # (f841) said to her only by f841's forms: taken after every rule that took lines before
-        if not self.words_only(text, found, who):                # (f865) only words said to her are hers
-            return False
-        said = " ".join(a.said for a in found)
-        if "?" not in said and self.TALK_ACTIONS.search(said):
-            return False                                     # (f840) a step put to her ("Maren, let's search for wolves"): the reader reads it
-        return True
+    def mentor_paid(self, who: str) -> None:
+        """(f1056) The character `who` has handed her hunt in and been paid, with everyone who stands beside them at the same step: the lesson is
+        over. She goes along with them no longer, and stays in the town some days yet."""
+        if mentor.stage(self.player_of(who)) not in mentor.WALKS:
+            return
+        them = self.mentor_together(who)
+        for cid in them:
+            self.player_of(cid).mentor["paid"] = self.minutes
+            mentor.set_stage(self.player_of(cid), "done")
+            self.mentor_save(cid)
+        if (owner := self.mentor_along()) in them:
+            self.end_going_along(owner, ID)
+        self.mentor_stays("done")
+        self.mentor_event("paid", who, them[1:])
 
-    def mentor_quoted_turn(self, text: str, forms: bool = True) -> bool:
-        """A line said to her (mentor_spoken_to) that is wholly in quotes: she is told the words inside them."""
-        said = text.strip()
-        if not (len(said) > 2 and said[0] in "\"\u201c" and said[-1] in "\"\u201d"
-                and said.count(chr(34)) + said.count("\u201c") + said.count("\u201d") == 2 and self.mentor_spoken_to(said, self.acting, forms)):
-            return False
-        from engine import clock
-        self.advance(clock.TALK_MINUTES)
-        self.said_aloud(None, text)                              # (f825) decided once: its quoted words
-        self.mentor_talk(said[1:-1].strip())
-        return True
-
-    def mentor_named_turn(self, text: str, forms: bool = True) -> bool:
-        """Any other line said to her (mentor_spoken_to): she is told the line."""
-        if not self.mentor_spoken_to(text, self.acting, forms):
-            return False
-        from engine import clock
-        self.advance(clock.TALK_MINUTES)
-        self.said_aloud(None, text)                              # (f825) decided once, for what she keeps of it
-        self.mentor_talk(text)
-        return True
-
-    def mentor_taken(self) -> None:
-        """The hunt is in their hands: now she walks with them."""
-        B = M["board_step"]
-        self.mentor_take_out()                                 # (f862) her record out of its place first: one of her, and her frame reads who is here
-        self.player.mentor.pop("posting", None)
-        mentor.set_stage(self.player, "hunt")
-        self.player.mentor.update({"briefed": False, "found": False})
-        self.store.save_player(self.player)
-        if not self.mentor_in_party():
-            self.mentor_join_party(f"{self.mentor_label(self.acting)} falls in beside you and joins your party for the hunt. (Free.)")   # (f859)
-        self.mentor_say(B["taken"], B["go"], beat="they have taken the wolf hunt; you tell them where the Greywood is and that you will keep pace")
-
-    # ---------- tracking and the wolves ----------
-
-    def mentor_brief(self) -> None:
-        """Arriving in the Greywood: how to find what you are hunting."""
-        console.narrate(M["arrive"]["narrate"].strip())
-        self.mentor_say(self.mentor_line("track", self.mentor_seed()), beat="you teach them to track wolves by searching the ground")
-        self.player.mentor["briefed"] = True
-        self.store.save_player(self.player)
+    # ---------- the pack, and the troll ----------
 
     def mentor_search(self) -> bool:
-        """The first search in the Greywood finds the wolves, as she taught. True if this search was the one."""
-        m = self.player.mentor
-        if mentor.stage(self.player) != "hunt" or self.player.location != M["hunt"]["place"] or m.get("found") or self.combat:
+        """A search in her wood finds the lesson's own next thing (f1056): the pack, as many wolves as the contract still asks for, or, with
+        none left to find, the troll. True when it did."""
+        if self.combat or not self.mentor_wood(self.acting):
             return False
-        if not m.get("briefed"):
-            self.mentor_brief()
+        wolves = max(mentor.owed(self.player_of(cid)) for cid in self.mentor_together(self.acting))
+        if not wolves:
+            return self.mentor_troll_comes("searching")
         self.advance(encounters.E["search_minutes"])
-        m["found"] = True
-        self.mentor_wolves()
+        self.mentor_pack(wolves)
         return True
 
-    def mentor_wolves(self) -> None:
+    def mentor_pack(self, wolves: int) -> None:
+        """So many wolves of the character's own level, who fight to the end: the contract is for them dead. She stands by, and the pane says so."""
         from scenes.combat_scene import CombatScene
-        H = M["hunt"]
-        if not mentor.has_contract(self.player):
-            q = mentor.make_contract(self.minutes)
-            self.player.quests.append(q)
-            from engine import obligations                                  # (f481) Maren's contract, held like any other
-            obligations.open_(self.store, "contract", "maren", self.acting, q["title"], self.minutes, terms={"quest": q["id"]}, key=str(q["id"]))
-        console.narrate(M["arrive"]["found_narrate"].strip())
-        self.mentor_say(self.mentor_line("found", self.mentor_seed()), beat="the wolves have been found and are coming")
-        creature = self.world.bestiary[H["creature"]]
-        level = max(1, self.player.character.level)
-        foes = [combat.fighter_from_creature(creature, level, "normal", f"e{i}", name=f"wolf {i + 1}") for i in range(H["count"])]
+        A, creature = M["arrive"], M["hunt"]["creature"]
+        level, kind = max(1, self.player_of(self.acting).character.level), self.world.bestiary[creature]
+        foes = [combat.fighter_from_creature(kind, level, "normal", f"e{i}", name=f"{creature} {i + 1}" if wolves > 1 else creature) for i in range(wolves)]
         for f in foes:
-            f.yields_at = 0                       # these wolves fight to the end: the hunt is for killing all three
-            f.behaviors = {**f.behaviors, "fearless": 1}          # ...and a pack that loses heart is still a wolf the hunt has not killed
+            f.yields_at, f.behaviors = 0, {**f.behaviors, "fearless": 1}
+
         def prepare(fight):
-            fight.mentor = True                                       # (f847) hers from its first showing
-            fight.floor_holder = M["npc"]["id"]                       # (f863) the floor held by her record
-        scene = CombatScene.begin(self, creature, foes, M["arrive"]["fight_how"], told=M["arrive"]["found_narrate"].strip(),   # (f672) told once
-                                  prepare=prepare)
-        self.combat = scene
-        self.store.save_combat(scene.to_json())
-        self.mentor_say(mentor.Fixed([self.mentor_line("yours", self.mentor_seed())]),               # (f847) approved: said as written, first
-                        beat="the wolves are on them; you tell them this fight is theirs alone and you step in only if they are dying")
-        self.mentor_say(self.mentor_line("start", self.mentor_seed()), beat="the wolves are on them; you tell them how to fight")
+            fight.mentor = True                            # (f847) no way out of it, from its first showing
+        slots = {"wolves": mentor.things([creature] * wolves)}
+        found = unasked.fill(A["found_narrate"], slots)
+        console.narrate(found)
+        console.note(ground_words.say("stands_by", mentor=self.mentor_label(self.acting)))
+        self.combat = CombatScene.begin(self, kind, foes, unasked.fill(A["fight_how"], slots), told=found, prepare=prepare)
+        self.mentor_begun()
+
+    def mentor_troll_comes(self, how: str) -> bool:
+        """(f1057) The wolves dead and the troll not met: it comes out of the trees at whatever the character is doing (`how`, mentor.yaml
+        troll.openings), before they are a step further. She is in the fight from the start: its blow lands on her, she holds it, and she
+        ends it with a blow that is rolled, recorded and shown like any other. True when it came."""
+        me = self.player_of(self.acting)
+        if self.combat or mentor.stage(me) != "harvest" or me.mentor.get("troll_done") or not self.mentor_wood(self.acting):
+            return False
+        from scenes.combat_scene import CombatScene
+        T, C = M["troll"], M["troll_combat"]
+
+        def prepare(fight):
+            fight.mentor = fight.mentor_troll = fight.mentor_in = fight.no_rewards = True
+            fight.mentor_hurt_line, fight.mentor_guard_line = C["hurt_narrate"], C["held_narrate"]
+            fight.mentor_strike_line, fight.mentor_shove_line = C["strike_narrate"], C["shove_narrate"]
+            fight.mentor_ally = her = mentor.maren_fighter()
+            combat.enters(fight, her)
+            for troll in fight.enemies():
+                troll.always_miss = True
+                battlefield.engage(fight, her, troll)
+        comes = unasked.fill(T["narrate_arrive"], {"opening": T["openings"][how]})
+        console.narrate(comes)
+        self.combat = CombatScene.begin(self, self.world.bestiary[M["troll_sheet"]["creature"]], [mentor.troll_fighter("engaged")], C["how"],
+                                        told=comes, prepare=prepare)
+        self.mentor_begun()
+        return True
+
+    # ---------- what she has to say of a fight ----------
+
+    def mentor_cast(self, scene) -> dict:
+        """(f1056) The characters in this fight, by id, each with their fighter."""
+        return {c.id: me for c, me in scene.service.cast(scene.fight)}
+
+    def mentor_begun(self) -> None:
+        """(f1056) One of the lesson's two fights has begun: a word to all of them in it."""
+        cast = self.mentor_cast(self.combat)
+        who, *also = cast
+        self.mentor_event("fight", who, also, **mentor.fight_facts(self.combat.fight, cast[who]))
 
     def mentor_round(self, scene) -> None:
-        """After each round of the scripted fight: the draught, the floor, and the lessons."""
-        f = scene.fight
-        if f.mentor_troll:
-            if f.over or not f.mentor_in:
-                return
-            C = M["troll_combat"]
-            if f.mentor_phase >= 1 and "hurt" not in f.mentor_beats:              # the blow landed on her: tell them to use a draught on her
-                f.mentor_beats.append("hurt")
-                if not any(i.good == M["hunt"]["potion"] for i in self.player.character.inventory):
-                    self.to_pack(inventory.make_good(M["hunt"]["potion"]))
-                    console.note(C["hurt_potion"])
-                self.mentor_say(mentor.Fixed(C["hurt"]), beat="the troll's blow has landed on you and you are hurt; you tell the player to give you a healing draught, which costs them no turn")
-            elif f.mentor_phase >= 2 and "orders" not in f.mentor_beats:         # she guarded them: now how to give a companion an order
-                f.mentor_beats.append("orders")
-                self.mentor_say(mentor.Fixed(C["orders"]), beat="you stood guard over the player for a round; you tell them how to give a companion an order, such as 'Maren, attack the troll', which costs no turn")
-            elif "orders" in f.mentor_beats and not f.mentor_struck and f.mentor_stalls > 0 and f.mentor_ally.order != "focus":
-                self.mentor_say(mentor.Fixed(C["orders_again"]), beat="the player has not yet ordered you to attack the troll")
+        """(f1056) A round has been fought with her there: a word of it to each character it happened to, and of the troll's, which is one thing
+        for all of them, to them together. The rounds she spoke at are kept with the fight (mentor_beats): what can wait is not said in the
+        round after one."""
+        f, cast = scene.fight, self.mentor_cast(scene)
+        if f.over:
             return
-        if not f.mentor or f.over:
-            return
-        p = f.player
-        seed = self.mentor_seed()
-        if f.mentor_saved and "floor" not in f.mentor_beats:
-            f.mentor_beats.append("floor")
-            self.mentor_say(self.mentor_line("floor", seed), beat="the player was nearly killed; you caught them before they fell and give them a draught")
-            if not any(i.good == M["hunt"]["potion"] for i in self.player.character.inventory):
-                self.to_pack(inventory.make_good(M["hunt"]["potion"]))
-                console.note(M["lessons"]["floor_potion"])
-            return
-        if "first_blood" not in f.mentor_beats and p.hp < p.max_hp and f.enemies():
-            f.mentor_beats.append("first_blood")
-            self.to_pack(inventory.make_good(M["hunt"]["potion"]))
-            console.note("Maren tosses you a healing draught.")
-            self.mentor_say(self.mentor_line("first_blood", seed), beat="the player has been hurt; you tossed them a healing draught and tell them to drink it")
-        elif "steady" not in f.mentor_beats and "first_blood" in f.mentor_beats and f.round >= 3 and len(f.enemies()) >= 2:
-            f.mentor_beats.append("steady")
-            self.mentor_say(self.mentor_line("steady", seed), beat="the fight is going on; you steady them")
+        who, *others = cast
+        spoke = [self.mentor_event("round", cid, also, **mentor.round_facts(f, cast[cid], self.player_of(cid)))
+                 for cid, also in ([(who, others)] if f.mentor_troll else [(cid, []) for cid in cast])]
+        if any(spoke):
+            f.mentor_beats.append(str(decided(f)))
 
-    def mentor_refuse(self, kind: str, who: str = "") -> None:
-        """Running and taming are not on offer in the first hunt, and neither is talking to the wolves. who: the character who tried (the
-        acting one when none is named). (f847) kind "fight": she was asked to fight the wolves for them."""
-        if kind == "fight":
-            self.mentor_say(mentor.Fixed([self.mentor_line("no_fight", self.mentor_seed(), who)]),     # (f847) approved: as written
-                            beat="the player asked you to fight the wolves for them; you will not, the hunt is theirs", who=who)
-            return
-        if self.combat and self.combat.fight.mentor_troll:
-            self.mentor_say(mentor.line_from(self.player_of(who or self.acting), M["troll_combat"]["no_talk" if kind in ("talk", "tame") else "no_run"], self.minutes),
-                            beat="the player tried something that cannot be done against the troll", who=who)
-            return
-        self.mentor_say(self.mentor_line("no_talk" if kind in ("talk", "tame") else "no_run", self.mentor_seed(), who),
-                        beat="the player tried to run from or talk to the wolves; you tell them it cannot be done on this hunt", who=who)
+    def mentor_refused(self, who: str, how: str) -> None:
+        """(f1056) The character `who` tried what cannot be done in this fight (`how`), and the pane has said so: she may have a word of her own."""
+        f = self.combat.fight
+        if self.mentor_event("refused", who, how=how, **mentor.fight_facts(f, self.mentor_cast(self.combat)[who])):
+            f.mentor_beats.append(str(decided(f)))
+            self.store.save_combat(self.combat.to_json())
 
-    # ---------- after the fight ----------
+    def mentor_won(self, scene) -> None:
+        """(f1056) One of the lesson's two fights is won, with her there."""
+        f, cast = scene.fight, self.mentor_cast(scene)
+        if f.mentor and self.mentor_beside(next(iter(cast))):
+            (self.mentor_troll_dead if f.mentor_troll else self.mentor_pack_dead)(f, cast)
 
-    def mentor_fight_over(self, outcome: str, fight) -> None:
-        if not getattr(fight, "mentor", False):
-            return
-        state = self.player_of(self.acting)
-        spared = any(e.side == "enemy" and e.alive and e.unconscious_round for e in fight.fighters)
-        if getattr(fight, "mentor_troll", False):
-            if outcome == "victory":
-                self.mentor_after_troll(spared)
-            return
-        if outcome == "victory":
-            if spared:
-                state.mentor["spared_wolves"] = True
-                contract = next((q for q in state.quests if q.get("mentor")), None)
-                carcasses = self.fresh_carcasses(self.store.load_place(state.location))
-                if (contract and contract["progress"] < contract["count"]) or not any(c["creature"] == M["hunt"]["creature"] for c in carcasses):
-                    state.mentor["found"] = False
-                    self.store.save_player(state, self.acting)
-                    self.mentor_say(self.mentor_line("track", self.mentor_seed()), beat="the player spared wolves. Show them how to find another pack.")
-                    return
-            self.mentor_wolves_down(spared)
-        else:
-            state.mentor["found"] = False            # however it ended, another search starts the hunt again
+    def mentor_pack_dead(self, f, cast: dict) -> None:
+        """What she saw of each character is folded into their own record (engine/noticing.py), and she keeps it. With none left to find there
+        are the hides; one spared is to be made up by another."""
+        short = max(mentor.owed(self.player_of(who)) for who in cast)
+        for who, me in cast.items():
+            player, won = self.player_of(who), mentor.won_facts(f, me, short)
+            saw = player.mentor["saw"] = noticing.together(player.mentor.get("saw", noticing.UNSEEN), noticing.review(f, me))
+            if not short:
+                mentor.set_stage(player, "harvest")
+            self.mentor_save(who)
+            self.mentor_keeps(who, "spared" if short else "caught" if saw["downs"] else "wolves",
+                              spared_things=won["spared_things"], times=mentor.times(saw["downs"]))
+            self.mentor_event("won", who, **won)
 
-    def mentor_wolves_down(self, spared: bool = False) -> None:
-        """The last wolf drops and the fight is over. She tells them to skin the wolves; the troll comes when that is done."""
-        beat = "the three wolves are dead; you tell the player to skin and butcher them, and that you will keep watch"
-        fact, line, must = self.mentor_opening("wolves")
-        info, speech = M["skin"]["info"], M["skin"]["speech"]
-        if spared:
-            beat = "the contract is complete. Tell the player to skin only the dead wolves while you keep watch."
-            info, speech = [beat, *info[2:]], ["Skin the wolves.", *speech[1:]]
-        if not self.mentor_speak([*info, *([fact] if fact else [])], beat, must=["skin the wolves", *must],
-                                 ends="the last paragraph tells them to skin the wolves and that you will keep watch"):
-            self.mentor_say(speech, *([line] if line else []), beat=beat)
-        state = self.player_of(self.acting)
-        mentor.set_stage(state, "harvest")
-        state.mentor["troll_done"] = False
-        self.store.save_player(state, self.acting)
-        self.show_exits()
-
-    def mentor_skinned(self) -> None:
-        """The wolves are skinned, and the troll arrives just as the last hide comes away."""
-        pm = self.player.mentor
-        if mentor.stage(self.player) != "harvest" or pm.get("troll_done") or pm.get("troll") or self.combat or self.player.location != M["hunt"]["place"]:
-            return
-        self.mentor_troll()
-
-    def mentor_troll(self) -> None:
-        """A troll comes out of the trees: a real fight, with its level and health on the pane. Maren is in it from the start. Its blow lands on
-        her and she asks for a draught; she guards the player for a round and says how a companion is given an order; then, the order given,
-        she ends it with a blow that is rolled, recorded and shown like any other."""
-        from scenes.combat_scene import CombatScene
-        T = M["troll"]
-        C = M["troll_combat"]
-        S = M["troll_sheet"]
-        console.narrate(T["narrate_arrive"].strip())
-        self.mentor_say(T["speech_before"][0], beat="you are keeping watch while the player skins the wolves, and a troll, which should not be this far south, has come out of the trees; you are shocked and about to step in front of the player")
-        foe = mentor.troll_fighter("engaged")
-        creature = self.world.bestiary[S["creature"]]
-
-        def prepare(fight):
-            fight.mentor = True
-            fight.floor_holder = M["npc"]["id"]                       # (f863) the floor held by her record
-            fight.mentor_troll = True
-            fight.no_rewards = True
-            m = mentor.maren_fighter()
-            fight.mentor_ally = m
-            combat.enters(fight, m)
-            troll = next(iter(fight.enemies()), None)
-            if troll is not None:
-                from engine import battlefield as bf
-                bf.engage(fight, m, troll)
-            fight.mentor_in = True
-            fight.mentor_hurt_line = C["hurt_narrate"]
-            fight.mentor_guard_line = C["guard_narrate"]
-            fight.mentor_strike_line = C["strike_narrate"].format(weapon=S["weapon_title"])
-            for e in fight.enemies():
-                e.always_miss = True
-
-        self.player.mentor["troll"] = True
-        scene = CombatScene.begin(self, creature, [foe], C["how"], prepare=prepare, told=T["narrate_arrive"].strip())
-        self.combat = scene
-        console.narrate(C["join_narrate"])
-        self.store.save_combat(scene.to_json())
-
-    def mentor_after_troll(self, spared: bool = False) -> None:
-        """The troll is down. She says her piece and waits for the walk back to Parth."""
-        T = M["troll"]
-        state = self.player_of(self.acting)
-        if not spared:
-            console.narrate(T["aftermath"])
-        beat = "you have just killed the troll; you speak of it and of the world growing more dangerous, and say you will walk back to Parth together. No advice or warnings"
-        fact, line, must = self.mentor_opening("troll")
-        info, speech = M["harvest"]["info"], [M["troll_combat"]["after_speech"], T["speech_after"]]
-        if spared:
-            state.mentor["spared_troll"] = True
-            beat = "the player left the troll alive. Speak of the troll and walk back to Parth together."
-            info, speech = [beat, *info[1:]], [T["speech_after"]]
-        if not self.mentor_speak([*info, *([fact] if fact else [])], beat, must=["Parth", *must],
-                                 ends="the last paragraph says you will walk back to Parth together to get them paid"):
-            self.mentor_say(*speech, *([line] if line else []), M["harvest"]["speech"], beat=beat)
-        state.mentor["troll"] = False
-        state.mentor["troll_done"] = True
-        mentor.set_stage(state, "harvest")
-        self.store.save_player(state, self.acting)
-        self.show_exits()
-
-    def mentor_return(self) -> None:
-        """Back in Parth: she sends them to the clerk with the contract and goes about her business."""
-        r = M["return"]
-        console.narrate(r["narrate"].strip())
-        beat = "you are back in Parth; you tell them to hand the contract in at the guild hall and say goodbye"
-        fact, line, must = self.mentor_opening("return")
-        if not self.mentor_speak([*r["info"], *([fact] if fact else [])], beat, must=["guild hall", *must]):
-            self.mentor_say(*([line] if line else []), r["speech"], beat=beat)
-        console.narrate(r["leave"])
-        self.mentor_leave_party()
-        self.mentor_settle(self.acting)
-        mentor.set_stage(self.player, "done")
-        self.store.save_player(self.player)
+    def mentor_troll_dead(self, f, cast: dict) -> None:
+        """The same for all of them, and said to them together; first of them, if any, the one whose draught she had."""
+        won = {who: mentor.won_facts(f, me, 0) for who, me in cast.items()}
+        for who, facts in won.items():
+            self.player_of(who).mentor.update(troll_done=True, gave_draught=facts["gave_draught"])
+            self.mentor_save(who)
+            if facts["gave_draught"]:
+                self.mentor_keeps(who, "draught")
+        who = max(won, key=lambda cid: won[cid]["gave_draught"])
+        self.mentor_event("won", who, [cid for cid in won if cid != who], **won[who])

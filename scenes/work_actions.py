@@ -309,4 +309,4 @@ class WorkActions:
                         "past use. Show how it goes wrong." if spoiled else ""), text)
         from engine.domain_events import Harvested
         self.notice(Harvested(minute=self.minutes, place=self.player.location, creature=", ".join(tally) if tally else ""))
-        self.mentor_skinned()
+        self.mentor_troll_comes("skinned")

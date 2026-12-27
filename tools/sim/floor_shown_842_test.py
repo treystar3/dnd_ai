@@ -26,6 +26,7 @@ SHOWN = simlib.quiet_console()
 import config
 from engine import battlefield as bf
 from engine import combat, facts, ground_words, mentor, streams, turnlog
+from engine.names import cap_first
 from scenes.combat_scene import place_figures
 
 bad = []
@@ -76,7 +77,7 @@ def bite(hp, seeds=200, known=None, setup=None, weapon="bite", label="attacks (b
         wolf = fighter("e1", "enemy", dmg=dmg, name="wolf 1", weapon_name=weapon)
         if setup:
             setup(p, wolf)
-        f = fight(p, wolf, mentor=mentor, known={"player": "Maren Holt"} if known is None else known)
+        f = fight(p, wolf, floor_holder=combat.MENTOR if mentor else "", known={"player": "Maren Holt"} if known is None else known)   # (f1056)
         bf.engage(f, wolf, p)
         combat.apply_damage(f, wolf, p, 1.0, label, random.Random(seed), how=how)
         b, rec, held = blow_of(f, wolf, p)
@@ -107,7 +108,7 @@ if got:
     ev = next((s for s in f.story if f"[{rec['tag']}]" in s), "") if rec else ""
     check("the narrator's event for the blow keeps the blow's force: its words are the dealt figure's, as they always were",
           ev and (combat.severity(rec.get("dealt", -1), 100) in ev or "glancing" in ev) and rec.get("dealt", 0) > 4, (ev, rec and rec.get("dealt")))
-    check("...and the floor's own words to the narrator are as before", any("a hand catches you before you fall" in s for s in f.story), f.story)
+    check("...and the floor's own words to the narrator say whose hand it was", any("hand is there before the fall" in s for s in f.story), f.story)
     marked = place_figures(f"It bites. [{rec['tag']}]", f.hits, False) if rec else ""
     check("the narrator's marker for it shows 4", re.search(r"\((graze, |critical, )?4 damage\)", marked) and "11" not in marked, marked)
 
@@ -138,10 +139,10 @@ check("a blow of its own phrase that landed none: its own line with 0, no senten
 got = bite(5, how="with a howl that is all teeth")
 check("...and one that landed some: its own line, then floor_rest", got is not None and got[3].line.endswith(": 4 damage. Maren Holt blocks the rest.")
       or (got is not None and re.search(r": 4 damage.*\. Maren Holt blocks the rest\.$", got[3].line)), got and got[3].line)
-# no entry for the struck fighter: what anyone can see of her, never her name
+# no entry for the struck fighter: no more than a hand (f1056: a holder may be anyone), never her name
 got = bite(1, known={})
-check("a fighter the fight has no entry for reads the stranger's label, never her name", got is not None
-      and got[3].line == f"{mentor.M['unnamed']} knocks the wolf's bite aside.", got and got[3].line)
+check("a fighter the fight has no entry for reads a hand, never her name", got is not None
+      and got[3].line == f"{cap_first(ground_words.P['floor_unnamed'])} knocks the wolf's bite aside.", got and got[3].line)
 
 # ---- 3. other floors: Deathward (its own line) and Deathless (none): the figure true, their lines as they were
 for name, setup, after, line in (
@@ -216,7 +217,8 @@ got = bite(10 ** 5)
 check("...nor one the mentor's floor stands over and does not hold", got is not None and got[5] is None and "Maren" not in got[3].line, got and got[3].line)
 
 # ---- 5. the hunt through the scene: the pane's recap, the hover, the narrator's request, the turn's record and the round's sum
-from engine import damage
+from engine import damage, regard
+from npc import authored
 from scenes.combat_scene import CombatScene, service_of
 from services.fight import RoundIntent
 
@@ -238,6 +240,9 @@ def hunt(name, as_head=False, rounds=3):
         config.TURN_LOG_PATH = str(simlib.saves_path(f"{name}_turns.jsonl"))
         mentor.set_stage(w.player, "hunt")
         w.player.mentor["introduced"] = True
+        her = authored.make(mentor.M["npc"], w.world)        # (f1056) her record, as a campaign's opening makes it, and her name given
+        regard.own(her, w.acting).name_known = True
+        g.store.save_npc(her)
         w.mentor_wolves()
         f = w.combat.fight
         for e in f.enemies():
@@ -337,7 +342,7 @@ if f2 is not None:
     svc.round(f2, RoundIntent(kind="defend", words="I set my guard"))
     known = f2.known_as
     check("rule 8: through the cast, the fight knows her as each character does: the second a stranger, the first by name",
-          known.get("second", {}).get(combat.MENTOR) == mentor.M["unnamed"] and known.get("player", {}).get(combat.MENTOR) == mentor.NAME, known)
+          known.get("second", {}).get(combat.MENTOR) == mentor.M["npc"]["epithet"] and known.get("player", {}).get(combat.MENTOR) == mentor.NAME, known)
     wolf = next((e for e in f2.enemies() if e.alive), None)
     for hp, want in ((5, rf"{re.escape(wolf.name if wolf else '')} attacks \(bite\) Oswin Hale: 4 damage.*\. {re.escape(mentor.M['unnamed'])} blocks the rest\."),
                      (1, re.escape(f"{mentor.M['unnamed']} knocks the wolf's bite aside."))):

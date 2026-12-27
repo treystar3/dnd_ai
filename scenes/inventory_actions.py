@@ -442,27 +442,30 @@ class InventoryActions:
         self.refuse_for(self.acting, self.HOLD_OFF, needed_by_rest=False, shown=not told)
         return True
 
-    def to_pack(self, item: Item, why: str = "") -> Stowed:
-        """Add to the pack; anything that does not fit is left on the ground here. (f417) It says which, and the turn's record keeps both,
-        so no passage pockets what lies on the ground: a night's after-fight passage slid an amulet into a pocket a line after the game
-        had left it on the ground, and the player reached for it later and was told it was not there."""
+    def to_pack(self, item: Item, who: str = "") -> Stowed:
+        """Add to the pack of the character `who` (f1056, by id; the acting one when none is named); anything that does not fit is left on
+        the ground there. (f417) It says which, and the turn's record keeps both, so no passage pockets what lies on the ground: a night's
+        after-fight passage slid an amulet into a pocket a line after the game had left it on the ground, and the player reached for it
+        later and was told it was not there."""
         # (c270) An award names the actual pack slots that received it.
-        credited = {}
-        leftover = inv.add(self.pack, item, self.pack_slots(), credited=credited)
+        who, credited = who or self.acting, {}
+        me = self.player_of(who)
+        leftover = inv.add(me.character.inventory, item, self.pack_slots() if who == self.acting else R["pack_slots"], credited=credited)
         kept = None
         if credited:
             kept = item.model_copy(update={"uid": next(iter(credited)), "quantity": sum(credited.values())})
-            row = ledger.add("gained", item=kept.uid, lots=list(credited), quantities=credited, of=self.acting,
+            row = ledger.add("gained", item=kept.uid, lots=list(credited), quantities=credited, of=who,
                              say=inv.gained_say(inv.label(kept)))
-            operation.transfer(self.acting, "in", inv.label(kept), row)
+            operation.transfer(who, "in", inv.label(kept), row)
         if leftover:
-            state = self.store.load_place(self.player.location)
+            state = self.store.load_place(me.location)
             inv.leave_on_ground(state, leftover, self.minutes)
             self.store.save_place(state)
-            console.note(f"No room in your pack, so you leave {inv.label(leftover)} on the ground here.")
-            where = self.world.places[self.player_of(self.acting).location].name      # (f891) the place named: "here" is stale elsewhere
-            ledger.add("left", item=leftover.uid, of=self.acting, say=left_lying_fact(leftover, where))
-            operation.transfer(self.acting, "left", inv.label(leftover))
+            if who == self.acting:
+                console.note(f"No room in your pack, so you leave {inv.label(leftover)} on the ground here.")
+            where = self.world.places[me.location].name      # (f891) the place named: "here" is stale elsewhere
+            ledger.add("left", item=leftover.uid, of=who, say=left_lying_fact(leftover, where))
+            operation.transfer(who, "left", inv.label(leftover))
         return Stowed(kept, leftover, tuple(credited))
 
     def ground_here(self) -> list[Item]:
@@ -612,9 +615,8 @@ class InventoryActions:
         good = inv.GOODS.get(item.good or "")
         if (good is not None and good.mass) or item.base == "raw_material":
             return f"some {name}"                                       # (f545's review) "some salt", "some raw iron"
-        word = next((w for w, k in mentor.WORD_NUM.items() if k == n), str(n))
         head, of, rest = name.partition(" of ")                         # "three tomes of the second circle"
-        return f"{word} {head if head.endswith('s') else quests.plural(head)}{of}{rest}"
+        return f"{mentor.in_words(n)} {head if head.endswith('s') else quests.plural(head)}{of}{rest}"
 
     def delivery_for(self, key, actor_id: str):
         """(f545's review) The delivery a key item is carried for, when it is one of the character's jobs (f845: the character's, by id)."""

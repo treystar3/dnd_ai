@@ -312,15 +312,16 @@ check("...asked for after his own exchanges and nobody else's, the one of this m
       sorted(samples(v)) == sorted(x["passage"] for x in OWN["own"]["exchanges"]) and samples(v)[-1] == '"Sit. Sit down!"', samples(v))
 who = "The man with the wet rope, a man, thirty years a ferryman. Long, slow, and never once in the water himself."
 check("...WHO is as he is written, called as he is known, in the exchanges as in the asking; his nature is not told beside it",
-      line_of(v, "WHO: ").startswith(who) and all(m["content"].startswith(f"WHO: {who}\n") for m in v.messages[1:-1:2]) and "counts everything" not in whole(v), last(v)[:300])
+      line_of(v, "WHO: ").startswith(who) and all(m["content"].startswith(f"WHO: {who} {voiced.V['unasked']['before']}\n") for m in v.messages[1:-1:2]) and "counts everything" not in whole(v), last(v)[:300])
 said = next(m["content"] for m in v.messages[1:-1:2] if "Is it far across?" in m["content"])
 check("...an exchange that answers is for answering, and one of something that happened tells what he told, of him as he",
       "\nFOR: Answer it.\n" in said and said.endswith('You say: "Is it far across?"') and f"\nKNOW: {voiced.V['nothing']}\n" in said
       and "\nFOR: He tells you all of this, in his own words: hats come ashore at the bend.\n" in whole(v) and "\nKNOW: He has nine hats at home.\n" in whole(v), said)
 check("...in a shape of his own", line_of(v, "SHAPE: ") == voiced.V["shapes"]["words_act"]["text"], line_of(v, "SHAPE: "))
 r = says(ferry, moment(CAST, shape=["act_words"]), 'Joss has one foot on the landing. "The rope. Take the rope."')
-check("...or the row's, when it has one; and with no mood, his exchange of something plain is nearest", line_of(r.calls[0], "SHAPE: ") == voiced.V["shapes"]["act_words"]["text"]
-      and samples(r.calls[0])[-1].startswith("Joss watches the hat go."), samples(r.calls[0]))
+check("...or the row's, when it has one; and with no mood, his exchange of something plain is nearest, but for the talk so far (f1055)",
+      line_of(r.calls[0], "SHAPE: ") == voiced.V["shapes"]["act_words"]["text"] and samples(r.calls[0])[-2].startswith("Joss watches the hat go.")
+      and samples(r.calls[0])[-1].startswith('"The rope. Take the rope."'), samples(r.calls[0]))
 
 # ---------------------------------------------------------------- 6. what is left out: asked for once more, then said for them
 baker = person("Alva Rooke")

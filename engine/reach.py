@@ -31,6 +31,11 @@ def within(role: str = "", place_type: str = "", carries: list[str] | None = Non
     return out[:R["most"]]
 
 
+def about(place_type: str) -> list[str]:
+    """(f1055) The small things of such a place that are not anyone's to work with."""
+    return list(R["about"][place_type])
+
+
 def moment(role: str = "", trust: int | None = None, heat_tier: str = "", fight: bool = False, wary: str = "") -> str:
     """'easy', or 'tense - why'. `wary` is a reason the caller already knows (Maren weighing a stranger)."""
     T = R["tense"]
@@ -52,6 +57,8 @@ def problems(roles: set[str], place_types: set[str]) -> list[str]:
     bad = [f"reach.yaml tools: '{r}' is not a role" for r in R["tools"] if r not in roles]
     bad += [f"reach.yaml tools: the role '{r}' has nothing listed to hand" for r in sorted(roles) if not R["tools"].get(r)]
     bad += [f"reach.yaml places: '{t}' is no place's type" for t in R["places"] if t not in place_types]
+    bad += [f"reach.yaml about: '{t}' is no place's type" for t in R["about"] if t not in place_types]
+    bad += [f"reach.yaml about: the place type '{t}' needs what is around in it" for t in sorted(place_types) if not R["about"].get(t)]
     bad += [f"reach.yaml tense: '{r}' is not a role" for r in R["tense"]["roles"] + R["tense"]["watch_roles"] if r not in roles]
     if not isinstance(R.get("most"), int) or R["most"] < 1:
         bad.append("reach.yaml most: needs a whole number of at least 1")

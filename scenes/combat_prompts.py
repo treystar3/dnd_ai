@@ -43,6 +43,14 @@ INTERPRET_SYSTEM_ZONES = _INTERPRET_HEAD + """zone: for move, when they go to on
 """ + _INTERPRET_TAIL
 
 
+# (f1057) beside the ally who waits on a word of the player's: words to them that they are clear were read as the player's own blow
+WAITS = (" (has a foe held, and strikes once the player says they are out of the way. Words that say so, or that tell them to strike, are kind talk "
+         "with this target, whoever is named; what the player does with their own hands or feet is not)")
+# (f1055) beside the only person who stands by a fight: a question or a cry to nobody by name was read as words to the foe
+HEARS = (" (does not fight; hears the player, and answers. A question, a cry, or anything else said aloud that is not plainly meant for an enemy, "
+         "is kind talk with this target)")
+
+
 def interpret_request(abilities: list[str], enemies: list[str], text: str, usable: list[str] = (), allies: list[str] = (),
                       places: list[str] = ()) -> str:
     return (

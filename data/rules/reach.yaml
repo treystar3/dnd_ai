@@ -10,7 +10,39 @@
 # tense:  when a moment is tense. trust_below: a townsperson who distrusts the stranger this much; roles: trades that meet the player
 #         across a line (a prisoner and their captor); watch_roles: trades that face someone the watch wants (law heat at confront or above).
 
+# (f1055) about: by place type, small things that somebody with a voice of their own may look at, lean on or step over while they answer
+#         (npc/unasked.py answer), beside one thing of what they carry (their block's own.carries).
+
 most: 7
+
+about:
+  shop:        [the counter, a crooked shelf, the bell over the door, a cat among the jars, dust in the light, a doorstep worn hollow]
+  inn:         [the hearth, a bench, a dog under a table, a wet coat on a peg, a mug with a chipped rim, a candle in the window, the stairs]
+  temple:      [a candle, the cold floor, a worn step, a pew, a bird up in the roof, a bowl of water]
+  guild:       [the contract board, a long bench, a mug somebody has left, the stove, the door, an old notice on the floor, a bucket under a drip]
+  workshop:    [the workbench, shavings on the floor, a stool, a dusty window, a nail in a beam, a broom]
+  smithy:      [the forge, sparks, a quench barrel, the open door, a horseshoe on a nail, a bucket]
+  yard:        [a cart, a stack of crates, a hitching post, a dog on a rope, straw, a puddle]
+  square:      [the well, the notice post, a stall, pigeons, a child with a hoop, a loose cobble]
+  guardpost:   [the gate, a brazier, a weapons rack, a stool, the road below, a lantern]
+  palace:      [a pillar, a tapestry, the polished floor, a servant going by, a draught, a very small chair]
+  city:        [a doorway, a wall, a passing cart, a gutter, washing on a line, a cat on a sill, a loose cobble]
+  town:        [a doorway, a low wall, a passing cart, a puddle, a cat on a sill, a gatepost, hens]
+  village:     [a fence, a doorway, a water butt, hens, a cart track, a dog asleep, washing on a line]
+  fields:      [a fence post, the grain, a scarecrow, a dirt track, crows, a low stone wall, a ditch]
+  forest:      [a tree trunk, a low branch, a root across the path, a stump, wet leaves, a crow, moss on a stone, a fallen tree]
+  jungle:      [creepers, a wet leaf, a root, flies, a bright bird, mud]
+  wetland:     [reeds, black water, a plank path, midges, a drowned tree, mud]
+  river:       [the bank, a mooring post, reeds, mud, a heron, the far bank]
+  coast:       [the rocks, a beached boat, gulls, wet sand, a line of weed, the wind]
+  hills:       [heather, a cairn, sheep, the wind, a flat stone, a track]
+  mountains:   [loose stones, a ledge, the cold, a bird far down, a boulder, the drop]
+  tundra:      [snow, the wind, a frozen stream, old tracks, a cairn, your breath in the air]
+  wasteland:   [ash, a cracked stone, the heat, a dead tree, grit, an old bone]
+  badlands:    [red dust, a dry gully, a thorn bush, a lizard, loose stones, the glare]
+  desert:      [sand, the glare, a lizard, a stone worn smooth, a dry well, a strip of shade]
+  underground: [a wet wall, the dark, a loose stone, a drip, an old prop, an echo]
+  ruins:       [a broken wall, a fallen stone, nettles, a step that leads nowhere, moss, a hole in the roof]
 
 tense:
   trust_below: 30

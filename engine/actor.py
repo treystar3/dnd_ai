@@ -102,6 +102,7 @@ FIELDS: dict[str, Field] = {
     "decision": _f(LINE, ROLLED, fresh=type(None)),        # what the engine decided for the line's reply (f724)
     "input_count": _f(LINE, fresh=type(None)),             # the count its input was given, kept across a failed operation (f753)
     "let_go": _f(LINE, ROLLED, fresh=str, default=""),     # (f833) the question the line left unanswered, for its rows and Maren's tick
+    "last_notes": _f(LINE, fresh=list),                    # (f1058) committed, told once all else of the input is (show_last_notes)
     "remarks": _f(LINE, ROLLED, fresh=list),               # (f850) what someone here is to say at its end (WorldScene.remark_due); none kept past it
     # ---- the step being done
     "step": _f(ROLLED, default=None),                      # the plan's step, while one is

@@ -76,7 +76,7 @@ class PartyActions:
     def party_roster(self) -> list[dict]:
         from engine import mentor
         if mentor.tutorial_on(self.player):
-            return []                                         # during her lesson the only adventurer for hire is Maren (f283), as the board holds only her hunt
+            return []                                         # (f1056) the guild hires nobody out during her lesson, as the board holds only her hunt
         c = self.player.character
         coins = G["ranks"][self.rank or "F"]["reward"]["coins"]
         return rules.roster(self.store.meta.seed, self.place.id, self.minutes // 1440, c.level, coins, self.player.party_used)
@@ -99,8 +99,6 @@ class PartyActions:
         if self.combat or text.lstrip().startswith(("#", "/")):
             return False
         if self.party_post(text):
-            return True
-        if self.companion_join(text):                       # (f309) hiring is the Board pane's alone; asking a friend along is still talk
             return True
         low = re.sub(r"\badventurers?'?s?'?\s+guild", " ", text.lower())      # (f386) the guild's own name is not about a party
         if not any(h in low for h in HINTS):
@@ -131,38 +129,6 @@ class PartyActions:
         return True
 
     # ---------- people who join you because they want to ----------
-
-    def companion_join(self, text: str) -> bool:
-        """'Maren, come with me': a person of the world who likes you enough joins the party, unpaid, and stays until dismissed."""
-        return False                                        # (f857) closed: "come with me" reaches her as any line; the code is her return's (row M18)
-        import re
-        from engine import mentor
-        low = text.lower()
-        if self.combat or not self.store.npc_exists("maren") or not mentor.named(text):
-            return False
-        if not re.search(r"\b(join (me|us|my party)|come with (me|us)|come along|travel with (me|us)|walk with (me|us)|be in my party|recruit|hire)\b", low):
-            return False
-        if any(m.get("npc") == "maren" for m in self.player.party):
-            return False
-        n = self.store.load_npc("maren")
-        if n.gone or not any(p.id == n.id for p in self.present):
-            return False
-        if len(self.player.party) >= P["max_party"]:
-            console.action_result(f"Your party is full ({P['max_party']}).")
-            return True
-        from engine import regard
-        if regard.of(n, self.acting).trust < 50:              # (f480)
-            self.mentor_say("Not yet. Ask me again when I know you better.", beat="the player asks you to join them again but you do not trust them enough yet")
-            return True
-        old = self.store.load_place(n.location)
-        old.residents = [r for r in old.residents if r != n.id]
-        self.store.save_place(old)
-        self.party_service.join({"id": "npc_maren", "name": n.name, "role": "fighter", "level": mentor.M["troll_sheet"]["level_mentor"], "rank": "A",
-                                 "blurb": "Maren Holt, an A-rank adventurer", "npc": n.id, "sheet": "maren", "stay": True})
-        self.store.save_player(self.player)
-        console.note(f"{n.name} joins your party. She's coming for her own reasons, not for pay. If she's hurt badly enough, she may not get up again.")
-        self.mentor_say("Fine. Someone has to keep you out of trouble. Lead on.", beat="the player has asked you to travel with them and you agree, dryly")
-        return True
 
     def companion_home(self, npc_id: str) -> None:
         """A companion who leaves the party stays where they were let go, if that is a settlement; else they go back where they came from."""
@@ -329,7 +295,8 @@ class PartyActions:
                          f"{money.fmt(m['fee'])}")
         if not offered:
             from engine import mentor
-            console.note("  (only Maren, for now: say 'hire Maren')" if mentor.tutorial_on(self.player) and not self.mentor_in_party() else "  (nobody is free this week)")
+            console.note("  (the guild hires nobody out until your first contract is done)" if mentor.tutorial_on(self.player_of(self.acting))
+                         else "  (nobody is free this week)")
 
     def party_pick(self, target: str, text: str, offered: list[dict]) -> list[dict]:
         pool = offered
@@ -379,7 +346,7 @@ class PartyActions:
                          ".] Describe the meeting: they join the player here. Nobody leaves or goes anywhere: the player "
                          "has not set out, and stays where they are.", text)
 
-    # a line with an action word in it is not said to a hire or to Maren, whatever name it carries: the one list is the action table's
+    # a line with an action word in it is not said to a hire, whatever name it carries: the one list is the action table's
     TALK_ACTIONS = actions.action_re(PARTY_WORDS)
     ASSENT = actions.ASSENT                              # (f846) one pattern, the question rule's too
 
@@ -436,7 +403,7 @@ class PartyActions:
     def party_word(self, text: str, plan: list) -> list:
         """(f386) The plan repair for words to the party. The same words to each of them are one talk, heard by all; and a proposal to go
         somewhere or look for something, read as talk to them, is the player doing it - the move to the place it names, or the search."""
-        ids = {f"hire:{m['id']}" for m in self.player.party} | {"maren"} | {f"companion:{c.id}" for c in self.player.character.companions}
+        ids = {f"hire:{m['id']}" for m in self.player.party} | {f"companion:{c.id}" for c in self.player.character.companions}
         talks = [a for a in plan if a.kind == "talk" and a.target in ids]
         if not talks:
             return plan
@@ -595,7 +562,7 @@ class PartyActions:
 
     def words_only(self, text: str, found: list, who: str = "") -> bool:
         """Are the clauses said to someone (found, engine/addressing.py) all the line of the character `who` (the acting one when none is
-        named) does? Asked of a line to a hire, and (f840) of a line to Maren, before either takes it ahead of the reader."""
+        named) does? Asked of a line to a hire, before they take it ahead of the reader."""
         from engine import addressing
         who = who or self.acting
         if any(self.pack_thing_in(a.said or a.clause, who) for a in found) or any(a.mine for a in found):
@@ -739,7 +706,7 @@ class PartyActions:
         return said if turn == self.store.meta.turn else 0
 
     def companion_show(self, m: dict, shown: str, reply_to: str = "", why: list[str] | None = None) -> None:
-        """(f325) A companion's words on the page the way Maren's and the townsfolk's are: the narrator frames them with what they do as
+        """(f325) A companion's words on the page the way the townsfolk's are: the narrator frames them with what they do as
         they speak - a beat before and after, a single beat in a fight - under their name, when the moment earns a frame (f347,
         hire_frame_reasons, or `why` from the caller); otherwise, and without the narrator, the words with their gesture. `shown` is
         quirks.shown's form: an optional (gesture) paragraph, then the speech."""
@@ -791,12 +758,8 @@ class PartyActions:
         console.say(said, name, gesture=done, named=True)              # (f848) a hire is shown under their given name
 
     def fellow_names(self, m: dict) -> list[str]:
-        """(f385) Everyone else in the party a hire might mix the player up with: the other hires, Maren when she is along."""
-        from engine import mentor
-        out = [x["name"] for x in self.player.party if x is not m and x.get("name") and x.get("name") != m.get("name")]
-        if self.mentor_with_you() and mentor.NAME not in out and m.get("name") != mentor.NAME:
-            out.append(mentor.NAME)
-        return out
+        """(f385) Everyone else in the party a hire might mix the player up with: the other hires."""
+        return [x["name"] for x in self.player.party if x is not m and x.get("name") and x.get("name") != m.get("name")]
 
     def hearers(self, but=None, audience=None) -> list[dict]:
         """(f991) The companions here and awake, all but `but`; only those `audience` names (hire:<id>), when it is given."""
@@ -821,8 +784,6 @@ class PartyActions:
         and what they remember. Anything worth keeping from the exchange is kept, on the same call."""
         from engine import banter
         self._hire_last = (m.get("name"), self.store.meta.turn)       # the next line may go on with them (hire_followup)
-        from engine import mentor as _mentor
-        _mentor.talked_elsewhere(self.player_of(self.acting))         # (f840) the player's last talk is to the hire, not to Maren
         console.debug(f"talk -> {m['name']} (hire, {m.get('role')}, rank {m.get('rank')}): mood={rules.mood_now(m, self.minutes)!r} "
                       f"relation={self.hire_relation(m)[:120]!r}")
         console.debug(f"  memories used: {rules.pick_memories(m, text, day=self.minutes // 1440)}")
@@ -958,11 +919,6 @@ class PartyActions:
             return
         else:
             gone = meant
-        if any(m.get("tutorial") for m in gone):
-            console.note("Maren shakes her head. \"Not until the job is done.\"")
-            gone = [m for m in gone if not m.get("tutorial")]
-            if not gone:
-                return
         gone = self.party_service.dismiss(gone)
         for m in gone:
             if m.get("npc") and m.get("stay"):

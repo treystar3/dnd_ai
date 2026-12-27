@@ -1,28 +1,30 @@
-"""The mentor: a travelling adventurer who meets the new player in Parth, sends them into the guild, and takes them on a first
-contract, a scripted wolf hunt in the Greywood that a troll interrupts.
+"""The mentor: an adventurer who takes a new character for one of her own late party, and goes along on their first contract, a wolf hunt
+in the Greywood that a troll interrupts. She is a person of the world like any other; what is hers alone is here and in
+data/world/mentor.yaml: when she comes over, what she says of her own accord and when (moment_of), what she hands over, what she saw of a
+fight, and the sheets of the two set fights. The engine owns every step and every figure; nothing the model says can add or change one.
 
-The engine owns every part of it: when she appears, the order of the steps, the fight and its safety net, and the figures of the
-troll's death (worked out with the same damage code as any fight). The words the player reads are fixed in data/world/mentor.yaml.
-Nothing the model says can add a step or change what is true.
-
-Stages, in order: "" -> met (she came over once, f859) -> board (waiting for them to take the hunt from the board) -> hunt ->
-harvest -> done."""
+A character's stage, on their own record: "" -> met (she came over once, f859) -> board (her hunt is on the board) -> hunt (taken: she
+goes along) -> harvest (the wolves are dead) -> done (handed in, or she is gone, or they took other work)."""
 from __future__ import annotations
 
 import random
 import re
 import zlib
+from collections import Counter
 from pathlib import Path
 
-import yaml
 from core import yamlio
 
 import config
 
-from engine import combat, money, quests, slots
+from core.models import KeyItem
+from engine import battlefield, clock, combat, inventory, money, noticing, party, quests, slots
+from engine.facts import decided
+from npc import unasked, voiced
 
 M = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "world" / "mentor.yaml").read_text(encoding="utf-8"))
 NAME = M["name"]
+ID = M["npc"]["id"]
 G = quests.G
 
 
@@ -48,37 +50,228 @@ def may_appear(player, minutes: int, location: str, parent: str | None) -> bool:
     return M["gate"]["place"] in (location, parent)
 
 
-OLD_FLOW = ("hunt", "harvest")              # (f859) the stages the old flow carries her through (doc 48 "Order"), her record in no place; (f862) `board` is her record's
-MOVED_ON = "mentor_moved_on"                 # (f859) the world state's key: set when her record left alive at the lesson's end (moved_on); read as set or not
+WALKS = ("hunt", "harvest")                  # (f1056) the stages at which she goes along, from the taking to the hand-in
+MOVED_ON = "mentor_moved_on"                 # (f859) the world state's key: set when her record left alive at the lesson's end (moved_on)
 
 
 def about_and_free(npc, minutes: int, world) -> bool:
-    """(f859) Her record's own reading: she stands in a place (free: the placing takes her out while any character is at a stage the old
-    flow carries), not gone, not stepped away, and within her role's hours."""
-    from engine import clock
+    """(f859) Her record's own reading: she stands in a place, not gone, not stepped away, and within her role's hours."""
     return (npc is not None and bool(npc.location) and not npc.gone and npc.away_until <= minutes
             and clock.in_hours(minutes, world.roles[npc.role].hours))
 
 
-WHEN = ("event", "badge", "place", "armed")                          # (f1054) the words of a moment of her day, for a row's `when`
-SLOTS = {"who": {}, "fee": {}, "weapon": {"armed": True}, "weapon_a": {"armed": True}}      # what its texts may name, and what the `when` must then say
+# (f1055) what a row's `when` may ask for: the words of now(), and (f1056) those that an event brings with it, by event
+NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "owed", "through", "days", "last_day", "keepsake", "close", "answered")
+EVENTS = {"approach": (), "signed": (), "taken": (), "arrived": (), "fight": ("fight",), "round": ("fight", "phase", "quiet", *noticing.NOTICES),
+          "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught"), "rested": (), "hall": (), "paid": ()}
+WHEN = ("event", "handed", *NOW, *dict.fromkeys(word for brings in EVENTS.values() for word in brings))
+# what her texts may name, and what the `when` must then say, one value or any of several
+SLOTS = {"who": {}, "fee": {}, "weapon": {"armed": True}, "weapon_a": {"armed": True}, "left_things": {"event": ("fight", "round", "refused")},
+         "times": {"held": (True, 2)}, "blow": {"first_down": True}, "left": {"first_down": True}, "unused": {"unused": True},
+         "rounds": {"unused": True}, "bites": {"open": True}, "spared_things": {"short": True},
+         **{k: {"event": "won", "fight": "wolves"} for k in ("best", "best_words", "best_line", "worst", "worst_words", "worst_line")},
+         **{k: {"handed": "keepsake"} for k in ("animal", "animal_a", "animal_why", "animal_words", "animal_line")}}
+# (f1055) what a row of what she knows may ask for: the words of now(), those of the fight she stands by, `fight` no by none, what is kept of the
+# hunt, and whether the board has work for them; and what it may name
+KNOWS_WHEN, FIGHTS = (*NOW, *EVENTS["round"], "gave_draught", "downs", "posted"), ("wolves", "troll", "other")
+KNOWS_SLOTS = {"fee": {}, "pay": {"stage": ("board", *WALKS)}, "best": {"stage": "harvest"}, "worst": {"stage": "harvest"},
+               "left_things": {"fight": FIGHTS}, "hurt": {"fight": FIGHTS}, "unused": {"unused": True}, "rounds": {"unused": True}, "bites": {"open": True},
+               "posted": {"posted": True}, **dict.fromkeys(("animal", "animal_a", "animal_why"), {"keepsake": True}),
+               **dict.fromkeys(("e_level", "e_done", "board_active", "hire", "lands"), {})}
+# (f1058) what a line of her letter may ask for: the words of now(), what she has told them, and what is kept of the hunt; and what it may name
+LETTER_WHEN = (*NOW, "told", "gave_draught", "downs")
+LETTER_SLOTS = {"times": {"downs": True}, "buy": {"answered": "buy"}}
 
 
-def moment_of(event: str, who: str, told, place, *players):
-    """(f1054) What she says unasked at `event`, in `place`, to the characters `players` at once, the first of whom knows her as `who`: the
-    first row of mentor.yaml `day` that is true and not among those she has told that one (`told`), as a moment (npc/unasked.py), or None. The
-    badge and the weapon are the first one's, and the weapon is spoken of only when none of them is empty-handed (f859)."""
-    from npc import unasked
-    me = players[0]
-    now = {"event": event, "badge": bool(me.guild_rank), "place": _ground(place), "armed": not any(empty_handed(p.character) for p in players)}
-    row = unasked.pick(M["day"], now, told)
-    weapon = weapon_in_hand(me.character)
-    article = "" if weapon.endswith("s") else "an " if weapon[:1] in "aeiou" else "a "       # a spear, an arbalest, paired stilettos
-    return unasked.moment(row, {"who": who, "fee": money.words(G["joining_fee"]), "weapon": weapon, "weapon_a": article + weapon}) if row else None
+def now(player, seen, npc, world, minute: int) -> dict:
+    """(f1055) What is true for this character where they stand, read from the records and never stored: `seen` her regard for them, `npc`
+    her record. A word is no or yes, a number (at least so many), or one of a few."""
+    m, st = player.mentor, stage(player)
+    paid = m.get("paid")
+    return {"stage": st or "new", "badge": bool(player.guild_rank), "armed": not empty_handed(player.character),
+            "draught": any(i.good == M["hunt"]["potion"] for i in player.character.inventory),
+            "place": _ground(world, player.location), "desk": "open" if clock.in_hours(minute, world.roles["guild_clerk"].hours) else "shut",
+            "troll": bool(m.get("troll_done")), "owed": st == "harvest" and has_contract(player),
+            "through": paid is not None, "days": 0 if paid is None else (minute - paid) // clock.MINUTES_PER_DAY,
+            "last_day": 0 < npc.stays_until - minute <= clock.MINUTES_PER_DAY, "keepsake": bool(m.get("keepsake")),
+            "close": seen.trust >= M["close"], "answered": {i: (minute - a["minute"]) // clock.MINUTES_PER_DAY for i, a in seen.answers.items()}}
 
 
-def _ground(place) -> str:
-    from engine import stay
+def true_of(event: str, seen, npc, world, minute: int, *players, **brought) -> dict:
+    """(f1054) What is true at `event` for the characters `players` at once: what is so for the first of them (now), and what the event
+    brings with it (EVENTS); but they are armed only when none of them is empty-handed (f859)."""
+    return {**now(players[0], seen, npc, world, minute), "armed": not any(empty_handed(p.character) for p in players), **brought, "event": event}
+
+
+def moment_of(true: dict, who: str, seen, player):
+    """(f1054) What she says unasked when this is `true` (true_of) to a character who knows her as `who`: the first row of mentor.yaml `day`
+    that holds and that she has not said to them yet, as a moment (npc/unasked.py), or None. `seen`: her regard for them."""
+    row = unasked.pick(M["day"], true, seen.told)
+    return row and unasked.moment(row, slots_of(true, who, seen, player))
+
+
+def slots_of(true: dict, who: str, seen, player) -> dict[str, str]:
+    """(f1056) What her texts may name of this character: what they answered her, what the event brings in words, what she saw them do, the
+    animal it comes to, the fee, and what they hold to draw."""
+    weapon, saw = weapon_in_hand(player.character), player.mentor.get("saw")
+    return {**{i: a["words"] for i, a in seen.answers.items()}, **{k: v for k, v in true.items() if isinstance(v, str)},
+            **seen_in(M["saw"]["best"], saw), **seen_in(M["saw"]["worst"], saw), **animal_of(player),
+            "who": who, "fee": money.words(G["joining_fee"]), "weapon": weapon, "weapon_a": a(weapon)}
+
+
+def seen_in(rows: list[dict], saw: dict | None) -> dict[str, str]:
+    """(f1056) The texts of the first of these rows that is true of how they fought (`saw`, a review of engine/noticing.py), filled. Of one whose
+    fights she saw nothing of, the last row's, which asks nothing."""
+    seen = noticing.words(saw) if saw else {}
+    row = next(r for r in rows if unasked.holds(r, seen))
+    figures = {"times": times(seen.get("downs", 0)), "killed_with": seen.get("killed_with") or "", "unused": seen.get("unused", "")}
+    return {k: unasked.fill(v, figures) for k, v in row.items() if k != "when"}
+
+
+def animal_of(player) -> dict[str, str]:
+    """(f1056) The animal she cuts for this character, and why that one (mentor.yaml keepsakes)."""
+    cut = seen_in(M["keepsakes"], player.mentor.get("saw"))
+    return {**cut, "animal_a": a(cut["animal"])}
+
+
+def keepsake(player, minute: int) -> KeyItem:
+    """(f1056) The animal itself, for this character to keep."""
+    cut, K = animal_of(player), M["keepsake_item"]
+    return KeyItem(id=f"{ID}_keepsake", name=unasked.fill(K["name"], cut), description=unasked.fill(K["description"], cut), source=NAME, day=clock.day(minute))
+
+
+def doing(player, fight=None) -> str:
+    """(f1056) What she is at while she goes along with this character (mentor.yaml activities): by the fight there is, else by where they
+    stand and how far the lesson has gone."""
+    if fight is not None:
+        key = "troll" if fight.mentor_troll else "fight"
+    elif player.location != M["hunt"]["place"]:
+        key = "walk"
+    else:
+        key = "hunt" if stage(player) == "hunt" else "rest" if player.mentor.get("troll_done") else "harvest"
+    return M["activities"][key]
+
+
+def _ruled() -> dict[str, str]:
+    """(f1055) The figures of the rules that she can teach."""
+    first, hit = G["ranks"]["E"]["requires"], combat.RULES["hit"]["base"]
+    return {"e_level": in_words(first["level"]), "e_done": in_words(first["completed"]), "board_active": in_words(G["base_active"]),
+            "hire": money.words(party.P["hire_base"]), "lands": in_words(round(hit / 10))}
+
+
+def kept_of_hunt(player) -> dict:
+    """(f1058) What is kept of a character's hunt with her: whether they got the draught into her, and how often she caught them."""
+    return {"gave_draught": bool(player.mentor.get("gave_draught")), "downs": (player.mentor.get("saw") or noticing.UNSEEN)["downs"]}
+
+
+def knows(line: str, player, seen, npc, world, minute: int, beside=None, posted=()):
+    """(f1055) What she has of her own to answer `line` with, said by this character (npc/authored.py lines_for): the rows of mentor.yaml
+    npc.knows that bear on it and are true now, and what each condition of a fight does; those that ail them in the fight she stands `beside`
+    (it, and their fighter in it) whatever is said; and where the two of them stand. One she has not met, or meets masked, has no lesson with
+    her. `posted`: what the board has for them."""
+    from npc import authored
+    fight, me = beside or (None, None)
+    true = {**dict.fromkeys(KNOWS_WHEN, False), **now(player, seen, npc, world, minute), **kept_of_hunt(player), "fight": "", "posted": bool(posted), **({} if seen.met else {"stage": "new"}),
+            **(round_facts(fight, me, player) if me else {})}
+    hunt = next((q for q in (*player.quests, player.mentor.get("posting")) if q and q.get("mentor")), None)
+    slots = {**slots_of(true, "", seen, player), **_ruled(), "pay": money.words(hunt["coins"]) if hunt else "", "hurt": combat.condition(me) if me else "",
+             "posted": posted[0] if posted else ""}
+    T = M["conditions"]
+    does = {**conditions(), **T["says"]}
+    ails = [k for k in does if me and k in me.statuses]
+    taught = [{"id": k, "asked": [T["asked"].format(status=k)], "text": T["text"].format(status=k, does=does[k])} for k in does if k not in ails]
+    own = authored.known_lines({"knows": [*M["npc"]["knows"], *taught]}, line, true, seen.told, slots)
+    return own._replace(rows=(*(("", T["ails"].format(status=k, does=does[k])) for k in ails), *own.rows), stands=tuple(stands(player, seen, minute)))
+
+
+def stands(player, seen, minute: int) -> list[str]:
+    """(f1055) Where she stands with this character (mentor.yaml stands), by the records and the first that is true: `seen` is her regard for
+    the face they show. Then how long she has known them, and what she sees of one who is not masked."""
+    from engine import look, public_identity, truth
+    st, c, S = stage(player), player.character, M["stands"]
+    states = {"new": not seen.met, "hunt": st == "hunt", "harvest": st == "harvest", "board": st == "board" and not has_contract(player),
+              "done": st == "done" and bool(player.mentor.get("troll_done") or player.mentor.get("paid")), "met": not player.guild_rank, "without": True}
+    shown = look.at_a_glance(c.people, truth.player_pronoun(c)) if public_identity.visible_ref(player, c.id) == c.id else ""
+    also = {"since": seen.met and seen.first_met >= 0 and {"when": ago(clock.day(minute) - clock.day(seen.first_met))},
+            "looks": shown and {"people_a": shown}, "armed": shown and not empty_handed(c) and {"weapon_a": a(weapon_in_hand(c))}}
+    return [S[next(k for k, true in states.items() if true)], *(S[k].format(**slots) for k, slots in also.items() if slots)]
+
+
+# ---------- what an event of a fight brings (f1056)
+
+def owed(player) -> int:
+    """How many wolves the contract they hold of hers still asks for."""
+    return next((max(0, q["count"] - q["progress"]) for q in player.quests if q.get("mentor")), 0)
+
+
+def fight_facts(fight, me) -> dict:
+    """Which fight it is, one of the lesson's two or any other, and the foes of `me`, a fighter of it, as somebody beside it would say them."""
+    return {"fight": "troll" if fight.mentor_troll else "wolves" if fight.mentor else "other",
+            "left_things": things([combat.kind_word(_world().bestiary, x) or combat.plain_name(x.name) for x in fight.foes_of(me)])}
+
+
+def round_facts(fight, me, player) -> dict:
+    """What the round just decided brings for the character `player`, `me` their fighter: of the troll, how far it has gone; of any other
+    fight what is worth a word (engine/noticing.py), and whether she kept quiet in the round before and nothing was held in this one."""
+    out = fight_facts(fight, me)
+    if fight.mentor_troll:
+        return {**out, "phase": "held" if fight.waits_on_word else "hurt" if fight.mentor_phase == 1 else ""}
+    seen = noticing.notices(fight, me, [i for i in player.character.inventory if i.good == M["hunt"]["potion"]])
+    out |= {**dict.fromkeys(seen, True), "quiet": "held" not in seen and str(decided(fight) - 1) not in fight.mentor_beats}
+    if "held" in seen:
+        out["held"] = player.mentor.get("saw", noticing.UNSEEN)["downs"] + seen["held"]["times"]
+        out["times"] = times(out["held"])
+    if down := seen.get("first_down"):
+        out |= {"blow": f"your {down['what'] or weapon_in_hand(player.character) or 'fists'}", "left": "one is" if down["left"] == 1 else f"{in_words(down['left'])} are"}
+    if "unused" in seen:
+        out |= {"unused": seen["unused"]["ability"], "rounds": in_words(decided(fight))}
+    if "open" in seen:
+        out["bites"] = times(seen["open"]["bites"])
+    return out
+
+
+def won_facts(fight, me, short: int) -> dict:
+    """What a fight won brings for `me`, a character's fighter in it: how many wolves the contract is still `short` of, whether they fought it
+    alone, and whether they got a healing draught into her."""
+    draught = inventory.GOODS[M["hunt"]["potion"]].name
+    return {"fight": fight_facts(fight, me)["fight"], "short": bool(short), "spared_things": things([M["hunt"]["creature"]] * short),
+            "alone": not any(x.id != me.id and not battlefield.hostile(me, x) for x in fight.fighters),
+            "gave_draught": any((f.kind, f.by, f.on, f.what) == ("item", me.id, combat.MENTOR, draught) for f in fight.facts)}
+
+
+# ---------- how a figure or a thing is said (f1056)
+
+def in_words(n: int) -> str:
+    return next((word for word, k in WORD_NUM.items() if k == n), str(n))
+
+
+def times(n: int) -> str:
+    return {1: "once", 2: "twice"}.get(n) or f"{in_words(n)} times"
+
+
+def ago(days: int) -> str:
+    return {0: "today", 1: "yesterday"}.get(days) or f"{in_words(days)} days ago"
+
+
+def a(thing: str) -> str:
+    """A thing with the article it takes: a spear, an arbalest, paired stilettos, and none before a name."""
+    return ("" if thing.endswith("s") or thing[:1].isupper() else "an " if thing[:1] in "aeiou" else "a ") + thing
+
+
+def things(names: list[str]) -> str:
+    """Things by their names, counted: "two wolves and a bandit"."""
+    said = [a(name) if n == 1 else f"{in_words(n)} {quests.plural(name)}" for name, n in Counter(names).items()]
+    return " and ".join(x for x in (", ".join(said[:-1]), *said[-1:]) if x)
+
+
+def _ground(world, place_id: str) -> str:
+    """Where they stand, as her rows part it: the hunt's wood, the guild house, a room, the streets of her town, or anywhere else."""
+    from engine import pulse, stay
+    if place_id == M["hunt"]["place"]:
+        return "wood"
+    place = world.places.get(place_id)
+    if place is None or pulse.town_of(world, place_id) != M["gate"]["place"]:
+        return "afield"
     return "hall" if place.type == "guild" else "room" if stay.indoors(place) else "street"
 
 
@@ -88,36 +281,14 @@ def hall_of(world) -> str | None:
 
 
 def journal_text(player) -> str:
-    """(f859) Her journal line for this character, from their own record: the lesson running (the old flow's stages), the lesson run
+    """(f859) Her journal line for this character, from their own record: the lesson running, from the signing to the hand-in, the lesson run
     to its end with the troll, or a character who knows her and took no lesson."""
     J = M["journal"]
-    if stage(player) in ("board", *OLD_FLOW):              # (f862) the lesson runs from the signing, whoever carries her
+    if stage(player) in ("board", *WALKS):
         return J["lesson"]
     if stage(player) == "done" and player.mentor.get("troll_done"):
         return J["after"]
     return J["known"]
-
-
-def stands_line(player, seen) -> str:
-    """(f861) Where her lesson stands with the character `player`, the line her reply is handed (mentor.yaml stands, doc 48 L1 to L5),
-    by their own stage and only where its words are true of them, else none: `seen` is her regard for them (engine/regard.py). L1
-    for one armed and with no rank; L2 while they have no rank and she has spoken to them once (met, by her remark, and no reply of
-    hers to them yet: a reply writes last_talk_at); L3 at `board` while they do not hold her hunt; L5 at `done` only after the troll (troll_done, the old end's mark). None for one
-    who skipped it or carries `never`."""
-    if player.mentor.get("skipped") or player.mentor.get("never"):
-        return ""
-    S, st = M.get("stands") or {}, stage(player)
-    if st == "":
-        true = not player.guild_rank and not empty_handed(player.character)
-    elif st == "met":
-        true = not player.guild_rank and seen.met and seen.last_talk_at < 0
-    elif st == "board":
-        true = not has_contract(player)                          # (f861) L3 says they mean to go along: false once the hunt is taken
-    elif st == "done":
-        st, true = "harvest", bool(player.mentor.get("troll_done"))
-    else:
-        true = True
-    return str(S.get(st) or "") if true else ""
 
 
 def rank_lines() -> list[str]:
@@ -175,9 +346,10 @@ def tutorial_on(player) -> bool:
     return stage(player) in TUTORIAL_STAGES
 
 
-def board_hers(player) -> bool:
-    """(f859) The board holds her one posting from the approach on (doc 48 beat 1): at `met` as well as while she teaches."""
-    return stage(player) == "met" or tutorial_on(player)
+def board_hers(player, free: bool) -> bool:
+    """(f859) The board holds her one posting from the approach on (doc 48 beat 1), (f1056) while she is `free` to go along, and nothing
+    else until the wolves of it are dead."""
+    return stage(player) == "hunt" or free and stage(player) in ("met", "board")
 
 
 def tutorial_board(player, minutes: int) -> list[dict]:
@@ -204,24 +376,31 @@ def combat_facts() -> str:
             f"attribute when you level, wear gear that adds accuracy, choose passives that add it, and fight from the high ground.")
 
 
-def status_facts() -> str:
-    """What each condition in a fight does, from the combat rules, so she can explain 'burning' or 'befuddled' without inventing anything."""
+def conditions() -> dict[str, str]:
+    """What each condition in a fight does, by its name, from the combat rules: nothing of it is invented."""
     st = combat.RULES["statuses"]
     pct = lambda k, f: st[k][f]
-    return ("CONDITIONS IN A FIGHT (each lasts only a few rounds): "
-            f"burning: an ignite - half the blow that set it, burned over {combat.RULES['ignite']['rounds']} turns; only the strongest burn counts. "
-            f"bleeding: an open wound, sized by the blow that made it; it does nothing by itself, but every weapon blow it takes after that, from anyone, makes it bleed again, armor or not. Only the biggest wound counts. It closes after {combat.RULES['bleed']['rounds']} turns, or when healed or bandaged; the dead and the bloodless cannot bleed. "
-            f"poisoned: every dose is a stack that hurts each turn, and each new dose keeps all of them going for {combat.RULES['poison']['rounds']} more turns. "
-            f"slowed: {-pct('slowed', 'evasion')} points harder to dodge with and {-pct('slowed', 'accuracy')} points worse at hitting. "
-            f"prone: knocked down, it loses its next turn getting up, and is {-pct('prone', 'evasion')} points easier to hit. "
-            f"stunned: it loses its next turn. frightened: {-pct('frightened', 'accuracy')} points worse at hitting, and an afraid enemy hangs back instead of closing in. "
-            f"blinded: {-pct('blinded', 'accuracy')} points worse at hitting. weakened: it hits {-pct('weakened', 'power')}% softer. "
-            f"exposed: its protection is {-pct('exposed', 'protection')}% lower. marked: it takes {pct('marked', 'taken')}% more damage. "
-            f"befuddled: its next attack goes at a random fighter, friend or foe. grappled: held fast, {-pct('grappled', 'evasion')} points easier to hit.")
+    return {"burning": f"an ignite, half the blow that set it, burned over {combat.RULES['ignite']['rounds']} turns; only the strongest burn counts.",
+            "bleeding": f"an open wound, sized by the blow that made it; it does nothing by itself, but every weapon blow it takes after that, from anyone, makes it bleed again, armor or not. Only the biggest wound counts. It closes after {combat.RULES['bleed']['rounds']} turns, or when healed or bandaged; the dead and the bloodless cannot bleed.",
+            "poisoned": f"every dose is a stack that hurts each turn, and each new dose keeps all of them going for {combat.RULES['poison']['rounds']} more turns.",
+            "slowed": f"{-pct('slowed', 'evasion')} points harder to dodge with and {-pct('slowed', 'accuracy')} points worse at hitting.",
+            "prone": f"knocked down, it loses its next turn getting up, and is {-pct('prone', 'evasion')} points easier to hit.",
+            "stunned": "it loses its next turn.",
+            "frightened": f"{-pct('frightened', 'accuracy')} points worse at hitting, and an afraid enemy hangs back instead of closing in.",
+            "blinded": f"{-pct('blinded', 'accuracy')} points worse at hitting.",
+            "weakened": f"it hits {-pct('weakened', 'power')}% softer.",
+            "exposed": f"its protection is {-pct('exposed', 'protection')}% lower.",
+            "marked": f"it takes {pct('marked', 'taken')}% more damage.",
+            "befuddled": "its next attack goes at a random fighter, friend or foe.",
+            "grappled": f"held fast, {-pct('grappled', 'evasion')} points easier to hit."}
+
+
+def status_facts() -> str:
+    return "CONDITIONS IN A FIGHT (each lasts only a few rounds): " + " ".join(f"{k}: {does}" for k, does in conditions().items())
 
 
 def _world():
-    """(f434) The authored world, parsed once for the whole run (world/loader.py authored): Maren's lines name only written places."""
+    """(f434) The authored world, parsed once for the whole run (world/loader.py authored)."""
     from world.loader import authored
     return authored()
 
@@ -284,19 +463,6 @@ def line(player, key: str, seed=0, minute: int | None = None) -> str:
     return slots.pick(options, n + zlib.crc32(f"{seed}:{key}".encode()), f"mentor.yaml lessons.{key}.{build}")
 
 
-def text(x) -> str:
-    """A string, or the first of a list of them (for one-line entries written as a list)."""
-    return x if isinstance(x, str) else x[0]
-
-
-def line_from(player, options: list[str], minute: int | None = None) -> str:
-    """One of a few phrasings, rotating so a repeat is not word for word, its slots filled like a lesson's (f836)."""
-    said = player.mentor.setdefault("said", {})
-    n = said.get("_from", 0)
-    said["_from"] = n + 1
-    return slots.pick(slots.fit(options, player.character, minute), n, "mentor.yaml, a line said by line_from")
-
-
 _STOP = {"the", "and", "his", "her", "with", "small", "tall", "old", "young", "big", "little"}
 
 
@@ -309,11 +475,6 @@ def addresses(text: str, npc) -> bool:
     role = npc.role.replace("_", " ").lower()
     words |= {role, role.split()[-1]}                  # (f420) "guild clerk" or "clerk", never "guild" alone: "the guild hall" named her
     return any(re.search(rf"\b{re.escape(w)}\b", low) for w in words if w)          # whole words: "Wren" is not in "wrench"
-
-
-def named(text: str) -> bool:
-    """Does the player's line call her by name?"""
-    return NAME.split()[0].lower() in (text or "").lower()
 
 
 TOPIC_WORDS = {
@@ -509,95 +670,9 @@ def chat_request(player, where: str, text: str, scene: str = "", unsaid: str = "
     return f"FACTS:\n{facts(player, where, text + ' ' + scene)}{now}{more}\n\nWHAT WAS SAID LATELY:\n{talk}\n\nTHE PLAYER SAYS TO YOU: {text}"
 
 
-def _chat_cap() -> int:
-    """(f479) How much of what was said between Maren and the player she keeps: one number (data/rules/memory.yaml maren.chat), where
-    there were two (twelve after a talk, twenty-four after a line of hers)."""
-    from engine import memory
-    return int((memory.caps().get("maren") or {}).get("chat") or 24)
-
-
-DEED = "Player (no words)"         # (f825) a line of theirs that said nothing: in her talk, never among what they told her
-
-
-def remember_chat(player, text: str, reply: str) -> None:
-    from engine import operation
-    log = player.mentor.setdefault("chat", [])
-    log += [[DEED if operation.wordless() else "Player", text[:300]]] + ([[NAME.split()[0], reply[:400]]] if reply else [])
-    del log[:-_chat_cap()]                                   # (f479) one cap, in data
-    talked_to(player)
-
-
-TALKED = "talked_to_her"           # (f840) the key of the mark: the player's last talk was to her (an older save's last_voice is dropped, v18)
-
-
-def talked_to(player) -> None:
-    """(f840) The player's last talk is to her: their line logged to her, or their own "hire Maren"."""
-    player.mentor[TALKED] = True
-
-
-def talked_elsewhere(player) -> None:
-    """(f840) The player has talked to someone else: their last talk is no longer to her."""
-    player.mentor.pop(TALKED, None)
-
-
-def talked_last(player) -> bool:
-    """(f840) Was the player's last talk to her?"""
-    return bool(player.mentor.get(TALKED))
-
-
 def record_owed(store) -> bool:
     """(f857) Her record is owed to the campaign: it holds none, and at least one of its characters does not carry `never` (none: none owed)."""
     return not store.npc_exists(M["npc"]["id"]) and any(not c.mentor.get("never") for c in store.characters())
-
-
-def make_npc(player, minutes: int, turn: int, place_id: str):
-    """Her record as a person of the world once the tutorial is over: made from her block (npc/authored.py), with what the end adds."""
-    from npc import authored
-    return lesson_ended(authored.make(M["npc"], _world()), player, minutes, turn, place_id)
-
-
-def lesson_ended(npc, player, minutes: int, turn: int, place_id: str):
-    """What the old end of the lesson adds to her record for the character `player` whose lesson ends: where she stood, what she remembers
-    of them (added to what she holds), her regard for them alone (another character's is left), how she feels, and that she goes."""
-    from npc.models import Memory
-    from engine import clock, regard
-    said = [t for who, t in player.mentor.get("chat", []) if who == "Player" and t.strip()]
-    day = clock.day(minutes)
-    mem = [Memory(day=day, turn=turn, text="Met a stranger in Parth, armed and with no guild badge. At first I took them for a bandit.")]
-    for t in said[:4]:
-        mem.append(Memory(day=day, turn=turn, text=f"They told me: {t[:160]}"))
-    mem += [Memory(day=day, turn=turn, text=f"Walked {player.character.name} to the guild hall and watched them sign in."),
-            Memory(day=day, turn=turn, text="Let them hire me as practice. Fought a troll beside them in the Greywood, where no troll should be."),
-            Memory(day=day, turn=turn, text="They did well."),
-            Memory(day=day, turn=turn, text="Left Parth after, on the work the capital sent me south to do. My own party is to catch me up on the road. They are my companions, not the stranger's: the stranger came alone.")]
-    npc.location = place_id
-    npc.memories = [*npc.memories, *mem]
-    seen = regard.own(npc, player.character.id)                         # (f480) hers of them
-    seen.trust, seen.met, seen.name_known, seen.knows_as, seen.knows_as_source = 65, True, True, player.character.name, "self"
-    npc.concern = "Things where they do not belong, and the work the capital sent her south to do."
-    npc.mood, npc.mood_source, npc.concern_state = "fond of the player, though she would not say so", "the lesson", "active"   # (f483)
-    npc.gone = M["npc"]["gone"]                                          # (f382) she goes on her way: a record, in no place
-    return own_voice(npc, player)
-
-
-def moved_on(store, world, npc, t: int) -> None:
-    """(f382) She has left Parth: out of every place's residents, in the journal, and news in the town she left."""
-    from engine import pulse
-    if npc.location in world.places:
-        ps = store.load_place(npc.location)
-        if npc.id in ps.residents:
-            ps.residents = [r for r in ps.residents if r != npc.id]
-            store.save_place(ps)
-    pulse.journal_gone(store, npc, npc.gone, t, dead=False)                  # (f664) she left alive: said, not read from words
-    state = store.load_world_state()
-    pulse.add_news(state, M["npc"]["news"], pulse.town_of(world, M["gate"]["place"]), t, ["everyone"])
-    state[MOVED_ON] = t                                                      # (f859) the campaign's mark that she left alive, never read from `gone`
-    store.save_world_state(state)
-
-
-def moved_on_at(store) -> int | None:
-    """(f859) The minute her record moved on at the lesson's end, alive, or None: she has not (or her record has died)."""
-    return store.load_world_state().get(MOVED_ON)
 
 
 def own_voice(npc, player=None):
@@ -654,20 +729,55 @@ def troll_fight(seed, level_mentor: int | None = None) -> dict:
     return {"max": troll.max_hp, "blows": blows, "left": left}
 
 
-def remember_said(player, text: str, at: int | None = None) -> None:
-    """What she has just said goes into the lately-said log, so the next thing she says follows from it. at: the line it was said on."""
-    log = player.mentor.setdefault("chat", [])
-    log.append([NAME.split()[0], text[:400]])
-    del log[:-_chat_cap()]                                   # (f479) one cap, in data
-    if at is not None:
-        player.mentor["spoke_at"] = int(at)                  # (f840) her own words claim the next line only, as a hire's do (f291)
+# ---------- her tables, as the game starts (f1056)
+
+SEEN = {"killed_with": {"killed_with": True}, "unused": {"unused": True}, "times": {"downs": True}}     # what a text of what she saw may name
+TEXTS = {"keepsake_item.name": {"animal"}, "keepsake_item.description": {"animal_a", "because"},         # the texts filled by the engine itself
+         "conditions.ails": {"status", "does"}, **{f"conditions.says.{k}": set() for k in M["conditions"]["says"]}, "conditions.text": {"status", "does"}, "conditions.asked": {"status"},
+         **{f"activities.{k}": set() for k in ("walk", "hunt", "fight", "troll", "harvest", "rest")},
+         "remembers.wolves": {"them"}, "remembers.caught": {"them", "times"}, "remembers.spared": {"them", "spared_things"},
+         "remembers.draught": {"them"}, "remembers.paid": {"them", "animal"}, "arrive.found_narrate": {"wolves"}, "arrive.fight_how": {"wolves"},
+         "troll.narrate_arrive": {"opening"}, **{f"troll.openings.{k}": set() for k in ("skinned", "leaving", "resting", "searching")},
+         **{f"troll_combat.{k}": set() for k in ("how", "hurt_narrate", "held_narrate", "strike_narrate", "shove_narrate")}}
+COUNTS = {"stays": ("met", "done"), "troll_combat": ("waits",)}                                          # days, and rounds
+
+
+def problems(D: dict) -> list[str]:
+    """What is wrong with what she says unasked, knows, hands over, saw and keeps (mentor.yaml): a row asks only for words its event brings, and
+    names only what is filled then; what is handed over is a good, or the keepsake; the last row of what she saw is always true."""
+    day, gives, out = D["day"], D["gives"], []
+    out += [f"day {x}" for x in unasked.table_problems(day, SLOTS, WHEN) + _event_problems(day or [], gives)]
+    out += [f"npc knows {x}" for x in unasked.conditions_problems(D["npc"]["knows"], KNOWS_SLOTS, KNOWS_WHEN, day)]
+    out += [f"gives {x}" for x in unasked.conditions_problems(gives, {"who": {}, "animal": {}}, WHEN) + _event_problems(gives, gives)]
+    out += [f"gives {g.get('id')}: needs its {k}" for g in gives for k in ("id", "note") if not g.get(k)]
+    out += [f"gives {g.get('id')}: there is no good '{g.get('item')}'" for g in gives if g.get("item") not in ("keepsake", *inventory.GOODS)]
+    for name, rows, texts in (("saw.best", D["saw"]["best"], ("best", "best_words", "best_line")), ("saw.worst", D["saw"]["worst"], ("worst", "worst_words", "worst_line")),
+                              ("keepsakes", D["keepsakes"], ("animal", "animal_why", "animal_words", "animal_line", "because"))):
+        out += [f"{name} {x}" for x in unasked.conditions_problems(rows, SEEN, noticing.words(noticing.UNSEEN))]
+        out += [f"{name} {i}: needs its {k}" for i, r in enumerate(rows, 1) for k in texts if not r.get(k)]
+        out += [f"{name}: its last row is for when no other is true, and asks for nothing"] if rows[-1].get("when") else []
+    there = {f"{table}.{at}": line for table in dict.fromkeys(k.split(".")[0] for k in TEXTS) for at, line in voiced.strings(D[table])}
+    out += [f"{k}: needs its words" for k in TEXTS if not there.get(k, "").strip()] + [f"{k}: nothing reads it" for k in there if k not in TEXTS]
+    out += [f"{k}: nothing fills {{{m[2]}}}" for k, line in there.items() for m in unasked.SLOT.finditer(line) if m[2] not in TEXTS.get(k, ())]
+    out += [f"{k}: a dash" for k, line in there.items() if voiced.DASH.search(line)]
+    return out + [f"{table}.{k}: needs a whole number above 0" for table, keys in COUNTS.items() for k in keys if type(n := D[table].get(k)) is not int or n < 1]
+
+
+def _event_problems(rows: list[dict], gives: list[dict]) -> list[str]:
+    """What is wrong with the events of these rows: one there is no such event of, a word it does not bring, a thing not handed over at it."""
+    handed, out = {(g["when"].get("event"), g.get("id")) for g in gives}, []
+    for i, r in enumerate(rows, 1):
+        when = r.get("when") or {}
+        event = when.get("event")
+        asked = [*when, *(w for k in r.get("know") or () if isinstance(k, dict) for w in k["when"])]
+        wrong = ([f"there is no event '{event}'"] if event not in EVENTS else
+                 [f"'{w}' is no word that {event} brings" for w in asked if w in WHEN and w not in ("event", "handed", *NOW, *EVENTS[event])]
+                 + [f"nothing named '{x}' is handed over at {event}" for x in [when.get("handed")] if x and (event, x) not in handed])
+        out += [f"{i} ({r.get('id')}): when: {x}" for x in wrong]
+    return out
 
 
 # ---------- her words, from the model, inside limits ----------
-
-class Fixed(list):
-    """Lines she says exactly as written: the guild's real rules and figures. Everything else she says is put in her own words."""
-
 
 NUMBER_WORDS = {"two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "twenty", "thirty", "forty", "fifty",
                 "sixty", "seventy", "eighty", "ninety", "hundred", "thousand", "dozen", "half", "twice", "double"}
@@ -682,6 +792,14 @@ def same_figures(text: str) -> set[str]:
     out = {w for w, n in WORD_NUM.items() if re.search(rf"(?<!\d){n}(?!\d)", low)}
     out |= {str(WORD_NUM[w]) for w in re.findall(r"[a-z]+", low) if w in WORD_NUM}
     return out
+
+
+def new_figures(text: str, given: str) -> list[str]:
+    """(f1055) The figures of a text that are not in `given`, in either way of writing them."""
+    have = {*re.findall(r"\w+", given.lower()), *same_figures(given)}
+    return [w for w in re.findall(r"\w+", text.lower()) if (w.isdigit() or w in NUMBER_WORDS) and w not in have]
+
+
 BANNED_WORDS = {"game", "player", "npc", "ai", "model", "prompt", "interface", "program", "engine", "stats"}
 
 

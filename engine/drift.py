@@ -239,7 +239,7 @@ def travellers(store, world, state: dict, t: int, rng: random.Random) -> str:
     held = along.held(store)                                  # (f864) one going along is with their character, one waiting where they wait
     for r in rows[:5]:
         npc = store.load_npc(r.id)
-        if npc.protected or npc.anchor or npc.concern_from or npc.id in held:
+        if npc.protected or npc.anchor or npc.concern_from or npc.stays_until or npc.id in held:     # (f1058) one staying a while stays there
             continue
         town = pulse.town_of(world, npc.location)
         if town not in world.places:

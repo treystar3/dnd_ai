@@ -62,6 +62,8 @@ class Regard(BaseModel):
     met_by_remark: bool = False   # (f850) met by their remark alone (scenes/world.py remark): their first reply to the character opens their trust
     declined_work: str = ""      # (c130) The last in-kind proposal declined under these terms.
     told: list[str] = []          # (f1054) what they have said to the character unasked, by the ids of their own rows (npc/unasked.py)
+    asked: dict = Field(default_factory=dict, exclude_if=lambda it: not it)       # (f1055) the question of theirs still open to the character: {id, what, keeps, minute}
+    answers: dict = Field(default_factory=dict, exclude_if=lambda it: not it)     # (f1055) what they were answered, by the question's id: {"words", "minute"}
 
     @model_serializer(mode="wrap")
     def _rows_as_before(self, handler):
@@ -144,6 +146,7 @@ class NPC(BaseModel):
     gone: str = ""                # if they've left the story: how ("left for Riverhaven", "taken", "killed by wolves")
     protected: bool = False       # the pulse may never remove them
     away_until: int = -1
+    stays_until: int = Field(default=0, exclude_if=lambda t: not t)      # (f1058) the game minute a stay in a place ends and they leave for good (engine/pulse.py); 0 for one who lives here
     looks_away_until: int = -1    # a bribed person sees nothing until this game minute
     hidden: list[dict] = []       # story objects the player went looking for on this person: {"name", "description", "worth", "taken"}
     # (c169) Private property survives restock; a lot's giver identifies which character can ask for its return.

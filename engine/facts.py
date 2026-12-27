@@ -53,8 +53,9 @@ EXITS: tuple[str, ...] = ("fall", "leave", "flight")     # never trimmed: who fe
 class Fact(BaseModel):
     """One outcome of a fight. by and on are fighter ids ("" for none: the ground, a tick no one laid); what is the thing (a status, a
     blow's label, a harm's word, a floor); why is how or why (the stage that refused, how a fall came, what unmade); figures are the
-    numbers (hp and mana as changes to `on`, signed; paid_hp, paid_mana and paid_stamina what an ability cost `by`) and a move's zones
-    (from, to); ref is the blow's record in combat.hits; line is the terminal's words this fact put in the log, "" when it put none."""
+    numbers (hp and mana as changes to `on`, signed; paid_hp, paid_mana and paid_stamina what an ability cost `by`), a move's zones
+    (from, to) and the person whose hand held a harm (f1056: holder, an NPC's id); ref is the blow's record in combat.hits; line is the
+    terminal's words this fact put in the log, "" when it put none."""
     model_config = ConfigDict(extra="forbid")
     n: int
     round: int

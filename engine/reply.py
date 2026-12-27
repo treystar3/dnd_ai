@@ -4,6 +4,7 @@ in front of them and whether they would. Pure: nothing here writes or asks the m
 under way (scenes/world.py), and a decision is made again for every reply."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -283,10 +284,41 @@ def told(decision: Decision) -> list[str]:
     return [" ".join(by[i].text.split()) for i in decision.shares if i in by and by[i].text.strip()]
 
 
+def oversteps(said: str, part: str = "", *foes: str) -> str:
+    """(f1055) What someone standing by a fight is sent back with when their words, said aloud, promise to act in it as the game has not
+    decided they do (reply.yaml oversteps), "" for sound ones and by no fight. `part`: what they do there (combat_scene.part_of); `foes`: the
+    words for those it is fought against."""
+    O, text = R["oversteps"], " ".join((said or "").replace("\u2019", "'").split())
+    hit = next((m for act in O["may_not"].get(part, ()) for p in O["acts"][act] if (m := re.search(_filled(p, *foes), text, re.I))), None)
+    return O["again"].format(words=hit[0]) if hit else ""
+
+
+def _filled(pattern: str, *foes: str, parts: dict[str, str] | None = None) -> str:
+    """A pattern of `oversteps` with each of its parts put in, and the foes' own words among those a foe goes by."""
+    for name, words_ in {**(parts or R["oversteps"]["parts"]), "foes": "".join(f"|{re.escape(w)}" for w in foes)}.items():
+        pattern = pattern.replace("{" + name + "}", words_)
+    return pattern
+
+
+def _oversteps_problems(O) -> list[str]:
+    """What is wrong with the acts nobody standing by a fight may promise (reply.yaml oversteps)."""
+    out = [f"may_not.{p}: some of {', '.join(O['acts'])}, not '{a}'" for p, acts in O["may_not"].items() for a in acts if a not in O["acts"]]
+    out += [f"may_not: a row for each of {', '.join(PARTS)}, and no other"] if set(O["may_not"]) != set(PARTS) else []
+    out += ["again: its words, with a place for {words}"] if "{words}" not in O["again"] else []
+    for act, patterns in O["acts"].items():
+        for p in patterns:
+            try:
+                re.compile(_filled(p, parts=O["parts"]))
+            except re.error as e:
+                out.append(f"acts.{act}: '{p}' is no pattern ({e})")
+    return out
+
+
 TELLS = {"name": (), "yours": (), "gift": ("name", "description"), "work": ("task", "minutes", "pay"), "hunt": ("what", "count"), "gather": ("what", "count"),
          "deliver": ("item", "to")}                                          # each telling, and the figures its words must have a place for
+PARTS = ("only_speak", "floor", "fights", "waits")                           # what someone by a fight does in it (scenes/combat_scene.py part_of)
 STANDING = {"round": ("round",), "them": ("condition",), "beside": ("list",), "against": ("list",), "out": ("list",), "yielded": ("name",),
-            "fled": ("name",), "unnamed": (), "only_speak": (), "floor": ()}             # (f863) what someone standing by a fight is told, and each line's places
+            "fled": ("name",), "unnamed": (), **dict.fromkeys(PARTS, ())}    # (f863) what they are told, and each line's places
 
 
 def problems(rules: dict | None = None) -> list[str]:
@@ -344,8 +376,11 @@ def problems(rules: dict | None = None) -> list[str]:
     for k, fields in TELLS.items():
         if not isinstance(T2.get(k), str) or not T2[k].strip() or not all("{" + f + "}" in T2[k] for f in fields):
             bad.append(f"reply.yaml tells.{k}: its words, with a place for each of {', '.join(fields) or 'nothing'}")
-    import re
     from engine.data_check import DASHED
+    try:
+        bad += [f"reply.yaml oversteps.{x}" for x in _oversteps_problems(D["oversteps"])]
+    except (KeyError, TypeError, AttributeError) as e:
+        bad.append(f"reply.yaml oversteps: its shape is broken ({type(e).__name__}: {e})")
     SB = D.get("standing_by") if isinstance(D.get("standing_by"), dict) else {}
     bad += [f"reply.yaml standing_by.{k}: no such line (one of {', '.join(STANDING)})" for k in SB if k not in STANDING]
     for k, fields in STANDING.items():                                      # (f863) what someone standing by a fight is told

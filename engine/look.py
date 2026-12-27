@@ -57,6 +57,15 @@ def clean(choice: dict) -> dict:
     return {"people": people, "pronoun": pronoun, "look": look, "flags": flags, "extra": extra}
 
 
+def at_a_glance(people: str, pronoun: str) -> str:
+    """(f1055) What anyone sees of someone first: "a dwarf woman", "a human man", "an elf". "" where their people is not known."""
+    if people not in L["peoples"]:
+        return ""
+    pr = PRONOUNS[pronoun]
+    word = " ".join([L["peoples"][people]["word"], pr.get("after_people", pr["noun"])]).strip()
+    return f"{'an' if word[0] in 'aeiou' else 'a'} {word}"
+
+
 def describe(choice: dict) -> str:
     """The one sentence the world sees."""
     c = clean(choice)

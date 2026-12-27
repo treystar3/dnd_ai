@@ -121,7 +121,7 @@ def blow(seed):
 
 def mentor_blow(seed):
     p, wolf = fighter("player", "player", hp=5, max_hp=100, name="Tamsin Reed"), fighter("e1", "enemy", dmg=40, name="wolf 1", weapon_name="bite")
-    f = fight(p, wolf, mentor=True)
+    f = fight(p, wolf, floor_holder=combat.MENTOR)                                                    # (f1056)
     bf.engage(f, wolf, p)
     combat.apply_damage(f, wolf, p, 1.0, "attacks (bite)", random.Random(seed))
     return f, p, 5, NAMES + ["wolf 1"]

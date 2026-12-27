@@ -59,6 +59,15 @@ may_remove_met: [rare, campaign, cataclysm]
 may_change_traits: [uncommon, rare, campaign, cataclysm]
 protected_roles: [guild_clerk, guild_master, monarch]
 
+# (f1058) Someone placed in a town for a time (npc/models.py stays_until; engine/pulse.py end_stays) leaves it for good on the morning their
+# stay ends, at this hour, and never from beside a character: then on the next. Someone written in data leaves in the words of their own
+# block (`gone` and `news`); these are for everyone else: `gone`, where they went, as it follows "is gone:" and "no longer here:", and
+# `news`, what their town hears. {name}, {role} and {town} are filled in.
+stays:
+  leaves_at: 6
+  gone: "left {town} once the business there was done"
+  news: "{name}, the {role} who had been staying in {town}, has left, and is not expected back."
+
 # Motives: some people the player has met have an active goal that moves forward off-screen. Most are content.
 motives:
   base_chance: 0.25             # share of people with a motive when first met

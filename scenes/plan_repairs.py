@@ -190,6 +190,7 @@ class PlanRepairs:
         named in the player's own words, outside what they say aloud, is that check on the first talk the reading left without one."""
         from engine import checks
         own = re.sub(r"\"[^\"]*\"|“[^”]*”", " ", (text or "").lower())
+        own = re.sub(r"(?:\b(?:am|is|are|was|were|be|been|feel|felt|get|got|look|seem)|['’](?:m|re|s))\s+(?:\w+\s+){0,2}?\w+ed\b", " ", own)      # (f1055) "I'm scared" is no threat
         said = next((c for c, stems in (checks.RULES.get("said_of_acts") or {}).items()
                      if any(re.search(rf"\b{re.escape(s)}", own) for s in stems)), None)
         if said is None:
@@ -218,12 +219,13 @@ class PlanRepairs:
         return None
 
     def quiet_parting(self, text: str, plan: list) -> None:
-        """"I turn away from Osric and say nothing more" put in a leave_conversation's speech is narration, not words said in parting."""
+        """"I turn away from Osric and say nothing more" put in a leave_conversation's speech is narration, not words said in parting; (f1055)
+        "Leave me alone" is said."""
         for a in plan:
             if a.kind == "leave_conversation" and a.speech.strip():
                 said = re.sub(r"^\W*(?:i|we)\s+(?:try to |will |'ll )?", "", a.speech.strip().lower())
                 lead = re.findall(r"[a-z']+", said)[:2]
-                if lead and lead[0] in PARTING:
+                if lead and lead[0] in PARTING and lead[1:] not in (["me"], ["us"]):
                     a.speech = ""
 
     # ---------- a talk that is a deed

@@ -361,7 +361,7 @@ def mentor_row(sd):
     m = combat.Fighter(id="ally_mentor", name="Maren", side="ally", level=5, attrs={a: 14 for a in combat.ATTRIBUTES}, hp=10 ** 4,
                        max_hp=10 ** 4, weapon_damage=200, weapon_attrs=["strength"], ally_role="mentor")
     f, foes = pack(p, others=(m,), serial=f"mt{sd}")
-    f.mentor_ally, f.mentor_phase, m.order = m, 2, "focus"            # told to strike: her blows go at every foe in turn
+    f.mentor_troll, f.mentor_ally, f.mentor_phase, m.order = True, m, 2, "focus"            # told to strike: her blows go at every foe in turn
     return f, foes, (lambda: combat.mentor_strikes(f, random.Random(sd))), foes
 
 
@@ -615,8 +615,9 @@ for sd in range(1, 30):
     PEEK["row"] = True
     combat.act_ability(f, p, FINDERS["a ranked blast"], next(e for e in foes if e.alive), random.Random(sd))
 check("(the fight was read mid-action, as a rout was rolled)", "dump" in PEEK)
+always = {k for k, x in combat.Combat.model_fields.items() if not x.exclude_if}               # (f1057) the rest are left out while empty
 check("...and its row holds only the fight's own fields, and a fight read from it has nothing in progress",
-      set(PEEK.get("dump") or {"x": 1}) == set(combat.Combat.model_fields) and "_open" not in (PEEK.get("json") or "_open")
+      always <= set(PEEK.get("dump") or {"x": 1}) <= set(combat.Combat.model_fields) and "_open" not in (PEEK.get("json") or "_open")
       and getattr(combat.Combat.model_validate(PEEK["dump"]), "_open", None) == [] if PEEK.get("dump") else False,
       sorted(set(PEEK.get("dump") or {}) ^ set(combat.Combat.model_fields)))
 RULE["rule"] = None

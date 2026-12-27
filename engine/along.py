@@ -91,10 +91,10 @@ def end(store, world, e: Entity, minute: int, place: str = "") -> None:
     entities.move(store, e, PARTED, minute)
 
 
-def kept(store) -> set[str]:
+def kept(store, who: str = "") -> set[str]:
     """The people going along with a character now, by id: what would carry them elsewhere or take them out of the story leaves them
-    where they are."""
-    return {e.links.get("npc", "") for e in store.find_entities(kind=KIND, state=ALONG)} - {""}
+    where they are. (f1056) who: with this character alone."""
+    return {e.links.get("npc", "") for e in store.find_entities(kind=KIND, state=ALONG, owner=who)} - {""}
 
 
 def held(store) -> set[str]:

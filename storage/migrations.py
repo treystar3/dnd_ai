@@ -104,18 +104,26 @@ def _v6_maren_voice(store) -> None:
 
 def _v7_maren_moves_on(store) -> None:
     """(f382) Maren no longer waits at the guild hall once the lesson is over: she has left Parth on the capital's work. A save where she
-    was made a person of the world by an older build (f374 to f381) has her taken out of the hall's residents and marked gone."""
+    was made a person of the world by an older build (f374 to f381) has her taken out of the hall's residents and marked gone. (f1058) In
+    lines of its own: what anyone's leaving ties off now (engine/pulse.py leave_town) is in the registry, which comes with v9."""
     if not store.npc_exists("maren"):
         return
-    from engine import mentor
+    from engine import mentor, pulse
     from world.loader import authored                 # (f451) the one parse of the written world, never a second
     npc = store.load_npc("maren")
     if npc.gone:
         return
     npc.gone = mentor.M["npc"]["gone"]
     store.save_npc(npc)
+    stood = store.load_place(npc.location)
+    if npc.id in stood.residents:
+        stood.residents.remove(npc.id)
+        store.save_place(stood)
     minutes = getattr(store.meta, "minutes", 0) or 0
-    mentor.moved_on(store, authored(), npc, minutes)
+    pulse.journal_gone(store, npc, npc.gone, minutes, dead=False)
+    state = store.load_world_state()
+    pulse.add_news(state, mentor.M["npc"]["news"], pulse.town_of(authored(), mentor.M["gate"]["place"]), minutes, ["everyone"])
+    store.save_world_state(state)
 
 
 def _v8_hire_pronouns(store) -> None:

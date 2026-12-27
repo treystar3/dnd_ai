@@ -38,6 +38,7 @@ class Operation:
     lines: list = field(default_factory=list)      # what it will show, held until it commits (f463) and kept until shown (f467)
     state: str = "open"             # open | committed | rolled_back
     held: list = field(default_factory=list, repr=False)   # (f463) the story calls held back (name, args, kwargs), released at commit; not kept
+    last: list = field(default_factory=list, repr=False)   # (f1058) those of them told after everything else of the input
     failure: str = ""               # (f466) why it did not stand, for the turn log: the model's failure, or the game's own fault
     crashed: bool = False           # (f466) ...and which of the two
     void: bool = False              # (f470) nothing took the line inside it: ended without a record, nothing written, nothing shown

@@ -307,11 +307,6 @@ maren:
     - "She was F rank for two years longer than anyone she started with: slow and careful where they were not, and she is the one still here."
     - "Her younger brother in the capital thinks she keeps the guild's books, and she has never corrected him; she is not sure now how she would."
     - "The greatsword was not hers to start with: it belonged to the woman who taught her, who died over something nobody showed her. She does not say the woman's name."
-  rest_habits:
-    - "Maren checks the straps on your pack while you are not looking, and tightens one."
-    - "Maren counts your healing draughts with her eyes, says nothing, and nods."
-    - "Maren has your boots turned to the fire before you have noticed they are wet."
-    - "Maren sits where she can see the road and you at the same time, as if by accident."
 # ---- rules every speaker follows (companions, banter, Maren)
 answer_first: >
   Answer the conversation first. Wants, goals, quests and objectives are private, background motivation: they shape what a person notices and

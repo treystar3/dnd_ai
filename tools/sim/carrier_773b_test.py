@@ -148,8 +148,8 @@ FLOORS = [
      r"^The curse should have ended Wisp, but a thread of the master's will draws it back from the brink \(Soul Tether\)$"),
     ("Orenna's Last Breath", player_case(lambda p: setattr(p, "breath", True)), lambda x, f: x.hp == x.max_hp and not x.breath,
      r"^The curse should have killed you, but a thin, tired warmth catches you, and you rise whole \(Orenna's Last Breath, now spent\)$"),
-    ("the first hunt", player_case(mentor=True), lambda x, f: x.hp == 1 and f.mentor_saved == 1,
-     r"^The curse should have ended you, but a hand catches you before you fall$"),
+    ("the first hunt", player_case(floor_holder=combat.MENTOR), lambda x, f: x.hp == 1 and f.mentor_saved == 1,      # (f1056)
+     r"^The curse should have ended you, but a hand is there before the fall$"),
     ("Deathless", foe_case(lambda e: e.legendary.__setitem__("deathless", 1)), lambda x, f: x.hp == 1,
      r"^The curse should have ended the warden, but it is held on the threshold and will not fall$"),
     ("Deathward", foe_case(lambda e: e.legendary.__setitem__("deathward", 10)), lambda x, f: x.hp == 1001 and x.deathward_used,

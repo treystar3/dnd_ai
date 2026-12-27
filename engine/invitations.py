@@ -1,5 +1,5 @@
 """(c122) An invitation belongs to the host, the doorway and the faces present when they answered."""
-from engine import body, clock, combat, crossings, features, memory, mentor, pools, public_identity, quarry, stats
+from engine import along, body, clock, combat, crossings, features, memory, pools, public_identity, quarry, stats
 from engine.names import cap_first
 
 
@@ -107,8 +107,7 @@ def _guests(ws, actor_id):
                  and crossings.traveler_position(state, member["id"]) == place)
     faces.extend(quarry.companion_ref(c, actor_id) for c in state.character.companions
                  if crossings.traveler_position(state, c.id) == place)
-    if mentor.stage(state) in ("hunt", "harvest") and ws.mentor_with(actor_id):
-        faces.append("npc:" + mentor.M["npc"]["id"])
+    faces.extend("npc:" + npc_id for npc_id in sorted(along.kept(ws.store, actor_id)))
     return list(dict.fromkeys(faces))
 
 

@@ -32,8 +32,9 @@ uc.put("note", lambda m, *a, **k: NOTES.append(str(m)))
 from pathlib import Path
 from pydantic import ValidationError
 from core.models import Companion
-from engine import combat, exits, mentor, party, refusals, turnlog
+from engine import combat, exits, mentor, party, refusals, regard, turnlog
 from llm.contracts import CompanionReply, Exchange, Narration
+from npc import authored
 from npc.traits import load_traits
 from scenes import combat_prompts as cp, voice
 from scenes.combat_scene import CombatScene
@@ -251,14 +252,15 @@ check("Maren tells an empty-handed player to get their hands up, not to draw", m
       and all("Draw" not in mentor.line(ws.player, "found", s) for s in range(4)))
 bare_p = ws.player.model_copy(deep=True)
 bare_p.guild_rank = armed_p.guild_rank = ""                 # as she would find them, new in town
-bare, armed = (mentor.moment_of("approach", "an armored woman", (), world.places["trading_square"], p) for p in (bare_p, armed_p))
+bare_p.location = armed_p.location = "trading_square"
+her = authored.make(mentor.M["npc"], world)
+bare, armed = (mentor.moment_of("approach", "an armored woman", regard.of(her, "player"), her, world, 600, p) for p in (bare_p, armed_p))
 told = lambda m: " ".join([m.around, *(f"{t.tell} {t.line}" for t in m.tells)])
 held = mentor.weapon_in_hand(armed_p.character)
 said_y = open("data/world/mentor.yaml", encoding="utf-8").read()
 check("...and nobody is told of a weapon they do not hold (f859): at her approach the empty-handed hear of none, the armed of theirs (f1054); and "
-      "'armed stranger' stands in her data in the general sentence about Parth (f861), nowhere else",
-      held and told(armed).count(held) == 3 and held not in told(bare) and said_y.count("armed stranger") == 1
-      and "An armed stranger with no guild badge gets taken" in mentor.M["stands"][""], (held, told(armed), told(bare)))
+      "nobody is an 'armed stranger' anywhere in her data (f1055)",
+      held and told(armed).count(held) == 3 and held not in told(bare) and "armed stranger" not in said_y, (held, told(armed), told(bare)))
 from character import kit
 check("a beast-master built around a heavy bludgeon carries one", {"club", "mace", "warhammer"} == {b.id for b in kit.weapon_named(
       "Heavy bludgeon and rhythmic intimidation Beast-Breaker Bard", kit.weapon_options())})

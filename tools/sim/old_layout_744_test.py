@@ -168,17 +168,25 @@ db.executescript(SCHEMA_V1)
 db.execute("INSERT INTO kv (key, json) VALUES ('campaign', ?)", (CampaignMeta(name="v1_save", seed=5, turn=40, created="x").model_dump_json(),))
 db.execute("INSERT INTO kv (key, json) VALUES ('player', ?)", (PlayerState(character=ch, location="parth").model_dump_json(),))
 db.execute("INSERT INTO npcs (id, json, name, role, location) VALUES (?, ?, ?, ?, ?)", ("n1", old_npc("n1", "parth"), "Old Tom", "farmer", "parth"))
+db.execute("INSERT INTO npcs (id, json, name, role, location) VALUES (?, ?, ?, ?, ?)",
+           ("maren", old_npc("maren", "guild_house"), "Maren Holt", "farmer", "guild_house"))
+db.execute("INSERT INTO places (id, json) VALUES (?, ?)",
+           ("guild_house", PlaceState(id="guild_house", populated=True, residents=["maren"]).model_dump_json()))
 db.execute("PRAGMA user_version = 1")
 db.commit()
 db.close()
 how, got = open_it("v1_save")
 moved = (got.version, got.meta.seed, got.load_player().location, got._kv_text("player"),
          got._db.execute("SELECT kind, subject, text FROM npc_memory WHERE npc_id = 'n1'").fetchall()) if how == "opened" else told(how, got)
+hers = (bool(got.load_npc("maren").gone), got.load_place("guild_house").residents, [r["data"]["dead"] for r in got.journal_tail(9, kind="npc_gone")],
+        [n["origin"] for n in got.load_world_state()["news"]]) if how == "opened" else moved
 if how == "opened":
     got.close()
 check("a version 1 database of the same records is brought forward by the steps: its memory typed, its player moved to its table",
       how == "opened" and moved[0] == migrations.CURRENT and moved[1] == 5 and moved[2] == "parth" and moved[3] is None
       and [r[0] for r in moved[4]] == ["own_life"] and moved[4][0][2] == "I walked the long road down to Parth.", moved)
+check("...and Maren, waiting at the guild hall in it, has left (f382): by the step's own lines, before there is a registry to tie off (f1058)",
+      hers == (True, [], [False], ["parth"]), hers)
 
 st = CampaignStore.open_or_create("db_and_json", saves_dir=BASE)  # a database save with a stray campaign.json beside it
 seed = st.meta.seed

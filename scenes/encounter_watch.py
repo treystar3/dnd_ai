@@ -86,8 +86,12 @@ class EncounterWatch:
             return seen
         return {}
 
+    def wait_exposed(self, camped, plain) -> bool:
+        """(f1058) Whether a wait here may bring something on the acting character."""
+        return bool(self.place.danger and not self.owns("night_watch") and (not camped or plain))
+
     def waiting_hazard(self, who, minutes, camped, plain):
-        if self.place.danger and not self.owns("night_watch") and (not camped or plain):
+        if self.wait_exposed(camped, plain) and not self.mentor_wood(who):
             share = float(self.plain_camp().get("share", 1.0)) if plain else 1.0
             hit = encounters.roll(self.store, self.world, self.player_of(who).location,
                                   encounters.E["chance_per_hour"] * minutes / 60 * share, self.rng)

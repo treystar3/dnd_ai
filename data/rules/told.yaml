@@ -67,6 +67,10 @@ handin_away:         # (f694) finished work handed in where the one who pays for
   - "Only {who} pays for {titles}, and {who} isn't here."
   - "Nobody here can take {titles}. You'll need {who}."
   - "You can't hand in {titles} without {who}, who isn't here."
+handin_shut:         # (f1057) ...and will be at an hour
+  - "Only {who} pays for {titles}, and won't be in before {when}."
+  - "Nobody here can take {titles} until {who} is in, at {when}."
+  - "You can't hand in {titles} before {when}, when {who} is in."
 handin_other:        # (f694) finished work handed in to someone here who does not pay for it, while the one who does is here
   - "That's not who pays for {titles}. Find {who}."
   - "Nothing is handed in. For {titles} you need {who}."

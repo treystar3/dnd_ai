@@ -7,13 +7,15 @@ answers whether the note is due to that character and fills the text's slots; it
 knows of the moment (At), and reads nothing of the scene's own character. What each character has been shown is theirs, by id, in
 the campaign's row (storage/campaign.py notes_shown), read fresh at every ask and written in the operation that shows the note, so a
 rolled-back operation leaves it owed. The row holds only ids of this table: it is bounded by the table, and an id taken out of the
-table is dropped when the row is next written. A note goes to the page through console.note and nothing else."""
+table is dropped when the row is next written. A note goes to the page through console.note and nothing else, and (f1058) one
+noted while an input is played is the last thing of that input's page (engine/operation.py Operation.last)."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from core import yamlio
+from engine import operation, pools
 from ui import console
 
 _T = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "notes.yaml").read_text(encoding="utf-8")) or {}
@@ -39,6 +41,7 @@ class At:
     worked: tuple = ()
     pack_of: str = ""
     pack: tuple = ()
+    row: dict = field(default_factory=dict)      # (f1058) the row being read, for the numbers it gives its reading
 
 
 def can_be_worked(ws, who: str, at: At) -> dict | None:
@@ -144,43 +147,65 @@ def _items_allowed(at: At, who: str) -> bool:
 
 
 def hurt_with_healer(ws, who: str, at: At) -> dict | None:
-    """(f854) N4: the character's fighter is hurt, items are allowed, and their pack holds a good that heals in a fight
-    (engine/inventory.py fight_healer, the one the hand-over falls back on). {item}: its name."""
+    """(f854) N4: the character's fighter is at or under the row's health_share (f1058), items are
+    allowed, and their pack holds a good that heals in a fight (engine/inventory.py fight_healer, the one the hand-over falls back
+    on). {item}: its name."""
     from engine import inventory
     x = at.fighter
-    if x is None or not _items_allowed(at, who) or not x.hp < x.max_hp:
+    if x is None or not _items_allowed(at, who) or x.hp > at.row["health_share"] * x.max_hp:
         return None
     item = inventory.fight_healer(list(at.pack))
     return {"item": inventory.GOODS[item.good].name} if item is not None else None
 
 
 def ally_hurt_with_healer(ws, who: str, at: At) -> dict | None:
-    """(f854) N5: someone an item can be handed to (engine/combat.py takes_items, the hand-over's own test) is hurt, items are allowed,
-    and the pack holds a good that heals. {name}: the first such ally whose word, as this character knows them, is theirs alone
+    """(f854) N5: someone an item can be handed to (engine/combat.py takes_items, the hand-over's own test) is at or under the row's
+    health_share (f1058), items are allowed, and the pack holds a good that heals. {name}: the first such ally whose word, as this character knows them, is theirs alone
     (_own_word); {item}."""
     from engine import combat, inventory
     if at.fighter is None or not _items_allowed(at, who):
         return None
-    ally, name = _own_word(at.fight, at.fighter.id, [a for a in at.fight.allies() if combat.takes_items(a)], lambda a: a.hp < a.max_hp)
+    ally, name = _own_word(at.fight, at.fighter.id, [a for a in at.fight.allies() if combat.takes_items(a)],
+                          lambda a: a.hp <= at.row["health_share"] * a.max_hp)
     item = inventory.fight_healer(list(at.pack)) if ally is not None else None
     if item is None:
         return None
     return {"name": name, "item": inventory.GOODS[item.good].name}
 
 
+def _waits_on_word(fight) -> bool:
+    """(f1058) Whether the fight will wait for one word of theirs (Combat.waits_on_word); a fight that knows of none waits for nothing."""
+    return bool(getattr(fight, "waits_on_word", False))
+
+
 def ally_takes_orders(ws, who: str, at: At) -> dict | None:
     """(f854) N6: someone who takes orders (engine/combat.py takes_orders, the orders' own test) fights beside the character, and a foe
     of a kind stands. {name}: the first such ally whose word is theirs alone (_own_word), opening the line; {foe}: foe_word, which an
-    order is matched by (engine/combat.py by_kind)."""
+    order is matched by (engine/combat.py by_kind). (f1058) Not while the fight waits for a word of theirs (_waits_on_word)."""
     from engine import combat
     f = at.fight
-    if f is None or at.fighter is None:
+    if f is None or at.fighter is None or _waits_on_word(f):
         return None
     ally, name = _own_word(f, at.fighter.id, [a for a in f.allies() if combat.takes_orders(a)], head=True)
     foe = foe_word(ws.world, f) if ally is not None else ""
     if not foe:
         return None
     return {"name": name, "foe": foe}
+
+
+def resting(ws, who: str, at: At) -> dict | None:
+    """(f1058) The character is under the row's health_share, in no fight, where the rest command would take them
+    (WorldScene.rest_barred) and nothing comes on a wait (WorldScene.wait_exposed). Both read the character whose turn it is, so no
+    other is told."""
+    me = _record(ws, who)
+    if me is None or who != ws.acting or ws.combat:
+        return None
+    if pools.current(me.character, "health") >= at.row["health_share"] * pools.maximum(me.character, "health"):
+        return None
+    camped = ws.camp_active()
+    if ws.rest_barred() or ws.wait_exposed(camped, camped and ws.plain_camped()):
+        return None
+    return {}
 
 
 READINGS = {                                     # name: (the reading, the slots it fills)
@@ -193,7 +218,10 @@ READINGS = {                                     # name: (the reading, the slots
     "hurt_with_healer": (hurt_with_healer, ("item",)),
     "ally_hurt_with_healer": (ally_hurt_with_healer, ("name", "item")),
     "ally_takes_orders": (ally_takes_orders, ("name", "foe")),
+    "resting": (resting, ()),
 }
+# (f1058) readings that need the row's health_share, a share of maximum health (engine/data_check.py notes_problems)
+NEEDS_SHARE = ("hurt_with_healer", "ally_hurt_with_healer", "resting")
 
 
 def deed_class(name: str) -> bool:
@@ -224,7 +252,7 @@ def due(ws, hang: str, who: str, at: At) -> list[tuple[str, str]]:
     for nid, r in rows:
         if nid in seen:
             continue
-        slots = READINGS[r["reads"]][0](ws, who, at)
+        slots = READINGS[r["reads"]][0](ws, who, replace(at, row=r))
         if slots is not None:
             text = words_of(r).format(**slots)
             out.append((nid, text[:1].upper() + text[1:]))      # (f854) a slot that opens the note opens it with a capital
@@ -232,11 +260,16 @@ def due(ws, hang: str, who: str, at: At) -> list[tuple[str, str]]:
 
 
 def show(ws, owed: dict[str, list[tuple[str, str]]]) -> None:
-    """Each note owed shown once on the page, however many characters it is owed to, and marked for each of them."""
+    """Each note owed shown once on the page, however many characters it is owed to, and marked for each of them. (f1058) Inside an
+    operation its call is set to be told last."""
     if not any(owed.values()):
         return
+    op = operation.current()
     for text in dict.fromkeys(t for got in owed.values() for _nid, t in got):
+        mark_at = len(op.held) if op is not None else 0
         console.note(text)
+        if op is not None:
+            op.last.extend(op.held[mark_at:])
     mark(ws.store, {who: [nid for nid, _t in got] for who, got in owed.items() if got})
 
 

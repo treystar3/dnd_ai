@@ -291,14 +291,15 @@ def harm(b: Blow) -> str:
     return C.RULES["harms"][b.harm]
 
 
-def _held(b: Blow, line: str = "", at=None) -> bool:
+def _held(b: Blow, line: str = "", at=None, **more) -> bool:
     """(f772) A floor has held this fighter: noted on the harm in progress, so the rest of that harm takes nothing from it. Ends the
-    path. (f809) What the floor did to the health and the mana is its fact. (f817) With the floor's words, at the place they always went."""
+    path. (f809) What the floor did to the health and the mana is its fact. (f817) With the floor's words, at the place they always went.
+    (f1056) more: what else its fact says (whose hand it was)."""
     C.hold_in_harm(b.combat, b.dfn)
     if b.combat is not None:
         from engine import facts
         facts.write(b.combat, "held", b.source if b.source is not None else b.cause, b.dfn, "held", what=b.stage, why=b.harm,
-                    figures=_changed(b, b.hp0), line=line, at=at)
+                    figures={**_changed(b, b.hp0), **more}, line=line, at=at)
     return False
 
 
@@ -319,26 +320,26 @@ def shown(combat: C.Combat | None, since: int, f: C.Fighter, dealt: float) -> in
 
 
 def held_line(combat: C.Combat, held, att: C.Fighter, dfn: C.Fighter, line: str, took: int, noun: str) -> str:
-    """(f842) A held blow's line in the recap. The mentor's floor says who turned it, in pane.yaml's words: the blow's own line and
-    floor_rest when some of it landed, or floor_aside in its place when none did and the blow is its weapon's own; a blow of its own
-    phrase that landed none keeps its line alone. Every other floor's blow keeps its line, and the floor its own words."""
-    if held is None or held.what != "mentor_floor" or (took == 0 and not noun):
+    """(f842) A held blow's line in the recap. A floor somebody holds (f1056: its fact names them) says who turned it, in pane.yaml's
+    words: the blow's own line and floor_rest when some of it landed, or floor_aside in its place when none did and the blow is its
+    weapon's own; a blow of its own phrase that landed none keeps its line alone. Every other floor's blow keeps its line, and the floor
+    its own words."""
+    holder = held.figures.get("holder") if held is not None else ""
+    if not holder or (took == 0 and not noun):
         return line
     from engine import ground_words
-    her = mentor_name(combat, dfn)
+    hand = holder_name(combat, dfn, holder)
     if took == 0:
-        return ground_words.say("floor_aside", mentor=her, attacker=C.plain_name(att.name), bite=noun)
-    return f"{line}. " + ground_words.say("floor_rest", mentor=her)
+        return ground_words.say("floor_aside", mentor=hand, attacker=C.plain_name(att.name), bite=noun)
+    return f"{line}. " + ground_words.say("floor_rest", mentor=hand)
 
 
-def mentor_name(combat: C.Combat, f: C.Fighter) -> str:
-    """(f842) The mentor as the character behind this fighter knows her (Combat.known_as, rewritten by services/fight.py know);
-    with no entry, what anyone can see of her: never a name the player was not given."""
-    known = ((combat.known_as or {}).get(f.id) or {}).get(C.mentor_id(combat))
-    if known:
-        return known
-    from engine import mentor
-    return mentor.M["unnamed"]
+def holder_name(combat: C.Combat, f: C.Fighter, holder: str) -> str:
+    """(f842, f1056) The floor's holder (an NPC's id) as the character behind this fighter knows them, at the head of a line
+    (Combat.known_as, rewritten by services/fight.py know); with no entry, no more than a hand: never a name the player was not given."""
+    from engine import ground_words
+    from engine.names import cap_first
+    return cap_first(combat.known_as.get(f.id, {}).get(holder) or ground_words.P["floor_unnamed"])
 
 
 def _changed(b: Blow, before: float) -> dict:
@@ -440,12 +441,16 @@ def breath(b: Blow) -> bool:
 
 
 def mentor_floor(b: Blow) -> bool:
+    """(f1056) A character is caught by whoever holds the fight's floor (engine/combat.py floor_by), in any fight that has a holder."""
     d, combat = b.dfn, b.combat
-    if b.landing >= d.hp and d.side == "player" and combat.mentor:
+    if b.landing >= d.hp and d.side == "player" and (holder := C.floor_by(combat)):
         combat.mentor_saved += 1
         d.hp = 1
-        C.tell(combat, f"{harm(b)} should have ended you, but a hand catches you before you fall")
-        return _held(b)
+        from engine import ground_words
+        known = combat.known_as.get(d.id, {}).get(holder)
+        hand = f"{known}'s hand" if known else ground_words.P["floor_unnamed"]
+        C.tell(combat, f"{harm(b)} should have ended {'you' if C.spoken_to(combat, d) else d.name}, but {hand} is there before the fall")
+        return _held(b, holder=holder)
     return True
 
 

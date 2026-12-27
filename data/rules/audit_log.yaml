@@ -69,6 +69,7 @@ tasks:
   named_spell:           "naming a spell codex"
   npc_parting:           "a person's words as the player leaves them"
   npc_voice:             "what a person of the world says and does, written as a passage: a decided reply, or something said unasked"
+  npc_letter:            "a letter that a person of the world leaves for a character, written from what is true"
   npc_remark:            "someone in a camp saying something the player overhears"
   player_line:           "the night bot's own line, written the way a player types (tools/nightbot.py)"
   ruling:                "the dungeon master's ruling on what the player tries"

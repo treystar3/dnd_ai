@@ -243,8 +243,8 @@ FLOOR_CASES = [
      r"^The blow should have ended Wisp, but a thread of the master's will draws it back from the brink \(Soul Tether\)$"),
     ("Orenna's Last Breath", breathing, None, lambda x, f: x.hp == x.max_hp and not x.breath,
      r"^The blow should have killed you, but a thin, tired warmth catches you, and you rise whole \(Orenna's Last Breath, now spent\)$"),
-    ("the first hunt", low, {"mentor": True}, lambda x, f: x.hp == 1 and f.mentor_saved == 1,
-     r"^The blow should have ended you, but a hand catches you before you fall$"),
+    ("the first hunt", low, {"floor_holder": combat.MENTOR}, lambda x, f: x.hp == 1 and f.mentor_saved == 1,      # (f1056)
+     r"^The blow should have ended you, but a hand is there before the fall$"),
     ("Deathless", deathless, None, lambda x, f: x.hp == 1,
      r"^The blow should have ended you, but you are held on the threshold and will not fall$"),
     ("Deathward", deathward, None, lambda x, f: x.hp == 101 and x.deathward_used,

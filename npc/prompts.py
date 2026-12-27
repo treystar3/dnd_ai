@@ -286,6 +286,27 @@ def conversation_request(npc, place, trait_lines: list[str], facts, convo: list[
 PROMISE_ASK = ("they_promised: if what was just said to you promises you something (\"I'll bring the herbs by nightfall\"), what was "
                "promised, in a few words (answering more than one, in the block of the one who promised it); if it promises you nothing, "
                "leave it empty. It is their word, not yet done.")       # (f493) given only when the line may promise something (engine/brief.py promised)
+WRITTEN_OF_YOU = 'In {what}, "{they}" is you, and "you" is the stranger:'                   # (f1055) before what data tells of a person in the third person
+PICKED = "Put into reveals the id of each of these that bears on what was just said to you, one or two of them, and none when none does."      # (f1055) their words are found from those
+ANSWER_ASK = ("they_answered: if what was just said to you answers what you asked, their answer to it, in a few of their own words: {keeps}. "
+              "If it answers something else, or nothing, leave it empty.")                  # (f1055) given only while a question of theirs is open
+
+CLEAR_ASK = ("they_are_clear: true if what was just said to you lets you know that they are out of the way, or tells you to strike. "
+             "false if it is a question, or anything else.")                                # (f1057) given only to one who waits on that word in a fight
+
+
+def written_of(npc, what: str) -> str:
+    """(f1055) How the call that tells the model it is this person reads `what` was written of them."""
+    from engine.entities import GENDER
+    return WRITTEN_OF_YOU.format(what=what, they=GENDER.get(npc.gender, "they"))
+
+
+def written_rows(npc, own) -> list[str]:
+    """(f1055) What one written in data has of their own (npc/authored.py Own), as entries of what they also know: how to read it and what
+    always bears, then what may, each with the id the reply is to pick it by."""
+    always, may = [*(text for i, text in own.rows if not i), *own.stands], [f"[{i}] {text}" for i, text in own.rows if i]
+    whose = written_of(npc, "these")
+    return ["\n    - ".join(x) for x in ([whose, *always], [f"{PICKED} {whose}", *may]) if len(x) > 1]
 
 
 def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[tuple[str, str]],
@@ -294,19 +315,20 @@ def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[t
                         land: list[str] = (), buildings: list[str] = (), truth_text: str = "",
                         stance: str = "", voice_fact: str = "", voice_lines: list[str] = (), material: list[str] = (), unsaid: str = "",
                         worn: list[str] = (), now: int | None = None, *, who: str, work: dict | None = None, pronoun: str = "",
-                        promised: bool = False, exemplars: str = "", source_name=None, plain: bool = False):
+                        promised: bool = False, exemplars: str = "", source_name=None, plain: bool = False, question: dict | None = None, waits: bool = False):
     """(f347) The request in typed parts (engine/prompt.py), so the gateway can tell an instruction from a fact and send back a reply that
     lifts the instructions' wording. stance: how they are for this conversation (engine/voice_rules.roll_stance); voice_fact and
     voice_lines: their people and tongue, and this reply's lines on how they talk (engine/voice_profile.resident_lines); material: a
     saying offered to be said as it is; unsaid: what they said lately, so they say something new. who (f480): the id of the character
     in front of them, whose view of them (engine/regard.py) the request reads. promised (f493): what was said may promise them
     something, and the reply's contract asks what (PROMISE_ASK). source_name (f827): how they name whom a remembered thing came from.
-    plain (f1033): nothing of how they talk is told, for a reply whose words are written after (npc/voiced.py)."""
+    plain (f1033): nothing of how they talk is told, for a reply whose words are written after (npc/voiced.py). question (f1055): what they
+    asked the character and is still open (npc/models.py Regard.asked), for the reply to read its answer in the line."""
     from engine.prompt import Prompt
     p = Prompt()
     if plain:
         voice_fact, voice_lines, material = "", (), ()
-        npc = npc.model_copy(update={"voice": ""})
+        npc = npc.model_copy(update={"voice": "", "speech": {}})
     p.fact(_identity(npc, place, trait_lines, time_label, nearby, here_with, people_known, buildings, truth_text, land))
     if stance:
         p.instruction(stance, "RIGHT NOW YOU ARE")
@@ -329,6 +351,11 @@ def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[t
     p.fact(f'THEY SAY: "{player_text}"')                     # (f375) no length: they say what they would say
     if promised:
         p.instruction(PROMISE_ASK, "A PROMISE?")
+    if question:
+        p.fact(f"{written_of(npc, 'this')} {question['what']}", "WHAT YOU HAVE ASKED THEM, AND THEY HAVE NOT ANSWERED")
+        p.instruction(ANSWER_ASK.format(keeps=question["keeps"]), "AN ANSWER?")
+    if waits:
+        p.instruction(CLEAR_ASK, "ARE THEY CLEAR?")
     return p
 
 

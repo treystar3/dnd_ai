@@ -43,6 +43,22 @@ def pick(query: str, items: list[str], k: int = 2, floor: float | None = None) -
     return [t for n, t in ranked if n >= 1][:k]
 
 
+def asked_for(line: str, asks: dict[str, list[str]], k: int = 8) -> dict[str, float]:
+    """(f1055) Which of these things a line may ask for, the k nearest, nearest first, and how near: `asks` gives each in words and with lines
+    that ask for it, and one may be when the line is near enough to any of its own (config.SIM_ASKS). By meaning when the helper model is there,
+    else by shared words."""
+    pairs = [(key, x) for key, lines in asks.items() for x in lines]
+    if not pairs or not (line or "").strip():
+        return {}
+    from llm import embed
+    sims, floor = embed.whole(line, [x for _, x in pairs]), config.SIM_ASKS
+    if sims is None:                                                        # half the words of the shorter of the two are in both
+        said = _words(line)
+        sims, floor = [len(said & (w := _words(x))) / (min(len(said), len(w)) or 1) for _, x in pairs], 0.5
+    best = {key: max(v for v, (other, _) in zip(sims, pairs) if other == key) for key in asks if asks[key]}
+    return {key: best[key] for key in sorted((key for key, v in best.items() if v >= floor), key=lambda key: -best[key])[:k]}
+
+
 def stands_out(query: str, mine: list[str], theirs: list[str], floor: float, margin: float) -> tuple[bool, float, float]:
     """Is the query close to these records in particular - close enough (floor), and clearly closer to them than to the others' (margin)?
     Any line is somewhat close to anyone's life; what counts is standing out. Returns (yes, closest of mine, closest of theirs). By

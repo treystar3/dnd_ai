@@ -268,6 +268,10 @@ class Stub:
         said = u.split(before)[1].split("\n")[0] if before in u else "Oh."
         return {"passage": f'"{said}" They nod.'}
 
+    def a_NPCLetter(self, u, k):
+        """(f1058) A letter of the lines it has to say, as they are written."""
+        return {"letter": "\n\n".join(x[2:] for x in u.partition("SAY:")[2].split("\n") if x.startswith("- "))}
+
     def a_NPCDecision(self, u, k):
         """(f725) What a townsperson does with a line: ordinary talk, or what a test planted (decide_extra: the fields, or a
         function of the request that gives them)."""

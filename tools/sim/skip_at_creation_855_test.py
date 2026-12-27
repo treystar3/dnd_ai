@@ -256,7 +256,9 @@ from engine import combat as _combat
 from scenes.combat_scene import CombatScene
 beast = ws.world.bestiary[mentor.M["hunt"]["creature"]]
 ws.combat = CombatScene.begin(ws, beast, [_combat.fighter_from_creature(beast, 1, "normal", "e1", "wolf 1", "near")], "In the trees,")
-check("...and a first fight has no floor: the fight's mentor flag is unset", not ws.combat.fight.mentor, ws.combat.fight.mentor)
+first = ws.combat.fight
+check("...and a first fight has no floor: no one holds it (f1056), and it is no set fight", not first.floor_holder and not first.mentor,
+      (first.floor_holder, first.mentor))
 ws.combat = None
 g.close()
 

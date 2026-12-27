@@ -214,7 +214,7 @@ held_whole("a Deathward wearer", deathward_player, lambda x: x.hp == 11 and x.de
 held_whole("a Soul Tether", tethered, lambda x: x.hp == 30 and not x.tether, r"draws it back from the brink")
 held_whole("Orenna's Last Breath", breathing, lambda x: x.hp == x.max_hp and not x.breath, r"tired warmth")
 held_whole("the first hunt", lambda p: setattr(p, "hp", 5) or setattr(p, "max_hp", 100) or p, lambda x: x.hp == 1,
-           r"a hand catches you|pulls you aside", {"fight": {"mentor": True}})
+           r"a hand is there before the fall", {"fight": {"floor_holder": combat.MENTOR}})          # (f1056) whoever holds the floor
 
 
 def boss_wolf(p):
@@ -506,9 +506,9 @@ check("a tick: a yielding foe is held at its floor and yields, its turn gone", e
 f, x, went = tick("the duel", lambda p: (setattr(p, "hp", 5), p)[1], setup={"duel": True})
 check("a tick: the duel holds a duellist the poison would end, and decides the trial", x.alive and x.hp == 1 and f.over == "defeat", (x.hp, f.over))
 check("...told as the duel's floor, the harm named", "The trial is called before the poison can end you, and the duel is decided" in f.story, f.story)
-f, x, went = tick("the first hunt", lambda p: (setattr(p, "hp", 5), p)[1], setup={"mentor": True})
+f, x, went = tick("the first hunt", lambda p: (setattr(p, "hp", 5), p)[1], setup={"floor_holder": combat.MENTOR})
 check("a tick: the first hunt holds the player, and counts the save", x.alive and x.hp == 1 and f.mentor_saved == 1
-      and "The poison should have ended you, but a hand catches you before you fall" in f.story, (x.hp, f.mentor_saved, f.story))
+      and "The poison should have ended you, but a hand is there before the fall" in f.story, (x.hp, f.mentor_saved, f.story))
 
 # ---- 5. a torn wound against every floor, the blow itself short of killing: the tear is the blow's, and the floor holds it
 
@@ -534,7 +534,7 @@ for name, make, setup, after in (("Lifeline", lifeline_ash, None, lambda x: x.hp
                                  ("Deathward", deathward_player, None, lambda x: x.hp == 11 and x.deathward_used),
                                  ("the Soul Tether", tethered, None, lambda x: x.hp == 30),
                                  ("Orenna's Last Breath", breathing, None, lambda x: x.hp == x.max_hp and not x.breath),
-                                 ("the first hunt", lambda p: p, {"mentor": True}, lambda x: x.hp == 1)):
+                                 ("the first hunt", lambda p: p, {"floor_holder": combat.MENTOR}, lambda x: x.hp == 1)):
     got = torn(make, setup)
     check(f"a torn wound: {name} holds it", got is not None and got[1].alive and after(got[1]), (got[1].hp, got[0].story) if got else None)
 got = torn(lambda p: p, {"duel": True})
@@ -592,7 +592,7 @@ for name, make, setup, after, line in (
          lambda x: x.hp == 1, "The force should have ended Ash, but the bond with its master will not let it fall (Lifeline)"),
         ("the Soul Tether", tethered, None, lambda x: x.hp == 30, "draws it back from the brink"),
         ("Orenna's Last Breath", breathing, None, lambda x: x.hp == x.max_hp, "tired warmth"),
-        ("the first hunt", lambda p: (setattr(p, "hp", 5), p)[1], {"mentor": True}, lambda x: x.hp == 1, "a hand catches you before you fall"),
+        ("the first hunt", lambda p: (setattr(p, "hp", 5), p)[1], {"floor_holder": combat.MENTOR}, lambda x: x.hp == 1, "a hand is there before the fall"),
         ("the duel", lambda p: (setattr(p, "hp", 5), p)[1], {"duel": True}, lambda x: x.hp == 1,
          "The trial is called before the force can end you, and the duel is decided")):
     got = rebounded(make, setup)

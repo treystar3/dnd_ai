@@ -1,6 +1,6 @@
-"""(f485, Bundle D R8) Who is here to hear what is said: the characters in the scene, the hires present and awake, and Maren when she is
-at the player's side. What is said aloud goes to every hearer (a hire's talk to the others travelling along; a name a character gives
-to the townsfolk standing by); someone not here, downed or fallen hears nothing of it.
+"""(f485, Bundle D R8) Who is here to hear what is said: the characters in the scene, and the hires present and awake. What is said aloud
+goes to every hearer (a hire's talk to the others travelling along; a name a character gives to the townsfolk standing by); someone not
+here, downed or fallen hears nothing of it.
 
 A bystander keeps what they heard said aloud as a heard row: the name a character gave (a claim, like any told name, and hearsay to
 them: they heard it, they were not introduced), and a fact told that they did not know (the owner's decision of 2026-11-03, Q6)."""
@@ -130,12 +130,9 @@ def people_for(ws, actor_id):
 
 
 def hearers(ws) -> list[str]:
-    """Everyone who hears what is said here, by id: each character, each hire here and awake (hire:<id>), Maren at the player's side."""
+    """Everyone who hears what is said here, by id: each character, and each hire here and awake (hire:<id>)."""
     out = [c.id for c in ws.characters()]
-    out += [f"hire:{m['id']}" for m in hires(ws) if m.get("id")]
-    if getattr(ws, "mentor_with_you", lambda: False)():
-        out.append("maren")
-    return out
+    return out + [f"hire:{m['id']}" for m in hires(ws) if m.get("id")]
 
 
 def bystanders(ws, speaker) -> list:

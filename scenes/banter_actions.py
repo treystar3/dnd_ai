@@ -21,11 +21,10 @@ class BanterActions:
     # ---------- the model writes an exchange ----------
 
     def exchange_view(self, people) -> "truth.View":
-        """The ground an exchange stands on, from the truth layer (engine/truth.py, f315): the party's view of the moment - Maren's when she
-        takes part, since she knows Parth's people by name - with the speakers themselves left out of WHO IS HERE (PEOPLE introduces them)."""
+        """The ground an exchange stands on, from the truth layer (engine/truth.py, f315): the party's view of the moment, with the speakers
+        themselves left out of WHO IS HERE (PEOPLE introduces them)."""
         from engine import truth
-        viewer = truth.MAREN if mentor.NAME in people else truth.PARTY
-        view = truth.scene_of(self).view(viewer, "banter").without(*people)
+        view = truth.scene_of(self).view(truth.PARTY, "banter").without(*people)
         console.debug("truth view for the exchange: " + ", ".join(f"{h.split(' (')[0].lower()} {len(l)}" for h, l in view.sections()))
         return view
 
@@ -143,9 +142,7 @@ class BanterActions:
         for who, text in merged:
             if severity.is_silent(text):                         # a gesture or silence: nothing was said to remember saying
                 continue
-            if who == mentor.NAME:
-                mentor.remember_said(self.player_of(self.acting), text, at=self.mentor_at())
-            elif who in by_name:
+            if who in by_name:
                 rules.said(by_name[who], text)
         if after:
             console.narrate(after)
@@ -180,9 +177,7 @@ class BanterActions:
         by_name = {m["name"]: m for m in self.player.party if m.get("permanent")}
         speakers = []
         for who in sorted(speaking):                                   # (f439) the same order in every process
-            if who == mentor.NAME:
-                speakers.append(f"{who}: an A-rank adventurer travelling with the player")
-            elif who in by_name:
+            if who in by_name:
                 m = by_name[who]
                 speakers.append(f"{who}: {m.get('blurb', '')}, {self.temper_text(m)}; travelling with the player")
             else:

@@ -3,14 +3,14 @@ it (docs/design/48 row M11, machinery 6). The class is everyone standing by a fi
 CombatScene.standing_by) builds the telling for a pair, the person about to speak and the character whose line they answer, from
 that character's fight: the round, how that character's own fighter is, who fights beside them, who is against them, who is out of
 it; then, only for one who is no fighter of the fight, what the game decided they do: speak and nothing else, or, for the one who
-holds the fight's floor (engine/combat.py holds_floor: the floor on and its holder that person), speak and catch a blow that would
+holds the fight's floor (engine/combat.py holds_floor), speak and catch a blow that would
 kill. The words are data (data/rules/reply.yaml standing_by), checked at startup. Held:
 1. a townsperson of the test's own at a fight the test builds, the character's fighter hurt, spoken to through the turn: their
    request carries how it stands and the "only speak" line, not the floor's; no round; nothing of it is afterwards in the
    character's knowledge or the person's memory, or in WHAT YOU KNOW (so no reply can name it as revealed), or on the page; the
    same for the decided reply's decision and its speech;
-2. a floor the test builds, its holder that townsperson: they are handed the floor's line, a second townsperson "only speak"; the
-   floor on and no holder, or a holder and the floor off: nobody is handed the floor's line;
+2. a floor the test builds, its holder that townsperson: they are handed the floor's line, a second townsperson "only speak"; (f1056)
+   in a set fight (`mentor`) with no holder nobody is, and with a holder in a fight that is not one they are;
 3. a person with a fighter in the fight (an ally made of them): no "decided" line, and never listed to themselves (nor she, in
    the troll fight);
 4. her, at `hunt`, the wolves: what mentor_fight_facts returns is the helper's, with the floor's line, under RIGHT NOW IN THE
@@ -104,11 +104,9 @@ def hurt(fighter, share=0.4):
     return combat.condition(fighter)
 
 
-def floor(f, on, holder):
-    """The floor set on a fight the test built, and its holder where the fight has the field."""
-    f.mentor = on
-    if "floor_holder" in type(f).model_fields:
-        f.floor_holder = holder
+def floor(f, mentor, holder):
+    """(f1056) Who holds the floor of a fight the test built, and, apart from it, whether that is one of the set fights with no way out."""
+    f.mentor, f.floor_holder = mentor, holder
 
 
 def saved(w):
@@ -210,11 +208,11 @@ check("...through the turn, their request carries it; no round", asked and FLOOR
 f = w.combat.fight
 floor(f, True, "")
 lines = standing(w, odo.id, w.acting)
-check("the floor on and no holder: nobody is handed the floor's line", lines and FLOOR not in lines and ONLY in lines, lines)
+check("a set fight and no holder: nobody is handed the floor's line", lines and FLOOR not in lines and ONLY in lines, lines)
 floor(f, False, odo.id)
 lines = standing(w, odo.id, w.acting)
-check("a holder and the floor off: nobody is handed the floor's line", lines and FLOOR not in lines and ONLY in lines
-      and not combat.holds_floor(f, odo.id) if hasattr(combat, "holds_floor") else False, lines)
+check("a holder, and not a set fight: they are handed the floor's line all the same", FLOOR in lines and ONLY not in lines
+      and combat.holds_floor(f, odo.id), lines)
 floor(f, False, "")
 
 # ---- 3. a person with a fighter of their own in the fight: told how it stands, no "decided" line

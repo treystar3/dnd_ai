@@ -278,7 +278,7 @@ class ShopActions:
         if n <= 1:
             return name
         bare = re.sub(r"^(?:a|an|the|some)\s+", "", name.strip(), flags=re.I)
-        word = next((w for w, k in mentor.WORD_NUM.items() if k == n), str(n))
+        word = mentor.in_words(n)
         if measure:
             return f"{word} measures of {bare}"
         head, of, rest = bare.partition(" of ")

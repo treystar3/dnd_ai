@@ -1221,6 +1221,7 @@ class NPCAnswer(BaseModel):
     learned_name: str = ""
     remember: str = ""
     they_promised: SkipJsonSchema[str] = ""        # (f493) asked for only in NPCAnswerPromised: here no field the server lets the model fill
+    they_answered: SkipJsonSchema[str] = ""        # (f1055) asked for only of a reply to one, while a question of theirs is open (reply_contract)
     journal_note: str = ""
     offers_work: WorkOffer | None = None
     offers_quest: QuestOffer | None = None
@@ -1252,9 +1253,11 @@ class NPCReply(BaseModel):
     offers_quest: QuestOffer | None = None
     journal_note: str = ""
     they_promised: SkipJsonSchema[str] = ""     # (f486, G4) a promise the one in front of you made you; (f493) asked for only in NPCReplyPromised
+    they_answered: SkipJsonSchema[str] = ""     # (f1055) what the line answers of what you asked them, asked for only while that is open (reply_contract)
+    they_are_clear: SkipJsonSchema[bool] = False      # (f1057) whether the line is the word you wait on in a fight, asked for only while you do
     passage: SkipJsonSchema[str] = ""           # (f1033) the words and what they do as one passage (npc/voiced.py), never asked for here
 
-    _blank = blank_placeholders("gesture", "remember", "learned_player_name", "journal_note", "they_promised")
+    _blank = blank_placeholders("gesture", "remember", "learned_player_name", "journal_note", "they_promised", "they_answered")
     _promise = promise_field()
     _note = note_field()
 
@@ -1265,8 +1268,8 @@ class NPCReply(BaseModel):
         """(f487) The one block of a reply to one character, for the one commit path (npc/life.py apply_answer)."""
         made = NPCAnswerPromised if getattr(self, "ASKS_PROMISE", False) else NPCAnswer        # (f493) a promise asked for is carried
         return [made(to=to, trust_change=self.trust_change, learned_name=self.learned_player_name, remember=self.remember,
-                          they_promised=self.they_promised, journal_note=self.journal_note, offers_work=self.offers_work,
-                          offers_quest=self.offers_quest, gives=self.gives)]
+                          they_promised=self.they_promised, they_answered=self.they_answered, journal_note=self.journal_note,
+                          offers_work=self.offers_work, offers_quest=self.offers_quest, gives=self.gives)]
 
     @model_validator(mode="after")
     def clean_note(self):
@@ -1365,6 +1368,23 @@ class Parting(BaseModel):
         hit = parting_like(self.speech, list(_ctx(info).get("heard") or []))
         if hit:
             raise ValueError(f"someone here said much the same when the player left lately ('{hit}'): part your own way, in other words, or with only a nod")
+        return self
+
+
+class NPCLetter(BaseModel):
+    """(f1058) A letter from a person of the world to a character, whole, held to what its writer was given (npc/letters.py)."""
+    PLAIN: ClassVar[str] = "letter"
+    letter: str
+
+    def spoken(self):
+        """What the check of names reads: the line that a letter opens with ends as a sentence does, so the next word's capital is no name."""
+        return [("", re.sub(r",(?=\s*\n)", ".", self.letter))]
+
+    @model_validator(mode="after")
+    def of_what_was_given(self, info: ValidationInfo):
+        from npc import letters
+        if why := letters.refused(self.letter, " ".join(_ctx(info).get("material") or ())):
+            raise ValueError(why)
         return self
 
 
@@ -2476,15 +2496,20 @@ class NPCReplyPromised(NPCReply):
     they_promised: str = Field("", json_schema_extra={"maxLength": _PROMISE_CHARS})
 
 
-def reply_contract(promised: bool = False, noted: bool = True):
+def reply_contract(promised: bool = False, noted: bool = True, answered: int = 0, waits: bool = False):
     """(f808) The contract for one townsperson's reply, made for the call as decision_contract is (f726): today's reply, or the
     promised one; with no note due (noted False) the same under the same name and title, journal_note skipped from its schema and
-    grammar and any that comes back dropped (note_field)."""
+    grammar and any that comes back dropped (note_field). (f1055) answered: with a question of theirs open to the one they answer, how long
+    what the line answers may be, held by the server's grammar; 0 asks for none. (f1057) waits: they wait on a word in a fight, so the
+    reply must say whether the line is it."""
     from pydantic import create_model
     base = NPCReplyPromised if promised else NPCReply
-    if noted:
-        return base
-    return create_model(base.__name__, __base__=base, journal_note=(SkipJsonSchema[str], ""), ASKS_NOTE=(ClassVar[bool], False))
+    own = {} if noted else dict(journal_note=(SkipJsonSchema[str], ""), ASKS_NOTE=(ClassVar[bool], False))
+    if answered:
+        own["they_answered"] = (str, Field("", json_schema_extra={"maxLength": answered}))
+    if waits:
+        own["they_are_clear"] = (bool, ...)
+    return create_model(base.__name__, __base__=base, **own) if own else base
 
 
 class _HeardFirst(BaseModel):

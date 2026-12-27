@@ -7,6 +7,7 @@
 #   reads: the reading in engine/notes.py READINGS that must hold for that character, and that fills the text's {slots}
 #   text:  the note, as it is read
 #   text_terminal: (f854) the note where no window draws the game, when its words differ there; held to the rules of text
+#   health_share: (f1058) for a reading that asks how hurt someone is (engine/notes.py NEEDS_SHARE): the share of maximum health
 # What a character has been shown is kept by their id in the campaign's row (storage/campaign.py notes_shown); an id taken out of
 # this table is dropped from that row when it is next written. Checked at startup (engine/data_check.py notes_problems).
 notes:
@@ -34,12 +35,19 @@ notes:
   item_free:
     hangs: round_end
     reads: hurt_with_healer
+    health_share: 0.5
     text: "Using an item does not spend the turn. Say \"use the {item}\"."
   item_handed:
     hangs: round_end
     reads: ally_hurt_with_healer
+    health_share: 0.5
     text: "An item can be handed to someone fighting alongside. Say \"give {name} a {item}\". It counts as an item used, and does not spend the turn."
   order_free:
     hangs: [fight_opening, round_end]
     reads: ally_takes_orders
     text: "Someone fighting alongside can be given one order each turn, and it does not spend the turn. Say \"{name}, attack the {foe}\"."
+  resting:
+    hangs: turn_end
+    reads: resting
+    health_share: 0.5
+    text: "Wounds close while you rest. Say \"rest for an hour\", or sleep in a bed for all of it."

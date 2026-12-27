@@ -95,8 +95,6 @@ def _visible(scene, actor_id, state):
         return seen
     if not state.delve:
         seen.update(("npc:" + n.id, n.label(actor_id)) for n in scene.present if not n.gone)
-    if scene.mentor_with(actor_id):
-        seen["npc:" + mentor.M["npc"]["id"]] = scene.mentor_label(actor_id)
     for other in scene.store.characters():
         oid = other.character.id
         if oid == actor_id or _room(state) != _room(other):
@@ -207,11 +205,6 @@ def npc_place(scene, actor_id, npc_id):
 def npc_position(scene, actor_id, npc_id):
     from engine import entities, field
     state = scene.player_of(actor_id)
-    if npc_id == mentor.M["npc"]["id"]:
-        if scene.mentor_with(actor_id):
-            return state.location, position_detail(state)
-        if mentor.stage(state) in ("invite", "sign", "board"):
-            return mentor.M["gate"]["place"], {}
     if not scene.store.npc_exists(npc_id):
         return "", {}
     npc = scene.store.load_npc(npc_id)

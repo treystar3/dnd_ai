@@ -1259,11 +1259,26 @@ class CampaignStore:
                     return Item.model_validate(npc.stock.pop(index))
         return None
 
+    def _index_stays(self) -> None:
+        # (f1058) As c157's sources: only a campaign in which someone stays for a time is indexed, and no turn reads every person for it.
+        self._db.execute("CREATE INDEX IF NOT EXISTS npcs_stays ON npcs (json_extract(json, '$.stays_until')) "
+                         "WHERE json_extract(json, '$.stays_until') IS NOT NULL")
+
+    def stays_over(self, minute: int) -> list[str]:
+        """(f1058) The ids of those still in the story whose stay in a town ended by this minute, the first to end first."""
+        with self._lock:
+            if not self._db.execute("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'npcs_stays'").fetchone():
+                return []
+            return [i for (i,) in self._db.execute("SELECT id FROM npcs WHERE json_extract(json, '$.stays_until') <= ? AND gone = '' "
+                                                   "ORDER BY json_extract(json, '$.stays_until'), id", (minute,))]
+
     def save_npc(self, npc: NPC) -> None:
         idx = _npc_index(npc)
         cols = ("id", "json") + NPC_COLUMNS
         sets = ", ".join(f"{c} = excluded.{c}" for c in NPC_COLUMNS)
         with self._lock, self.transaction():
+            if npc.stays_until:
+                self._index_stays()
             # (c179) Only an explicit stock write can publish a shelf, including one left in memory after rollback.
             self._db.execute(f"""INSERT INTO npcs ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})
                                  ON CONFLICT(id) DO UPDATE SET {sets}, json = json_set(excluded.json,

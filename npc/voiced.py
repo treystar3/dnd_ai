@@ -3,7 +3,8 @@ data/rules/voiced.yaml). The reply is asked for and settled as ever, plainly, an
 would help (need); passage() then has it written by a second call, the way the sample exchanges are. A reply that decides or tells anything
 is kept: its words are said exactly, and only what the person does is new. One that does neither is free: the words are found again too, and
 tell nothing. In either, only a thing used on the spot passes to the one they answer, or the gift that was settled (npc/passing.py). What
-misses is asked for once more, with the reason; still missing, or no answer, there is no passage and the reply's own words stand.
+misses is asked for once more, with the reason; still missing, or no answer, there is no passage and the reply's own words stand. (f1055) One
+written in data with a voice of their own answers in it (npc/unasked.py answer), whatever the reply told, if it decided nothing.
 
 Nothing here writes. The scene builds what is handed over (scenes/world.py voice_for): never what they were asked, a secret, a clue, a
 motive or a matter's worry, and beside kept words nothing at all."""
@@ -78,7 +79,8 @@ class Voice:
     head: str                                        # who they are, their trade, their town; (f1054) one written in data, their own `who`
     said: str = ""                                   # what they answer: the words said aloud, nothing of what the game decided
     nature: str = ""                                 # what they are like, less what touches a motive of theirs
-    state: str = ""                                  # how they stand to the one they answer, the hour, what they are at
+    state: str = ""                                  # how they stand to the one they answer, the hour
+    doing: str = ""                                  # what they are at just now
     calls: str = ""                                  # the name they know the one they answer by
     around: list[str] = field(default_factory=list)
     sights: list[str] = field(default_factory=list)
@@ -90,9 +92,14 @@ class Voice:
     gift: Callable = lambda gives, intent: None      # the scene's rule of what may be given
     pronoun: str = "they"
     own: dict | None = None                          # (f1054) the shapes and the exchanges of one written in data (npc/authored.py own_of)
+    know: tuple[tuple[str, str], ...] = ()           # (f1055) what one written in data has to answer from, by the id a reply picks it by (npc/authored.py Own)...
+    asked: frozenset[str] = frozenset()              # ...and what of it was asked for outright
+    awaits: str = ""                                 # (f1055) what they had asked the one they answer, while it stands open
+    shape: tuple[str, ...] = ()                      # the shapes their answer may take; none, one of their own is dealt
+    beside: tuple[str, ...] = ()                     # the fight they stand by (scenes/world.py beside_fight), and nothing for one by none
 
     def who(self, nature: bool = True) -> str:
-        return " ".join(x for x in (self.head, self.nature if nature else "", self.state) if x)
+        return " ".join(x for x in (self.head, self.nature if nature else "", self.state, self.doing) if x)
 
 
 # ---------- what the first call is told
@@ -115,9 +122,13 @@ def level(speech: str) -> list[str]:
 
 
 def decided(reply, voice: Voice) -> bool:
+    """Whether the words must stand as the reply has them: the game decided them, something is given or offered in them, or they tell or refuse.
+    (f1055) One with a voice of their own tells and refuses in words found again, from what the reply picked (npc/unasked.py answer), and what
+    they have not got to give decides nothing."""
     asked = reply.offers_quest is not None and bool(reply.offers_quest.what.strip())
-    return bool(voice.decided or reply.intent in V["decides"] or reply.reveals or reply.told_own_name or reply.offers_work is not None or asked
-                or reply.gives is not None)
+    gives = voice.gift(reply.gives, reply.intent) if voice.own else reply.gives
+    return bool(voice.decided or asked or reply.offers_work is not None or gives is not None
+                or not voice.own and (reply.intent in V["decides"] or reply.reveals or reply.told_own_name))
 
 
 def _heard(voice: Voice) -> set[str]:
@@ -181,9 +192,10 @@ def telling(speech: str, kind: str, voice: Voice, know: list[str]) -> list[str]:
 def settled(reply, voice: Voice) -> tuple[str, bool]:
     """(the reply's words as they stand, whether they are free to be found again). Of a reply that decided nothing the judging sentences
     are cut; the check that may ask the embedder is kept across an operation's reruns (engine/asked.py compute). A question of no kind
-    has its answer kept, however little that says ("Shall I sit?" "Sit down.")."""
-    if decided(reply, voice):
-        return reply.speech, False
+    has its answer kept, however little that says ("Shall I sit?" "Sit down."). (f1055) One with a voice of their own is given what they know
+    to answer from, so all of theirs are free."""
+    if decided(reply, voice) or voice.own:
+        return reply.speech, not decided(reply, voice)
     from engine import asked, verdicts
     line = '"' + reply.speech.replace('"', "'").strip() + '"'
     left = verdicts.cut(line, asked.compute("draft_verdicts", lambda: verdicts.found(line, confided=reply.heard_as in V["told"])))
@@ -234,6 +246,14 @@ def _free_for(kind: str, ask: str) -> str:
     return f"{V['kinds'][kind]['for'].replace('{ask}', ask)} {V['free_for']}"
 
 
+def so_far(voice: Voice, first: str = "") -> list[tuple[str, str]]:
+    """The last of this talk as earlier turns, whole where a passage is still on the page. (f1055) What they said that answered nobody stands
+    under `first`; with none, it is left out."""
+    whole = {words(p): p for p in voice.shown}
+    lines = [(line_said(said) if said else first, whole.get(theirs) or f'"{theirs}"') for said, theirs in voice.talk if theirs and (said or first)]
+    return lines[-int(V["turns"]):]
+
+
 def turns_of(kind: str, voice: Voice, free: bool, dice) -> list[tuple[str, str]]:
     """The earlier turns: the sample exchanges asked the way this one is, those of this kind of line last and so nearest, then the talk so
     far. Beside kept words a sample's words are given it as they are said."""
@@ -247,14 +267,17 @@ def turns_of(kind: str, voice: Voice, free: bool, dice) -> list[tuple[str, str]]
         what = (dict(know=s["know"], for_=_free_for(s["kind"], V["asks"][0])) if free
                 else dict(know=V["nothing"], for_=V["kept_for"], must=words(s["passage"])))
         out.append((laid_out(s["who"], s["around"], shape=V["shapes"][s["shape"]]["text"], said=line_said(s["said"]), **what), s["passage"]))
-    whole = {words(p): p for p in voice.shown}
-    so_far = [(said, theirs) for said, theirs in voice.talk if said and theirs]
-    return out + [(line_said(said), whole.get(theirs) or f'"{theirs}"') for said, theirs in so_far[-int(V["turns"]):]]
+    return out + so_far(voice)
 
 
 def known(reply, voice: Voice) -> list[str]:
     """Whom this town has for what would help, for a kind that is told so."""
     return (voice.helpers.get(reply.need) or []) if V["kinds"][reply.heard_as].get("helpers") else []
+
+
+def dealt(voice: Voice, dice) -> list[str]:
+    """What is in reach that a passage is told of."""
+    return dice.sample(voice.around, min(int(V["around"]), len(voice.around)))
 
 
 def request(reply, voice: Voice, speech: str, free: bool, gift: str, dice) -> str:
@@ -265,7 +288,7 @@ def request(reply, voice: Voice, speech: str, free: bool, gift: str, dice) -> st
     if past:
         pool = [s for s in pool if (shapes[s]["opens"], shapes[s]["closes"]) != _form(past[-1])] or pool
     shape = dice.choice(pool)
-    near = dice.sample(voice.around, min(int(V["around"]), len(voice.around)))
+    near = dealt(voice, dice)
     more = V["only"] + "\n"
     if shapes[shape].get("scenery"):
         near.append(dice.choice(voice.sights))
@@ -406,14 +429,21 @@ def faults(text: str, past: list[str], free: bool, who: str = "") -> list[str]:
 
 def passage(npc, reply, voice: Voice, context: dict) -> str:
     """The decided reply as a passage, "" when it stands as it is, less the judging sentences cut from it. context: the checks of the
-    request it came of (npc/life.py reply_request). How it ended, and why, is kept with the turn's row (engine/turnlog.py voiced)."""
+    request it came of (npc/life.py reply_request). How it ended, and why, is kept with the turn's row (engine/turnlog.py voiced). (f1055) One
+    standing by a fight has words alone, so beside decided ones nothing is left to write."""
     if getattr(reply, "heard_as", "") not in V["kinds"] or not level(reply.speech):
         ended(npc, "none", "draft", getattr(reply, "heard_as", ""), reply.intent, ["no kind of line was read, or the reply has no words"])
         return ""
     reply.speech = unslurred(reply.speech)
     reply.speech, free = settled(reply, voice)
-    text, came, why = _tried(npc, reply, voice, context, free)
-    ended(npc, "free" if free else "kept", came, reply.heard_as, reply.intent, why)
+    if free and voice.own:
+        from npc import unasked
+        text = unasked.answer(npc, reply, voice, context)
+    else:
+        text, came, why = ("", "draft", []) if voice.beside else _tried(npc, reply, voice, context, free)
+        ended(npc, "free" if free else "kept", came, reply.heard_as, reply.intent, why)
+    if voice.beside and not text:
+        text = '"' + reply.speech.replace('"', "'") + '"'
     return text
 
 
@@ -438,11 +468,13 @@ def _tried(npc, reply, voice: Voice, context: dict, free: bool) -> tuple[str, st
     from engine import asked, streams, verdicts
     from llm.contracts import NPCVoice
     from llm.gateway import LLMError, generate
+    from npc import unasked
     dice = streams.keyed("voiced", npc.id, npc.id, len(voice.talk))
     given_away = voice.gift(reply.gives, reply.intent)
     gift, past, A = given_away.name if given_away is not None else "", mine(voice), V["again"]
     first = request(reply, voice, reply.speech, free, gift, dice)
-    turns = turns_of(reply.heard_as, voice, free, dice)
+    turns = (unasked.turns(voice, unasked.Moment(reply.heard_as, said=voice.said), dice, kept=True) if voice.own      # (f1055) after their own exchanges
+             else turns_of(reply.heard_as, voice, free, dice))
     given = held_to(first, voice)
     checks = {**{k: v for k, v in context.items() if k not in ("kit", "uncontracted_ok")}, "given_also": [*context.get("given_also", ()), given],      # (f1033) no kit is asked for
               "kept": not free}
@@ -488,7 +520,7 @@ def problems(D: dict | None = None) -> list[str]:
     from typing import get_args
     from engine import truth
     from llm.contracts import NPCReply
-    from npc import passing, prompts, unasked
+    from npc import letters, passing, prompts, unasked
     D = V if D is None else D
     out: list[str] = []
 
@@ -541,12 +573,16 @@ def problems(D: dict | None = None) -> list[str]:
                          "empty": [], "unknown": ["name"], "stock": ["words"], "repeats": ["words"], "write": [], "only_do": [], "do": []}.items():
             holds(f"again.{k}", D["again"][k], *slots)
         for k, slots in {"system": [], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
-                         "again": [], "words": [], "only": ["asks"]}.items():
+                         "again": [], "words": [], "only": ["asks"], "first": [], "before": [], "plainly": ["answer"],
+                         "takes_up": ["asked"], "unsaid": ["asked"], "echoed": []}.items():
             holds(f"unasked.{k}", D["unasked"][k], *slots)
-        for k in ("only_speak", "floor"):
+        for k in ("only_speak", "floor", "fights", "waits", "strikes"):
             holds(f"unasked.standing_by.{k}", D["unasked"]["standing_by"][k])
         need(D["unasked"]["moods"] and all(map(text, D["unasked"]["moods"])), "unasked.moods: words")
+        for k in ("open_minutes", "answer_chars"):
+            need(whole(D["unasked"][k]), f"unasked.{k}: a whole number above 0")
         out += [f"voiced.yaml unasked.{x}" for x in unasked.problems(D["unasked"])]
+        out += [f"voiced.yaml letters.{x}" for x in letters.problems(D["letters"])]
         for k in ("around", "turns", "other_samples", "tries"):
             need(whole(D.get(k)), f"{k}: a whole number above 0")
         need(D["asks"] and all(map(text, D["asks"])), "asks: what is asked after, a line each")

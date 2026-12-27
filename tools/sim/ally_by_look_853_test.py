@@ -207,7 +207,8 @@ for label in (mentor.M["unnamed"], mentor.NAME):
     back, _c, why = FightService.resume(json.dumps(raw))
     check(f"an old row carrying mentor_known ({label}) loads into the map", back is not None and back.known_as == {"player": {combat.MENTOR: label}},
           (why, back and back.known_as))
-    check("...and her floor's line still names her as that character knows her", back is not None and damage.mentor_name(back, back.player) == label)
+    check("...and her floor's line still names her as that character knows her", back is not None
+          and damage.holder_name(back, back.player, back.floor_holder) == label)
 
 # ---- 8. doc 45 rule 8: a second character who was never given the name
 second = simlib.stood_beside(w, "second")

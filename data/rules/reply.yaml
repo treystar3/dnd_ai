@@ -102,7 +102,7 @@ tells:
   gather: "You ask their help with a need of yours: to bring you {count} {what}."
   deliver: "You ask their help with a need of yours: to carry {item} to {to}."
 
-# (f863) what someone answering a line in a fight they are not in is told of it and of what they do there (combat_scene standing_by)
+# (f863) what someone answering a line in a fight, or beside one, is told of it and of what they do there (combat_scene standing_by)
 standing_by:
   round: "A fight is going on around you. It is in round {round}."
   them: "The one you are speaking with is {condition}."
@@ -114,6 +114,58 @@ standing_by:
   unnamed: "another traveller, whose name you do not know"
   only_speak: "You are not fighting in it. What the game has decided you do in the fight: you speak, and nothing else. You strike no one, shield no one, tend no one and lead no one away."
   floor: "You are not fighting in it. What the game has decided you do in the fight: you speak, and you catch a blow that would kill the one you are speaking with. You strike no one and lead no one away."
+  fights: "You are fighting in it yourself, on their side."
+  waits: "You have it held, and you cannot strike it while they stand so close. What the game has decided you do in the fight: you hold it, and you strike it once they tell you that they are clear. You do not strike before that."
+
+# (f1055) What someone standing by a fight may not say they will do in it, for what they do there is the game's to decide (the last lines above;
+# engine/reply.py oversteps). Words said aloud that do are sent back once, with `again`, and what is said then stands.
+#   parts     what a pattern may name in braces ({foes}, the words for the kinds fought against, is the fight's); acts: the patterns of each,
+#             in any case, with ' for every apostrophe
+#   may_not   by what they do in the fight (scenes/combat_scene.py part_of), the acts that are not theirs
+oversteps:
+  parts:
+    i: '\b(?:i''ll|i will|i can|i''m going to|i am going to|i''m gonna|let me|we''ll|we will|we can)(?: (?:just|only|go|come|and|then|now|try to))*'
+    foe: '(?:\b(?:him|her|them|(?:the|that|this|those|these|your) (?:\w+ ){0,2}(?:one|ones|two|three|other|others|rest{foes}))|''em)\b(?! (?:an?|some|something|the|my|your|his|its|their|of|to|home|inside|in|know)\b)'
+    thing: '\b(?:it|this|(?:the|that|this|those|these|your) \w+)\b'
+    stop: '(?=[.!?,;]|$)'
+  acts:
+    strikes:
+      - '{i} (?:fight|kill|slay|attack|stab)\b'
+      - '{i} (?:hit|strike|shoot|charge|finish|face|distract|handle|deal with) (?:{foe}|{thing})'
+      - '{i} (?:take|have|get|stop|hold) {foe}'
+      - '{i} (?:take|have|get) the (?:left|right|middle|front|back)(?: side| flank)?{stop}'
+      - '{i} (?:hold|keep|draw|lead) (?:[\w'']+ ){1,4}(?:off(?! (?:you|me|us)\b)|back|busy|at bay)\b'
+      - '{i} (?:draw|get|catch|keep) (?:his|her|its|their) (?:eyes?|attention)\b'
+      - '{i} help(?: you)?(?:{stop}| (?:fight|kill)\b)'
+      - '\bi(?:''ve| have) got (?:{foe}|this{stop})'
+      - '\bi''m (?:taking|holding|on) {foe}'
+      - '\bi''m coming(?: (?:in|out|over|out there|to help))?{stop}'
+      - '{foe}(?:''s| is) mine\b'
+      - '\bleave (?:[\w'']+ ){1,4}to me\b'
+      - '\blet me at\b'
+    shields:
+      - '{i} (?:cover|shield|protect|guard|defend|catch) (?:you|your|us)\b(?! (?:later|after|up)\b)'
+      - '{i} (?:have|watch|mind) your (?:back|side|left|right)\b'
+      - '{i} (?:keep|hold|draw) (?:[\w'']+ ){1,4}off (?:you|us)\b'
+      - '{i} (?:stand|step|get) (?:in )?between\b'
+      - '{i} (?:step|jump|wade) in(?:{stop}| (?:if|when|now)\b)'
+      - '\bi(?:''ve| have) got you(?:r (?:back|side|left|right))?{stop}'
+      - '\b(?:get|stay|stand|keep) (?:(?:close |right )?behind me|(?:on|at|to|by) my (?:left|right|side|back|shoulder))\b'
+      - '\bi won''t let (?:[\w'']+ ){1,4}(?:touch|hurt|reach|near|at|past|to) (?:you|us)\b'
+      - '\bi won''t let you (?:die|fall|go down|get (?:hurt|killed))\b'
+    tends:
+      - '{i} (?:bind|bandage|patch|stitch|heal|treat|tend) (?:you|your|that|it|to)\b'
+      - '{i} (?:see to|look at|clean|dress|wrap) (?:your|that|the) (?:\w+ )?(?:arm|leg|hand|foot|head|neck|shoulder|side|back|knee|wound|cut|bite|gash)\b'
+    leads:
+      - '(?<!n''t )(?<!not )\b(?:come with|follow) me\b'
+      - '{i} (?:get|take|lead|bring|drag|pull|carry) you (?:out|away|clear|home|inside|to)\b'
+      - '{i} show you (?:the|a) way\b'
+  may_not:
+    only_speak: [strikes, shields, tends, leads]
+    floor: [strikes, leads]
+    fights: [leads]
+    waits: [leads]
+  again: 'What anyone does in the fight is the game''s to decide, and these words promise to act in it: "{words}". Say it without them.'
 
 # WHAT THEY WOULD SHARE. Each thing they could say in this reply is of a kind; a kind under `trust` is told only to someone they
 # trust that far ("refusal": voice.yaml exemplars refusal_trust, the line under which their examples are refusals). What anyone

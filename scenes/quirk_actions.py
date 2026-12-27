@@ -1,6 +1,6 @@
 """Quirks in play: habits shown at their moment, reactions to the player's deeds, flaws that cost something, errands asked once trust is
-there, secrets told as it grows, and Maren's own small habits and the things she lets slip. The engine decides when; the model, when
-it speaks, puts it in the character's words; the written line stands when it fails."""
+there, and secrets told as it grows. The engine decides when; the model, when it speaks, puts it in the character's words; the written
+line stands when it fails."""
 from __future__ import annotations
 
 import random
@@ -114,8 +114,7 @@ class QuirkActions:
         self.errands()
 
     def rest_quirks(self, sleeping: bool) -> None:
-        """At the end of a rest: the inn's cost, a late morning, something told, and Maren's small attentions. (f412) The habits of a rest
-        went into the rest's passage."""
+        """At the end of a rest: the inn's cost, a late morning, something told. (f412) The habits of a rest went into the rest's passage."""
         from engine.domain_events import Rested
         self.notice(Rested(minute=self.minutes, place=self.player.location, inn=sleeping and self.place.type == "inn",
                            late=sleeping and clock.period(self.minutes) in ("midday", "afternoon", "evening"), slept=sleeping))
@@ -251,15 +250,8 @@ class QuirkActions:
         self.store.save_player(self.player)
 
     def gesturers(self, me: dict | None = None) -> list[dict]:
-        """Everyone present whose gestures count against a new one: the hires travelling along, and Maren when she is with you."""
-        out = [m for m in self.player.party if m.get("permanent") and m is not me]
-        try:
-            from engine import mentor
-            if self.mentor_with_you() and self.player.mentor is not me:
-                out.append({"name": mentor.NAME, "gestured": self.player.mentor.get("gestured", [])})
-        except Exception:
-            pass
-        return out
+        """Everyone present whose gestures count against a new one: the hires travelling along."""
+        return [m for m in self.player.party if m.get("permanent") and m is not me]
 
     def companion_line(self, m: dict, now: list[str], heard: str, must: list[str] | None = None, retell: dict | None = None,
                        hit: str = "", in_fight: bool = False, weight: str = "") -> str:
@@ -483,21 +475,3 @@ class QuirkActions:
             quirks.told(m, clock.day(self.minutes), s)
             self.store.save_player(self.player)
             return
-
-    # ---------- Maren ----------
-
-    def mentor_rest_habit(self) -> None:
-        """(f413) Maren's small attention at a rest, handed to the rest's passage with the companions' habits (f412), never a line of its own."""
-        if not self.mentor_with_you() or self.combat or self.quirk_rng("maren").randrange(100) >= 50:
-            return
-        self.__dict__.setdefault("_habits_due", {}).setdefault("rest", []).append(
-            self.quirk_rng("maren-line").choice(quirks.Q["maren"]["rest_habits"]))
-
-    def mentor_opening(self, beat: str) -> tuple[str, str, list[str]]:
-        """(fact for the model, line for the fallback, words that must survive) for one of her beats; ('', '', []) if already told."""
-        O = (quirks.Q["maren"].get("opening") or {}).get(beat)      # (f289) none now: she says these things only when asked
-        told = self.player.mentor.setdefault("opened", [])
-        if not O or beat in told:
-            return "", "", []
-        told.append(beat)
-        return O["fact"], O["line"], quirks.must_words(O["line"], 1)

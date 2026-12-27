@@ -80,6 +80,7 @@ class FightSpec:
     characters: list = field(default_factory=list)   # (f508) the characters who fight, one player fighter each; the service's own when empty
     purpose: combat.Purpose | None = None            # (f765) what it is for beyond itself, in its row from the first save
     posts: dict = field(default_factory=dict)        # (c105) named allies who took positions before this fight.
+    floor_holder: str = ""                           # (f1056) who stands by and catches a character who would fall, by id
 
 
 @dataclass
@@ -190,7 +191,7 @@ class Captive:
 
 class FightService:
     def __init__(self, store, bus, party, dice, actor, world, now: Callable[[], int], characters: list | None = None,
-                 mentor_label: Callable[[str], str] | None = None, ally_label: Callable[[str, combat.Fighter], str] | None = None):
+                 holder_label: Callable[[str, str], str] | None = None, ally_label: Callable[[str, combat.Fighter], str] | None = None):
         self.store = store
         self._bus = bus                      # the session's bus; the current one when none is given
         self.party = party                   # PartyService: a hire going down is its decision (decide_down)
@@ -199,7 +200,7 @@ class FightService:
         self.world = world                   # read for the bestiary and a place's peoples
         self.now = now                       # the game's minute
         self.given = list(characters) if characters else None   # (f508) who fights as a player, when the caller or the fight's spec says
-        self.mentor_label = mentor_label     # (f842) the mentor as a character knows her, by the character's id (the scene's mentor_label)
+        self.holder_label = holder_label     # (f842, f1056) the floor's holder as a character knows them, by the character's id and theirs; '' for no record
         self.ally_label = ally_label         # (f853) an ally as a character knows them, by the character's id; '' for one with no person behind
 
     @property
@@ -286,15 +287,15 @@ class FightService:
         return target, ""
 
     def know(self, fight: combat.Combat) -> None:
-        """(f853) What each character fighting knows each ally with a person behind them as (Combat.known_as), by the cast: the mentor
-        of a fight that has her as mentor_label gives her, every other ally as ally_label gives them. Written at the fight's start and
-        resume, at every round's door, and before an order or a draught is given, so a line names an ally as they are known now."""
+        """(f853) What each character fighting knows each ally with a person behind them as (Combat.known_as), by the cast: whoever holds
+        the fight's floor, fighting or standing by, as holder_label gives them (f1056), every other ally as ally_label does. Written at the
+        fight's start and resume, at every round's door, and before an order or a draught is given, so a line names them as they are known now."""
         f, out = fight, {}
         for c, fi in self.cast(f):
             fi.mercy_ref = self.mercy_target(c)
             row = {}
-            if f.mentor and self.mentor_label is not None:
-                row[combat.mentor_id(f)] = self.mentor_label(c.id)
+            if f.floor_holder and self.holder_label is not None and (label := self.holder_label(c.id, f.floor_holder)):
+                row[f.floor_holder] = label
             if self.ally_label is not None:
                 for a in f.fighters:
                     if a.side == "ally" and a.id not in row and (label := self.ally_label(c.id, a)):
@@ -359,7 +360,7 @@ class FightService:
             spells.lock_days(me, ch, now)                 # (f397) a named spell cast within its days is not ready this fight
             mes.append(me)
         fight = combat.Combat(fighters=mes + list(spec.allies) + list(spec.enemies), players=[m.id for m in mes], place=spec.place,
-                              conditions=list(spec.conditions), purpose=spec.purpose)
+                              conditions=list(spec.conditions), purpose=spec.purpose, floor_holder=spec.floor_holder)
         fight.record = True                 # keep a breakdown of every blow for the window's combat log
         combat.fight_key(fight)             # (f500) the fight's serial, drawn once here from the ids stream: never by an estimate's copy, never
         #                                     by a mark read before the first blow, so the dice after it are the same whatever is estimated

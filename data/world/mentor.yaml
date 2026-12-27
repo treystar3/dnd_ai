@@ -1,26 +1,11 @@
-# The mentor: a travelling adventurer who happens to be in Parth on business of her own, sees a new blade with no guild badge,
-# and walks them through a first contract. The fixed beats and every fact about the rules are the engine's; the wording of her lessons is
-# here, in four builds (melee, ranged, caster, support) with two or three phrasings each, so the advice is always the same but she says it
-# the way she would to that kind of fighter. She may also be talked to at any time while she is with you; those replies are written by the
-# model from the locked fact sheet in `chat` below and from the engine's own rules, so she can't make up a rule, a price or a reward.
-# She knows how things work and will tell you exactly what to type, but she never knows she is in a game.
-# Her name, her sword's name and her own errand are placeholders to be settled later.
+# The mentor: an adventurer who is in Parth on business of her own, waiting for a party that is late. She takes a new character for one of
+# them, and goes along on their first contract: three wolves in the Greywood that are theirs to fight, and a troll that should not be there.
+# She is a person of the world like any other, talked to as anyone is. What is written here is who she is (`npc`), what she says of her own
+# accord and when (`day`), what is handed over (`gives`), and the words of the two set fights; every number and every step is the engine's
+# (engine/mentor.py, scenes/mentor_actions.py).
 
 name: &name Maren Holt
 unnamed: An armored woman        # what her lines are shown under until she gives her name (f273)
-frame:                           # how the narrator frames her words with what she is doing as she speaks (f274, scenes/world.py narrate_dialogue)
-  looks: "A broad-shouldered woman in her middle years in dark plate with gold detailing, a greatsword on her back and an enamelled A on her shoulder."
-  carries: [her greatsword, the A crest on her shoulder, her gauntlets]     # (f344) what is within her reach wherever she stands (engine/reach.py)
-  wary: "she does not yet know whether this stranger, who looks like a fighter, is a bandit"   # the moment, until the stranger has settled her
-  manner_cold: "cold, guarded and still; she gives nothing away and watches the player's hands and face"
-  manner_warm: "warm and wry, self-assured, observant, gently teasing, with a soft spot for newcomers she does not make a thing of"
-  shows: "how she listens and what she does as she speaks - often only a look or a pause, sometimes nothing. She handles her gear only when the moment gives her a reason. She does not touch the player or anything of theirs, hand anything over, go anywhere, or do anything that changes the scene; never her words or their meaning"
-  doing:
-    meeting: "standing in the player's path in the street, having just crossed to them"
-    board: "standing with the player in the guild hall, by the contract board"
-    hunt: "walking with the player, or standing with them in the Greywood"
-    harvest: "standing with the player over the kill in the Greywood"
-    done: "standing with the player"
 
 # (f859) Her journal line, chosen by the viewer's own lesson (engine/mentor.py journal_text): doc 48 J1 to J3, drafts for the owner.
 journal:
@@ -28,22 +13,42 @@ journal:
   after: "A-rank adventurer out of the capital. She saw you through your first contract and fought a troll beside you in the Greywood."
   known: "An adventurer out of the capital, waiting in Parth for a party that is late."
 
-# (f861) Where her lesson stands with the one speaking to her (doc 48 L1 to L5), handed only where true (engine/mentor.py stands_line).
+# (f1055) Where she stands with a character, in every answer of hers: the first that is true, by the records (engine/mentor.py stands). Told of her
+# in the third person, and "you" is the player's character. without: one who skipped the lesson, or took other work first. Beside it:
+#   since    how long she has known them
+#   looks    what anyone sees of them           armed    the weapon in their hands
 stands:
-  "": "You watch who comes into Parth. An armed stranger with no guild badge gets taken for a bandit here."
-  met: "You have spoken to this one once. They carry no badge yet."
-  board: "This one has joined the guild. There is a wolf hunt on the board you would start anyone on, and you mean to go along if they take it."
-  hunt: "You are along on this one's first contract, a wolf hunt in the Greywood. It is theirs to do. You do not fight their wolves. You will not let a blow kill them."
-  harvest: "You saw this one through their first contract."
+  new: "She has not met you before."
+  met: "You carry no badge yet, and she has seen nothing of what you can do."
+  board: "You have joined the guild. She has not seen you fight yet."
+  hunt: "She is along on your first contract, a wolf hunt in the Greywood. It is yours to do. She does not fight your wolves, and she will not let a blow kill you."
+  harvest: "The wolves of your first contract are dead, and she is with you until it is paid."
+  done: "She saw you through your first contract."
+  without: "The two of you have not been out together."
+  since: "She first met you {when}, and knows nothing of you but what you have told her."
+  looks: "You are {people_a}."
+  armed: "You carry {weapon_a}."
 
-# (f859) The turn's own line of her coming over (doc 48 beat 1), read if the passage is lost.
+# (f1055) What she can tell of a condition in a fight, and what it {does} by the rules (engine/mentor.py conditions): one they have (ails)
+# whatever they say to her, any other when they ask for it.
+conditions:
+  ails: "You are {status}. {status}: {does}"
+  text: "{status}: {does}"
+  asked: "What does {status} do to me?"
+  says:                                                   # where she has plainer words for it than the rules' own
+    bleeding: "every blow that lands on you opens the wound again. It closes by itself after a few turns of nothing landing on you, or at once with a bandage or a healing draught."
+
+# (f859) The turn's own line of her coming over (doc 48 beat 1), read if the passage is lost; (f1056) and told when a character she is not with takes her hunt.
 meeting:
   arrived: "{label} comes over to you."
 
 # (f1054) What she says unasked, in the order it can happen (docs/design/87_maren_a_mentor.md, engine/mentor.py moment_of): the first row
-# whose `when` is true of the moment, each once for a character. She is told of in the third person, and "you" is the player's character.
-#   {who} is what they know her as; {fee}, {weapon} and {weapon_a} are the engine's, the last two only for a row of `armed: yes`
-#   happened, around, know: what the request says has happened, is there, and bears on it. shape: one of these, else one of `npc.own`
+# whose `when` is true of the moment, each once for a character. She speaks once for each line typed: a later thing takes an earlier one's
+# place (f1056). She is told of in the third person, and "you" is the player's character. Every {slot} is the engine's (mentor.py SLOTS).
+#   when: words of the moment, each true of it: no is none, yes is any, a number is at least so many, a list is any of these.
+#     told: rows said or not yet. answered: a question answered, or answered so many days ago
+#   happened, around, know: what the request says has happened, is there, and bears on it; one written {when, text} only while it is true
+#   shape: one of these, else one of `npc.own`. mood: danger is a fight or worse, grave a loss. hands: what passes from hand to hand in it
 #   tells: what she is to say; any one of the words `says` shows that she did (none, it is not asked for again); her line, for when no call answers
 day:
   - id: meet
@@ -118,7 +123,346 @@ day:
       - {tell: "one posting on the board is the right first job for anyone: three wolves, in the Greywood", says: "wolf wolves", line: "There's a wolf hunt on that board. Three of them, out in the Greywood. It's the right first one."}
       - {tell: "she will walk out there with you if you take it", says: "walk walking come coming along", line: "Take it, and I'll walk out there with you."}
 
-# (f374) Who she is once the lesson is over and she is a person of the world (engine/mentor.py make_npc). The first playthrough met her
+  - id: taken
+    when: {event: taken}
+    hands: [draught, flask]
+    happened: "You have taken the wolf hunt off the board, and {who} is coming along. She has just put a healing draught in your hand, a small green flask off her own belt."
+    around: "the board, the door, a small green flask"
+    know: ["A healing draught closes a wound at once."]
+    tells:
+      - {tell: "the wolves are yours to fight, and she will be right there", says: "yours", line: "The wolves are yours. I'll be right there."}
+      - {tell: "the draught is for the first time you are badly hurt, and it is for drinking, not for saving", says: "drink drinking", line: "And that's for drinking, the first time it's bad. It's not for saving."}
+
+  - id: arrive
+    when: {event: arrived, place: wood, stage: hunt}
+    happened: "You and {who} have come in under the first trees of the Greywood. There are no wolves to be seen."
+    around: "a small knife, a half-cut bit of kindling, leaf mould, bark"
+    know: ["She has been cutting at a bit of kindling as she walked. It will be an animal, and she does not know which yet.", "She once tracked a wolf for three hours, and it was somebody's dog."]
+    tells:
+      - {tell: "where to look for wolves: tracks where the ground is soft, fur caught on bark", says: "track tracks fur prints", line: "They won't come and say hello. Look where the ground's soft, for tracks. Look for fur on the bark."}
+    asks: {id: buy, what: "what the first thing is that you'll buy when the clerk pays you", keeps: "the first thing they will buy with the pay", line: "What's the first thing you'll buy, when the clerk pays you?"}
+
+  # ------------------------------------------------------------ a fight she stands by: words only, and one story of her own at most
+  # quiet: she said nothing in the round before. A rescue, and a draught that has to be drunk, do not wait for it.
+  - id: found
+    when: {event: fight, fight: wolves}
+    shape: words
+    happened: "You have been found by {left_things}, coming in fast. The fight is yours. {who} has stepped back a pace."
+    around: "{left_things}, tree trunks, leaf mould"
+    mood: danger
+    tells:
+      - {tell: "she is right behind you", says: "behind", line: "I'm right behind you."}
+      - {tell: "take the closest one first", says: "closest nearest close", line: "Take the closest one first."}
+  - id: floor
+    when: {event: round, held: yes, handed: second}
+    hands: [draught, flask]
+    shape: words
+    happened: "A blow that would have killed you has landed, and {who} has got a hand in your collar and hauled you out from under it. You are on your feet with almost nothing left, and it is not over. She has pushed a healing draught into your hand."
+    around: "{left_things}, your collar, a small green flask"
+    mood: danger
+    tells:
+      - &has_you {tell: "she has you", says: "got have", line: "I've got you."}
+      - {tell: "drink it, now", says: "drink", line: "Drink that. Now."}
+  - id: floor
+    when: {event: round, held: yes, draught: yes}
+    shape: words
+    happened: "A blow that would have killed you has landed, and {who} has got a hand in your collar and hauled you out from under it. You are on your feet with almost nothing left, and it is not over. There is a healing draught in your pack, unopened."
+    around: "{left_things}, your collar, your pack"
+    mood: danger
+    tells:
+      - *has_you
+      - {tell: "drink the draught, now", says: "drink", line: "The draught. Drink it, now."}
+  - id: floor_again
+    when: {event: round, held: 2}
+    shape: words
+    happened: "It has happened again: a blow that would have killed you, and {who}'s hand in your collar. You are on your feet with almost nothing left."
+    around: "{left_things}, your collar"
+    mood: danger
+    tells:
+      - {tell: "that is {times} now", line: "That's {times}."}
+      - {tell: "you are to guard until you have your feet under you", says: "guard", line: "Guard. Just guard, till you've got your feet under you."}
+  - id: low
+    when: {event: round, low: yes, draught: yes, told: {floor: no}}
+    shape: words
+    happened: "You are badly hurt, and there is a healing draught in your pack, unopened."
+    around: "{left_things}, your pack"
+    mood: danger
+    tells:
+      - {tell: "drink the draught, now", says: "drink", line: "The draught! Drink it, now!"}
+  - id: onedown
+    when: {event: round, first_down: yes, quiet: yes}
+    shape: words
+    happened: "The first of them is down: {blow} did it. {left} left."
+    around: "{left_things}, one of them down"
+    mood: danger
+    tells:
+      - {tell: "that is one down, and it was a good one", says: "one down good", line: "One down. That was a good one."}
+      - {tell: "the rest are not going to wait while you look at it", says: "wait waiting look looking rest", line: "The rest won't wait while you look at it."}
+  - id: split
+    when: {event: round, split: yes, quiet: yes, told: {open: no}}
+    shape: words
+    happened: &two "You have hit one of them and then another, and all of them are still up."
+    around: "{left_things}, tree trunks"
+    mood: danger
+    tells:
+      - &one {tell: "stay on one of them until it drops", says: "one same stay finish", line: "Pick one! Stay on it till it drops!"}
+      - {tell: "she went from one to the next on her own first wolves, and all three bit her", says: "bit bitten", line: "I went round them all, my first time. All three bit me."}
+  - id: split
+    when: {event: round, split: yes, quiet: yes, told: {open: yes}}
+    shape: words
+    happened: *two
+    around: "{left_things}, tree trunks"
+    mood: danger
+    tells: [*one]
+  - id: unused
+    when: {event: round, unused: yes, quiet: yes}
+    shape: words
+    happened: "You have fought {rounds} rounds with plain blows, and have not once used {unused}."
+    around: "{left_things}, tree trunks"
+    mood: danger
+    tells:
+      - {tell: "use {unused}", says: "{unused}", line: "{unused}!"}
+      - {tell: "whatever you are saving it for, this is it", says: "saving save keeping keep waiting wait this", line: "Whatever you're saving it for, this is it."}
+  - id: open
+    when: {event: round, open: yes, quiet: yes, told: {split: no}}
+    shape: words
+    happened: &bitten "They have got to you {bites}, and you have not once guarded."
+    around: "{left_things}, your arms"
+    mood: danger
+    tells:
+      - &guard {tell: "guard, when more than one of them is on you", says: "guard", line: "Guard, when there's two on you!"}
+      - {tell: "she was in her third year before she learned that, and a goat taught her", says: "goat", line: "It took me three years to learn that, and a goat."}
+  - id: open
+    when: {event: round, open: yes, quiet: yes, told: {split: yes}}
+    shape: words
+    happened: *bitten
+    around: "{left_things}, your arms"
+    mood: danger
+    tells: [*guard]
+  - id: no_run
+    when: {event: refused, how: flee, fight: wolves}
+    shape: words
+    happened: "You have tried to run, and you were cut off before you had gone three steps."
+    around: "{left_things}, tree trunks"
+    mood: danger
+    tells:
+      - {tell: "nobody outruns a wolf, and she is still behind you", says: "outrun outruns run faster", line: "Nobody outruns a wolf. I'm still here. Turn round."}
+
+  - id: spared
+    when: {event: won, fight: wolves, short: yes}
+    happened: "The fight is over, and not every wolf is dead: you left {spared_things} breathing. The guild's contract is for three dead."
+    around: "{spared_things}, on the ground and breathing, your hands"
+    know: ["She has not seen anybody do that on a first hunt."]
+    tells:
+      - {tell: "the clerk pays for three, so the two of you look for more, the same way as before", says: "again more look find track", line: "The clerk pays for three. So we look again, same as before."}
+  - id: wolvesdown
+    when: {event: won, fight: wolves, short: no, alone: yes}
+    happened: "The wolves are dead, all three. You did it yourself: {who} never drew, and her sword is still on her back."
+    around: "three dead wolves, your knife, the wind"
+    know: &hides ["She grew up on the tanners' street in the capital, and cannot stand the smell of wet hide."]
+    tells: &saw
+      - {tell: "what you did best: {best}", says: "{best_words}", line: "{best_line}"}
+      - {tell: "what to do better: {worst}", says: "{worst_words}", line: "{worst_line}"}
+      - {tell: "the hides are worth coin, and she will be standing upwind while you skin them", says: "hide hides skin skinning skinned", line: "The hides are worth coin. I'll be over here while you skin them, upwind."}
+  - id: wolvesdown
+    when: {event: won, fight: wolves, short: no, alone: no}
+    happened: "The wolves are dead, all three. {who} never drew, and her sword is still on her back."
+    around: "three dead wolves, your knife, the wind"
+    know: *hides
+    tells: *saw
+
+  # ------------------------------------------------------------ the troll, the one fight she fights in
+  - id: troll
+    when: {event: fight, fight: troll}
+    shape: act_words
+    happened: "A troll has come out of the trees at you. There should be no trolls in the Greywood. {who} is already stepping in front of you, drawing her sword."
+    around: "a troll, tree trunks, her greatsword"
+    mood: danger
+    tells:
+      - {tell: "get behind her", says: "behind", line: "That's a troll. Get behind me."}
+  - id: hurt
+    when: {event: round, fight: troll, phase: hurt}
+    shape: words
+    happened: "The troll's blow has landed on {who}, and not on you. She has its arm locked against her sword, and both her hands are full. She is hurt. The strap of her pouch has torn, her healing draught has rolled over to you, and you have it in your hand."
+    around: "a troll, her greatsword, a small green flask in your hand"
+    mood: danger
+    tells:
+      - {tell: "both her hands are full", says: "hands", line: "My hands are full."}
+      - {tell: "you are to give her the draught you have just picked up", says: "draught flask", line: "That draught. Give it here."}
+  - id: held
+    when: {event: round, fight: troll, phase: held}
+    shape: [words_act, act_words]
+    happened: "{who} has the troll held against the flat of her sword. She will not let go of it to swing until she knows you are out of its reach. One word from you that you are clear, and she will."
+    around: "a troll, her greatsword"
+    mood: danger
+    tells:
+      - {tell: "she has it held", says: "got have hold holding held", line: "I've got it."}
+      - {tell: "you are to say when you are clear", says: "clear", line: "Say when you're clear."}
+  - id: trolldead
+    when: {event: won, fight: troll, gave_draught: yes}
+    happened: "The troll is dead: {who} killed it, with one stroke. When both her hands were full you got the draught into her, and that is why she is standing. Now it is over. She has sat down against a tree, and her hands will not keep still."
+    around: &shaking "a dead troll, a tree, a small knife, a half-cut bit of kindling"
+    know: &wood ["Her hands always shake after a fight. They stop when there is wood in them, so she has got out the knife and the kindling."]
+    tells:
+      - {tell: "thank you: it is years since anybody had to get a draught into her", says: "thank thanks owe", line: "Thank you. It's years since anybody had to do that for me."}
+      - &hour {tell: "she is not walking anywhere until she has sat by a fire for an hour, and you are to sit down as well", says: "fire hour", line: "I'm not walking anywhere until I've had an hour by a fire. Sit down."}
+  - id: trolldead
+    when: {event: won, fight: troll, gave_draught: no, draught: yes}
+    happened: "The troll is dead: {who} killed it, with one stroke. The draught that rolled over to you is still in your pack. Now it is over. She has sat down against a tree, and her hands will not keep still."
+    around: *shaking
+    know: *wood
+    tells:
+      - {tell: "you are to keep the draught: she got by without it", says: "keep", line: "Keep the draught. I got by without."}
+      - *hour
+  - id: trolldead
+    when: {event: won, fight: troll, gave_draught: no, draught: no}
+    happened: "The troll is dead: {who} killed it, with one stroke. The draught that rolled over to you is gone, and she never had it. Now it is over. She has sat down against a tree, and her hands will not keep still."
+    around: *shaking
+    know: *wood
+    tells:
+      - {tell: "she had hoped that draught was coming her way, and she managed", says: "draught flask managed", line: "I thought that draught was coming my way. I managed."}
+      - *hour
+
+  # ------------------------------------------------------------ after
+  - id: fire
+    when: {event: rested, place: wood, troll: yes}
+    happened: "You and {who} are sitting by a small fire, out of the wind. The big sword is across her knees."
+    around: "a small fire, the sword, an apple, her knife"
+    know: &secret ["She has never told anybody here this, and she is telling you."]
+    mood: grave
+    tells: &ansa
+      - {tell: "the sword was Ansa Pike's, who taught her this work", says: "ansa", line: "This was Ansa Pike's. She taught me."}
+      - {tell: "Ansa was found with a full healing draught still on her belt, because she had been saving it", says: "draught saving saved flask", line: "They found her with a full draught on her belt. She'd been saving it."}
+      - {tell: "that is why you had yours before the wolves, and not after", says: "yours why before", line: "That's why you had yours before the wolves, and not after."}
+  - id: evening
+    when: {event: hall, desk: shut, owed: yes}
+    happened: "You are both back in Parth, at the guild house, and the clerk has gone home for the night."
+    around: "a table, a candle, a letter half written, a pen"
+    know: ["Her younger brother keeps accounts in the capital."]
+    tells:
+      - {tell: "the clerk is back at eight, and pays then", says: "eight morning", line: "The clerk's back at eight. You'll be paid then."}
+      - {tell: "there are beds at the Tilted Plough", says: "plough bed beds", line: "There are beds at the Tilted Plough."}
+      - &books {tell: "the letter is to her younger brother, who believes that she keeps the guild's books", says: "brother", line: "I'm writing to my brother. He thinks I keep the guild's books."}
+    asks: {id: brother, what: "what she should tell him she did today", keeps: "what she should tell her brother she did", line: "What do I tell him I did today?"}
+  - id: parting
+    when: {event: paid, handed: keepsake}
+    hands: &carved ["{animal}", carving, animal, kindling, wood]
+    happened: "You have handed in the wolf hunt and been paid. It is your first contract, done. {who} has finished the bit of kindling: it is a small wooden {animal}, and she has just put it in your hand, to keep."
+    around: "the clerk's desk, your coins, a small wooden {animal}"
+    know: &told_buy
+      - {when: {answered: buy}, text: "You told her the first thing you would buy was this: {buy}."}
+    tells: &why
+      - {tell: "why it is {animal_a}: {animal_why}", says: "{animal_words}", line: "It's {animal_a}. {animal_line}"}
+      - {tell: "she is staying in Parth a while yet, and she will be here, at the table by the door", says: "staying stay table door", line: "I'm staying a while yet. I'll be here, at that table by the door."}
+  - id: parting
+    when: {event: hall, handed: keepsake}
+    hands: *carved
+    happened: "You have come into the guild house, and the wolf hunt, your first contract, is done and paid. {who} has finished the bit of kindling: it is a small wooden {animal}, and she has just put it in your hand, to keep."
+    around: "a table by the door, a mug, a small wooden {animal}"
+    know: *told_buy
+    tells: *why
+
+  # ------------------------------------------------------------ the days she stays: one of these a visit
+  - id: going
+    when: {event: hall, stage: done, through: yes, last_day: yes}
+    happened: "You have come into the guild house. {who} has her pack on the table, and it is packed."
+    around: "a packed pack, a table by the door, an empty mug"
+    know: ["Dov and Linnet never came. Every cart has been turnips."]
+    tells:
+      - {tell: "no cart is going to bring Dov and Linnet, so she is going up the road at first light, to look for them", says: "road looking light", line: "No cart's going to bring them. I'm going up the road at first light, to look."}
+  - id: fire
+    when: {event: hall, stage: done, through: yes, troll: yes, close: yes}
+    happened: "You have come into the guild house. {who} is at the table by the door with the big sword across her knees, wiping it down."
+    around: "a table by the door, the sword, a rag"
+    know: *secret
+    mood: grave
+    tells: *ansa
+  - id: answered
+    when: {event: hall, stage: done, through: yes, answered: {brother: 3}}
+    happened: "You have come into the guild house. {who} has a letter from her brother open on the table."
+    around: "a table by the door, a mug, a letter"
+    know: ["Her younger brother, Wilf, keeps accounts in the capital and believes she keeps the guild's books. You told her to tell him this: {brother}."]
+    tells:
+      - {tell: "her brother has written back. He does not believe a word of it, and he wants to know who you are", says: "brother wilf believe believes", line: "My brother's written back. He doesn't believe a word of it. He wants to know who you are."}
+  - id: bought
+    when: {event: hall, stage: done, through: yes, days: 1, answered: buy}
+    happened: "You have come into the guild house, and {who} looks up from the table by the door."
+    around: "a table by the door, a mug, the road outside"
+    know: ["You told her the first thing you would buy was this: {buy}."]
+    asks: {id: bought, what: "about what you were going to buy: whether you ever bought it", keeps: "whether they bought what they said they would", line: "Did you ever buy it? What you said you would?"}
+  - id: mug
+    when: {event: hall, stage: done, through: yes, days: 2}
+    happened: "You have come into the guild house. {who} is at the table by the door, with two mugs on it, and nobody has drunk out of the second."
+    around: "a table by the door, two mugs, an empty chair, the road outside"
+    know: ["She has a mug poured every evening for whichever of her party gets there first."]
+    tells:
+      - {tell: "the second mug was for Dov, and it has gone cold, so you may as well have it", says: "mug cold drink have", line: "That one's Dov's. It's gone cold. You may as well have it."}
+  - id: writing
+    when: {event: hall, stage: done, through: yes, days: 1, desk: shut, told: {evening: no}}
+    happened: "You have come into the guild house in the evening. {who} is at the table by the door with a letter half written."
+    around: "a table, a candle, a letter half written, a pen"
+    know: ["Her younger brother keeps accounts in the capital."]
+    tells: [*books]
+    asks: {id: brother, what: "what she should tell him she did in the Greywood", keeps: "what she should tell her brother she did", line: "What do I tell him I did out there?"}
+
+# ---------------------------------------------------------------- what the engine hands over (f1056)
+# The first that is true and that a character has not had is handed to them, whatever is said after: a good, or the keepsake chosen from
+# `keepsakes`. note: the game's own word of it, always told.
+gives:
+  - {id: draught, when: {event: taken}, item: healing_draught, note: "{who} hands you a healing draught."}
+  - {id: second, when: {event: round, held: yes, draught: no}, item: healing_draught, note: "{who} pushes a healing draught into your hand."}
+  - {id: hers, when: {event: round, fight: troll, phase: hurt}, item: healing_draught, note: "{who}'s healing draught has rolled over to you, and you have picked it up."}
+  - {id: keepsake, when: {event: paid}, item: keepsake, note: "You have a small wooden {animal}."}
+  - {id: keepsake, when: {event: hall, stage: done, through: yes}, item: keepsake, note: "You have a small wooden {animal}."}
+
+# ---------------------------------------------------------------- what she saw them do (engine/noticing.py words, over the fights of the hunt)
+# Of each the first that is true, and the last always is. Its texts fill the slots they are named for.
+saw:
+  best:
+    - {when: {killed_with: yes}, best: "you put the first one down with {killed_with}", best_words: "{killed_with} down", best_line: "{killed_with}. That was the one."}
+    - {when: {guards: 2}, best: "you guarded, more than once, with teeth coming at you", best_words: "guard guarded held stood", best_line: "You guarded. Most people don't, the first time."}
+    - {when: {touched: hardly}, best: "they hardly touched you", best_words: "touched touch hardly", best_line: "They hardly touched you."}
+    - {when: {downs: yes}, best: "you got up again, and went back at them", best_words: "up back", best_line: "You got up again, and went back at them."}
+    - {when: {stayed: yes}, best: "you stayed on one until it dropped", best_words: "stayed stay", best_line: "You stayed on one till it dropped."}
+    - {best: "you saw it through, all three of them", best_words: "through three", best_line: "You saw it through. All three."}
+  worst:
+    - {when: {downs: yes}, worst: "guard when you are that badly hurt: she had to catch you {times}", worst_words: "guard catch caught", worst_line: "Guard, when you're that badly hurt. I had to catch you {times}."}
+    - {when: {guards: no, touched: badly}, worst: "guard, when more than one of them is on you: you never did, not once", worst_words: "guard guarded", worst_line: "Guard, when there's two on you. You never did, not once."}
+    - {when: {unused: yes}, worst: "use {unused}: you had it the whole time", worst_words: "{unused}", worst_line: "You had {unused} the whole time. Use it."}
+    - {when: {split: yes}, worst: "stay on one until it drops: you went from one to the next, and they all stayed up", worst_words: "stay next another", worst_line: "Stay on one till it drops. You went from one to the next, and they all stayed up."}
+    - {worst: "nothing that she could find, and she looked", worst_words: "nothing anything looked find fix better", worst_line: "What to do better? Nothing. I looked."}
+
+# the keepsake, an animal cut out of kindling: the first that is true of how they fought
+keepsakes:
+  - {animal: wolf, when: {spared: yes}, animal_why: "you left one of them alive, and she had not seen that done before", animal_words: "left let alive live spared", animal_line: "You left one alive. I hadn't seen that done before.", because: "you left one of the wolves alive"}
+  - {animal: hare, when: {downs: yes}, animal_why: "you went down {times}, and you were quick getting up", animal_words: "down up quick", animal_line: "You went down {times}, and you were quick getting up.", because: "you went down {times}, and were quick getting up"}
+  - {animal: hedgehog, when: {guards: 3}, animal_why: "every time the wolves came at you your guard was up, and they hurt their mouths on it", animal_words: "guard guarded", animal_line: "Your guard was up every time they came, and they hurt their mouths on it.", because: "your guard was up every time the wolves came, and they hurt their mouths on it"}
+  - {animal: badger, when: {guards: no, touched: badly}, animal_why: "you never once guarded, and walked straight at everything", animal_words: "guard guarded straight walked", animal_line: "You never guarded once. You walked straight at everything.", because: "you walked straight at everything"}
+  - {animal: magpie, when: {used: 3}, animal_why: "you tried one trick after another", animal_words: "tried trick tricks", animal_line: "You tried one trick, and then another, and then another.", because: "you tried one trick after another"}
+  - {animal: otter, when: {touched: hardly}, animal_why: "they could hardly get their teeth into you", animal_words: "teeth touch touched catch", animal_line: "They could hardly get their teeth into you.", because: "the wolves could hardly get their teeth into you"}
+  - {animal: fox, animal_why: "it was going to be a wolf, for the wolves, and the ears came out wrong", animal_words: "wolf ears", animal_line: "It was going to be a wolf. The ears came out wrong.", because: "it was going to be a wolf, and the ears came out wrong"}
+keepsake_item:
+  name: "a small wooden {animal}"
+  description: "{animal_a} no longer than your thumb, cut from a bit of kindling. Maren Holt made it on your first contract, because {because}."
+
+# ---------------------------------------------------------------- what she is at while she goes along, seen by whoever writes of the place
+activities:
+  walk: "beside you, cutting at a bit of kindling with a small knife"
+  hunt: "a few steps behind you, a small knife and a bit of kindling in her hands, watching the ground"
+  fight: "a pace behind you, her sword still on her back"
+  troll: "between you and the troll, her greatsword drawn"
+  harvest: "standing upwind of the dead wolves"
+  rest: "sitting with her sword across her knees, cutting at a bit of kindling"
+
+# ---------------------------------------------------------------- what she keeps of it, in her own words: {them} is the character
+remembers:
+  wolves: "{them} killed the wolves in the Greywood, on a first contract. I stood by and never drew."
+  caught: "{them} killed the wolves in the Greywood, on a first contract. I stood by, and I had to catch {them} {times}."
+  spared: "{them} left {spared_things} alive in the Greywood, on a first contract."
+  draught: "I had both hands full of a troll, and {them} got a healing draught into me."
+  paid: "{them} handed in that first contract and was paid. I gave {them} a small wooden {animal}."
+
+# (f374) Who she is once the lesson is over and she is a person of the world (npc/authored.py). The first playthrough met her
 # at the hall afterwards as a stranger: the engine had drawn her a townsperson's voice kit (short sentences, never asks back, says
 # madam, refuses by excuse, counts everything) and a stance (a grievance that keeps coming up whatever they ask), so the woman who had
 # teased the player through a troll fight answered in six-word lines and harped on 'those boys of yours'. A person written by hand keeps
@@ -134,24 +478,153 @@ npc:
   epithet: an armored woman
   description: "A broad-shouldered woman in her middle years in dark plate with gold detailing and a greatsword on her back."
   protected: true
-  # (f857) What she is handed (doc 48 K1 to K5), never shown; (f861) read for her replies by npc/authored.py known_lines, a row with
-  # `about` only when the line is about it. K5 is a copy of engine/mentor.py's, which row M18 deletes.
+  # (f1055) What she knows, for her answers (npc/authored.py known_lines): a row is handed over when what was said to her asks for it, as the
+  # lines in `asked` do, and its `when` is true (engine/mentor.py now). Told of her in the third person, as `day` is, and never shown as it stands.
   knows:
-    - id: K1
-      text: "Your party is out of the capital and was due in Parth days ago. They have not come and have sent no word. You are staying some days yet, in case they do."
-    - id: K2
-      text: "Trolls keep to the hills and the old deep woods, far to the north. One in the Greywood is wrong."
-    - id: K3
-      text: "You have seen more go wrong on the roads these last seasons than you used to, and it is part of why the capital sent you south."
-    - id: K4
-      text: "You will not join anyone's party while you wait for your own."
-    - id: K5
-      text: "MOTIVATION (yours, private): you have seen too many newcomers hurt or killed over things nobody bothered to show them, and helping the capable ones has become a habit you do not make a sentimental thing of. If asked why you help, put it your own way, and wave off thanks."
-      about: "why she is helping the player, what she gets out of it, why she cares or bothers with a newcomer"
-  # (f382) Once the lesson is over she leaves Parth and goes on with the work the capital sent her south to do. Her record is kept (what
-  # she remembers of the player, her voice) but she is in no place: `gone` says where she went, and Parth hears it as news.
-  gone: "left Parth on the work the capital sent her south to do"
-  news: "Maren Holt, the A-rank adventurer out of the capital, has left Parth on business of her own."
+    - {id: K1, when: {last_day: no}, text: "She is waiting in Parth for her own party, Dov and Linnet, who were due days ago. They have not come and have sent no word. She is staying some days yet, in case they do.",
+       asked: ["What brings you to Parth?", "Who are you waiting for?", "How long will you be here?", "Where is your party?", "Are you leaving soon?", "What are you doing here?"]}
+    - {id: K1_last, when: {last_day: yes}, text: "Her own party, Dov and Linnet, never came. She is going up the road at first light, to look for them.",
+       asked: ["What brings you to Parth?", "Who are you waiting for?", "Where is your party?", "Are you leaving soon?", "Where are you going?", "Why is your pack on the table?"]}
+    - {id: carts, when: {last_day: no}, text: "She looks up at every cart that comes in. So far it has been turnips.",
+       asked: ["Why do you keep looking at the road?", "What are you looking for out there?", "What is it with the turnips?", "You look sad."]}
+    - {id: party, text: "Dov has the map and cannot read it. Linnet can, and will not say so.",
+       asked: ["Tell me about Dov and Linnet.", "What are your friends like?", "Who do you travel with?"]}
+    - {id: K2, when: {troll: no}, text: "Trolls keep to the hills and the old deep woods, far to the north.",
+       asked: &trolls ["Do trolls come this far south?", "What was that thing doing here?", "Where do trolls live?", "What does a troll here mean?"]}
+    - {id: K2_seen, when: {troll: yes}, text: "Trolls keep to the hills and the old deep woods, far to the north. One in the Greywood is wrong, and she does not know why it was there.", asked: *trolls}
+    - {id: that_troll, when: {troll: yes}, text: "The thing that came out of the trees was a troll, and it is dead: her sword saw to that. She has killed a few of them, up north, and never one this near a town.",
+       asked: ["What was that thing?", "What was that?", "Is it dead?", "Are there more of them?", "Have you fought one before?"]}
+    - {id: K3, text: "She has seen more go wrong on the roads these last seasons than she used to, and it is part of why the capital sent her south.",
+       asked: ["What news is there?", "Are the roads safe?", "Why did the capital send you here?", "How are things in the kingdom?"]}
+    - {id: K4, text: "She will not join anyone's party while she waits for her own.",
+       asked: ["Will you join my party?", "Come with me.", "Can you come along next time?", "Would you work for me?"]}
+    - {id: K5, text: "She has seen too many newcomers hurt or killed over things nobody bothered to show them. If she is asked why she helps, she puts it her own way, and waves off thanks.",
+       asked: ["Why help someone like me?", "What's in it for you?", "Why do you bother with me?", "Why are you talking to me?"]}
+    - {id: thanks, when: {gave_draught: no}, text: "She is no good at being thanked, and finds something of yours to mend instead.",
+       asked: &thanked ["Thank you for everything.", "I owe you one.", "You saved my life.", "You're a good friend.", "I'll miss you."]}
+    - {id: thanks_even, when: {gave_draught: yes}, text: "She is no good at being thanked. She counts it even: you got the draught into her when both her hands were full of troll.",
+       asked: *thanked}
+    - {id: again, when: {last_day: yes}, text: "She does not know when she will be back this way. She thinks she will be, and it is not a thing she says to people.",
+       asked: ["Will I see you again?", "When are you coming back?", "Don't go.", "I'll miss you."]}
+    - {id: mistaken, when: {stage: met}, text: "She took you for one of her own two because you walked in as if you had somewhere to be, and nobody in Parth does.",
+       asked: ["Who did you think I was?", "Do I know you?", "Do I look like your friends?", "Why did you wave at me?"]}
+    - {id: woke, when: {stage: [new, met, board, hunt]}, text: "The guild asks nobody who they were before. She likes that about it. She woke up in a turnip cart once herself, and never found out whose.",
+       asked: ["I don't remember anything.", "I woke up in a field.", "I don't know who I am.", "I have nothing."]}
+    - {id: here_yet, when: {last_day: no, stage: [harvest, done]}, text: "She is in Parth some days yet, and at the table by the door of the guild house every evening.",
+       asked: ["Will I see you again?", "Will you be here tomorrow?", "Are you staying?", "Goodbye, Maren."]}
+    - {id: coin, text: "She does not lend coin. The last of it she lent was to Dov, and it went on the map.", asked: ["Can you lend me some money?", "Give me some gold.", "Would you pay the fee for me?"]}
+    - {id: here_first, when: {stage: [new, met]}, text: "She was standing here first. This is where the carts come in, and she is not moving until one of them has her party on it.",
+       asked: &alone ["I don't need your help.", "I'll go by myself.", "Go away.", "Stop following me.", "I can look after myself."]}
+    - {id: alone, when: {stage: [board, hunt]}, text: "She walks the same road whether anyone wants the company or not. The wolves are yours all the same.",
+       asked: *alone}
+    - {id: first, text: "She was sick in a bucket before her own first contract. It was rats in a cellar, and the rats won.",
+       asked: ["Were you scared on your first job?", "What was your first hunt like?", "I'm no good at this.", "I'm frightened."]}
+    - {id: rank, text: "The A on her shoulder is her rank in the guild, and only S is above it. She failed the test for the D rank twice. It took her years, and she got here by not stopping.",
+       asked: ["How good are you?", "What is an A rank?", "How did you get that badge?", "What does the letter on your crest mean?", "Who are you, anyway?"]}
+    - {id: home, text: "She grew up on the tanners' street in the capital, and scraped hides until she was nineteen. She cannot stand the smell of wet hide. Then a woman came through who wanted two packs carried, and she went, because the woman was going somewhere else.",
+       asked: ["Where did you grow up?", "What did you do before this?", "How did you become an adventurer?", "Tell me about the capital.", "What is your story?"]}
+    - {id: stories, text: "Her stories are all against herself. She guarded a bridge all night once, for good coin, and it was the wrong bridge. She tracked a thief through the snow for two days by his boots, and they were her own. She hid from a bear in a barrel, and the bear sat down on it.",
+       asked: ["Tell me a story.", "What is the stupidest thing you ever did?", "Make me laugh.", "What is the worst thing that ever happened to you?"]}
+    - {id: fear, when: {close: no}, text: "Asked what frightens her, she says ladders, and means it: she fell off one on the way to the test for the D rank.",
+       asked: &afraid ["Are you ever scared?", "What are you afraid of?", "What is the scariest thing you ever fought?"]}
+    - {id: fear_true, when: {close: yes}, text: "What frightens her is a cart coming in with one of her party on it, and not the other.", asked: *afraid}
+    - {id: age, text: "Asked how old she is, she says that her knees are older.", asked: ["How old are you?", "Aren't you a bit old for this?", "How long have you been doing this?"]}
+    - {id: plate, text: "The plate is dark because she got tired of polishing it. The gold on it was there when she bought it, and it was the cheapest one that fitted.",
+       asked: ["Nice armor.", "Where did you get that armor?", "Is that armor heavy?", "Are you rich?"]}
+    - {id: eat, text: "She has eaten worse than anything you could offer her, and asked for more of it.", asked: ["Are you hungry?", "Can I buy you a drink?", "What do you like to eat?"]}
+    - {id: brother, text: "Her younger brother, Wilf, keeps accounts in the capital, and believes she keeps the guild's books. She told him about a real day of hers once, and he did not sleep for a week. She writes to him every month, and it is mostly true.",
+       asked: ["Do you have any family?", "Who is the letter for?", "Tell me about Wilf.", "What are you writing?", "Why don't you tell him the truth?"]}
+    - {id: love, text: "She is on her own, and never married. There was a cooper once, a kind man, who wanted her home by supper. She sent him a very good barrel when he married.",
+       asked: ["Do you have a husband?", "Are you single?", "Is there someone you love?", "You're very pretty.", "Do you have children?"]}
+    - {id: evenings, text: "Of an evening she sits at the table by the door in the guild house, and looks up every time it goes. She has read the notices on the board so often that she could sing them.",
+       asked: ["What do you do all day?", "Aren't you bored here?", "Where will you be tonight?", "Do you like it in Parth?"]}
+    - {id: sword, when: {told: {fire: no}}, text: "The sword was somebody else's before it was hers. Whose, and how she came by it, is a thing for a fire and an hour to sit by it, and she says so.",
+       asked: &blade ["That's a big sword.", "Where did you get your sword?", "Does your sword have a name?", "Can I hold your sword?"]}
+    - {id: sword_told, when: {told: {fire: yes}}, text: "The sword was Ansa Pike's. It has no name. Ansa called it the plank.", asked: *blade}
+    - {id: taught, when: {told: {fire: no}}, text: "One woman taught her this work, years ago, and is dead. It is not a thing she tells standing up.",
+       asked: ["Who taught you to fight?", "How did you learn this?", "Did you have a teacher?"]}
+    - {id: ansa, when: {told: {fire: yes}}, text: "Ansa Pike stood no higher than her shoulder, and made her carry both packs for a year before she let her touch the sword. She sang on the road, badly. She was found with a full healing draught on her belt.",
+       asked: ["Who taught you to fight?", "How did you learn this?", "What was Ansa like?", "Who was Ansa Pike?", "What happened to her?"]}
+    - {id: misses, when: {told: {fire: yes}}, text: "She misses Ansa most on a long road, because nobody sings.",
+       asked: ["Do you miss her?", "I'm sorry about Ansa.", "I'm sorry.", "Were the two of you close?"]}
+    - {id: wood, when: {keepsake: no}, text: "She cuts small animals out of kindling as she walks, and never knows which one it is until it is nearly done. This one is not nearly done.",
+       asked: &carving ["What are you making?", "What will it be when it's done?", "What's with the knife and the wood?"]}
+    - {id: wood_next, when: {keepsake: yes}, text: "She has started on another bit of kindling. So far it is a turnip.", asked: *carving}
+    - {id: hands, text: "Her hands shake after a fight, every time. They stop when there is wood in them.",
+       asked: ["Why do your hands shake?", "Do you ever get afraid?", "Were you frightened?", "Are you all right?"]}
+    - {id: draught, when: {draught: yes, fight: no}, text: "A healing draught closes a wound at once. It is for the first time you are badly hurt, and it is no use to anybody in the pack.",
+       asked: ["What is this flask for?", "When do I use the potion?", "Can I keep the draught for later?"]}
+    - {id: draught_later, when: {fight: [wolves, other], draught: yes, low: no}, text: "You are {hurt}, and that is not what the healing draught is for. It is for when you are badly hurt, and then at once.",
+       asked: &heal ["Should I heal?", "I'm bleeding!", "Do I drink the potion now?", "When do I use the draught?"]}
+    - {id: draught_none, when: {fight: [wolves, other], draught: no}, text: "You are {hurt}, and there is no healing draught left in your pack. What you have lost you get back afterwards, by resting. Now you make it stop: put the wolf down, or guard.", asked: *heal}
+    - {id: mend, when: {fight: no}, text: "Wounds close slowly while you sit still, and all the way in a night's sleep in a bed.",
+       asked: ["I'm hurt.", "How do I get my health back?", "I need to rest.", "Where can I sleep?"]}
+    - {id: why_yours, when: {stage: [board, hunt, harvest, done]}, text: "She could have the wolves dead in a breath, and you would have learned what her sword does, and nothing of what you can do.",
+       asked: ["Why aren't you fighting?", "Why don't you kill them yourself?", "Can't you do it for me?", "You could have done that the whole time?"]}
+    - {id: fighting, when: {fight: ["", wolves, other]}, text: "What she tells anyone about wolves: one at a time, and stay with it until it is down. The hardest strokes first. A guard when two come at once, which takes the worst out of a bite.",
+       asked: ["How do I fight better?", "What should I do when they come at me?", "Teach me something.", "How do I kill a wolf?", "Is there anything I should know?", "Is there anything I should know before we find them?", "What do I do?!", "Help me!"]}
+    - {id: missing, text: "Against an even foe about {lands} blows in ten land. What helps is getting better at whatever your weapon asks of you, standing higher up than they do, and, with a bow, not letting them get on top of you.",
+       asked: ["Why do I keep missing?", "How do I hit them more?", "I can't hit anything.", "I missed again."]}
+    - {id: teach, when: {stage: [new, met]}, text: "She would sooner show you on a real one than talk about it. You get the badge, you take the wolf hunt off the board, and she comes along.",
+       asked: ["Can you teach me to fight?", "Can you show me how?", "Will you train me?", "I have never done this before."]}
+    - {id: teach_board, when: {stage: board}, text: "She would sooner show you on a real one than talk about it, and three wolves are the right size to learn on. You take the hunt off the board, and she comes along.",
+       asked: ["Can you teach me to fight?", "Will you train me?", "I have never done this before.", "Why the wolves?", "Why not something bigger?"]}
+    # beside a fight, how it goes is always told, whatever the line
+    - {id: now, when: {fight: [wolves, other]}, text: "The fight is on, {left_things} against you, and you are {hurt}."}
+    - {id: now_low, when: {fight: [wolves, other], low: yes}, text: "You are badly hurt, and there is a healing draught in your pack. This is what it is for. You are to drink it, now."}
+    - {id: now_fine, when: {fight: [wolves, other], low: no, open: no, split: no, unused: no}, text: "She has been watching for something to tell you to do better, and so far she has not found it.",
+       asked: ["Am I doing this right?", "How am I doing?", "Is this working?"]}
+    - {id: now_open, when: {fight: wolves, open: yes}, text: "They have got to you {bites}, and you have not once guarded."}
+    - {id: now_split, when: {fight: wolves, split: yes}, text: "You have hit one of them and then another, and all of them are still up."}
+    - {id: now_unused, when: {fight: wolves, unused: yes}, text: "You have not once used {unused}, and it is ready."}
+    - {id: her_troll, when: {fight: troll, phase: ["", hurt]}, text: "The troll is hers to fight, and you are {hurt}. You are to stay out of its reach, and to hit it when it is looking at her."}
+    - {id: her_troll_held, when: {fight: troll, phase: held}, text: "You are {hurt}, and standing where her sword has to go. You are to get clear of the troll, and to tell her when you are."}
+    - {id: did, when: {stage: harvest}, text: "What you did best was this: {best}. What you could do better: {worst}.",
+       asked: ["How did I do?", "Was that any good?", "Did I do that right?", "What did I do wrong?"]}
+    # what comes next, by where the two of them stand: told when it is asked for
+    - {id: next_met, when: {stage: [new, met]}, text: "The guild house is the old granary, off the square. {fee} and a name in the register buys the badge, and with the badge there is paid work on the board. Without one, people here take someone armed for a bandit.",
+       asked: ["What should I do now?", "What should I do first?", "Where can I earn some money?", "How does someone join the guild?", "Where do I go from here?", "What do you want from me?"]}
+    - {id: next_board, when: {stage: board}, text: "The one to take is the wolf hunt: three wolves in the Greywood. Nothing else on the board in the guild house is for a first day. You take it off the board, and she comes along.",
+       asked: ["What should I do now?", "Which job should I take?", "Which one should I take?", "What is on the board?", "Where do we start?"]}
+    - {id: next_walk, when: {stage: hunt, place: [street, room, hall, afield]}, text: "The Greywood is half an hour's walk, northwest of Parth. She goes when you go.",
+       asked: ["What should I do now?", "Where are we going?", "How far is it?", "Which way to the wolves?"]}
+    - {id: next_look, when: {stage: hunt, place: wood, fight: no}, text: "You are there: this is the Greywood. The wolves have still to be found: tracks where the ground is soft, fur caught on bark.",
+       asked: ["What should I do now?", "How do we find the wolves?", "What do tracks look like?", "Where do I look?", "How far is it?", "Are we there yet?"]}
+    - {id: next_skin, when: {stage: harvest, troll: no, fight: no}, text: "The hides are worth coin once the wolves are skinned. After that it is half an hour back to Parth, and the clerk pays.",
+       asked: ["What should I do now?", "What do I do with the dead wolves?", "Are these worth anything?", "Are we done here?", "How far is it back?"]}
+    - {id: next_pay, when: {stage: harvest, troll: yes}, text: "The clerk pays for the wolves at the desk in the guild house in Parth, from eight in the morning until six in the evening.",
+       asked: ["What should I do now?", "Who pays me for this?", "Where do I turn in the contract?", "When do I get my money?"]}
+    - {id: pay, when: {stage: [board, hunt, harvest]}, text: "The wolf hunt pays {pay}.",
+       asked: ["What does it pay?", "How much will I get for this?", "Is it worth the money?"]}
+    - {id: next_work, when: {stage: done, posted: yes}, text: "Of what is on the board now for your letter, this is the one she would start you on: {posted}. You do it without her.",
+       asked: &next ["What should I do now?", "What should I do after this?", "Is there more work?", "What is on the board?"]}
+    - {id: next_none, when: {stage: done, posted: no}, text: "The board in the guild house has other work on it now, and other people to do it with.", asked: *next}
+    - {id: animal, when: {keepsake: yes}, text: "She cut the small wooden {animal} for you, and it is yours to keep. It is {animal_a} for this: {animal_why}.",
+       asked: ["Why a hare?", "What is this you gave me?", "Why did you make me this?", "What does the carving mean?", "I love the carving."]}
+    # what she can teach of the guild and of getting on, by the rules
+    - {id: ranks, text: "The ranks go F, E, D, C, B, A and S, and everyone starts at F. To be made E you have to be level {e_level} with {e_done} contracts done, and then an examiner at the guild house fights you, to see what you can do. It is not to the death.",
+       asked: ["How do I get a better rank?", "How do I get promoted?", "What do the letters on the badges mean?", "How do I get to be like you?"]}
+    - {id: trade, text: "An adventurer does what the board says, for coin: hunts what has to be hunted, fetches things, looks for people. It is mostly walking.",
+       asked: ["What does an adventurer do?", "What is this guild?", "What is the work like?"]}
+    - {id: spend, text: "She would put the first coin into another healing draught, and the next into whatever of yours lets the rain in.", asked: ["What should I buy?", "What should I spend this on?", "Do I need better gear?"]}
+    - {id: gear, text: "The smith in Parth makes blades and armor to order, by day. The quartermaster at the guild house sells a few pieces, and buys what you bring back.",
+       asked: ["Where can I get some armor?", "Where can I buy a better weapon?", "Where can I sell this?", "Who buys these hides?"]}
+    - {id: board, text: "Each posting on the board has the letter of the rank it is written for. You can hold {board_active} at a time, and the clerk pays when it is done.",
+       asked: ["How does the board work?", "How many contracts can I take?", "What other jobs are there?"]}
+    - {id: stronger, text: "Every fight you live through and every contract you finish brings you on. When you rise a level, you choose what to get better at.",
+       asked: ["How do I get stronger?", "How do I get as good as you?", "I'm too weak for this."]}
+    - {id: abilities, text: "What you can do beyond a plain blow costs you some of your wind or your mana, and needs a few rounds before you can do it again. You do it by its name.",
+       asked: ["How do I use my magic?", "What can I do in a fight?", "Why can't I do that again?", "How do my abilities work?"]}
+    - {id: lessons, text: "The instructor at the guild house teaches new things, for coin, by day.", asked: ["Who can teach me something new?", "How do I learn more spells?", "Will you train me?"]}
+    - {id: company, text: "There are adventurers at the guild house who go along for a fee, {hire} for the cheapest of them.", asked: ["Is there anyone who would go with me?", "How do I find a party?", "I don't want to go alone."]}
+    - {id: dying, when: {stage: [board, hunt, harvest], through: no}, text: "She will not let a blow kill you on this hunt. On the next one there will be nobody to catch it.",
+       asked: ["What happens if I die?", "Is it dangerous?", "Could I get killed?"]}
+    - {id: do_well, when: {stage: [new, met, board, hunt]}, text: "She has seen worse start out than you, and one of them was her.", asked: &of_you ["What do you think of me?", "Do you think I can do this?", "Am I ready?"]}
+    - {id: did_well, when: {stage: [harvest, done]}, text: "She thinks you will be all right, and would sooner say it about your boots.", asked: *of_you}
+  # (f1058) When her days in Parth are over she goes to look for her party. Her record is kept (what she remembers of the player, her voice)
+  # but she is in no place: `gone` says where she went, and Parth hears `news`.
+  gone: "left Parth to look for the party she was waiting on"
+  news: "Maren Holt, the A-rank adventurer out of the capital, has left Parth. The party she was waiting on never came."
   rank: A
   # (f1054) never rolled: she came out lazy, cowardly and envious
   traits: [patient, humorous, protective]
@@ -175,7 +648,7 @@ npc:
       on her back. She got to her rank slowly, by being bad at this for years and not stopping, and she says so as if it were nothing much.
       Funny, dry, straight-faced, and serious the moment it matters. She watches what people do and says what she saw. She never says she
       cares: she mends the strap, or hands over the bigger half.
-    carries: ["her gloves", "a small knife", "a half-cut bit of kindling", "her greatsword", "a strap on your pack"]
+    carries: ["her gloves", "a small knife", "a half-cut bit of kindling", "her greatsword", "her pack", "a heel of bread"]
     shapes: [words_act_words, words_act_words, act_words, words_act]
     # Exchanges in her voice, sent as earlier turns. mood: danger is a fight or worse; grave is a loss.
     exchanges:
@@ -193,10 +666,10 @@ npc:
         know: "She was sick in a bucket before her first contract."
         shape: words_act_words
         passage: "\"I was sick in a bucket before my first one.\" Maren looks you over from the boots up, and stops at your belt. \"It was somebody's good bucket, too. Pull that in one more hole, it'll slip on you. Did you eat this morning?\""
-      - said: "I bet I could take three men at once."
+      - said: "How many men could you take at once?"
         around: "a fence, a dog asleep"
         shape: words_act_words
-        passage: "\"Which three?\" She leans on the fence and waits, and seems to want to know. \"Take one. Then come and tell me how you feel about the other two.\""
+        passage: "\"Which men?\" She leans on the fence and waits, and seems to want to know. \"One. Then I'd need a sit down, and a good look at the other two.\""
       - said: "You didn't have to do that."
         around: "your pack, a strap she has just mended"
         shape: words_act_words
@@ -259,6 +732,32 @@ gate:
   max_level: 12            # she only finds someone who is still new
   place: parth
 
+# (f1055) her trust in a character, at which she tells them what she keeps to herself (engine/mentor.py now `close`)
+close: 55
+# (f1058) how long she stays, in days: from the day she first speaks to a character, and from the hand-in
+stays: {met: 10, done: 5}
+
+# (f1058) The letter she leaves (npc/letters.py; what a `when` may ask for and what a line may name: engine/mentor.py LETTER_WHEN, LETTER_SLOTS).
+# "I" is she, and "you" the player's character.
+#   found, item   how it lies there, and what it is once it is theirs
+#   know          what she knows that bears on it
+#   says          what it says, each line that is true, in this order; any one of the words `says` shows that it is there
+letter:
+  found: "On the table by the door, where she always sat, there is a folded paper with your name on it. A small green flask is standing on it, so that it won't blow away."
+  item: {name: "a letter from Maren Holt", description: "Maren Holt left it for you at the guild house in Parth, the morning she went to look for her party."}
+  know:
+    - "Dov and Linnet, my own party, were due in Parth and never came. Every cart was turnips."
+    - "You did your first contract with me in the Greywood: three wolves. Then a troll came out of the trees, where there should be none."
+  says:
+    - {text: "No cart is going to bring Dov and Linnet, so I have gone up the road to look for them.", says: "road"}
+    - {when: {gave_draught: yes}, text: "I had both hands full of troll, and you got the draught into me. I have thought about that.", says: "troll"}
+    - {when: {gave_draught: no, downs: yes}, text: "You went down {times} in the Greywood, and you got up {times}. I counted.", says: "up counted"}
+    - {when: {gave_draught: no, downs: no}, text: "There were three wolves in the Greywood, and I never drew. I have told people about it.", says: "wolves drew"}
+    - {when: {answered: {brother: 3}}, text: "I told my brother what you said to tell him. He did not believe it.", says: "brother"}
+    - {when: {answered: buy}, text: "I hope it was worth the coin, what you said you would buy: {buy}.", says: "coin buy bought"}
+    - {when: {told: {fire: no}}, text: "Ansa Pike, who had my sword before me, was found with a full draught on her belt. She was saving it.", says: "ansa"}
+    - {text: "The draught standing on this letter is yours. It is for drinking, not for saving.", says: "drinking drink"}
+
 # the wolves: three of them, at the player's own level (never below 1)
 hunt:
   place: greywood
@@ -266,7 +765,7 @@ hunt:
   count: 3
   title: "Hunt 3 wolves in the Greywood"     # (f867) the same line for every viewer: it names no one
   potion: healing_draught
-  walk_minutes: 35         # the walk back to Parth after the fight
+  kept: "This contract is not handed back."            # (f1056) what is told of handing it back while she is along
 
 # the troll that should not be here, and her fighting sheet
 troll_sheet:
@@ -275,7 +774,6 @@ troll_sheet:
   stand_in: veteran        # her fighting sheet is a veteran, level 110, with a greatsword (the engine works out the blow)
   level_mentor: 110
   weapon: greatsword       # what the engine calls it
-  weapon_title: Hollowmourn   # what she calls it (a placeholder name)
   weapon_mult: 5.5         # her sword is worth this many times a plain greatsword's damage: enough that any blow that lands kills the troll
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -393,118 +891,33 @@ approach:
   topic_joining: "The clerk at the guild hall signs you into the register. It costs {fee}. That is all. You start at rank F."
 
 # ---------------------------------------------------------------------------------------------------------------------------
-# She explains the guild herself, in this order, and says she is A rank
+# (f1056) The two set fights: the pack a search finds, and the troll, a real fight in which she takes its first blow and ends it
 # ---------------------------------------------------------------------------------------------------------------------------
-guild_talk:
-  ranks_lead: "First, the ranks."
-  board_lead: "Next, the board."
-  joining_lead: "And to join."
-
-# ---------------------------------------------------------------------------------------------------------------------------
-# You take the hunt from the board yourself; she waits until you have
-# ---------------------------------------------------------------------------------------------------------------------------
-board_step:
-  taken: "Good. It's yours now, and mine. Signed for the both of us."
-  no_abandon:
-    - "Not that one. You finish what you take, and this is the one where you learn how."
-  go: "The Greywood's about half an hour northwest of Parth. Head out when you're ready, I'll keep up. Ask me anything on the way."
-
-# ---------------------------------------------------------------------------------------------------------------------------
-# The troll is a real fight: one round for you, then Maren steps in
-# ---------------------------------------------------------------------------------------------------------------------------
-troll_combat:
-  how: "It is on you before you can move:"
-  no_run:
-    - "No. You can't outrun that, and I'm not letting you try. Hold."
-  run_fail:
-    - "you turn to run, but the troll is on you in two strides and a fist like a felled log slams into the ground across your path: there is nowhere to go"
-    - "you break for the trees, but the troll is far faster than it looks, and it cuts you off, its long arms spread wide across every way out"
-    - "you scramble away, but the troll's huge shadow falls over you and its bulk fills the gap, and you cannot get past it"
-  no_talk:
-    - "It's a troll. It's not going to listen. Hold your ground."
-  round_one_hint: "Maren: Hold it, I'm coming."
-  join_narrate: "Maren is already moving. She puts herself between you and the troll, boots planted, the greatsword still on her back."
-  hurt_narrate: "The troll's fist comes down on Maren Holt, not on you. She takes it on her pauldron and her boots skid a full pace through the leaf mould. She comes up with blood at her lip and does not let go of the hilt."
-  hurt:
-    - "Ugh. That one got me. You've got a healing draught: give it to me. Say 'give Maren a healing draught', with my name in it so it comes to me and not you. It doesn't cost your turn, but it's one item a turn."
-  hurt_potion: "Maren tosses you a healing draught."
-  guard_narrate: "Maren plants herself in front of you, the blade held across her body, and the troll's next blow rings off her guard instead of reaching you."
-  orders:
-    - "Now, how a party works. You can give a companion an order, and it doesn't cost your turn. Say 'Maren, attack the troll' and I'll go for it. You can also tell someone to guard you or hold back. One order a turn, to whoever you like. So, what do you want me to do?"
-  orders_again:
-    - "Still waiting on you. Say 'Maren, attack the troll'."
-  strike_narrate: "{weapon} leaves its scabbard in a single arc. The troll turns its head toward her, too late."
-  after_speech:
-    - "Right. That's that."
-  miss_narrate: "The troll's fist slams into the spot where you were standing. The ground jumps under your feet."
-
-# ---------------------------------------------------------------------------------------------------------------------------
-# The Greywood
-# ---------------------------------------------------------------------------------------------------------------------------
-arrive:
-  narrate: >
-    Under the trees the light thins out and the noise of the road falls away. Maren stops you with a raised hand and crouches over a
-    patch of leaf mould, brushing it with two fingers. The forest around you is very still.
+arrive:                          # {wolves}: as many as the contract still owes
   found_narrate: >
-    You do as she showed you. A broken twig at knee height, a dark smear on a root, a print as wide as your palm pressed deep into the
-    soft ground, and still wet at the edge. You have barely straightened when the wolves are there: low, grey and fast between the
-    trunks, three of them, coming straight for you.
-  fight_how: "Three wolves close in:"
+    A broken twig at knee height, a dark smear on a root, a print as wide as your palm pressed deep into the soft ground, and still wet
+    at the edge. You have barely straightened before the next sound, close, and then: {wolves}, low and grey and fast between the
+    trunks, straight at you.
+  fight_how: "{wolves}, coming straight at you:"
 
 troll:
   narrate_arrive: >
-    You are still wiping the knife when the birds in the canopy stop singing, one by one. Then the ground shivers: a slow, heavy
-    footfall, and another. Something comes out of the treeline that is taller than the lowest branches, grey-green and ropy with
-    muscle, its arms too long, its eyes already fixed on you.
-  speech_before:
-    - "No. No, that's wrong. That's a troll. They don't come down this far."
-  # the killing blow, in a few beats; one is chosen for the save. {weapon} is her sword's name.
-  scenes:
-    - - "The troll comes on in a rush, and the ground shakes under it. Maren doesn't back off. She sets her feet, rolls one shoulder, and draws the greatsword in one sweep."
-      - "Pale fire runs down {weapon} from guard to point, and the air around her goes cold and dim."
-      - "The troll's fist comes down where she was. She's already inside its reach, under the swing, close enough to smell the rot on it."
-      - "She spins, putting her hips and all her weight into it, and {weapon} comes round in a bright, ringing circle."
-      - "For a moment nothing happens. The troll stands there with its mouth open, mid-roar. Then a line of light opens from its shoulder to its hip, and the two halves slide apart and hit the leaf mould one after the other."
-    - - "The troll charges, shouldering saplings aside like reeds. Maren steps out from the trunk she was standing by, almost lazily, and lets it come."
-      - "At the last moment she drops her weight, plants her back foot in the leaf mould, and draws {weapon} up from low behind her. The blade rings as it comes."
-      - "The troll's charge stops mid-stride as the blade goes up through it, hip to crown."
-      - "It takes one more step. Then it comes apart in a rush of dark blood, and its own weight carries the pieces past her and into the trees."
-  figure_kill: "{weapon}: {hit} damage. The troll is dead."
-  aftermath: "The fire goes out of the blade. Maren shakes the gore off it and slides it home across her back. She isn't even breathing hard."
-  speech_after:
-    - "That shouldn't have been here. Trolls stay up in the hills and the old deep woods, a long way north. That one walked right out of its own country and into a sheep field."
-    - "Things have been getting worse. Stuff turning up where it shouldn't, roads gone quiet, whole valleys that were fine last year and aren't now. I've seen it all the way from here to the coast. It's part of why I'm down here at all."
+    {opening} the birds in the canopy stop singing, one by one. Then the ground shivers: a slow, heavy footfall, and another. Something
+    comes out of the treeline that is taller than the lowest branches, grey-green and ropy with muscle, its arms too long, its eyes
+    already fixed on you.
+  openings:                      # what they were at when it came
+    skinned: "You are still wiping the knife when"
+    leaving: "You have not gone a dozen steps toward the road when"
+    resting: "You have hardly sat down when"
+    searching: "You are still looking at the ground when"
 
-skin:
-  info:
-    - "The three wolves are dead and the player did the work; tell them that it was done cleanly."
-    - "Before you move on: tell the player to skin and butcher the three wolves rather than leave good meat and hide in the leaves. They say 'skin the wolves' to do it."
-    - "The butcher at the guild hall pays for meat and hide both, and crafters want the hides, so every beast is a little coin to someone willing to get their hands dirty."
-    - "You will keep watch while they work."
-  speech:
-    - "Nice and clean. Now, don't leave all that meat and hide lying in the leaves. Skin them: say 'skin the wolves', and you'll get what you can from all three."
-    - "The butcher at the guild hall buys meat and hide both, and crafters want the hides too. Every animal's worth a bit of coin if you don't mind getting your hands dirty."
-    - "Go on. I'll keep watch."
-
-harvest:
-  info:
-    - "The troll is dead and you have just killed it; you are a little winded, and the player fought beside you. Say something short and human about the fight to the player, such as checking they are in one piece."
-    - "A troll should not be here: trolls keep to the hills and the old deep woods far to the north, and this one walked out of its country into a sheep pasture."
-    - "The world has been getting more dangerous: things where they do not belong, roads going quiet, whole valleys that were fine last year and are not now. You have seen it in every county between here and the coast, which is part of why you are down here."
-    - "You will walk back to Parth together and get the player paid."
-  speech:
-    - "Walk back to Parth with me and we'll get you paid."
-
-return:
-  narrate: >
-    Maren keeps a half step ahead the whole way back, watching the treeline, until the town walls come up out of the fields.
-  info:
-    - "You are back at the edge of Parth. Send them to hand the contract in at the guild hall: the clerk will have their coin and their first mark toward the next rank."
-    - "Part ways here: the capital did not send you south to sit in Parth, and your own party can catch you up on the road; you leave Parth today, on that work. Tell them they did well today, to stay alive, and that you expect to hear of them."
-  speech:
-    - "Take the contract in at the guild hall. The clerk's got your coin, and your first mark toward the next rank."
-    - "This is where we part. The capital didn't send me down here to sit in Parth, and my lot can catch me up on the road. You did well today. Stay alive. I expect I'll hear about you."
-  leave: "She shoulders the greatsword, nods once and takes the road out of town, and the crowd in the street closes behind her."
+troll_combat:
+  waits: 2                       # how many rounds more she holds it with no word, before she shoves you clear and strikes all the same
+  how: "It is on you before you can move:"
+  hurt_narrate: "The troll's fist comes down on Maren Holt, not on you. She takes it on her pauldron and her boots skid a full pace through the leaf mould. She comes up with blood at her lip and does not let go of the hilt."
+  held_narrate: "Maren has the troll held against the flat of her greatsword. Its blows do not reach you. She cannot swing with you standing this close."
+  strike_narrate: "Maren lets go of the troll, and her greatsword comes round in a single arc. The troll turns its head toward her, too late."
+  shove_narrate: "Maren waits no longer. She shoves you clear with her shoulder, lets go of the troll and swings her greatsword."
 
 # ---------------------------------------------------------------------------------------------------------------------------
 # When you talk to her

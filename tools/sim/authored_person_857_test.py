@@ -54,10 +54,10 @@ check("the block holds who she is before she has met anyone", N.get("id") == "ma
       and N.get("epithet") == "an armored woman" and N.get("people") == "human" and N.get("tier") == "significant" and N.get("protected") is True
       and bool(N.get("description")) and "gone" in N and "news" in N, {k: N.get(k) for k in ("id", "name", "role", "epithet")})
 knows = N.get("knows") or []
-check("...and what she is handed, K1 to K5, each with an id and its text; K5 the code's own words, with what it is about",
-      [k.get("id") for k in knows] == ["K1", "K2", "K3", "K4", "K5"] and all(isinstance(k.get("text"), str) and k["text"].strip() for k in knows)
-      and knows[0]["text"].startswith("Your party is out of the capital") and knows[3]["text"] == "You will not join anyone's party while you wait for your own."
-      and "seen too many newcomers hurt or killed" in knows[4]["text"] and knows[4].get("about") == M["chat"]["motivation_about"], knows)
+check("...and (f1055) what she knows, each with an id of its own, what it is about and its text, told of her in the third person, K1 to K5 of doc 48 among them",
+      {"K1", "K2", "K3", "K4", "K5"} <= {k.get("id") for k in knows} and len({k.get("id") for k in knows}) == len(knows)
+      and all(isinstance(k.get(x), str) and k[x].strip() for k in knows for x in ("about", "text"))
+      and next(k for k in knows if k["id"] == "K4")["text"] == "She will not join anyone's party while she waits for her own.", knows)
 check("the maker exists (npc/authored.py)", authored is not None)
 
 

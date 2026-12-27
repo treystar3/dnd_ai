@@ -29,4 +29,6 @@ wording:
   rules/features.yaml: [refused]       # (f812) why a part chosen by its id cannot be gone to (engine/features.py resolve)
   rules/notes.yaml: ["notes.*.text", "notes.*.text_terminal"]   # (f851) the first-time notes, shown once to each character (engine/notes.py)
   rules/look.yaml: ["skip_first.*"]    # (f855) the choice to skip the first contract, on creation's last page (scenes/goddess.py)
-  world/mentor.yaml: ["meeting.*", "journal.*", "day.*.tells.*.line"]   # (f859) her arrival's line and her journal's; (f1054) what she says unasked when no call has
+  world/mentor.yaml: ["meeting.*", "journal.*", "day.*.tells.*.line", "day.*.asks.line", "gives.*.note", "saw.*.*.best_line", "saw.*.*.worst_line",
+                      "keepsakes.*.animal_line", keepsake_item.description, hunt.kept, arrive, troll, troll_combat.how, troll_combat.hurt_narrate,
+                      troll_combat.held_narrate, troll_combat.strike_narrate]   # (f859) her arrival's line and her journal's; (f1054) what she says unasked when no call has; (f1056) what is handed over, and the two set fights

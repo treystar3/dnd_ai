@@ -14,6 +14,7 @@ rare and campaign tiers are the model's. Between pulses the drift (engine/drift.
 """
 
 import random
+import re
 from pathlib import Path
 
 import yaml
@@ -244,6 +245,7 @@ def engine_roll(store, world, catalog, state: dict, t: int, rng: random.Random) 
 def catch_up(store, world, catalog, now: int) -> dict:
     """Run every pulse between the last one and now. Timers always run; new events are capped per call. Then the drift (engine/drift.py,
     f331) settles what the pulses left, on its own clock; what it owes the player's record is returned for the scene to apply."""
+    end_stays(store, world, now, live=())                               # (f1058) first: nothing of these hours takes up one who has left
     state = store.load_world_state() or empty_state(now)
     if "last" not in state:
         state["last"] = now
@@ -1055,6 +1057,65 @@ def news_text(n: dict, now: int | None = None) -> str:
     if times < 2 or (now is not None and now - n.get("minute", now) > 2 * 1440):
         return n["text"]
     return f"{n['text']} Again." if times == 2 else f"{n['text']} That makes {COUNTS.get(times, str(times))} times."
+
+
+# ---------- (f1058) someone placed in a town for a time ----------
+
+def stay_for(npc, days: int, minute: int) -> None:
+    """They stay in their town until the day `days` days on from this minute, at the hour people set out; a later date stands. The caller
+    saves them."""
+    midnight = minute - clock.absolute(minute) % clock.MINUTES_PER_DAY
+    npc.stays_until = max(npc.stays_until, midnight + days * clock.MINUTES_PER_DAY + P["stays"]["leaves_at"] * 60)
+
+
+def end_stays(store, world, now: int, *, live, on_road: str = "") -> bool:
+    """Everyone whose date the clock has passed leaves, as of that date; one a character has with them, or in no place, stays until the
+    next morning. `on_road`: a character who walked these hours away, beside nobody. True when a date had passed."""
+    due = store.load_npcs(store.stays_over(now))
+    if not due:
+        return False
+    from engine import entities
+    rows = {p.character.id: p for p in (*store.characters(), *live)}
+    attached = entities.attached(store) | {m.get("npc") for p in rows.values() for m in p.party}     # in a party: an ally in a fight
+    stood = {p.location for who, p in rows.items() if who != on_road}
+    for npc in due:
+        if npc.id in attached or npc.location not in world.places or stood & whereabouts(store, world, npc, now):
+            stay_for(npc, 1, now)
+            store.save_npc(npc)
+        else:
+            leave_town(store, world, npc, npc.stays_until, live=live)
+    return True
+
+
+def whereabouts(store, world, npc, now: int) -> set[str]:
+    """Where they may be met now: where a situation, their routine or their life in the town has them, and where they came looking for a
+    character."""
+    from engine import routines, threads
+    _, cast = threads.street_now(store.load_world_state() or {}, world, npc.location, now)
+    came = {place for who, until, place in store.load_visitors() if who == npc.id and until > now}
+    return {routines.where_now(world, store.meta.seed, npc, now, cast), *came}
+
+
+def leave_town(store, world, npc, t: int, *, live) -> None:
+    """Someone leaves for good, alive: what any character had with them is tied off (remove_npc), and their town hears of it. In the words
+    of their own block when they are written in data (npc/authored.py), else in the general ones (pulse.yaml stays)."""
+    from npc import authored
+    own, town = authored.written_as(npc.id)[0] or {}, town_of(world, npc.location)
+    told = {"name": npc.name, "role": npc.role.replace("_", " "), "town": world.places[town].name}
+    gone, news = (own.get(k) or P["stays"][k].format(**told) for k in ("gone", "news"))
+    remove_npc(store, world, npc, gone, t, dead=False, live=live)
+    state = store.load_world_state() or empty_state(t)
+    add_news(state, news, town, t, ["everyone"])
+    store.save_world_state(state)
+
+
+def stays_problems(stays: dict) -> list[str]:
+    """What is wrong with pulse.yaml's `stays`: the hour is one of the day's, and each sentence has its words and asks only for what
+    leave_town fills in."""
+    hour, filled = stays.get("leaves_at"), {"{name}", "{role}", "{town}"}
+    said = lambda line: isinstance(line, str) and line.strip() and set(re.findall(r"\{[^{}]*\}|[{}]", line)) <= filled
+    return (([] if type(hour) is int and 0 <= hour < 24 else [f"leaves_at: {hour!r} is no hour of the day"])
+            + [f"{k}: needs its words, with nothing to fill but {', '.join(sorted(filled))}" for k in ("gone", "news") if not said(stays.get(k))])
 
 
 # ---------- context for the model ----------
