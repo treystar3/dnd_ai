@@ -55,7 +55,7 @@ OWN = {"id": "own_1058", "name": "Dirk Lobb", "people": "human", "role": "ferrym
                "shapes": ["words_act"], "exchanges": [{"said": "Is it far?", "around": "a landing, a rope", "shape": "words_act",
                                                        "passage": '"Far enough to get wet." Dirk loops the rope once round the post.'}]}}
 TABLE = {"know": ["The barge goes down to {port} on the morning water."],
-         "says": [{"text": "The barge has gone, and I have gone with it.", "says": "barge"},
+         "lines": [{"text": "The barge has gone, and I have gone with it.", "says": "barge"},
                   {"when": {"paid": True}, "text": "You paid for the rope, and the rope held.", "says": "rope"},
                   {"when": {"paid": False}, "text": "You owe me for a rope.", "says": "owe"},
                   {"when": {"falls": True}, "text": "You went in off the landing {times}, and I had you out {times}.", "says": "landing"},
@@ -149,7 +149,8 @@ r = sent(dirk, letter, GOOD)
 v = r.calls[0]
 check("...in one call, as plain text, made outside any transaction", len(r.calls) == 1 and v.plain == "letter" and v.op is None and "npc_letter" not in operation.legacy(),
       [(x.plain, x.op) for x in r.calls])
-check("...under the letter's own system text, as it was tried on the real model", v.messages[0]["content"] == voiced.V["letters"]["system"]
+check("...under the letter's own system text, as it was tried on the real model, and the world's rules as every speaker has them",
+      v.messages[0]["content"] == voiced.told(voiced.V["letters"]["system"])
       and v.messages[0]["content"].startswith("You write one letter at a time, as the person who sends it."), v.messages[0]["content"][:200])
 check("...who writes is as he is written, by his name, though the character never heard it; then to whom, by the name he knows; what he knows; what it has to say; "
       "and nothing else", last(v) == "WHO: Dirk Lobb, a man, all his life on one barge. Slow, exact, and never in a hurry to be anywhere.\nTO: Rook Ashdown\n"
@@ -211,7 +212,7 @@ r = sent(dirk, letter, GOOD.replace("gone down, and", f"gone down {chr(0x2014)} 
 check("...a dash is put right, with no second asking", len(r.calls) == 1 and r.text == GOOD, r.text)
 
 # ---------------------------------------------------------------- 4. the two names
-LITTLE = letters.written({"know": ["The barge runs on the morning water."], "says": [TABLE["says"][0]]}, {}, (), {})
+LITTLE = letters.written({"know": ["The barge runs on the morning water."], "lines": [TABLE["lines"][0]]}, {}, (), {})
 BODY = "The barge has gone down.\n\nMind the landing."
 for what, raw, to, by in (("both are there", "Rook,\n\n{}\n\nDirk", "Rook", "Dirk"), ("neither is", "{}", "Rook Ashdown", "Dirk Lobb"),
                           ("none stands before it", "{}\n\nDirk Lobb", "Rook Ashdown", "Dirk Lobb"), ("none stands after it", "Rook Ashdown,\n\n{}", "Rook Ashdown", "Dirk Lobb"),
@@ -260,31 +261,31 @@ check("...nor does it as it is written", r.text == "Idris Vane,\n\n" + "\n\n".jo
 # ---------------------------------------------------------------- 7. the tables, as the game starts
 check("7. a sound table passes", letters.table_problems(TABLE, SLOTS, WORDS) == [], letters.table_problems(TABLE, SLOTS, WORDS))
 DASH = chr(0x2014)
-line = lambda n, **change: (lambda t: t["says"][n - 1].update(change))
-for what, change, *words in (("a slot nothing fills", line(1, text="The barge has gone to {harbour}."), "says 1", "{harbour}"),
-                             ("a slot that its `when` does not make sure of", line(3, text="You owe me for a rope, {times}."), "says 3", "{times}"),
+line = lambda n, **change: (lambda t: t["lines"][n - 1].update(change))
+for what, change, *words in (("a slot nothing fills", line(1, text="The barge has gone to {harbour}."), "lines 1", "{harbour}"),
+                             ("a slot that its `when` does not make sure of", line(3, text="You owe me for a rope, {times}."), "lines 3", "{times}"),
                              ("a slot nothing fills in what he knows", lambda t: t.update(know=["The barge goes down to {harbour}."]), "know", "{harbour}"),
                              ("...or one that is not always filled", lambda t: t.update(know=["You went in {times}."]), "know", "{times}"),
-                             ("a `when` with an unknown word", line(2, when={"payed": True}), "says 2", "payed"),
-                             ("an empty line", line(5, text="  "), "says 5", "text"),
-                             ("a line that has none", lambda t: t["says"][4].pop("text"), "says 5", "text"),
-                             ("no word to know a line by", line(8, says=""), "says 8", "says"),
-                             ("words to know a line by that are not its own", line(8, says="chease"), "says 8", "says"),
-                             ("a dash in a line", line(1, text=f"The barge has gone {DASH} and I have gone with it."), "says 1", "dash"),
+                             ("a `when` with an unknown word", line(2, when={"payed": True}), "lines 2", "payed"),
+                             ("an empty line", line(5, text="  "), "lines 5", "text"),
+                             ("a line that has none", lambda t: t["lines"][4].pop("text"), "lines 5", "text"),
+                             ("no word to know a line by", line(8, says=""), "lines 8", "says"),
+                             ("words to know a line by that are not its own", line(8, says="chease"), "lines 8", "says"),
+                             ("a dash in a line", line(1, text=f"The barge has gone {DASH} and I have gone with it."), "lines 1", "dash"),
                              ("a dash in what he knows", lambda t: t.update(know=["The barge goes down - on the morning water."]), "know", "dash"),
                              ("nothing that he knows", lambda t: t.update(know=[]), "know"),
-                             ("no line that is always true", lambda t: t.update(says=t["says"][1:7]), "always"),
-                             ("no lines", lambda t: t.update(says=[]), "always")):
+                             ("no line that is always true", lambda t: t.update(lines=t["lines"][1:7]), "always"),
+                             ("no lines", lambda t: t.update(lines=[]), "always")):
     table = copy.deepcopy(TABLE)
     change(table)
     got = letters.table_problems(table, SLOTS, WORDS)
     check(f"...refused, and it says where: {what}", got and all(any(w in x for x in got) for w in words), got)
 hers = lambda change: data_check.letter_problems({**mentor.M, "letter": change(copy.deepcopy(mentor.M["letter"]))})
 check("...Maren's is held to what engine/mentor.py gives it, as the game starts", data_check.letter_problems() == []
-      and any("mentor.yaml letter" in x and "{weapon}" in x for x in hers(lambda t: {**t, "says": [{"text": "The {weapon} is yours.", "says": "yours"}]}))
-      and any("mentor.yaml letter" in x and "event" in x for x in hers(lambda t: {**t, "says": [*t["says"], {"when": {"event": "hall"}, "text": "I saw you.", "says": "saw"}]})), data_check.letter_problems())
-check("...and one of no shape is one thing wrong, never a crash", len(hers(lambda t: None)) == 1 and len(hers(lambda t: [])) == 1 and len(hers(lambda t: {**t, "says": ["a line"]})) == 1,
-      (hers(lambda t: None), hers(lambda t: []), hers(lambda t: {**t, "says": ["a line"]})))
+      and any("mentor.yaml letter" in x and "{weapon}" in x for x in hers(lambda t: {**t, "lines": [{"text": "The {weapon} is yours.", "says": "yours"}]}))
+      and any("mentor.yaml letter" in x and "event" in x for x in hers(lambda t: {**t, "lines": [*t["lines"], {"when": {"event": "hall"}, "text": "I saw you.", "says": "saw"}]})), data_check.letter_problems())
+check("...and one of no shape is one thing wrong, never a crash", len(hers(lambda t: None)) == 1 and len(hers(lambda t: [])) == 1 and len(hers(lambda t: {**t, "lines": ["a line"]})) == 1,
+      (hers(lambda t: None), hers(lambda t: []), hers(lambda t: {**t, "lines": ["a line"]})))
 
 
 def section(change):
@@ -318,8 +319,8 @@ for gave, downs, said, answered in itertools.product((True, False), (0, 2), ([],
     counts.add(len(it.says))
     text = "\n\n".join(told(it))
     wrong += letters.left_out(it.says, text)
-    said_so = [("got the draught into me" in text) == gave, ("You went down twice" in text) == (not gave and downs > 0), ("I never drew" in text) == (not gave and not downs),
-               ("Ansa" in text) == (not said), ("told my brother" in text) == (answered.get("brother") == 3), ("boots that don't leak" in text) == ("buy" in answered)]
+    said_so = [("got the draught into me" in text) == gave, ("You went down twice" in text) == (not gave and downs > 0), ("you did not need me" in text) == (not gave and not downs),
+               ("Ansa" in text) == (not said), ("My brother wants" in text) == (answered.get("brother") == 3), ("boots that don't leak" in text) == ("buy" in answered)]
     wrong += [] if all(said_so) and "No cart" in text and "for drinking" in text else [(gave, downs, said, answered, text)]
 check("8. whatever happened, hers says three to six things, each true of it, and each to be known by a word of its own", counts == {3, 4, 5, 6} and wrong == [], (counts, wrong[:2]))
 letter = letters.written(T, {"gave_draught": True, "downs": 1, "answered": {"brother": 4}}, ["fire"], {"times": "once"})

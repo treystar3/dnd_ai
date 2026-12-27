@@ -42,6 +42,13 @@ def own_of(npc_id: str) -> dict | None:
     return (block or {}).get("own")
 
 
+def talks_of(npc, who: str) -> str:
+    """(f1055) What a person written in data talks of, for the reader of a line of the character `who`, who has met them; "" for anyone else."""
+    from engine import regard
+    block, _ = written_as(npc.id)
+    return (block or {}).get("talks_of", "") if regard.of(npc, who).met else ""
+
+
 def lines_for(npc, line: str, player, seen, world, minute: int, **around) -> Own:
     """(f1055) What a person written in data has of their own to answer `line` with, said by the character whose record is `player`; `seen` is
     their regard for that character. `around`: `beside`, the fight they stand by and that character's fighter in it, and `posted`, the titles on
@@ -80,6 +87,5 @@ def make(block: dict, world, npc_id: str | None = None) -> NPC:
               knowledge_groups=list(dict.fromkeys(g for g in groups if g)), **fields)
     circumstance.set_concern(npc, block.get("concern") or "", "written")
     if block.get("voice") or block.get("samples"):
-        npc.speech = {"own_voice": True, "kit": {axis: voices.unmarked(axis) for axis in voices.AXES},
-                      "samples": [" ".join(s.split()) for s in (block.get("samples") or [])][:5]}
+        npc.speech = voices.own(block.get("samples") or ())
     return npc

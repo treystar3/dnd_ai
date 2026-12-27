@@ -297,7 +297,7 @@ CAUGHT = {
 PASSED = {
     "the preference": "from engine import actor\nif actor.prefs().debug:\n    actor.prefs().numbers = False\n",
     "another module's DEBUG": "import logging\nlevel = logging.DEBUG\n",
-    "another setting of config": "import config\nconfig.MAX_TOKENS = 900\nx = getattr(config, 'VOICED_MENTOR', True)\n",
+    "another setting of config": "import config\nconfig.MAX_TOKENS = 900\nx = getattr(config, 'HIRES_TALK', True)\n",
     "a word in a docstring": '"""config.DEBUG was the switch"""\n',
 }
 check("the fence catches every way one of the three is loaded or stored", all(uses(s) for s in CAUGHT.values()), [k for k, s in CAUGHT.items() if not uses(s)])

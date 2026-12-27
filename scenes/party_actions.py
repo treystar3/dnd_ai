@@ -81,6 +81,11 @@ class PartyActions:
         coins = G["ranks"][self.rank or "F"]["reward"]["coins"]
         return rules.roster(self.store.meta.seed, self.place.id, self.minutes // 1440, c.level, coins, self.player.party_used)
 
+    def nobody_for_hire(self) -> str:
+        """(f1056) What an empty roster says to the acting character."""
+        from engine import mentor
+        return P["nobody_for_hire"]["first" if mentor.tutorial_on(self.player_of(self.acting)) else "after"]
+
     # ---------- reading the player ----------
 
     def party_read(self, text: str, offered: list[dict]) -> PartyIntent:
@@ -274,9 +279,7 @@ class PartyActions:
             console.note(f"  {i}. {m['name']} - {who} {m['role']}, rank {m['rank']}, level {m['level']}: {m['blurb']}, {self.temper_text(m)}. "
                          f"{money.fmt(m['fee'])}")
         if not offered:
-            from engine import mentor
-            console.note("  (the guild hires nobody out until your first contract is done)" if mentor.tutorial_on(self.player_of(self.acting))
-                         else "  (nobody is free this week)")
+            console.note(f"  {self.nobody_for_hire()}")
 
     def party_pick(self, target: str, text: str, offered: list[dict]) -> list[dict]:
         pool = offered
@@ -706,7 +709,7 @@ class PartyActions:
         self.note_party_said(1)                                        # (f386)
         if speech and why is None:
             why = self.hire_frame_reasons(m, reply_to, in_fight)
-        if speech and why and actor.prefs().dialogue and getattr(config, "VOICED_MENTOR", True):
+        if speech and why and actor.prefs().dialogue and config.HIRES_TALK:
             from llm.contracts import DialogueFrame
             from scenes import world_prompts as wp
             from scenes.voice import fresh

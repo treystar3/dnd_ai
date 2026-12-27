@@ -3337,9 +3337,10 @@ def act_flee(combat: Combat, rng: random.Random, who: Fighter) -> bool:
 
 def mentor_script(combat: Combat, rng: random.Random) -> None:
     """(f1057) The troll's fight at the end of each round, until she ends it (mentor_strikes). The first round its blow lands on her: a
-    recorded blow that takes about two fifths of her health. From the second she has it held, and waits for a word (waits_on_word)."""
+    recorded blow that takes so much of her health (troll_combat.takes). From the second she has it held, and waits for a word
+    (waits_on_word), unless nobody is in her way."""
     from engine import battlefield as bf
-    from engine import facts
+    from engine import facts, mentor
     if not combat.mentor_troll or combat.mentor_struck:
         return
     m, troll = combat.mentor_ally, next(iter(combat.enemies()), None)
@@ -3351,28 +3352,36 @@ def mentor_script(combat: Combat, rng: random.Random) -> None:
         probe = raw_damage(troll, 1.0, active_triggers(troll, combat, m), random.Random(0), steady=True)   # a constant, steady: no die (the DICE fence names it)
         one, _ = mitigate(m, probe, troll.damage_type, troll.level, combat, troll)
         held, troll.always_miss = troll.always_miss, False
-        apply_damage(combat, troll, m, max(0.1, m.max_hp * 0.4 / max(1.0, one)), "smashes", rng, can_cleave=False, can_riposte=False, can_flurry=False, reliable=True)
+        apply_damage(combat, troll, m, max(0.1, m.max_hp * mentor.M["troll_combat"]["takes"] / 100 / max(1.0, one)), "smashes", rng, can_cleave=False, can_riposte=False, can_flurry=False, reliable=True)
         troll.always_miss = held
         return
     if combat.waits_on_word:
         combat.mentor_stalls += 1
     else:
-        combat.mentor_phase, m.order = 2, "guard"         # (f1057) an order to attack from before she had it held is no word that they are clear
+        combat.mentor_phase = 2
         bf.enter_zone(combat, m, troll.zone_id)
         bf.release(combat, troll)                         # held, it is on nobody else, and strikes at no one who steps away
         bf.engage(combat, m, troll)
+        if not in_the_way(combat):
+            mentor_strikes(combat, rng)
+            return
     facts.write(combat, "turn_lost", m, troll, "lost", why="holding", line=f"{m.name} holds {who(troll)}")            # (f817) waiting on a word
     tell(combat, combat.mentor_guard_line or f"{m.name} has {who(troll)} held, and cannot swing with you so close")
 
 
+def in_the_way(combat: Combat) -> bool:
+    """(f1057) Whether a character stands where the held one is."""
+    return any(p.zone_id == combat.mentor_ally.zone_id for p in combat.player_fighters() if in_fight(combat, p))
+
+
 def clear_to_strike(combat: Combat) -> bool:
-    """(f1057) Whether the one who has it held may strike: a character has said that they are clear (mentor_word), sent them at it (an order to
-    attack), or got out of every foe's reach since it was last held."""
+    """(f1057) Whether the one who has it held may strike: a character has said that they are clear (mentor_word), or got out of every foe's
+    reach since it was last held, or none is in the way."""
     from engine import battlefield as bf
     from engine import facts
     held = facts.last(combat, 0, "turn_lost", by=combat.mentor_ally)
     stepped = {x.by for x in facts.since(combat, held.n if held else 0) if x.kind == "move" and x.result in ("fell_back", "went", "high_ground")}
-    return (combat.mentor_word or combat.mentor_ally.order == "focus"
+    return (combat.mentor_word or not in_the_way(combat)
             or any(p.id in stepped and not bf.engaged(combat, p) for p in combat.player_fighters()))
 
 

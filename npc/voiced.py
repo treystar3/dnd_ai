@@ -81,6 +81,7 @@ class Voice:
     nature: str = ""                                 # what they are like, less what touches a motive of theirs
     state: str = ""                                  # how they stand to the one they answer, the hour
     doing: str = ""                                  # what they are at just now
+    stands: str = ""                                 # (f1055) where the two of them stand, of one written in data: "you", so after all that is theirs
     calls: str = ""                                  # the name they know the one they answer by
     around: list[str] = field(default_factory=list)
     sights: list[str] = field(default_factory=list)
@@ -99,7 +100,13 @@ class Voice:
     beside: tuple[str, ...] = ()                     # the fight they stand by (scenes/world.py beside_fight), and nothing for one by none
 
     def who(self, nature: bool = True) -> str:
-        return " ".join(x for x in (self.head, self.nature if nature else "", self.state, self.doing) if x)
+        return " ".join(x for x in (self.head, self.nature if nature else "", self.state, self.doing, self.stands) if x)
+
+
+def told(system: str) -> str:
+    """(f1055) What the call that finds their words is told, with the world's own rules, as every other speaker is."""
+    from llm.prompts import WORLD_RULES
+    return f"{system}\n\n{WORLD_RULES}"
 
 
 # ---------- what the first call is told
@@ -194,8 +201,8 @@ def settled(reply, voice: Voice) -> tuple[str, bool]:
     are cut; the check that may ask the embedder is kept across an operation's reruns (engine/asked.py compute). A question of no kind
     has its answer kept, however little that says ("Shall I sit?" "Sit down."). (f1055) One with a voice of their own is given what they know
     to answer from, so all of theirs are free."""
-    if decided(reply, voice) or voice.own:
-        return reply.speech, not decided(reply, voice)
+    if (fixed := decided(reply, voice)) or voice.own:
+        return reply.speech, not fixed
     from engine import asked, verdicts
     line = '"' + reply.speech.replace('"', "'").strip() + '"'
     left = verdicts.cut(line, asked.compute("draft_verdicts", lambda: verdicts.found(line, confided=reply.heard_as in V["told"])))
@@ -374,7 +381,7 @@ def misses_shown(text: str, D: dict | None = None) -> list[str]:
     return [m[0] for m in re.finditer((D or V)["shown"], action(text), re.I) if not told((m[1] or m[2] or m[3]).lower())]
 
 
-def misses(npc, text: str, free: bool, gift: str, given: str, known_, tells: list[str], hands=()) -> list[str]:
+def misses(npc, text: str, gift: str, given: str, known_, tells: list[str], hands=()) -> list[str]:
     """Why a passage will not do, beside its kept words, a line each as the next asking says it. gift: what is to pass, and has to be shown;
     hands (f1054): what has passed already, and may be."""
     from engine import phantoms, purse, truth
@@ -390,7 +397,6 @@ def misses(npc, text: str, free: bool, gift: str, given: str, known_, tells: lis
         out.append(A["handed"].format(what=", ".join(wrong)))
     if m := re.search(V["retells"], done, re.I):
         out.append(A["retells"].format(what=m[0]))
-    said = level(words(text))
     if untold := misses_shown(text):
         out.append(A["retells"].format(what=", ".join(untold)))
     if stranger := truth.coined(done, given, set(known_) | set(re.findall(r"\w+", npc.name.lower()))):
@@ -494,10 +500,10 @@ def _tried(npc, reply, voice: Voice, context: dict, free: bool) -> tuple[str, st
             if tells and n + 1 == int(V["tries"]):                # the last asking: what tells is taken out, and the rest stands
                 reasons.append(f"try {n + 1}: cut: {' '.join(tells)}")
                 text, tells = verdicts.cut(text, tells), []
-            why = misses(npc, text, free, gift, given, checks.get("known") or (), tells) if text else [A["empty"]]
+            why = misses(npc, text, gift, given, checks.get("known") or (), tells) if text else [A["empty"]]
         else:
             text = mended(own_words(raw, reply.speech))
-            why = ([] if text else [A["kept"].format(said=plain(reply.speech).replace('"', "'"))]) + misses(npc, text or raw, free, gift, given, checks.get("known") or (), [])
+            why = ([] if text else [A["kept"].format(said=plain(reply.speech).replace('"', "'"))]) + misses(npc, text or raw, gift, given, checks.get("known") or (), [])
         style = [] if why else faults(text, past, free, voice.label)          # what is missing first, and nothing beside it to answer
         if not why:
             good.append((len(style), n, text))

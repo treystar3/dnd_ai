@@ -165,11 +165,13 @@ fg = rebuilt(fg)
 combat.finish_round(fg, rng)
 fg = rebuilt(fg)
 check("she guards, then waits for the word: not struck yet", fg.mentor_phase == 2 and not fg.mentor_struck and not fg.over, (fg.mentor_phase, fg.mentor_struck))
-problem = combat.give_order(fg, inside(fg, fg.mentor_ally), "focus", fg.enemies()[0].id)
+problem = combat.give_order(fg, inside(fg, fg.mentor_ally), "guard", "")
+fg = rebuilt(fg)
+check("an order given to her in the fight is on the mentor the script reads", not problem and fg.mentor_ally.order == "guard" and not fg.mentor_struck, (problem, fg.mentor_ally.order))
+fg.mentor_word = True
 fg = rebuilt(fg)
 combat.mentor_strikes(fg, rng)
-check("the order given to her in the fight is the order the script reads: she strikes on it, the first round asked",
-      not problem and fg.mentor_struck and fg.mentor_stalls < 3 and not fg.enemies(), (problem, fg.mentor_struck, fg.mentor_stalls))
+check("...and at the word she strikes, the first round asked", fg.mentor_struck and fg.mentor_stalls < 3 and not fg.enemies(), (fg.mentor_struck, fg.mentor_stalls))
 
 # ---- in the scene: a line of the tutorial's fight that stands down and runs again
 stub.a_Narration = lambda u, k: {"text": "The fight rages on."}
@@ -212,7 +214,7 @@ her = inside(f, f.mentor_ally)
 check("...and the troll's blow shows on her bar", her.hp < her.max_hp, (her.hp, her.max_hp))
 potion = mentor.M["hunt"]["potion"]
 hurt, carried = her.hp, sum(1 for i in ws.player.character.inventory if i.good == potion)
-CHOICE[0] = {"kind": "item", "item": "healing draught"}
+CHOICE[0] = {"kind": "item", "item": "healing draught", "buff_for": mentor.ID}
 line("I give Maren a healing draught.")
 CHOICE[0] = {"kind": "attack", "target": "e1"}
 f = ws.combat.fight
@@ -220,9 +222,10 @@ her = inside(f, f.mentor_ally)
 check("...the draught that rolled over to the player, given to her, heals her: her health is up, on the mentor the script reads too, and the draught is spent",
       carried >= 1 and her.hp > hurt and f.mentor_ally.hp == her.hp and sum(1 for i in ws.player.character.inventory if i.good == potion) == carried - 1,
       (carried, hurt, her.hp, f.mentor_ally.hp))
-stalls = f.mentor_stalls
+stalls, CHOICE[0] = f.mentor_stalls, {"kind": "talk", "target": mentor.ID}
+stub.a_NPCReply = lambda u, k: {"speech": "About time.", "intent": "small_talk", **({"they_are_clear": True} if "they_are_clear" in k["format"]["properties"] else {})}
 line("Maren, attack the troll!")
-check("told to attack, the order is on the mentor the script reads: (f1057) she ends it on that line, with no waiting out three rounds",
+check("told to attack, (f1057) which is hers to answer, she ends it on that line, with no waiting out three rounds",
       stalls < 2 and ws.combat is None and ws.player.mentor.get("troll_done"), (stalls, ws.combat and ws.combat.fight.mentor_struck))
 
 game.session.close()

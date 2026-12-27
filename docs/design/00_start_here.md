@@ -204,7 +204,7 @@ no branch.
 | ROADMAP | Order of work agreed 2026-11-10 | part built | Stale: it stops at doc 20 (doc 41) and lists as future what is built (doc 64) | W |
 | meravia_review | First review of the repository | report | Doc 01 corrects parts of it | W |
 | 86 | The townspeople's voices: today's call decides a reply, a second call writes its words and movement | built | Approved by the owner on 2026-12-25, with three rules changed for townspeople: no written accent, no repeat penalty, a second call. f1032 to f1035, on; f1051 shows them in the speech card, as Maren's lines are (the owner, 2026-12-26); the switch is data/rules/voiced.yaml `enabled`. More feedback is to come from the owner; a reply waits about 2.5 seconds longer | T |
-| 87 | Maren, a mentor worth missing: a voice of her own, a day told from a table, what she notices, a keepsake and a letter; finishes doc 48 | proposal | Asked for by the owner on 2026-12-26 ("on maximum effort"); f1054 to f1059, built on claude/project-thread-0mgz12 while the owner reads the plan, f1054 so far; nothing of it is on main until the owner names it | T |
+| 87 | Maren, a mentor worth missing: a voice of her own, a day told from a table, what she notices, a keepsake and a letter; finishes doc 48 | part built | Asked for by the owner on 2026-12-26 ("on maximum effort"); f1054 to f1059, all built on claude/project-thread-0mgz12, not merged; left: a last round of plays scored blind, the recordings stamped again, seven answers of the owner's; nothing of it is on main until the owner names it | T |
 
 What each row rests on (the line quoted from the document, what later documents say, the commits found) is in
 `docs/design/00_start_here/D1.md`, `D2.md` and `D3.md`. The page was then checked once against the documents

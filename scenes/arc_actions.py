@@ -815,7 +815,9 @@ class ArcActions(QuestSiteActions):
         within their range, is taken up again and carried here with the rest."""
         from engine import along, entities
         bound = self.escorted() if who == self.acting else []            # (f852) escorted() is the scene's own character's
-        along.take_up(self.store, self.world, who, place_id, self.minutes)
+        for nid in along.take_up(self.store, self.world, who, place_id, self.minutes):
+            if who == self.acting:
+                self.told("taken_up", name=self.store.load_npc(nid).label(who))
         here = self.player_of(self.acting).location
         walking = []
         for e in entities.walking(self.store):                            # (f755) any kind, as leave_road spares them
@@ -826,6 +828,8 @@ class ArcActions(QuestSiteActions):
                 if not nid or not self.store.npc_exists(nid):
                     continue
                 at = along.set_down(self.store, e, self.minutes)
+                if who == self.acting:
+                    self.told("set_down", name=self.store.load_npc(nid).label(who), place=self.where_name(at))
                 self.residents = [r for r in self.residents if r.id != nid] + ([self.store.load_npc(nid)] if at == here else [])
                 continue
             walking.append(e.links.get("npc", ""))

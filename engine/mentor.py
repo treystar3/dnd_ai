@@ -8,13 +8,13 @@ goes along) -> harvest (the wolves are dead) -> done (handed in, or she is gone,
 from __future__ import annotations
 
 import re
-from collections import Counter
 from pathlib import Path
 
 from core import yamlio
 from core.models import KeyItem
 from engine import battlefield, clock, combat, inventory, money, noticing, party, quests
 from engine.facts import decided
+from engine.figures import a, ago, in_words, things, times
 from npc import letters, unasked, voiced
 
 M = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "world" / "mentor.yaml").read_text(encoding="utf-8"))
@@ -31,18 +31,14 @@ def set_stage(player, name: str) -> None:
     player.mentor["stage"] = name
 
 
-def may_appear(player, minutes: int, location: str, parent: str | None) -> bool:
-    """May she come over to this character? Neither skipped nor `never`, not met yet, still new (no higher than the gate's level, no
-    contract ever handed in), and in Parth or a part of it. (f859) Whether she is about and free is hers (about_and_free)."""
-    if player.mentor.get("skipped") or player.mentor.get("never") or stage(player):
-        return False
-    if player.character.level > M["gate"]["max_level"] or player.guild_done:
-        return False
-    return M["gate"]["place"] in (location, parent)
+def may_appear(player) -> bool:
+    """May she come over to this character? Neither skipped nor `never`, not met yet, and still new (no higher than the gate's level, no
+    contract ever handed in). (f859) Whether she is about and free is hers (about_and_free)."""
+    return not (player.mentor.get("skipped") or player.mentor.get("never") or stage(player)
+                or player.character.level > M["gate"]["max_level"] or player.guild_done)
 
 
 WALKS = ("hunt", "harvest")                  # (f1056) the stages at which she goes along, from the taking to the hand-in
-MOVED_ON = "mentor_moved_on"                 # (f859) the world state's key in a save made before f1058: when she left alive (storage/migrations.py)
 
 
 def about_and_free(npc, minutes: int, world) -> bool:
@@ -52,7 +48,7 @@ def about_and_free(npc, minutes: int, world) -> bool:
 
 
 # (f1055) what a row's `when` may ask for: the words of now(), and (f1056) those that an event brings with it, by event
-NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "owed", "through", "days", "last_day", "keepsake", "close", "answered")
+NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "owed", "paid", "days", "last_day", "keepsake", "close", "answered")
 EVENTS = {"approach": (), "signed": (), "taken": (), "arrived": (), "fight": ("fight",), "round": ("fight", "phase", "quiet", *noticing.NOTICES),
           "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught"), "rested": (), "hall": (), "paid": ()}
 WHEN = ("event", "handed", *NOW, *dict.fromkeys(word for brings in EVENTS.values() for word in brings))
@@ -83,9 +79,9 @@ def now(player, seen, npc, world, minute: int) -> dict:
             "draught": any(i.good == M["hunt"]["potion"] for i in player.character.inventory),
             "place": _ground(world, player.location), "desk": "open" if clock.in_hours(minute, world.roles["guild_clerk"].hours) else "shut",
             "troll": bool(m.get("troll_done")), "owed": st == "harvest" and has_contract(player),
-            "through": paid is not None, "days": 0 if paid is None else (minute - paid) // clock.MINUTES_PER_DAY,
+            "paid": paid is not None, "days": 0 if paid is None else clock.day(minute) - clock.day(paid),
             "last_day": 0 < npc.stays_until - minute <= clock.MINUTES_PER_DAY, "keepsake": bool(m.get("keepsake")),
-            "close": seen.trust >= M["close"], "answered": {i: (minute - a["minute"]) // clock.MINUTES_PER_DAY for i, a in seen.answers.items()}}
+            "close": seen.trust >= M["close"], "answered": {i: clock.day(minute) - clock.day(a["minute"]) for i, a in seen.answers.items()}}
 
 
 def true_of(event: str, seen, npc, world, minute: int, *players, **brought) -> dict:
@@ -139,9 +135,9 @@ def seen_through(player) -> bool:
 def letter_to(player, seen, npc, world) -> letters.Letter:
     """(f1058) What her letter has to say to this character (mentor.yaml letter), by what was true the morning she wrote it and left, however
     late it is found. `seen`: her regard for them."""
-    downs = player.mentor.get("saw", noticing.UNSEEN)["downs"]
-    true = {**now(player, seen, npc, world, npc.stays_until), "gave_draught": bool(player.mentor.get("gave_draught")), "downs": downs}
-    return letters.written(M["letter"], true, seen.told, {"times": times(downs), **{i: a["words"] for i, a in seen.answers.items()}})
+    kept = kept_of_hunt(player)
+    true = {**now(player, seen, npc, world, npc.stays_until), **kept}
+    return letters.written(M["letter"], true, seen.told, {"times": times(kept["downs"]), **{i: a["words"] for i, a in seen.answers.items()}})
 
 
 def letter_item(words: str, minute: int) -> KeyItem:
@@ -179,22 +175,25 @@ def knows(line: str, player, seen, npc, world, minute: int, beside=None, posted=
     npc.knows that bear on it and are true now, and what each condition of a fight does; those that ail them in the fight she stands `beside`
     (it, and their fighter in it) whatever is said; and where the two of them stand. One she has not met, or meets masked, has no lesson with
     her. `posted`: what the board has for them."""
+    from engine import public_identity
     from npc import authored
-    fight, me = beside or (None, None)
-    true = {**dict.fromkeys(KNOWS_WHEN, False), **now(player, seen, npc, world, minute), **kept_of_hunt(player), "fight": "", "posted": bool(posted), **({} if seen.met else {"stage": "new"}),
+    c, (fight, me) = player.character, beside or (None, None)
+    if not seen.met or public_identity.visible_ref(player, c.id) != c.id:
+        player = player.model_copy(update={"mentor": {}})
+    true = {**dict.fromkeys(KNOWS_WHEN, False), **now(player, seen, npc, world, minute), **kept_of_hunt(player), "fight": "", "posted": bool(posted),
             **(round_facts(fight, me, player) if me else {})}
     hunt = next((q for q in (*player.quests, player.mentor.get("posting")) if q and q.get("mentor")), None)
     slots = {**slots_of(true, "", seen, player), **_ruled(), "pay": money.words(hunt["coins"]) if hunt else "", "hurt": combat.condition(me) if me else "",
              "posted": posted[0] if posted else ""}
     T = M["conditions"]
-    does = {**conditions(), **T["says"]}
+    does = {**conditions(), **T["plainer"]}
     ails = [k for k in does if me and k in me.statuses]
     taught = [{"id": k, "asked": [T["asked"].format(status=k)], "text": T["text"].format(status=k, does=does[k])} for k in does if k not in ails]
     own = authored.known_lines({"knows": [*M["npc"]["knows"], *taught]}, line, true, seen.told, slots)
-    return own._replace(rows=(*(("", T["ails"].format(status=k, does=does[k])) for k in ails), *own.rows), stands=tuple(stands(player, seen, minute)))
+    return own._replace(rows=(*(("", T["ails"].format(status=k, does=does[k])) for k in ails), *own.rows), stands=tuple(stands(player, seen, minute, true["last_day"])))
 
 
-def stands(player, seen, minute: int) -> list[str]:
+def stands(player, seen, minute: int, last_day: bool = False) -> list[str]:
     """(f1055) Where she stands with this character (mentor.yaml stands), by the records and the first that is true: `seen` is her regard for
     the face they show. Then how long she has known them, and what she sees of one who is not masked."""
     from engine import look, public_identity, truth
@@ -204,7 +203,7 @@ def stands(player, seen, minute: int) -> list[str]:
     shown = look.at_a_glance(c.people, truth.player_pronoun(c)) if public_identity.visible_ref(player, c.id) == c.id else ""
     also = {"since": seen.met and seen.first_met >= 0 and {"when": ago(clock.day(minute) - clock.day(seen.first_met))},
             "looks": shown and {"people_a": shown}, "armed": shown and not empty_handed(c) and {"weapon_a": a(weapon_in_hand(c))}}
-    return [S[next(k for k, true in states.items() if true)], *(S[k].format(**slots) for k, slots in also.items() if slots)]
+    return [S[next(k for k, true in states.items() if true)], *([S["last_day"]] if last_day else []), *(S[k].format(**slots) for k, slots in also.items() if slots)]
 
 
 # ---------- what an event of a fight brings (f1056)
@@ -229,7 +228,7 @@ def round_facts(fight, me, player) -> dict:
     seen = noticing.notices(fight, me, [i for i in player.character.inventory if i.good == M["hunt"]["potion"]])
     out |= {**dict.fromkeys(seen, True), "quiet": "held" not in seen and str(decided(fight) - 1) not in fight.mentor_beats}
     if "held" in seen:
-        out["held"] = player.mentor.get("saw", noticing.UNSEEN)["downs"] + seen["held"]["times"]
+        out["held"] = kept_of_hunt(player)["downs"] + seen["held"]["times"]
         out["times"] = times(out["held"])
     if down := seen.get("first_down"):
         out |= {"blow": f"your {down['what'] or weapon_in_hand(player.character) or 'fists'}", "left": "one is" if down["left"] == 1 else f"{in_words(down['left'])} are"}
@@ -247,31 +246,6 @@ def won_facts(fight, me, short: int) -> dict:
     return {"fight": fight_facts(fight, me)["fight"], "short": bool(short), "spared_things": things([M["hunt"]["creature"]] * short),
             "alone": not any(x.id != me.id and not battlefield.hostile(me, x) for x in fight.fighters),
             "gave_draught": any((f.kind, f.by, f.on, f.what) == ("item", me.id, combat.MENTOR, draught) for f in fight.facts)}
-
-
-# ---------- how a figure or a thing is said (f1056)
-
-def in_words(n: int) -> str:
-    return next((word for word, k in WORD_NUM.items() if k == n), str(n))
-
-
-def times(n: int) -> str:
-    return {1: "once", 2: "twice"}.get(n) or f"{in_words(n)} times"
-
-
-def ago(days: int) -> str:
-    return {0: "today", 1: "yesterday"}.get(days) or f"{in_words(days)} days ago"
-
-
-def a(thing: str) -> str:
-    """A thing with the article it takes: a spear, an arbalest, paired stilettos, and none before a name."""
-    return ("" if thing.endswith("s") or thing[:1].isupper() else "an " if thing[:1] in "aeiou" else "a ") + thing
-
-
-def things(names: list[str]) -> str:
-    """Things by their names, counted: "two wolves and a bandit"."""
-    said = [a(name) if n == 1 else f"{in_words(n)} {quests.plural(name)}" for name, n in Counter(names).items()]
-    return " and ".join(x for x in (", ".join(said[:-1]), *said[-1:]) if x)
 
 
 def _ground(world, place_id: str) -> str:
@@ -338,10 +312,10 @@ def tutorial_on(player) -> bool:
     return stage(player) in TUTORIAL_STAGES
 
 
-def board_hers(player, free: bool) -> bool:
-    """(f859) The board holds her one posting from the approach on (doc 48 beat 1), (f1056) while she is `free` to go along, and nothing
-    else until the wolves of it are dead."""
-    return stage(player) == "hunt" or free and stage(player) in ("met", "board")
+def board_hers(player, free: bool, here: bool) -> bool:
+    """(f859) The board of her own guild house (`here`) holds her one posting from the approach on (doc 48 beat 1), (f1056) while she is `free`
+    to go along, and nothing else until the wolves of it are dead."""
+    return here and (stage(player) == "hunt" or free and stage(player) in ("met", "board"))
 
 
 def tutorial_board(player, minutes: int) -> list[dict]:
@@ -434,23 +408,6 @@ def record_owed(store) -> bool:
     return not store.npc_exists(M["npc"]["id"]) and any(not c.mentor.get("never") for c in store.characters())
 
 
-def own_voice(npc, player=None):
-    """(f374) Her record keeps the voice she was written with (mentor.yaml npc): her personality told of her rather than to her, her voice,
-    her rank, and a speech profile that marks her as written by hand (no kit habits, no rolled stance: engine/voices.py, voice_rules.py)
-    with lines she has said to this player (the lesson's talk, the conversational ones) or, when there are few, lines written in her voice."""
-    from engine import voices
-    N = M["npc"]
-    npc.personality = " ".join(N["personality"].split())
-    npc.voice = N["voice"]
-    npc.rank = N.get("rank", "")
-    said = [t for who, t in (player.mentor.get("chat", []) if player is not None else []) if who == NAME.split()[0]]
-    said = [" ".join(t.split()) for t in said if "#" not in t and not re.search(r"(?<![A-Za-z])'[^']{3,60}'(?![A-Za-z])", t)   # not a command taught
-            and 8 <= len(t.split()) <= 45]
-    samples = (said[-4:] + [s for s in N.get("samples", []) if s not in said])[:5]
-    npc.speech = {"own_voice": True, "kit": {axis: voices.unmarked(axis) for axis in voices.AXES}, "samples": samples}
-    return npc
-
-
 def maren_fighter():
     """Her fighting sheet: a veteran far above the troll, with a greatsword worth several plain ones."""
     T = M["troll_sheet"]
@@ -471,14 +428,14 @@ def troll_fighter(band: str = "engaged"):
 
 SEEN = {"killed_with": {"killed_with": True}, "unused": {"unused": True}, "times": {"downs": True}}     # what a text of what she saw may name
 TEXTS = {"keepsake_item.name": {"animal"}, "keepsake_item.description": {"animal_a", "because"},         # the texts filled by the engine itself
-         "conditions.ails": {"status", "does"}, **{f"conditions.says.{k}": set() for k in M["conditions"]["says"]}, "conditions.text": {"status", "does"}, "conditions.asked": {"status"},
+         "conditions.ails": {"status", "does"}, **{f"conditions.plainer.{k}": set() for k in M["conditions"]["plainer"]}, "conditions.text": {"status", "does"}, "conditions.asked": {"status"},
          **{f"activities.{k}": set() for k in ("walk", "hunt", "fight", "troll", "harvest", "rest")},
          "remembers.wolves": {"them"}, "remembers.caught": {"them", "times"}, "remembers.spared": {"them", "spared_things"},
          "remembers.draught": {"them"}, "remembers.paid": {"them", "animal"}, "arrive.found_narrate": {"wolves"}, "arrive.fight_how": {"wolves"},
          "troll.narrate_arrive": {"opening"}, **{f"troll.openings.{k}": set() for k in ("skinned", "leaving", "resting", "searching")},
          **{f"troll_combat.{k}": set() for k in ("how", "hurt_narrate", "held_narrate", "strike_narrate", "shove_narrate")},
          **{f"letter.{k}": set() for k in ("found", "item.name", "item.description")}}                    # (f1058) what it says is npc/letters.py's to check
-COUNTS = {"stays": ("met", "done"), "troll_combat": ("waits",)}                                          # days, and rounds
+COUNTS = {"stays": ("met", "done"), "troll_combat": ("waits", "takes")}                                 # days, rounds, and a share of her health
 
 
 def problems(D: dict) -> list[str]:
@@ -495,7 +452,7 @@ def problems(D: dict) -> list[str]:
         out += [f"{name} {x}" for x in unasked.conditions_problems(rows, SEEN, noticing.words(noticing.UNSEEN))]
         out += [f"{name} {i}: needs its {k}" for i, r in enumerate(rows, 1) for k in texts if not r.get(k)]
         out += [f"{name}: its last row is for when no other is true, and asks for nothing"] if rows[-1].get("when") else []
-    D = {**D, "letter": {k: v for k, v in D["letter"].items() if k not in ("know", "says")}}
+    D = {**D, "letter": {k: v for k, v in D["letter"].items() if k not in ("know", "lines")}}
     there = {f"{table}.{at}": line for table in dict.fromkeys(k.split(".")[0] for k in TEXTS) for at, line in voiced.strings(D[table])}
     out += [f"{k}: needs its words" for k in TEXTS if not there.get(k, "").strip()] + [f"{k}: nothing reads it" for k in there if k not in TEXTS]
     out += [f"{k}: nothing fills {{{m[2]}}}" for k, line in there.items() for m in unasked.SLOT.finditer(line) if m[2] not in TEXTS.get(k, ())]
@@ -515,29 +472,3 @@ def _event_problems(rows: list[dict], gives: list[dict]) -> list[str]:
                  + [f"nothing named '{x}' is handed over at {event}" for x in [when.get("handed")] if x and (event, x) not in handed])
         out += [f"{i} ({r.get('id')}): when: {x}" for x in wrong]
     return out
-
-
-# ---------- what the words of a model are held to, whoever speaks (engine/banter.py, npc/letters.py, llm/contracts.py) ----------
-
-NUMBER_WORDS = {"two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "twenty", "thirty", "forty", "fifty",
-                "sixty", "seventy", "eighty", "ninety", "hundred", "thousand", "dozen", "half", "twice", "double"}
-WORD_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
-            "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100, "thousand": 1000}
-
-
-def same_figures(text: str) -> set[str]:
-    """The other way of writing each figure in this text: '3' also allows 'three', and 'three' also allows '3'. Said aloud, a figure may be
-    spelt either way; only a different amount is a change."""
-    low = text.lower()
-    out = {w for w, n in WORD_NUM.items() if re.search(rf"(?<!\d){n}(?!\d)", low)}
-    out |= {str(WORD_NUM[w]) for w in re.findall(r"[a-z]+", low) if w in WORD_NUM}
-    return out
-
-
-def new_figures(text: str, given: str) -> list[str]:
-    """(f1055) The figures of a text that are not in `given`, in either way of writing them."""
-    have = {*re.findall(r"\w+", given.lower()), *same_figures(given)}
-    return [w for w in re.findall(r"\w+", text.lower()) if (w.isdigit() or w in NUMBER_WORDS) and w not in have]
-
-
-BANNED_WORDS = {"game", "player", "npc", "ai", "model", "prompt", "interface", "program", "engine", "stats"}

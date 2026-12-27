@@ -520,9 +520,9 @@ class Clarify(BaseModel):
     @model_validator(mode="after")
     def in_the_world(self):
         """(f422) The question is asked in the world, never in the game's words: 'end the current quest' reached the page."""
-        from engine import mentor
+        from engine import figures
         low = (self.line or "").lower()
-        hit = sorted(set(re.findall(r"[a-z]+", low)) & (mentor.BANNED_WORDS | {"quest", "action", "command", "input", "intent"}))
+        hit = sorted(set(re.findall(r"[a-z]+", low)) & (figures.BANNED_WORDS | {"quest", "action", "command", "input", "intent"}))
         if hit or re.search(r"(current|active) (quest|task|contract)", low):
             raise ValueError(f"ask it as someone in the world would, in plain words: no '{(hit or ['quest'])[0]}'")
         return self
@@ -1379,6 +1379,7 @@ class CombatIntent(BaseModel):
     movement: str = ""        # a movement ability (its id) used on the way, alongside the action (engine/movement.py)
     buff_for: str = ""        # a buff or heal ability's recipient: "" or "self" (the player), or one id from ALLIES (single-target)
     summary: str = ""
+    _blank = blank_placeholders("buff_for")
 
 
 def fight_intent_contract(zones: list[str] | None = None, *, quarry: bool = False, mercy: bool = False):
@@ -2209,7 +2210,7 @@ class PairDynamic(BaseModel):
     @model_validator(mode="after")
     def check(self, info: ValidationInfo):
         import re as _re
-        from engine import mentor
+        from engine import figures
         self.dynamic = " ".join(self.dynamic.split()).strip('"\u201c\u201d')
         self.first_wants = " ".join(self.first_wants.split())[:100]
         self.second_wants = " ".join(self.second_wants.split())[:100]
@@ -2220,14 +2221,14 @@ class PairDynamic(BaseModel):
         for t in (self.first_thinks, self.second_thinks):
             if len(t.split()) > 25 or _re.search(r"\d", t) or "*" in t:
                 raise ValueError("each view is one short line, at most twenty-five words, with no numbers")
-            if set(_re.findall(r"[a-z]+", t.lower())) & mentor.BANNED_WORDS:
+            if set(_re.findall(r"[a-z]+", t.lower())) & figures.BANNED_WORDS:
                 raise ValueError("do not talk about a game or its parts")
         n = len(self.dynamic.split())
         if not 8 <= n <= 45:
             raise ValueError("one or two sentences, 8 to 45 words")
         if _re.search(r"\d", self.dynamic) or "*" in self.dynamic or '"' in self.dynamic:
             raise ValueError("plain words: no numbers, asterisks or quotation marks")
-        if set(_re.findall(r"[a-z]+", self.dynamic.lower())) & mentor.BANNED_WORDS:
+        if set(_re.findall(r"[a-z]+", self.dynamic.lower())) & figures.BANNED_WORDS:
             raise ValueError("do not talk about a game or its parts")
         for name in _ctx(info).get("names", []):
             if name.split()[0].lower() not in self.dynamic.lower():
@@ -2381,7 +2382,7 @@ class PersonaDetails(BaseModel):
     @model_validator(mode="after")
     def check(self, info: ValidationInfo):
         import re as _re
-        from engine import mentor
+        from engine import figures
         w = [str(x or "").lower().strip() for x in (self.weights or [])]
         self.weights = w if len(w) == len(self.details) and all(x in ("light", "personal", "heavy") for x in w) else []
         allowed = set(_ctx(info).get("names", [])) | {"I", "He", "She", "They", "His", "Her", "Their", "It", "A", "An", "The", "When", "As", "On",
@@ -2398,7 +2399,7 @@ class PersonaDetails(BaseModel):
             caps = [w for w in _re.findall(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]+", d) if w not in allowed]
             if caps:
                 raise ValueError(f"no names of people or places ('{caps[0]}'): describe them instead")
-            meta = set(_re.findall(r"[a-z]+", d.lower())) & (mentor.BANNED_WORDS - {"game", "model", "engine", "player"})
+            meta = set(_re.findall(r"[a-z]+", d.lower())) & (figures.BANNED_WORDS - {"game", "model", "engine", "player"})
             if meta:                                       # a game of dice, a carved model, a lute player are all of the world
                 raise ValueError(f"no words about the game itself ('{sorted(meta)[0]}')")
         want = _ctx(info).get("secrets", 0)

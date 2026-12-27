@@ -1,4 +1,4 @@
-"""(f701) A passage may not show a creature of this place that the game does not have.
+"""(f701) A passage may not show a creature of this place that the game does not have, nor (f1058) a person who is not there.
 
 The narrator is told to add no creatures; nothing held it to that, and passages showed the awakened tree a search had found only signs
 of, and wisps the game never had. A narrator's passage is read for the creatures the place can hold (its roster, given by the scene
@@ -9,7 +9,9 @@ names is read from all of it but the passages it shows again (RECENT NARRATION, 
 Names are read whole: "awakened tree", "will-o'-wisps"; never a common word alone ("trees", "wisps of mist"). A one-word name counts
 as a creature only when written as one: plural, or after a word of hygiene.yaml phantom.before ("the bat", "two wolves"); never before
 "of" or a word of what is left of one ("a wolf pelt"), as a likeness, owned, or done by someone; and a name that is a common word first
-(phantom.common: "shadow", "ghost") is never chased alone."""
+(phantom.common: "shadow", "ghost") is never chased alone.
+
+(f1058) A person is one the character knows by name. Talk of one, or a leaving, is in the request, and passes."""
 from __future__ import annotations
 
 import re
@@ -20,14 +22,15 @@ from core import yamlio
 
 ROOT = Path(__file__).resolve().parent.parent
 _source: Callable[[], list[str]] | None = None
+_away: Callable[[str], list[str]] | None = None
 _names: dict[str, str] | None = None
 SHOWN_AGAIN = ("RECENT NARRATION", "ALREADY SHOWN")          # the headings of what was told before
 
 
-def use(source: Callable[[], list[str]] | None) -> None:
-    """The scene says how to read the creatures its place can hold (bestiary ids)."""
-    global _source
-    _source = source
+def use(source: Callable[[], list[str]] | None, away: Callable[[str], list[str]] | None = None) -> None:
+    """The scene says how to read the creatures its place can hold (bestiary ids), and (f1058) whom a text names of those who are elsewhere."""
+    global _source, _away
+    _source, _away = source, away
 
 
 def _hy() -> dict:
@@ -108,5 +111,23 @@ def found(task: str, text: str, request: str) -> str:
     return extra[0] if extra else ""
 
 
-def reason(name: str) -> str:
-    return f"{_hy().get('reason', 'that creature is not here')} (not '{name}')"
+def reason(name: str, kind: str = "reason") -> str:
+    """Why a passage that shows `name` is sent back: hygiene.yaml phantom.reason for a creature, (f1058) phantom.elsewhere for a person."""
+    return f"{_hy().get(kind, 'that creature is not here')} (not '{name}')"
+
+
+def elsewhere(task: str, text: str, request: str) -> str:
+    """(f1058) The person a narrator's passage names who is elsewhere, and whom the request does not name, or ''."""
+    from engine import hygiene
+    if task not in hygiene.NARRATOR or _away is None:
+        return ""
+    known = _away(requested(request))
+    return next((name for name in _away(text) if name not in known and name.split()[0] in text), "")
+
+
+def problem(task: str, text: str, request: str) -> str:
+    """Why a narrator's passage is sent back: who or what it shows that is not there, or ''."""
+    if creature := found(task, text, request):
+        return reason(creature)
+    person = elsewhere(task, text, request)
+    return person and reason(person, "elsewhere")

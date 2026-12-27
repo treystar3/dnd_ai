@@ -287,7 +287,7 @@ for (new, hits), told_now in zip(made, shown):
 check("(rounds where her floor held a bite)", held_n > 0, held_n)
 check("each bite's figure is the health it took, so the round's sum is what the player lost", sums_ok)
 check("the figure placed after the narration for each held bite is what it took", placed_ok and all(ok for _, ok in placed_ok), placed_ok)
-label = w.mentor_label()
+label = w.mentor_label(w.acting)
 check("the character's id is not the fighter's: the fight maps them through its cast, and her name is the character's to know",
       w.player.character.id == "vessa" and me.id == "player" and f.known_as == {"player": {combat.MENTOR: label}} and label == mentor.NAME, (f.known_as, label))
 check("each held bite's line has her name as the player knows her", lines and

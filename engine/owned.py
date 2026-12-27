@@ -144,6 +144,7 @@ STATE: dict[str, Row] = {
     "llm.audit._path": Row(PROCESS, "nothing: this run's audit file, named when the first call is audited"),
     "engine.phantoms._names": Row(PROCESS, "nothing: the bestiary's names, read once (f701)"),
     "engine.phantoms._source": rebound("engine.phantoms._source", CAMPAIGN, None),     # (f701) the scene's place's creatures
+    "engine.phantoms._away": rebound("engine.phantoms._away", CAMPAIGN, None),         # (f1058) whom a text names who is elsewhere
     "engine.purse._moved": rebound("engine.purse._moved", CAMPAIGN, None),             # (f797) how far the scene's purse moved this line
     "engine.purse._held": Row(CALL, "the same purse.held(): a call asked outside its operation, read as it was reached, and put back"),   # (f806)
     "llm.audit._count": Row(PROCESS, "nothing: the audit file's entry numbers"),

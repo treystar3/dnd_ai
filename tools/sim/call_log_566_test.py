@@ -403,16 +403,16 @@ class Said(BaseModel):
 
 class Many(BaseModel):
     """Prose in a list, and models in a list: what a mend changes in place, and a copy made only one level deep would share."""
-    paragraphs: list[str] = []
+    scene: list[str] = []
     said: list[Said] = []
 
 
 DASH_TWO = [f"The gate {DASH} old oak {DASH} stands shut.", f"A latch {DASH} rusted {DASH} holds it."]
 NAME_TWO = ["Zorra nods to you.", "Zorra waits by the gate."]
 HALF_WAY = {                                           # label: (the answer, the mend made to fail on its second item, the call's words)
-    "the dash mend, prose in a list": (json.dumps({"paragraphs": DASH_TWO}), "dashes", {}),
+    "the dash mend, prose in a list": (json.dumps({"scene": DASH_TWO}), "dashes", {}),
     "the dash mend, speech in a list of models": (json.dumps({"said": [{"speech": s} for s in DASH_TWO]}), "dashes", {}),
-    "the name mend, prose in a list": (json.dumps({"paragraphs": NAME_TWO}), "names", NAMING),
+    "the name mend, prose in a list": (json.dumps({"scene": NAME_TWO}), "names", NAMING),
     "the name mend, speech in a list of models": (json.dumps({"said": [{"speech": s} for s in NAME_TWO]}), "names", NAMING),
 }
 

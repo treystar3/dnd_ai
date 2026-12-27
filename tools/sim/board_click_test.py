@@ -158,7 +158,7 @@ if len(two) == 2:                                     # (f329) two people with o
     ws.party_roster = _roster; ws.player.character.coins = coins0
 ws.player.mentor["stage"] = "board"; ws.player.mentor["since"] = 0
 d = ws.board_data()
-check("(f862) during Maren's lesson no one is for hire, she no more than anyone (f283's closed roster)", d["hires"] == [] and d["lesson"], d["hires"][:2])
+check("(f862) during Maren's lesson no one is for hire, she no more than anyone (f283's closed roster)", d["hires"] == [] and "first hunt" in d["no_hires"], (d["hires"][:2], d["no_hires"]))
 check("...and the typed roster is empty too", ws.party_roster() == [])
 n0, names = len(lines), [m.get("name") for m in ws.player.party]
 ws.board_click("#boardhire maren")

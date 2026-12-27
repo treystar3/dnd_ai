@@ -10,6 +10,9 @@
 max_party: 3
 roster_size: 5
 roster_days: 7                # the guild's list of free adventurers changes every this many days
+nobody_for_hire:              # (f1056) said where that list is empty: until a character's first hunt is done, and after
+  first: "The guild hires nobody out until your first hunt is done."
+  after: "Nobody is free this week."
 level_share: [0.42, 0.58]     # a hireling's level, of the player's
 veteran_chance: 0.2           # each free adventurer may be a veteran, much closer to your level
 veteran_share: [0.70, 0.90]   # a veteran's level, of the player's

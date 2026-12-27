@@ -177,7 +177,7 @@ def stage(ws, who=None):
 
 check("the meeting's words are in data: a row for each case of it, in which she took you for one of her own and says her name, the arrival's "
       "line with its label", {STREET, STREET_BARE, ROOM, IN_HALL, BADGED} <= set(ROW) and all("She took you for one of her own party" in r["happened"]
-      and "Maren Holt." in [t["line"] for t in r["tells"]] for r in ROW.values()) and MEET == {"arrived": "{label} comes over to you."}, (list(ROW), MEET))
+      and "I'm Maren Holt." in [t["line"] for t in r["tells"]] for r in ROW.values()) and MEET == {"arrived": "{label} comes over to you."}, (list(ROW), MEET))
 check("the journal's three lines are in data, J1 to J3 word for word from doc 48", (M.get("journal") or {}).get("lesson", "").startswith(
       "A-rank adventurer out of the capital, waiting in Parth for a party that is late.") and (M.get("journal") or {}).get("known") ==
       "An adventurer out of the capital, waiting in Parth for a party that is late." and "fought a troll beside you in the Greywood"
@@ -186,7 +186,7 @@ from engine import data_check                                                   
 got = data_check.meeting_problems({"name": "Maren Holt", "meeting": {"arrived": "she comes"}, "journal": {"lesson": "a " + chr(0x2014) + " b", "after": "b"}})
 check("the startup check refuses a dash, an arrival without its label, a journal line missing", any("dash" in p for p in got) and any("{label}" in p for p in got)
       and any("journal.known" in p for p in got) and data_check.meeting_problems() == [], got)
-nameless = [{**r, "tells": [t for t in r["tells"] if t["line"] != "Maren Holt."]} if r is ROW[STREET] else r for r in M["day"]]
+nameless = [{**r, "tells": [t for t in r["tells"] if t["line"] != "I'm Maren Holt."]} if r is ROW[STREET] else r for r in M["day"]]
 bare = [{**r, "around": "your {weapon}"} if r is ROW[STREET_BARE] else r for r in M["day"]]
 got = [data_check.day_problems({**M, "day": d}) for d in (nameless, bare, None)]
 check("...and an approach whose written lines do not give her name, a weapon spoken of to one with none, a day with no rows",
@@ -240,7 +240,7 @@ FAIL.add("NPCVoice")
 for label, which, told, kw in (("in the street, to one armed", STREET, ["longsword", "granary", "cart"], {}),
                                ("in a room, where there is no street and no cart", ROOM, ["longsword", "granary", "door"], {"location": PLOUGH}),
                                ("in the hall itself, the clerk to see and no hall to go to", IN_HALL, ["clerk", "door"], {"location": HALL}),
-                               ("to one with a badge, the hunt", BADGED, ["wolf", "Greywood", "cart"], {"guild_rank": "F"})):
+                               ("to one with a badge, the hunt", BADGED, ["wolves", "Greywood", "cart"], {"guild_rank": "F"})):
     g, ws = game(f"approach_859_fall_{which[1] or 'badge'}", **kw)
     o, a = len(ORDER), len(ASKED)
     line(ws)
@@ -482,14 +482,14 @@ dict((v, f) for v, _, f in migrations.MIGRATIONS)[19](st)
 check("...sign to met; another kind's question left; run again, nothing more", mentor.stage(st.load_player()) == "met"
       and (st.load_question() or {}).get("kind") == "sale_buyer")
 st.close()
-# (f859) the stamp reads her record alone: gone in a save from before is the old end's doing, whatever any stage says
+# (f859) whether she left is on her record alone: gone in a save from before is the old end's doing, whatever any stage says
 OLD_GONE = "went south on other work, long ago"                       # words that are not data's: a save from before is read by no words
-for label, m, her, second, left in (
-        ("ended", {"stage": "done", "troll_done": True}, "gone", None, True),
-        ("walked_off", {"stage": "done", "walked_off": "first"}, "absent", None, False),
-        ("walked_off_f857", {"stage": "done", "walked_off": "first"}, "no_place", None, False),
-        ("skipped", {"stage": "done", "skipped": True}, "no_place", None, False),
-        ("two", {"stage": "done", "troll_done": True}, "gone", {"stage": "board"}, True)):
+for label, m, her, second in (
+        ("ended", {"stage": "done", "troll_done": True}, "gone", None),
+        ("walked_off", {"stage": "done", "walked_off": "first"}, "absent", None),
+        ("walked_off_f857", {"stage": "done", "walked_off": "first"}, "no_place", None),
+        ("skipped", {"stage": "done", "skipped": True}, "no_place", None),
+        ("two", {"stage": "done", "troll_done": True}, "gone", {"stage": "board"})):
     name = f"approach_859_old_{label}"
     g, ws = game(name, mentor={"never": True})
     body = json.loads(g.store.player_text())
@@ -511,20 +511,20 @@ for label, m, her, second, left in (
     db.commit()
     db.close()
     st = CampaignStore.open_or_create(name)
-    stamped = mentor.MOVED_ON in (st.load_world_state() or {})
+    left = st.npc_exists(M["npc"]["id"]) and st.load_npc(M["npc"]["id"]).gone
     if label == "ended":
-        check("...(i) an old save whose record of her the old end made gone: marked", stamped, stamped)
+        check("...(i) an old save whose record of her the old end made gone: gone still, in its words", left == OLD_GONE, left)
     elif label == "walked_off":
-        check("...(ii) a character at done who walked off at her first questions, her record absent: not marked", not stamped and st.version == migrations.CURRENT
-              and not st.npc_exists(M["npc"]["id"]), (stamped, st.version))
+        check("...(ii) a character at done who walked off at her first questions, her record absent: none is made", not left and st.version == migrations.CURRENT
+              and not st.npc_exists(M["npc"]["id"]), (left, st.version))
     elif label == "walked_off_f857":
-        check("...(iii) the same with her record in no place and gone empty (a save of f857 or f858): not marked", not stamped, stamped)
+        check("...(iii) the same with her record in no place and gone empty (a save of f857 or f858): not gone", not left, left)
     elif label == "skipped":
-        check("...(iv) a skipped character: not marked", not stamped, stamped)
+        check("...(iv) a skipped character: not gone", not left, left)
     else:
         back2 = next((p for p in st.characters() if p.character.id == "vessa"), None)
-        check("...(v) two characters, one whose lesson ended at the old end and one at board: marked, and the second's own step is left",
-              stamped and back2 is not None and mentor.stage(back2) == "board", (stamped, back2 and back2.mentor))
+        check("...(v) two characters, one whose lesson ended at the old end and one at board: gone still, and the second's own step is left",
+              left == OLD_GONE and back2 is not None and mentor.stage(back2) == "board", (left, back2 and back2.mentor))
     st.close()
 
 # ---------------------------------------------------------------- 9. doc 45 rule 8: the second case is a second character
@@ -581,7 +581,7 @@ g, ws = game("approach_859_armed")
 a = len(ASKED)
 line(ws)
 check("...an armed one is told of the weapon in their hand, by its kind", mentor.empty_handed(ws.player.character) is False and handed(a, STREET)
-      and mentor.weapon_in_hand(ws.player.character) == "longsword" and "paid work for that longsword" in remarks(a)[-1][1], mentor.weapon_in_hand(ws.player.character))
+      and mentor.weapon_in_hand(ws.player.character) == "longsword" and "for anybody with a longsword" in remarks(a)[-1][1], mentor.weapon_in_hand(ws.player.character))
 g.close()
 g, ws = game("approach_859_armed_and_empty")
 two = simlib.stood_beside(ws, "vessa", mentor={})

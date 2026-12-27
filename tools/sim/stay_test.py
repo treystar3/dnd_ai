@@ -112,6 +112,18 @@ cap.away_until = ws.minutes + 1000
 ws.refresh_present()
 check("...and they are present whatever the filters say, while the player holds them", any(p.id == cap.id for p in ws.present))
 del ws.player.prisoners[cap.id]; cap.away_until = 0
+# (f1056) one who goes along with the player does what the place gives them to do (mentor_doing): no change of the room's
+mate = ws.residents[1]
+if mate not in ws.present:
+    ws.present.append(mate)
+doing = lambda words, held: (setattr(mate, "activity", words), setattr(ws, "_held_doings", {mate.id: words} if held else {}))
+stay.reset(ws); doing("watching the door", True); stay.tick(ws, rng=rng)
+ws.store.meta.turn += 5; doing("standing where you can both see the room", True)
+check("the doing of one who goes along is held for them, and is no news", stay.tick(ws, rng=rng) == "")
+stay.reset(ws); doing("watching the door", False); stay.tick(ws, rng=rng)
+ws.store.meta.turn += 5; doing("sweeping the floor", False)
+line = stay.tick(ws, rng=rng)
+check("...while anybody else's is", "sweeping the floor" in line, line)
 # moving places starts over
 stay.reset(ws); ws.enter("parth"); ws.store.meta.turn += 1
 check("a new place starts the stay over: nothing to tell", stay.tick(ws, rng=rng) == "")

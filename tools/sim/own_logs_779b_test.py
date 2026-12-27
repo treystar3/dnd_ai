@@ -490,7 +490,7 @@ try:
         "import config\nfrom core import paths\ndef path():\n    return paths.written(config.X_NEVER_SET_PATH)\n": True,
         "import config\nKEEP = int(config.CRASH_KEEP)\n": False,
         "import config\nfrom core import paths\ndef path():\n    return paths.written(config.CRASH_LOG_PATH)\n": False,
-        "import config\nx = getattr(config, 'VOICED_MENTOR', True)\n": False,
+        "import config\nx = getattr(config, 'HIRES_TALK', True)\n": False,
     }
     caught = {src: bool(two_homes(src)) == want for src, want in planted.items()}
     check("(f781) the source check catches a log setting read with a fallback of its own, planted (a cap, a path, a switch, a fallback "

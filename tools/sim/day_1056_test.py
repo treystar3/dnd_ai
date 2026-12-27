@@ -119,7 +119,7 @@ check("...the search finds as many wolves as the contract is for, who do not los
 check("...she stands by and holds the floor", f.floor_holder == HER and f.mentor and not any(x.id == HER for x in f.fighters), (f.floor_holder, f.mentor))
 P1 = ground_words.say("stands_by", mentor=mentor.NAME)
 check("...the pane's line that she will not fight this one is told before anything she says", P1 in words(got, "note")
-      and words(got).index(P1) < words(got).index("I'm right behind you."), got)
+      and words(got).index(P1) < words(got).index("This one's yours. I step in if you're dying."), got)
 check("...and she says where she is", lines_of(row("found")) in by_her(got), got)
 got = until_held(ws, 1)
 check("...a killing blow is caught, and she says to drink the draught they carry", told(ws)[-1] == "floor" and lines_of(row("floor", draught=True)) in by_her(got), (told(ws), got))
@@ -137,7 +137,7 @@ check("...a line to her in the fight takes no round, and she is the one who hear
 got = win(ws); COUNT.append(here(ws))
 check("...the pack dead, the lesson's stage is the hides", ws.combat is None and stage(ws) == "harvest", (stage(ws), got))
 saw = ws.player.mentor["saw"]
-check("...what she saw of the fight is on the character's own record", saw["downs"] == 2 and saw["kills"] == 3, saw)
+check("...what she saw of the fight is on the character's own record", saw["downs"] == 2, saw)
 check("...she tells what they did best, what to do better, and of the hides", told(ws)[-1] == "wolvesdown" and "I had to catch you twice." in by_her(got)
       and "upwind" in by_her(got), by_her(got))
 got = skin(ws); COUNT.append(here(ws))
@@ -149,7 +149,7 @@ check("...there is no way out of it", ground_words.say("no_flight") in words(fou
 got = fought(ws, "I set my guard.", kind="defend")
 check("...its blow lands on her, her draught rolls over to them, and she asks for it", ws.player.mentor["given"] == ["draught", "hers"] and draughts(ws) == 2
       and "has rolled over to you" in words(got, "note") and lines_of(row("hurt")) in by_her(got), (ws.player.mentor["given"], draughts(ws), got))
-fought(ws, "I give Maren the healing draught.", kind="item", item="healing draught", target=HER)
+fought(ws, "I give Maren the healing draught.", kind="item", item="healing draught", buff_for=HER)
 check("...given to her, it is out of their pack", draughts(ws) == 1, draughts(ws))
 got = fought(ws, "I set my guard.", kind="defend")
 check("...she has the troll held, and waits to be told that they are clear", ws.combat.fight.waits_on_word and lines_of(row("held")) in by_her(got), got)
@@ -176,7 +176,7 @@ got = paid(ws)
 check("...paid, the lesson is over", stage(ws) == "done" and 0 <= ws.minutes - ws.player.mentor["paid"] < 60 and not mentor.has_contract(ws.player),
       (stage(ws), ws.player.mentor.get("paid"), ws.minutes, got))
 check("...the keepsake is the one their own fight earned, in the pack and in her words", ws.player.mentor["keepsake"] == "hare"
-      and "You have a small wooden hare." in words(got, "note") and "It's a hare. You went down twice" in by_her(got), (ws.player.mentor.get("keepsake"), got))
+      and "You have a small wooden hare." in words(got, "note") and "It's a hare, and it's yours. You went down twice" in by_her(got), (ws.player.mentor.get("keepsake"), got))
 kept = [i for i in ws.player.character.key_items if "hare" in i.name]
 check("...one thing, which says why", len(kept) == 1 and "you went down twice" in kept[0].description, kept)
 check("...she stays some days yet", clock.day(hers(ws).stays_until) == clock.day(ws.minutes) + M["stays"]["done"], (hers(ws).stays_until, ws.minutes))
@@ -185,7 +185,7 @@ was = len(told(ws))
 got = visit(ws, DAY + 240)
 check("...the same day she has said what she had to", len(told(ws)) == was and not by_her(got), (told(ws), got))
 got = visit(ws, 2 * DAY + 240)
-check("...a day on she asks after what they were going to buy", told(ws)[-1] == "bought" and lines_of(row("bought")) in by_her(got), (told(ws), got))
+check("...a day on she asks after what they were going to buy", told(ws)[-1] == "bought" and lines_of(row("bought"), buy="a pair of dry boots") in by_her(got), (told(ws), got))
 with ws.operation("test", ""):
     her = next(n for n in ws.present if n.id == HER)
     regard.own(her, ws.acting).answers["brother"] = {"words": "that she fought a troll", "minute": ws.minutes - 4 * DAY}

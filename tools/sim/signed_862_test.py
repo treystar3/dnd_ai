@@ -56,7 +56,7 @@ M = mentor.M
 SQUARE, HALL = "trading_square", "guild_house"
 FEE = money.words(quests.G["joining_fee"])
 HAPPENED = f"You have just paid {FEE} and signed the guild's register, and the tin badge is yours."                       # (f1054) the row's words
-WRITTEN = "There's a wolf hunt on that board. Three of them, out in the Greywood. It's the right first one. Take it, and I'll walk out there with you."
+WRITTEN = "There's a hunt on that board. Three wolves, out in the Greywood. Start with that. Take it, and I'll walk out there with you."
 L2, L3 = M["stands"]["met"], M["stands"]["board"]
 STALE = "That adventurer has moved on. The roster has changed."
 ORDER = []                                                   # what reached the page, in order: (kind, label, words); "says" in someone's card
@@ -189,7 +189,7 @@ check("a line to her at board is answered as anyone's: read by the reader, one r
       ([r.get("handled_by") for r in rows], sorted({t for t, _ in ASKED[n:]})))
 check("...and the request carries L3", req and L3 in req[-1], req[-1][:400] if req else "")
 d = ws.board_data()
-check("the hire list at board: no row of hers, and no one else's (the roster is closed there as today)", d["hires"] == [] and d["lesson"], d["hires"][:2])
+check("the hire list at board: no row of hers, and no one else's (the roster is closed there as today)", d["hires"] == [] and "first hunt" in d["no_hires"], (d["hires"][:2], d["no_hires"]))
 o = len(ORDER)
 ws.play("#boardhire maren")
 check("...`#boardhire maren` hires no one and says what a stale hire says", not ws.player.party and STALE in page(o), page(o)[-300:])

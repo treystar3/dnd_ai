@@ -16,7 +16,8 @@ own: held on a ferryman written in the test's own data, through the real turn, w
 - a question of his is open to the character he asked, for its hour: only then is an answer to it asked for, and it is kept on that
   character's record alone, as they said it; an operation that does not stand keeps none of it;
 - a townsperson's requests are what they were;
-- Maren's rows and where she stands are true of the character; the start-up check refuses what the engine does not hold.
+- a line to nobody is for whom they last talked with there: not when a hire has spoken since, not one who goes along with them, not a captive;
+- Maren's rows and where she stands are true of the character, and not told to a mask; the start-up check refuses what the engine does not hold.
 Run: python tools/sim/own_voice_1055_test.py"""
 import contextlib
 import copy
@@ -31,9 +32,10 @@ stub = simlib.Stub("warrior", 1055)
 simlib.install(stub)
 simlib.quiet_console()
 from core.models import Passive                                                                       # noqa: E402
-from engine import combat, data_check, entities, equipment, items, mentor, money, noticing, operation, public_identity, regard, routines, turnlog     # noqa: E402
+from engine import along, combat, data_check, entities, equipment, inventory, items, mentor, money, noticing, operation, public_identity, regard, routines, turnlog     # noqa: E402
 from engine import reply as reply_rules                                                              # noqa: E402
 from llm import contracts                                                                            # noqa: E402
+from llm.prompts import WORLD_RULES                                                                  # noqa: E402
 from llm.errors import LLMError                                                                      # noqa: E402
 from scenes import combat_prompts                                                                    # noqa: E402
 from npc import authored, life, prompts, unasked, voiced                                                       # noqa: E402
@@ -234,11 +236,12 @@ check("...nor in anybody else's voice: the earlier turns are his own exchanges a
       sorted(b for _, b in turns(v)) == sorted(SAMPLES) and turns(v)[-1][1] == SAMPLES[0], turns(v))
 check("...in his own `who`, in each of them and in the asking, and nothing beside it of how the first call tells him",
       last(v).startswith(f"WHO: {WHO} ") and all(a.startswith(f"WHO: {THEN}\n") for a, _ in turns(v)) and "counts everything" not in whole(v), last(v))
-check("...under the system text of what is said unasked, for one writer writes both", v.messages[0]["content"].strip().startswith(U["system"].strip()))
+check("...under the system text of what is said unasked, for one writer writes both, with the world's rules as every speaker has them",
+      v.messages[0]["content"] == voiced.told(U["system"]) and v.messages[0]["content"].startswith(U["system"]) and WORLD_RULES in v.messages[0]["content"])
 check("...each of them told as somebody else's, long ago, and what is asked now is not", U["before"] not in last(v), last(v))
-check("...he knows what the reply picked, its slots filled, and nothing else; where he stands with them is told of him", know(v) == [PLANK, DRY] and " He has met you. " in who_of(v), last(v))
+check("...he knows what the reply picked, its slots filled, and nothing else; where he stands with them is told of him", know(v) == [PLANK, DRY] and who_of(v).endswith(" He has met you."), last(v))
 check("...it is to answer what was said, which comes last", part(v, "FOR", "SHAPE") == U["answer"] and last(v).endswith('\n\nYou say: "Is the crossing safe today?"'), last(v))
-check("...with what he has in his hands around him, unless he is told to be at something", part(v, "AROUND", "KNOW").count("; ") < V["around"] and who_of(v).endswith("Just now: watching the water.")
+check("...with what he has in his hands around him, unless he is told to be at something", part(v, "AROUND", "KNOW").count("; ") < V["around"] and "cool. Just now: watching the water. He has met you." in who_of(v)
       and not {"a tar brush", "a wet rope"} & set(part(v, "AROUND", "KNOW").split("; ")), last(v))
 seat(joss)
 ws.present[0].activity = ""
@@ -283,7 +286,7 @@ stranger = ferryman(known=False)
 seat(stranger)
 r = say(stranger, "Is the crossing safe today?", {"speech": "It is. No horses, though."}, SAFE)
 check("...one who was not given his name has him by his look, and told as someone he never met", last(r.voices[0]).startswith("WHO: The man with the wet rope, a man,")
-      and " He has not met you before. " in who_of(r.voices[0]) and "The man with the wet rope dips the brush" in r.shown, (who_of(r.voices[0]), r.shown))
+      and " He has not met you before." in who_of(r.voices[0]) and "The man with the wet rope dips the brush" in r.shown, (who_of(r.voices[0]), r.shown))
 seat(stranger)
 r = say(stranger, "What do you do here?", {"speech": "I take people over."}, '"Joss Tern. I take people over." Joss hangs the rope on its peg.')
 check("...and has it from what he says himself, though the plain answer did not give it", r.seen.name_known and r.label == "Joss Tern", (r.label, r.seen.name_known))
@@ -427,6 +430,14 @@ for what, passage, minutes, line, answer, wants in (
     store.meta.minutes += minutes
     r = say(joss, line, {"speech": "It is.", "they_answered": answer}, '"Wet, yes." Joss wrings his cuff.', kind="other")
     check(f"...{what}", ("they_answered" in r.replies[0].fields, bool(r.seen.asked)) == wants and r.seen.answers == {}, (list(r.replies[0].fields), r.seen.asked, r.seen.answers))
+joss = ferryman()
+seat(joss)
+remark(joss, ASKS, WHERE)
+say(joss, "The mill, I hope.", {"speech": "It is."}, '"Wet." Joss wrings his cuff.', kind="other")
+r = say(joss, "What a wet day.", {"speech": "It is.", "they_answered": "the mill"}, '"I have seen wetter." Joss looks up.', kind="other")
+check("...an answer the reply reads a line late, in what they said before in this talk, is kept", r.seen.answers["where"]["words"] == "the mill" and r.seen.asked == {},
+      (r.seen.asked, r.seen.answers))
+check("...and the second writer is not told that this line gives it", ASKS.asks.what not in part(r.voices[0], "FOR", "SHAPE"), part(r.voices[0], "FOR", "SHAPE"))
 joss = ferryman(answers={"where": {"words": "the mill", "minute": 5}}, asked={**OPEN, "minute": CLOCK})
 seat(joss)
 AGAIN = unasked.Moment("again", "You have come back.", asks=unasked.Asks("hat", "what you did with your hat", "what they did with their hat"))
@@ -485,8 +496,8 @@ seat(joss)
 talks = {c.id: ws.talk_request(ws.present[0], c.id, "Is the crossing safe today?", convo=[], stance="", said="Is the crossing safe today?") for c in (c1, c2)}
 scoped = dict(answer_only=False, private=None, page_review=None, seller_publication=None, decision=None)
 voices = {who: ws.voice_for(ws.present[0], who, t, "Is the crossing safe today?", **scoped) for who, t in talks.items()}
-check("...and he stands with each as he does", voices[c2.id].state.endswith("He has met you, and calls you Second.") and voices[c1.id].state.endswith("He has met you.")
-      and "calls you Second" in str(talks[c2.id].args["extra"]) and "calls you Second" not in str(talks[c1.id].args["extra"]), [v.state for v in voices.values()])
+check("...and he stands with each as he does", (voices[c2.id].stands, voices[c1.id].stands) == ("He has met you, and calls you Second.", "He has met you.")
+      and "calls you Second" in str(talks[c2.id].args["extra"]) and "calls you Second" not in str(talks[c1.id].args["extra"]), [v.stands for v in voices.values()])
 del ws.player_of, ws.characters
 me, hood = ws.player, items.make("warded_hood", "common", 1)
 me.character.passives.append(Passive(id="m", name="M", description="d", tier="light", mechanic=public_identity.KEY))
@@ -507,7 +518,7 @@ check("...asked of the mask, the answer is kept with that face alone", masked.as
 g.close()
 
 # ---------------------------------------------------------------- 9. beside a fight
-FINE = ["I won't fight your wolves for you.", "I'm right behind you.", "I'll take that as a yes.", "I'll hold the door.", "I'll tell him you said so.", "I'll fetch the watch.",
+FINE = ["I won't fight your wolves for you.", "This one's yours. I step in if you're dying.", "I'll take that as a yes.", "I'll hold the door.", "I'll tell him you said so.", "I'll fetch the watch.",
         "Get behind the counter!", "Take the closest one first.", "You've got it. Stay on that one.", "Come away from there!", "Hit it again, it's limping!", "Don't follow me about.",
         "I'd take the left one first.", "I took one like that in the leg once.", "Let me think.", "That one's limping.", "I'll stay out of your way.", "I've got a bad feeling about the big one.",
         "I'll get you a drink after.", "Don't let it get behind you.", "Is that one yours?", "I'll say it once more: guard!", "I'm not coming out there.", "I'll get him some water.", "I'll take him home, after.",
@@ -601,10 +612,14 @@ def cried(*people):
     return next(x.messages[-1]["content"] for x in ASKED[n:] if x.title == "CombatIntent")
 
 
-check("(what only asks tells nobody that they are clear)", all(unasked.only_asks(x) for x in ("What do I do?", "Maren! What do I do?", "Can you kill it? What are you waiting for?"))
-      and not any(unasked.only_asks(x) for x in ("I'm clear!", "I'm clear! Can you hit it now?", "Go!", "Kill it already!", "Now!")))
+check("(what only asks tells nobody that they are clear)", all(unasked.all_questions(x) for x in ("What do I do?", "Maren! What do I do?", "Can you kill it? What are you waiting for?"))
+      and not any(unasked.all_questions(x) for x in ("I'm clear!", "I'm clear! Can you hit it now?", "Go!", "Kill it already!", "Now!")))
 check("9d. a cry to nobody by name is for the one person who stands by, and the fight's reader is told so", f"{joss.id}: {joss.label(w.acting)}{combat_prompts.HEARS}" in cried(joss))
 check("...with two of them, or none, it is told no such thing", not any(combat_prompts.HEARS in cried(*x) for x in ((joss, odile), ())))
+w.player.prisoners[odile.id] = {"escort": True, "deal": False, "asked": 0}
+check("...a captive is not cried to: with nobody else there it is for nobody, and beside one who is free it is for that one", combat_prompts.HEARS not in cried(odile)
+      and f"{joss.id}: {joss.label(w.acting)}{combat_prompts.HEARS}" in cried(joss, odile), (cried(odile)[-400:], cried(joss, odile)[-400:]))
+del w.player.prisoners[odile.id]
 w.present = [joss, odile]
 w.combat.fight.mentor, w.combat.fight.floor_holder = True, joss.id
 w.store.save_combat(w.combat.to_json())
@@ -641,9 +656,27 @@ talked(joss=300, odile=200)
 check("...else of the one there they last talked with, however long ago", spoke_last() == joss.id, spoke_last())
 talked(joss=300, odile=400)
 check("...whoever that is", spoke_last() == odile.id, spoke_last())
+w._hire_last = ("Tobin Ashby", w.store.meta.turn - 2)
+check("...but not when a hire has spoken since, however many lines ago", spoke_last() == "no one", spoke_last())
+w.enter("trading_square")
+w.enter("guild_house")
+seat(joss, odile, w=w)
+talked(joss=300, odile=200)
+check("...and that is over in another place: come back, it is the one there they last talked with", spoke_last() == joss.id, spoke_last())
+with w.operation("test", "he goes along"):
+    along.begin(w.store, w.world, w.store.load_npc(joss.id), w.acting, ["parth"], "guild_house", w.minutes)
+check("...one who goes along with them is no one of the room's", spoke_last() == odile.id, spoke_last())
+with w.operation("test", "he goes his way"):
+    along.end(w.store, w.world, w.store.load_entity(along.ref_of(joss.id)), w.minutes)
+talked(joss=300, odile=400)
+w.partner = w.last_spoken = None
+r = say(odile, "Is it far?", {"speech": "Over the bridge."}, w=w, plan=[{"kind": "talk", "speech": "Is it far?"}])
+check("...and a line the reader finds nobody named in is said to them", len(r.replies) == 1 and w.partner is not None and w.partner.id == odile.id, (len(r.replies), w.partner and w.partner.id))
 r = say(joss, "None of your business.", {"speech": "As you like."}, '"None of your business. Fine." Joss lets the rope go slack.', '"It\'s a small boat. I\'ll know by the bend." Joss lets the rope go slack.', w=w, kind="other")
 check("...one who gives your own words back to you is asked again, once, and told so", len(r.voices) == 2 and U["echoed"] in last(r.voices[1]) and "I'll know by the bend" in r.shown, (len(r.voices), r.shown))
 check("...and a word or two of them in an answer is no echo", not any(unasked.echoes(a, f'"{b}"') for a, b in (("A hat. A really stupid hat.", "A stupid hat is a good start."), ("Is it far across?", "Far enough."), ("Nothing.", "Nothing. He'll believe that."))))
+r = say(joss, "Good night to you, Joss.", {"speech": "Good night to you."}, '"Good night to you too." Joss lifts a hand to his hat.', w=w, kind="leaving")
+check("...and a good night is wished back, asked for once", len(r.voices) == 1 and "Good night to you too." in r.shown, (len(r.voices), r.shown))
 AWAY = lambda npc, words: [{"kind": "leave_conversation", "target": npc.id, "speech": words}]
 say(joss, "Is it far?", {"speech": "Far enough."}, '"Far enough." Joss coils the rope.', w=w)
 r = say(joss, "Goodbye, Joss.", {"speech": "Mind the step."}, '"Mind the step. The dry one\'s a lie." Joss lifts the rope off the post.', w=w, typed="Goodbye, Joss.", plan=AWAY(joss, "Goodbye, Joss."))
@@ -655,6 +688,23 @@ check("...and hears it when he is told to leave them alone", len(r.replies) == 1
 say(odile, "Is the bread fresh?", {"speech": "This morning's."}, w=w)
 r = say(odile, "Goodbye, Odile.", {"speech": "Mind the step."}, w=w, typed="Goodbye, Odile.", plan=AWAY(odile, "Goodbye, Odile."))
 check("...a townsperson's is a word in parting, as it was, and no reply is asked for", not r.replies and w.partner is None, (len(r.replies), r.shown))
+with w.operation("test", "a contract is held"):
+    w.player.quests = [mentor.make_contract(w.minutes)]
+    w.to_pack(inventory.make_good("wolf_meat", 2))
+    w.store.save_player(w.player)
+
+
+def given(npc, *passages):
+    """A piece of meat given to this person, the one there, and what they say to it."""
+    seat(npc, w=w)
+    stub.gift_addressee = npc.name
+    return say(npc, "", {"speech": "That's kind."}, *passages, w=w, kind="other", typed=f"I give {npc.name} some wolf meat.", plan=[{"kind": "give", "target": npc.id, "item": "wolf meat"}])
+
+
+r = given(joss, '"I had the boat down as the last thing that would feed me today." Joss folds it into his coat.')
+check("...a thing given to him while they hold a contract he answers in his own voice too", len(r.voices) == 1 and "would feed me today" in r.shown, (len(r.replies), len(r.voices), r.shown))
+r = given(odile)
+check("...and a townsperson as before", len(r.replies) == 1 and not r.voices and "That's kind." in r.shown, (len(r.replies), len(r.voices), r.shown))
 g.close()
 
 # ---------------------------------------------------------------- 10. Maren
@@ -712,10 +762,25 @@ kept.character.key_items = [mentor.keepsake(kept, 0)]
 cut = mentor.animal_of(kept)
 why = [t for i, t in mentor.knows("Why a hare?", kept, Regard(met=True), her, ws.world, ws.minutes).rows if i == "animal"]
 check("...she knows which animal she cut for them, and why that one", why and cut["animal"] in why[0] and cut["animal_why"] in why[0], why)
+kept.mentor["gave_draught"] = True
+
+
+def of_theirs(seen):
+    """Which rows of her lesson with them she may pick from, asked of the animal, of the draught they gave her, and of what there is to do."""
+    return {i for asked in ("Why a hare?", K["thanks_even"]["asked"][0], K["next_none"]["asked"][0]) for i, _ in mentor.knows(asked, kept, seen, her, ws.world, ws.minutes).rows
+            if i in ("animal", "thanks", "thanks_even", "next_work", "next_none")}
+
+
+theirs, _ref = of_theirs(Regard(met=True)), public_identity.visible_ref
+public_identity.visible_ref = lambda state, who: public_identity.alias_ref(who)
+masked = of_theirs(Regard(met=True))
+public_identity.visible_ref = _ref
+check("...and tells nothing of the two of them to a mask, or to one she has not met", {"animal", "thanks_even"} <= theirs and not ({"animal", "thanks_even"} & masked or {"animal", "thanks_even"} & of_theirs(Regard())),
+      (theirs, masked, of_theirs(Regard())))
 does = mentor.conditions()
 row = lambda k, beside=None: [(i, t) for i, t in mentor.knows(M["conditions"]["asked"].format(status=k), kept, Regard(met=True), her, ws.world, ws.minutes, beside).rows if does[k] in t]
-does = {**does, **M["conditions"]["says"]}
-check("...what each condition of a fight does is hers to tell, when it is asked for", does and set(M["conditions"]["says"]) <= set(mentor.conditions()) and all(row(k) and row(k)[0][0] == k for k in does), [k for k in does if not row(k)])
+does = {**does, **M["conditions"]["plainer"]}
+check("...what each condition of a fight does is hers to tell, when it is asked for", does and set(M["conditions"]["plainer"]) <= set(mentor.conditions()) and all(row(k) and row(k)[0][0] == k for k in does), [k for k in does if not row(k)])
 him = ws.player.model_copy(deep=True)
 him.character.people, him.character.pronoun = "dwarf", "she"
 HUNT = [{"mentor": True}]
@@ -731,8 +796,9 @@ for what, stage, more, seen, want in (
 him.mentor, him.guild_rank = {"stage": "met"}, ""
 for days, words in ((0, "today"), (1, "yesterday"), (3, "three days ago")):
     since = mentor.stands(him, Regard(met=True, first_met=23 * 60), days * 1440 + 23 * 60 + 5)
-    check(f"...and since when: {words}, by the days", since[:2] == [S["met"], f"She first met you {words}, and knows nothing of you but what you have told her."], since)
+    check(f"...and since when: {words}, by the days", since[:2] == [S["met"], f"She first met you {words}, and knows only what she has seen of you and been told."], since)
 check("...by the days, and not by the hours between", "yesterday" in mentor.stands(him, Regard(met=True, first_met=16 * 60 - 5), 16 * 60 + 5)[1], mentor.stands(him, Regard(met=True, first_met=16 * 60 - 5), 16 * 60 + 5))
+check("...and that it is her last day in Parth, on that day alone", S["last_day"] in mentor.stands(him, Regard(met=True), 0, True) and S["last_day"] not in mentor.stands(him, Regard(met=True), 0))
 sees = lambda: mentor.stands(him, Regard(met=True), 0)[1:]
 check("...what anyone can see of them is there", sees() == ["You are a dwarf woman.", "You carry a longsword."], sees())
 him.character.people, him.character.pronoun, him.character.equipment = "elf", "they", {}

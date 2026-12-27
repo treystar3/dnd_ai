@@ -104,6 +104,10 @@ ASKED_ABOUT = re.compile(r"\b(?:(?:how|what)(?! (?:about|do you say)\b)|where|wh
                          r"(?:(?<!will )(?<!would )(?<!won't )you|they|people|folk) (?:play|roll|throw))\b"
                          r"(?!.*(?:\bdeal me in\b|\b(?:and|so) (?:i'll|i will|let's)\b))")
 TAKES_UP = re.compile(r"\b(?:i'll|i will|let's|i'm in|count me in|i'd like (?:to|an?))\b")      # (f1036) "Let's play cards, shall we?"
+# (f1055) how somebody feels, which is no act ("I'm scared", "she is frightened"), unless the player does something first in the same sentence
+NO_ACT = r"(?:am|are|was|were|feel|felt|think|know|guess|hope|wonder|(?:get|got|look|seem) (?:so |too |very |a bit |a little )?\w+ed)\b"
+STATE = re.compile(rf"(?P<before>(?:^|[.!?;])(?:(?!\b(?:i|we) (?!{NO_ACT})\w)[^.!?;])*?)"
+                   r"(?:\b(?:am|is|are|was|were|be|been|feels?|felt|gets?|got|looks?|seems?)|['’](?:m|re|s)) (?:\w+ ){0,3}\w+ed\b")
 PARTING = ("turn", "walk", "step", "nod", "wave", "leave", "move", "stop", "fall", "say", "go", "back")
 
 
@@ -190,7 +194,7 @@ class PlanRepairs:
         named in the player's own words, outside what they say aloud, is that check on the first talk the reading left without one."""
         from engine import checks
         own = re.sub(r"\"[^\"]*\"|“[^”]*”", " ", (text or "").lower())
-        own = re.sub(r"(?:\b(?:am|is|are|was|were|be|been|feel|felt|get|got|look|seem)|['’](?:m|re|s))\s+(?:\w+\s+){0,2}?\w+ed\b", " ", own)      # (f1055) "I'm scared" is no threat
+        own = STATE.sub(r"\g<before> ", own)
         said = next((c for c, stems in (checks.RULES.get("said_of_acts") or {}).items()
                      if any(re.search(rf"\b{re.escape(s)}", own) for s in stems)), None)
         if said is None:
@@ -223,9 +227,8 @@ class PlanRepairs:
         "Leave me alone" is said."""
         for a in plan:
             if a.kind == "leave_conversation" and a.speech.strip():
-                said = re.sub(r"^\W*(?:i|we)\s+(?:try to |will |'ll )?", "", a.speech.strip().lower())
-                lead = re.findall(r"[a-z']+", said)[:2]
-                if lead and lead[0] in PARTING and lead[1:] not in (["me"], ["us"]):
+                told = re.match(r"\W*(?:i|we)\s+(?:try to )?([a-z]+)", a.speech.lower())
+                if told and told[1] in PARTING:
                     a.speech = ""
 
     # ---------- a talk that is a deed

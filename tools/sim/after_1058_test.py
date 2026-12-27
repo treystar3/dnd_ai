@@ -19,7 +19,8 @@ from types import SimpleNamespace
 sys.path.insert(0, "tools/sim")
 from maren_day import (ASKED, DAY, HALL, HER, INN, M, ORDER, SILENT, SQUARE, at, by_her, check, draughts, end_troll, find, finish, fought, game, hers, line, pane, paid,
                        put, simlib, skin, stage, to_hall, to_wood, uc, visit, win, words)
-from engine import combat, data_check, mentor, noticing, pulse, regard
+from core.models import KeyItem
+from engine import combat, data_check, inventory, mentor, noticing, pulse, regard
 from npc import authored, letters
 from npc.models import NPC
 
@@ -85,7 +86,7 @@ VERA = {"id": "vera_1058", "name": "Vera Oake", "people": "human", "role": "farm
         "own": {"who": "{who}, a surveyor. Dry, exact, and tired of maps.", "carries": ["a measuring chain"], "shapes": ["words_act"],
                 "exchanges": [{"said": "Is it far?", "around": "a map", "shape": "words_act", "passage": '"Farther than it says." Vera turns the map round.'}]}}
 TABLE = {"know": ["The river has moved, and the map has not."],
-         "says": [{"text": "I have gone to look at the river again.", "says": "river"}, {"when": {"held": True}, "text": "You held the chain, and you held it level.", "says": "chain"}]}
+         "lines": [{"text": "I have gone to look at the river again.", "says": "river"}, {"when": {"held": True}, "text": "You held the chain, and you held it level.", "says": "chain"}]}
 _written = authored.written
 authored.written = lambda: [*_written(), (VERA, None)]
 g, ws = game("after_1058_anyone", location=INN, mentor={"never": True})
@@ -101,7 +102,7 @@ def left(who=None):
 
 check("2. a letter of anyone's is written in a scene, for one character", hasattr(ws, "letter_of"), "no such function: scenes/world.py letter_of")
 if hasattr(ws, "letter_of"):
-    LINES = "\n\n".join(t["text"] for t in TABLE["says"])
+    LINES = "\n\n".join(t["text"] for t in TABLE["lines"])
     text, inside = left()
     check("...by one call, made inside no operation", inside == [None] and text == f"Friend,\n\n{LINES}\n\nVera Oake", (inside, text))
     SILENT.add("NPCLetter")
@@ -112,11 +113,11 @@ authored.written = _written
 g.close()
 sound = lambda table: letters.table_problems(table, {}, ("held",))
 twice = copy.deepcopy(TABLE)
-twice["says"][1]["says"] = "level gone"
+twice["lines"][1]["says"] = "level gone"
 check("...a word that is to show that a line is there, and is in another line of the same letter, is refused at start-up",
-      sound(TABLE) == [] and any("says 2" in x and "gone" in x for x in sound(twice)), (sound(TABLE), sound(twice)))
-twice["says"][0]["when"], twice["says"][1]["when"] = {"held": False}, {"held": True}
-twice["says"].append({"text": "The rest is in the tin box.", "says": "box"})
+      sound(TABLE) == [] and any("lines 2" in x and "gone" in x for x in sound(twice)), (sound(TABLE), sound(twice)))
+twice["lines"][0]["when"], twice["lines"][1]["when"] = {"held": False}, {"held": True}
+twice["lines"].append({"text": "The rest is in the tin box.", "says": "box"})
 check("...but not when no letter can hold both", sound(twice) == [], sound(twice))
 
 
@@ -219,13 +220,21 @@ a = len(ASKED)
 got = to_hall(ws)
 page = found(ws, got)
 check("...at the first coming in after she has left, the letter lies on the table by the door", hers(ws).gone and page and by_her(got) == "", (hers(ws).gone, got))
-gave = next(r["text"] for r in L["says"] if (r.get("when") or {}).get("gave_draught") is True)
-check("...it is read there, from its first word to her name", L["says"][0]["text"] in page and gave in page and page.endswith("Maren Holt"), page)
+gave = next(r["text"] for r in L["lines"] if (r.get("when") or {}).get("gave_draught") is True)
+check("...it is read there, from its first word to her name", L["lines"][0]["text"] in page and gave in page and page.endswith("Maren Holt"), page)
 check("...written by one call, inside no operation", [x.inside for x in ASKED[a:] if x.title == "NPCLetter"] == [None], [(x.title, x.inside) for x in ASKED[a:]])
 mine = kept(ws)
 check("...it is theirs to keep, and can be read again from the pack, word for word", len(mine) == 1 and mine[0].description.startswith(L["item"]["description"])
       and page.replace(L["found"], "").strip() in mine[0].description, (mine, page))
 check("...with the draught that stood on it", draughts(ws) == flasks + 1, (flasks, draughts(ws)))
+badge = next(k for k in ws.player.character.key_items if "badge" in k.name)
+for typed, kind, thing in (("I read the letter again.", "use", mine[0]), ("I use my guild badge.", "use", badge), ("I take out my badge.", "show", badge)):
+    a = len(ASKED)
+    got = line(ws, typed, kind=kind, item=thing.name)
+    check(f"...typed, '{typed}' shows a kept thing's own words, with no call for them and nothing used up", got[0][0] == "narrate" and got[0][2] == thing.description
+          and not [x for x in ASKED[a:] if x.title == "Narration"] and thing in ws.player.character.key_items, (got, [x.title for x in ASKED[a:]]))
+got = line(ws, "I use the key to the city.", kind="use", item="the key to the city")
+check("...and a thing they do not have is not one of them", "nothing like that" in words(got, "note"), got)
 got = line(ws) + visit(ws, ws.minutes + DAY)
 check("...and once", not found(ws, got) and len(kept(ws)) == 1 and draughts(ws) == flasks + 1, got)
 g.close()
@@ -239,6 +248,20 @@ check("...finds it by the map as by a typed line, and has her name from it", fou
 o = len(ORDER)
 ws = g.reopen()
 check("...and it is the page that the save, opened there, shows again", found(ws, ORDER[o:]), ORDER[o:])
+ws.to_pack(inventory.make_good("wolf_meat", 2))                                                  # what the pack's search takes both for
+badge, wolf = "guild badge (rank F)", "a small wooden wolf"
+for name in (badge, wolf):
+    ws.to_keys(KeyItem(id=name, name=name, description=f"It is {name}."))
+for kind, typed, thing in (("drop", "I drop my guild badge.", badge), ("sell", "I sell the wooden wolf.", wolf), ("store", "I put the wooden wolf in the box.", wolf),
+                           ("use", "I look over the wooden wolf.", wolf)):
+    got = line(ws, typed, kind=kind, item=thing)
+    check(f"a kept thing is not taken for something in the pack: '{typed}'", sum(i.quantity for i in ws.pack if i.good == "wolf_meat") == 2
+          and (kind == "use" or f"{thing[1:]} is a key item" in words(got, "note")), (got, ws.pack))
+ws.to_keys(KeyItem(id="ferry_token", name="brass ferry token", description=""))
+for kind, typed in (("use", "I read the ferry token."), ("show", "I look at my ferry token.")):
+    ws.partner = None
+    got = line(ws, typed, kind=kind, item="brass ferry token")
+    check(f"...and one that nobody wrote anything of is shown by its name, and never as an empty page: '{typed}'", words(got, "narrate") == "Brass ferry token.", got)
 g.close()
 
 # ---------------------------------------------------------------- 6. nothing is lost, nothing is there twice
@@ -247,7 +270,7 @@ after_she_left(ws)
 SILENT.add("NPCLetter")
 got = to_hall(ws)
 SILENT.discard("NPCLetter")
-check("6. no call answers: her lines as they are written, to the name she knows", found(ws, got).split(L["found"])[-1].strip().startswith("Rook,") and L["says"][0]["text"] in found(ws, got)
+check("6. no call answers: her lines as they are written, to the name she knows", found(ws, got).split(L["found"])[-1].strip().startswith("Rook,") and L["lines"][0]["text"] in found(ws, got)
       and found(ws, got).endswith("Maren Holt") and len(kept(ws)) == 1, got)
 g.close()
 
@@ -289,7 +312,7 @@ g.close()
 stay = SimpleNamespace(stays_until=0)
 pulse.stay_for(stay, 5, NOON)                                          # the morning she writes it
 BROTHER = lambda n: {"brother": {"words": "that she fought a troll", "minute": stay.stays_until - n * DAY}}
-says = lambda **when: next(r["text"] for r in L["says"] if (r.get("when") or {}) == when)
+says = lambda **when: next(r["text"] for r in L["lines"] if (r.get("when") or {}) == when)
 COUNTED, NEVER, GAVE, HIM = says(gave_draught=False, downs=True), says(gave_draught=False, downs=False), says(gave_draught=True), says(answered={"brother": 3})
 ANSA, BOUGHT = says(told={"fire": False}), says(answered="buy")
 CASES = (

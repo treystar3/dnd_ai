@@ -8,7 +8,7 @@ from pathlib import Path
 import yaml
 from core import yamlio
 
-from engine import mentor
+from engine import figures
 
 B = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "world" / "banter.yaml").read_text(encoding="utf-8"))
 
@@ -160,11 +160,11 @@ def check_exchange(ex, ctx: dict) -> str:
                 return f"{ln.speaker}: {why}"
     whole = " ".join(l.text for l in ex.lines).lower()
     material = " ".join(ctx.get("material", [])).lower()
-    if set(re.findall(r"\d+", whole)) - (set(re.findall(r"\d+", material)) | mentor.same_figures(material)):
+    if set(re.findall(r"\d+", whole)) - (set(re.findall(r"\d+", material)) | figures.same_figures(material)):
         return "you used a number that is not in the material: use only the figures given"
-    if (set(re.findall(r"[a-z]+", whole)) & mentor.NUMBER_WORDS) - (set(re.findall(r"[a-z]+", material)) | mentor.same_figures(material)):
+    if (set(re.findall(r"[a-z]+", whole)) & figures.NUMBER_WORDS) - (set(re.findall(r"[a-z]+", material)) | figures.same_figures(material)):
         return "you gave an amount that is not in the material: use only the figures and amounts given"
-    if (set(re.findall(r"[a-z]+", whole)) & mentor.BANNED_WORDS) - set(re.findall(r"[a-z]+", material)):
+    if (set(re.findall(r"[a-z]+", whole)) & figures.BANNED_WORDS) - set(re.findall(r"[a-z]+", material)):
         return "do not talk about a game or its parts"
     return ""
 

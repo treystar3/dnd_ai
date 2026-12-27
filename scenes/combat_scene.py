@@ -12,7 +12,7 @@ from core.models import Item
 import config
 from engine import encounters, entities, ground_words
 from engine import ability_traits as AT
-from engine import accessories, inventory, clock, combat, events, failures, items, ledger, loot, mentor, money, party, pools, quests
+from engine import accessories, inventory, clock, combat, events, failures, figures, items, ledger, loot, money, party, pools, quests
 from llm.contracts import AccessoryName, CombatIntent, LegendaryName, LootName, Narration
 from llm.gateway import LLMError, generate
 from scenes import combat_prompts as cp
@@ -28,6 +28,8 @@ from services.fight import FightService, FightSpec, RoundIntent, ROLE_PROFILES, 
 # taken and '()' was left on the screen
 TAG = re.compile(r"\s*(?:\(\s*[\[\{]\s*#?\s*h\d+\s*[\]\}]\s*\)|[\[\(\{]\s*#?\s*h\d+\s*[\]\)\}])", re.IGNORECASE)
 TAG_N = re.compile(r"\s*(?:\(\s*[\[\{]\s*#?\s*h(\d+)\s*[\]\}]\s*\)|[\[\(\{]\s*#?\s*h(\d+)\s*[\]\)\}])", re.IGNORECASE)
+
+SELF = ("", "self", "me", "myself", "you")                    # (f1057) the reader's words for the character's own use
 
 
 def tag_number(m) -> int:
@@ -620,6 +622,7 @@ class CombatScene:
         from llm.contracts import fight_intent_contract
         from engine import martial
         p = self.fight.get(self.viewer(who))
+        named = lambda a: ", ".join(filter(None, (combat.called(self.fight, p.id, a), getattr(person_of(self.ws, a), "role", ""))))    # (f1057) as they know them
         abilities = []
         for m in p.moves:
             ready = combat.can_use(p, m, self.fight)
@@ -638,8 +641,8 @@ class CombatScene:
                              f"{' [' + extra + ']' if extra else ''} - {note}")
         enemies = [f"{e.id}: {e.name}, {self.spot(e, p)}" for e in self.fight.enemies()]
         waits = self.fight.mentor_ally if self.fight.waits_on_word else None
-        allies = [f"{a.id}: {a.name}{cp.WAITS if a is waits else ''}" for a in self.fight.allies()] + \
-                 [f"{a.id}: {a.name} (fallen)" for a in self.fight.fighters if a.side == "ally" and not a.alive and not a.counters.get("dead")] + \
+        allies = [f"{a.id}: {named(a)}{cp.WAITS if a is waits else ''}" for a in self.fight.allies()] + \
+                 [f"{a.id}: {named(a)} (fallen)" for a in self.fight.fighters if a.side == "ally" and not a.alive and not a.counters.get("dead")] + \
                  [f"{n.id}: {n.label(who or self.ws.acting)}{cp.HEARS}" for n in self.only_hearer(who or self.ws.acting)]
         sheet = (next(c for c, f in self.service.cast(self.fight) if f is p) if who and who != self.ws.acting
                  else self.ws.player.character)
@@ -729,7 +732,8 @@ class CombatScene:
         (f853) who: the character whose line it is, by id; an ally is found by whatever they know them as too (known_forms)."""
         import re
         from engine import addressing
-        allies = [a for a in self.fight.allies() if combat.takes_orders(a)]       # (f384) the animal companion too
+        f = self.fight                                       # (f384) the animal companion too; (f1057) not one who waits on a word: hers to answer
+        allies = [a for a in f.allies() if combat.takes_orders(a) and not (f.waits_on_word and a is f.mentor_ally)]
         if not allies:
             return []
         people = self.addressees(allies, self.known_forms(allies, who))
@@ -744,7 +748,7 @@ class CombatScene:
                 said = addressing.opened(said)
             low = " " + said + " "
             kind, end = self.order_at(low, opening=forms)
-            if not kind:
+            if not kind or kind == "focus" and self.names_consumable(low):      # (f1057) "take this draught" is a thing handed over
                 continue
             told = allies if ids == (addressing.PARTY,) else [a for a in allies if a.id in ids]
             target = ""
@@ -873,11 +877,6 @@ class CombatScene:
         if forced is not None:
             self.act(forced, text, who)
             return
-        if self.ally_for_item(text, who):                    # (f853) by whatever this character knows the ally as
-            from llm.contracts import CombatIntent
-            self.free_item(CombatIntent(kind="item", item=text), text, who)
-            self.after_free(text, who)
-            return
         orders = self.orders_in(text, who=who)
         if orders:
             mine = self.own_part(text, orders[0][0], who=who)  # (f814) read before the order's write; own_part reads the order only when no companion stands
@@ -917,7 +916,7 @@ class CombatScene:
     def only_hearer(self, who: str) -> list:
         """(f1055) The one person who stands by this fight, when there is one and no more: what is called out to nobody by name is theirs to
         answer."""
-        by = self.bystanders(who)
+        by = self.bystanders(who).keys() - {n.id for n in self.ws.captives_here()}
         return [n for n in self.ws.present if n.id in by] if len(by) == 1 else []
 
     def standing_by(self, person: str, who: str) -> Standing:
@@ -1006,10 +1005,8 @@ class CombatScene:
         ally = f.get(one) if one else None
         if ally is not None:                                 # the person here whose fighter it is; a hire is none, and answers by their own road
             one = next((n.id for n in getattr(ws, "present", None) or [] if combat.fighter_for(f, n.id, n.name) is ally), "")
-        elif not one and f.waits_on_word and (intent.kind == "talk" or not ws.action_line(text)):
-            one = f.mentor_ally.id
         elif not one and intent.kind == "talk":
-            one = next((n.id for n in self.only_hearer(who) if n.id == intent.target), "")
+            one = f.mentor_ally.id if f.waits_on_word else next((n.id for n in self.only_hearer(who) if n.id == intent.target), "")
         return bool(one) and self.answered_by(one, text)
 
     def stand_clear(self, text: str, who: str) -> None:
@@ -1114,6 +1111,8 @@ class CombatScene:
             self.ws.hire_talk(hire, text)
             self.show()
             return
+        if intent.kind == "flee" and f.waits_on_word:        # (f1057) held, it is after nobody: to run from it is to get out of the way
+            intent = intent.model_copy(update={"kind": "move", "move": "back"})
         if self.barred(intent, who):
             return
         if intent.kind == "item":
@@ -1301,7 +1300,7 @@ class CombatScene:
                 out.append(f"{a.name} ({party.pronoun_pair(p)}{', ' + folk if folk else ''}): {m.get('blurb', '').strip()}; fights with {party.fights_as(m)}")
             elif ws.store.npc_exists(a.id):                                                     # (f1059) a person of the world, by their own record
                 who, seen = entities.identity(ws, a.id), ws.store.load_npc(a.id).description.strip().rstrip(".")
-                out.append(f"{a.name} ({party.pronoun_pair(who.pronoun)}{', ' + who.people if who.people else ''}): {seen}; fights with {mentor.a(a.weapon_name)}")
+                out.append(f"{a.name} ({party.pronoun_pair(who.pronoun)}{', ' + who.people if who.people else ''}): {seen}; fights with {figures.a(a.weapon_name)}")
             elif (c := comps.get(a.id)) is not None and combat.is_companion(a):
                 kind_of = ws.world.bestiary[c.creature].name.lower() if c.creature in ws.world.bestiary else (c.kind or "beast")
                 out.append(f"{a.name} ({party.pronoun_pair(party.companion_pronoun(c))}): the player's own {kind_of}"
@@ -1435,7 +1434,7 @@ class CombatScene:
         """(f659) Do these words name a consumable used in a fight (by its name, or a draught's)? Read from the goods, not the pack: the
         last draught drunk is still the draught the line names."""
         import re
-        return bool(re.search(r"\b(draught|draft|potion|elixir|tonic|salve|philtre)\b", low)) or \
+        return bool(re.search(r"\b(draught|draft|potion|elixir|tonic|salve|philtre|flask|vial)\b", low)) or \
             any(g.combat and g.name.lower() in low for g in inventory.GOODS.values())
 
     def after_free(self, text: str, who: str = "") -> None:
@@ -1446,22 +1445,23 @@ class CombatScene:
             if nxt.kind != "item":
                 self.act(nxt, rest, who)
 
-    def ally_for_item(self, text: str, who: str = ""):
-        """The party member a consumable is meant for, when the line names one ('give Maren a healing draught'), else None. (f853) Found
-        through engine/addressing.py by whatever the character `who` (the acting one when none) knows them as: spoken to ("Maren, drink
-        this") or named ("give the miller a draught"). The pack read is the scene's own character's, as the draught's use reads."""
-        import re
-        from engine import addressing
-        if "?" in text or not re.search(self.ITEM_VERBS, text.lower()):
-            return None
-        low = text.lower()
-        c = self.ws.player.character
-        if not any(i.good and inventory.GOODS[i.good].combat and (inventory.GOODS[i.good].name.lower() in low or re.search(r"\b(draught|draft|potion|elixir|tonic|salve|philtre)\b", low)) for i in c.inventory):
-            return None
-        allies = [a for a in self.fight.allies() if combat.takes_items(a)]      # (f854) the first-time note's test too
-        people = self.addressees(allies, self.known_forms(allies, who))
-        found = [i for x in addressing.addressed(text, people) for i in x.who] + addressing.spoken_of(text, people)
-        return next((a for i in found for a in allies if a.id == i), None)
+    def handed_to(self, to: str, who: str) -> tuple:
+        """(f1057) Whom a carried thing is for, as the fight's reader read it (`to`, its buff_for, an id or a name): the ally it is handed
+        to, None for the character's own use; and why nobody has it, "" when somebody does. A name that two here go by is no one's."""
+        f, me, beside, low = self.fight, self.viewer(who), self.bystanders(who), to.strip().lower()
+        side = [a for a in f.fighters if a.side == "ally"]                   # the fallen too, whom the reader is given
+        people = {**beside, **self.addressees(f.fighters, self.known_forms(side, who))}
+        meant = [me] if low in SELF else [i for i, forms in people.items() if low == i.lower()] or [i for i, forms in people.items() if low in forms]
+        if meant == [me]:
+            return None, ""
+        if len(meant) != 1:
+            return None, ground_words.say("for_whom")
+        if meant[0] in beside:
+            return None, ground_words.say("not_in_it", name=cap_first(self.ws.npc_by_id(meant[0]).label(who)))
+        one = f.get(meant[0])
+        if one not in f.allies() or not combat.takes_items(one):
+            return None, ground_words.say("no_hands", name=combat.called(f, me, one, head=True))
+        return one, ""
 
     def use_item(self, name: str, target: "combat.Fighter | None" = None, *, lot_uid=None, clause=None) -> str | None:
         """Use a consumable mid-fight, on yourself or on a party member. It does not use up the action: see free_item. Frugal Hands (the
@@ -1492,8 +1492,8 @@ class CombatScene:
             console.action_result("You've already used an item this turn. Do something else now, and use another next turn."
                                   if used == 1 else "Two items is all even you can manage in a turn. Do something else.", facts={"consumed": False})
             return
-        ally = self.ally_for_item(text, who)
-        problem = self.use_item(intent.item or text, ally, lot_uid=lot_uid, clause=text or None)
+        ally, problem = self.handed_to(intent.buff_for, who)
+        problem = problem or self.use_item(intent.item or text, ally, lot_uid=lot_uid, clause=text or None)
         if problem:
             console.action_result(problem, facts={"consumed": False})
             return

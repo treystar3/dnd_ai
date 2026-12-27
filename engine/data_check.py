@@ -1498,7 +1498,7 @@ def day_problems(MT: dict | None = None) -> list[str]:
                   if not says_name(" ".join(t["line"] for t in r.get("tells") or ()), MT["name"])]
 
 
-STANDS = {**dict.fromkeys(("new", "met", "board", "hunt", "harvest", "done", "without"), set()), "since": {"when"}, "looks": {"people_a"}, "armed": {"weapon_a"}}      # (f1055) each, and its slots
+STANDS = {**dict.fromkeys(("new", "met", "board", "hunt", "harvest", "done", "last_day", "without"), set()), "since": {"when"}, "looks": {"people_a"}, "armed": {"weapon_a"}}      # (f1055) each, and its slots
 
 
 def stands_problems(MT: dict | None = None) -> list[str]:

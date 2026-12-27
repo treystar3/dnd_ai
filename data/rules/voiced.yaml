@@ -496,6 +496,7 @@ samples:
 #   decides       told of an answer beside what it is for, by the reply's intent: a sentence for each of the intents above
 #   plainly       of the reply's own words, those of its sentences that hold a name or a figure that nothing of theirs does...
 #   plain_for     ...and, for these kinds of line, all of them when nothing was picked: they tell what only the first call is given
+#   said_back     the kinds of line that are answered with the same words: a good night, a hello
 #   open_minutes  how long, in the game's minutes, a question of theirs stands open to the character they asked
 #   answer_chars  the length of what it was answered, in the reply's schema: the server's grammar ends it there
 unasked:
@@ -525,6 +526,7 @@ unasked:
   first: "Nobody has spoken to them just now, and they speak."
   plainly: "Put plainly, the answer has this in it: {answer}"
   plain_for: [asks_place]
+  said_back: [greeting, leaving]
   open_minutes: 60
   answer_chars: 120
   happened: "WHAT HAS HAPPENED: {happened}"

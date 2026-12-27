@@ -234,7 +234,7 @@ def end_troll(ws, give=False):
     """The troll's fight from its first round to its end: her hurt, the draught or none, the word."""
     got = [fought(ws, "I set my guard.", kind="defend")]
     if give:
-        got.append(fought(ws, "I give Maren the healing draught.", kind="item", item="healing draught", target=HER))
+        got.append(fought(ws, "I give Maren the healing draught.", kind="item", item="healing draught", buff_for=HER))
     got.append(fought(ws, "I set my guard.", kind="defend"))
     if ws.combat is not None:
         put(ws, lambda f: setattr(f, "mentor_word", True))     # what they say to her that means they are clear (f1057, the reply's own field)

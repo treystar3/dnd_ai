@@ -62,7 +62,7 @@ class QuirkActions:
     def persona_details(self, m: dict) -> list[str]:
         """Five small, specific personal things about a hire, written once when they sign on, so they have something of their own to talk
         about that is the same every time. None if the model cannot write them within the rules."""
-        if not getattr(config, "VOICED_MENTOR", True):
+        if not config.HIRES_TALK:
             return []
         from llm.contracts import PersonaDetails
         quirks.detail_subjects(m, random.Random(f"{self.store.meta.seed}:{m['id']}:details"))
@@ -256,7 +256,7 @@ class QuirkActions:
     def companion_line(self, m: dict, now: list[str], heard: str, must: list[str] | None = None, retell: dict | None = None,
                        hit: str = "", in_fight: bool = False, weight: str = "") -> str:
         """One line from a companion about something that is happening, through the same path as talking to them. '' if the model fails."""
-        if not getattr(config, "VOICED_MENTOR", True):
+        if not config.HIRES_TALK:
             return ""
         from engine import banter
         player = quirks.nickname(m) or self.player.character.name

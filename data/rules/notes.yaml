@@ -40,7 +40,7 @@ notes:
   item_handed:
     hangs: round_end
     reads: ally_hurt_with_healer
-    health_share: 0.5
+    health_share: 0.7
     text: "An item can be handed to someone fighting alongside. Say \"give {name} a {item}\". It counts as an item used, and does not spend the turn."
   order_free:
     hangs: [fight_opening, round_end]

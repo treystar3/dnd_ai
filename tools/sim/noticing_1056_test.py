@@ -206,7 +206,7 @@ class Eye:
     """A fight watched with no record: the workings of its blows round by round, and how each fighter stood at each round's end."""
 
     def __init__(self, f):
-        self.f, self.blows, self.up, self.dead, self.guarded, self.first, self.kills = f, [], set(), set(), set(), {}, Counter()
+        self.f, self.blows, self.up, self.dead, self.guarded, self.first = f, [], set(), set(), set(), {}
 
     def look(self):
         f, r = self.f, len(self.blows) + 1
@@ -218,7 +218,6 @@ class Eye:
         for h in self.blows[-1]:
             if last.get(h.on) is h:                          # the first of each side to fall: the round, and the blow
                 self.first.setdefault(f.get(h.on).side == "enemy", (r, h))
-                self.kills[h.by] += 1
         self.dead, self.guarded = dead, self.guarded | {x.id for x in f.fighters if x.defending or x.covering}    # a guard lasts till one's next turn
 
     def of(self, who):
@@ -260,7 +259,7 @@ class Eye:
         blows = [h for blows in self.blows for h in blows]
         foes, fell = {x.id for x in self.f.fighters if (x.side == "enemy") != (self.f.get(who).side == "enemy")}, self.first.get(self.f.get(who).side != "enemy")
         each = [s for r, row in enumerate(self.blows, 1) if fell and r <= fell[0] and (s := {h.on for h in row if h.landed and h.by == who and h.on in foes})]
-        return {"stayed": bool(fell) and fell[1].by == who and len(each) > 1 and all(fell[1].on in s for s in each), "used": len({h.label for h in blows if h.by == who and h.label.startswith("uses ")}), "kills": self.kills[who],
+        return {"stayed": bool(fell) and fell[1].by == who and len(each) > 1 and all(fell[1].on in s for s in each), "used": len({h.label for h in blows if h.by == who and h.label.startswith("uses ")}),
                 "hurt": sum(h.took for h in blows if h.on == who and h.landed) / self.f.get(who).max_hp}
 
 
@@ -295,7 +294,7 @@ for seed in range(24):
     for x in f.fighters:
         if x.id in eye.up:
             want, got = {**eye.whole(x.id), "split": x.id in split, "guards": guarded[x.id]}, after(f, who=x.id)
-            ENDS.append((abs(got["hurt"] - want["hurt"]) < 0.02 and all(got[k] == want[k] for k in ("used", "kills", "split", "stayed"))
+            ENDS.append((abs(got["hurt"] - want["hurt"]) < 0.02 and all(got[k] == want[k] for k in ("used", "split", "stayed"))
                          and (x.side == "ally" or got["guards"] == want["guards"]), seed, x.id, got, want))
 print(f"  {ROUNDS} rounds watched; met {dict(MET)}; one short {dict(SHORT)}", file=sys.__stdout__)
 check("1. every round of the grid, every fighter in it: noticed is what the blows' workings and how each one stands say", not WRONG, WRONG[:3])
@@ -303,8 +302,8 @@ check("...each met true for a character, and some of them for a bandit and for a
       all(MET[k, "player"] >= 5 for k in ("split", "open", "first_down", "unused"))
       and all(MET[k] >= 5 for k in (("split", "enemy"), ("open", "enemy"), ("split", "ally"), ("first_down", "ally"))), MET)
 check("...and each met one short of its number", all(SHORT[k] >= 5 for k in ("split", "open", "first_down", "unused")), SHORT)
-check("...and the review of each whole fight, of everyone still up in it: abilities used, kills, hurt, guards, from one to the next, on one till it fell",
-      all(e[0] for e in ENDS) and len(ENDS) > 40 and all(any(e[4][k] for e in ENDS) for k in ("used", "kills", "hurt", "split", "stayed", "guards")),
+check("...and the review of each whole fight, of everyone still up in it: abilities used, hurt, guards, from one to the next, on one till it fell",
+      all(e[0] for e in ENDS) and len(ENDS) > 40 and all(any(e[4][k] for e in ENDS) for k in ("used", "hurt", "split", "stayed", "guards")),
       [e[1:] for e in ENDS if not e[0]][:3])
 
 
@@ -503,7 +502,7 @@ p.svc.yields(p.f)                                            # the one who lives
 arcs.A["prisoner"] = kept
 check("...the blow that ends the fight: none left, nor when the fallen one turns out to live and yields",
       p.f.over == "victory" and p.f.get("e1").alive and have == seen(p) == {"first_down": {"what": "", "left": 0}}, (have, seen(p)))
-check("...and that one is spared, not killed", (after(p)["spared"], after(p)["kills"]) == (1, 0), after(p))
+check("...and that one is spared", after(p)["spared"] == 1, after(p))
 
 PLAIN = {"attacks", "attacks ({})", "ripostes against", "cuts at the retreating", "cuts down the fleeing", "strikes alongside",
          "strikes on command at", "strikes at the rally", "pounces on", "turns on", "smashes", "slams", "surges against", "swarms over",
@@ -565,15 +564,15 @@ floors = play("e1", "cleaving_sweep e1", "e1", hp=30, idle=False, also=perk(deat
 finish(floors, "brutal_strike {}")
 r = after(floors)
 check("5. two floors held, never guarded, both foes killed",
-      (r["downs"], r["guards"], r["kills"], r["spared"]) == (2, 0, 2, 0) and floors.f.over == "victory", r)
+      (r["downs"], r["guards"], r["spared"]) == (2, 0, 0) and floors.f.over == "victory", r)
 check("...two abilities used, the one that brought the first foe down, and never from one to the next",
       (r["used"], r["killed_with"], r["split"]) == (2, "Brutal Strike", False), r)
 check("...hurt: what the blows' workings say they took, over their whole health", floors.took == 29 and r["hurt"] == round(29 / 5000, 3),
       (r["hurt"], floors.took))
 yielded = finish(play("guard", "e1", "guard", "yield e2"))
 check("...one guarded twice, one foe yielded: spared and not a kill; no ability but one left unused, no floor, no hurt, nothing drunk, the other struck till it fell",
-      after(yielded) == {"guards": 2, "used": 0, "unused": "Brutal Strike", "downs": 0, "hurt": 0, "touched": "hardly", "drank": False, "killed_with": "", "split": False,
-                         "stayed": True, "spared": 1, "kills": 1}, after(yielded))
+      after(yielded) == {"guards": 2, "used": 0, "unused": "Brutal Strike", "downs": 0, "hurt": 0, "touched": "hardly", "killed_with": "", "split": False,
+                         "stayed": True, "spared": 1}, after(yielded))
 check("...and a foe's own friend who yielded is none the foe spared", after(yielded, who="e1")["spared"] == 0, after(yielded, who="e1"))
 f, svc = begin("ranger", foes=3, hps={"e3": 1}, seed=1)
 f.get("e3").quarry_ref = f.player.mercy_ref = "outlaw:3"       # the hunter means to take this one alive
@@ -593,55 +592,21 @@ for foe in ("e1", "e2"):
     while f.get(foe).alive:
         together(f, svc.dice, ("player", "attack", foe))
     check(f"...{foe}, that falls after it, is not the first down", "first_down" not in seen(f), seen(f))
-check("...spared, that one, and not a kill", f.over == "victory" and (after(f)["spared"], after(f)["kills"], after(f)["split"]) == (1, 2, False),
+check("...spared, that one", f.over == "victory" and (after(f)["spared"], after(f)["split"]) == (1, False),
       (f.over, after(f)))
 went, not_went = finish(play("e1", "e2")), finish(play("e1", "yield e1", "e2"))
 check("...once from one foe to the next, though both fell after it; never, when the first had yielded before the second was struck",
       "split" not in seen(went) and after(went)["split"] is True and after(not_went)["split"] is False, (after(went), after(not_went)))
 other = finish(play("guard", allies=["archer"], hps={"e1": 1, "e2": 1}, ok=lambda p: len(p.f.enemies()) == 1), "brutal_strike {}")
 check("...a hire's kill is no kill of theirs, nor their ability's",
-      after(other)["kills"] + after(other, who="ally_archer")["kills"] == 2 and after(other)["killed_with"] == ""
+      after(other)["killed_with"] == ""
       and after(other, who="ally_archer")["killed_with"] in ("Aimed Shot", "Pinning Shot"), (after(other), after(other, who="ally_archer")))
 
-
-def drunk(hp, good="healing_draught", first=None, by="player"):
-    """A fight in which one thing is drunk, through the fight service, at this health of 1000; the character bitten and pricked after it,
-    and the fight won."""
-    p = play("e1", allies=["archer"])
-    f, me = p.f, p.f.get(by)
-    me.max_hp, me.hp = 1000, hp
-    if first:
-        first(f, me)
-    p.svc.use_item(f, next(i for i in bag if i.good == good), me, True, f.player)
-    f.get("e2").always_miss = False
-    for _ in range(3):
-        step_on(p, "e1")
-    C.side_damage(f, f.player, 40, f.get("e1"), p.svc.dice, harm="thorns")
-    return finish(p)
-
-
-intime, full, well = drunk(350), drunk(1000), drunk(351)
-check("...a draught drunk at the very edge of low was drunk in time", after(intime)["drank"] is True and intime.f.player.hp < 650, after(intime))
-check("...at full health, or a point above low, it was not", not after(full)["drank"] and not after(well)["drank"]
-      and all(any(x.kind == "item" for x in p.f.facts) for p in (full, well)), (after(full), after(well)))
-tonic = drunk(200, "mana_tonic", first=lambda f, me: (setattr(me, "mana", 0), C.restore(f, me, 50)))
-check("...nor is a tonic that gives no health, drunk low as soon as something else had healed them",
-      not after(tonic)["drank"] and any(x.kind == "item" and x.what == "mana tonic" for x in tonic.f.facts), after(tonic))
-given = drunk(350, by="ally_archer")
-check("...one given to a hire is the hire's, and not of the one who gave it",
-      after(given, who="ally_archer")["drank"] is True and not after(given)["drank"], (after(given, who="ally_archer"), after(given)))
-beside = drunk(1000, by="ally_archer", first=lambda f, me: (setattr(f.player, "hp", 200), C.restore(f, f.player, 50)))
-check("...nor of one healed low by something else just before another drank", not after(beside)["drank"], after(beside))
-flask = play("guard", also=lambda f: (f.get("e1").behaviors.update(use_item=0.3), setattr(f.get("e1"), "hp", 1000)),
-             ok=lambda p: p.f.get("e1").counters.get("drank"))
-check("...a bandit's own flask, drunk with little left, is the bandit's",
-      after(flask, who="e1")["drank"] is True and not after(flask, who="e2")["drank"], after(flask, who="e1"))
-
-each = [after(p) for p in (floors, yielded, intime, went)]
-r = after(floors, yielded, intime, went)
+each = [after(p) for p in (floors, yielded, went)]
+r = after(floors, yielded, went)
 check("...several fights together: the counts added up, the first fight's first kill, true once is true",
-      all(abs(r[k] - sum(x[k] for x in each)) < 0.002 for k in ("guards", "downs", "spared", "kills", "hurt"))
-      and [r[k] for k in ("guards", "downs", "spared", "used", "drank", "split", "killed_with")] == [2, 2, 1, 2, True, True, "Brutal Strike"], (r, each))
+      all(abs(r[k] - sum(x[k] for x in each)) < 0.002 for k in ("guards", "downs", "spared", "hurt"))
+      and [r[k] for k in ("guards", "downs", "spared", "used", "split", "killed_with")] == [2, 2, 1, 2, True, "Brutal Strike"], (r, each))
 idle, tried = finish(play("e1", "e1", "e1")), finish(play("brutal_strike e1"))
 check("...an ability left unused in one and used in another was not left unused, whichever came first",
       after(idle)["unused"] == "Brutal Strike" and not after(tried)["unused"] and not after(idle, tried)["unused"] and not after(tried, idle)["unused"],
@@ -649,7 +614,7 @@ check("...an ability left unused in one and used in another was not left unused,
 none = play("guard", "yield e1", "yield e2")
 check("...a fight in which nobody went down leaves the first of them to the next", after(none)["killed_with"] is None
       and after(none, floors)["killed_with"] == "Brutal Strike" and after(idle, floors)["killed_with"] == "", (after(none), after(idle)))
-check("...and of someone who was in none of them, nothing", after(floors, went, who="nobody") == after() and not after()["kills"],
+check("...and of someone who was in none of them, nothing", after(floors, went, who="nobody") == after(),
       after(floors, who="nobody"))
 
 
@@ -696,8 +661,7 @@ f.facts = whole
 C.RULES["facts_keep"], kept = 12, C.RULES["facts_keep"]
 step_on(p, "e1")
 C.RULES["facts_keep"] = kept
-check("...the same when the fight itself lets them go", f.facts[0].n > 1 and len(f.facts) < len(whole) and not set(seen(f)) & {"open", "unused"}
-      and after(f)["kills"] == 0, seen(f))
+check("...the same when the fight itself lets them go", f.facts[0].n > 1 and len(f.facts) < len(whole) and not set(seen(f)) & {"open", "unused"}, seen(f))
 
 # ---------------------------------------------------------------- 7. only watched
 p = play("e1", "e2", "e1", idle=False, ok=lambda p: "open" in seen(p))

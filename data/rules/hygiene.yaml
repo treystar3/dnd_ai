@@ -7,7 +7,7 @@
 #   terminal, the window or a night's harness. This is the last resort for what got through, and for the engine's own lines.
 
 # Fields of an answer that are prose the player reads. Other fields (ids, intents, notes to the game) are not checked.
-prose_fields: [text, speech, gesture, before, after, line, scene, detail, paragraphs, title, news, journey, passage, letter]
+prose_fields: [text, speech, gesture, before, after, line, scene, detail, title, news, journey, passage, letter]
 
 # Tasks whose prose is the narrator's: second person, so "I" and "my" belong only inside someone's quoted speech.
 narrator_tasks: [narrate, combat_opening, combat_narrate, combat_aftermath, dialogue_frame, moment, road_event,
@@ -29,6 +29,7 @@ speech:
   reason: "That reads stiff: say it the way people talk, with contractions (it's, don't, I'm, you're, won't), unless this speaker's own way of talking says otherwise."
 phantom:
   reason: "only creatures the game has here may be shown; this one is not here: write the passage without it, or as signs or talk of it if the GAME EVENT names it"
+  elsewhere: "somebody named in the passage is not here: write it again without them, of the people the GAME STATE gives you"
   before: [a, an, the, one, two, three, four, five, six, several, some, another, that, this, those, these, many, few, its, their, lone, single, giant, huge, great, young, old, wild, dead, dark]
   window: 3            # how many words back one of those may stand
   # a creature word that is no creature here: before "of" or a word of what is left of one ("the shadow of the ridge", "a wolf pelt",

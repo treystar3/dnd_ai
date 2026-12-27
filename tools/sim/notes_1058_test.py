@@ -2,7 +2,8 @@
 has just happened is said first, then the notes in the order they came due, for a typed line, a pane's command and a fight's round
 alike; each is marked as shown in the operation that noted it and stays in its unshown page until it is printed, and an input rolled
 back leaves it owed. item_free and item_handed are due only at or under the row's share of health; resting the first time a character
-is under the row's share of health where a wait brings nothing on them; order_free not while a fight waits for a word of theirs.
+is under the row's share of health where a wait brings nothing on them; order_free, in a fight an ally will end on a word of theirs,
+once that word is waited on.
 Held with notes of the test's own, a speaker and a hire of the test's own, and a second character.
 Run: python tools/sim/notes_1058_test.py"""
 import sys
@@ -209,8 +210,8 @@ def free(share, hp):
     return bool(notes.due(ws, "round_end", ME, at))
 
 
-check("the table's share for both item notes is a half", ROWS["item_free"].get("health_share") == 0.5
-      and ROWS["item_handed"].get("health_share") == 0.5, (ROWS["item_free"], ROWS["item_handed"]))
+check("the item notes wait for a wound worth the item: half the character's own health, more of an ally's", ROWS["item_free"].get("health_share") == 0.5
+      and 0.5 < ROWS["item_handed"].get("health_share") < 1, (ROWS["item_free"], ROWS["item_handed"]))
 check("item_free: not above the row's share", not free(0.25, 26) and not free(0.5, 51))
 check("item_free: at or under it", free(0.25, 25) and free(0.5, 50) and free(0.5, 1))
 
@@ -225,15 +226,12 @@ for share, due in ((0.26, False), (0.25, True)):
     at = notes.At(fight=f, fighter=f.player, pack=tuple(pack), pack_of=ME)
     check(f"item_handed: an ally at {share} of their health, the row's share a quarter", bool(notes.due(ws, "round_end", ME, at)) == due)
 
-# ---- 4. order_free waits while the fight waits for a word
+# ---- 4. order_free, never in the fight an ally ends herself: what is said to her there is hers to answer, and no order
 only(order_free=dict(ROWS["order_free"]))
 at = notes.At(fight=f, fighter=f.player)
-check("order_free: due in a fight that waits for nothing", bool(notes.due(ws, "round_end", ME, at)))
-waits, combat.Combat.waits_on_word = combat.Combat.waits_on_word, property(lambda self: True)
-check("order_free: not while the fight waits for one word of theirs", not notes.due(ws, "round_end", ME, at))
-combat.Combat.waits_on_word = property(lambda self: False)
-check("order_free: due once it no longer does", bool(notes.due(ws, "round_end", ME, at)))
-combat.Combat.waits_on_word = waits
+check("order_free: due in any other fight", bool(notes.due(ws, "round_end", ME, at)))
+f.mentor_troll = True
+check("order_free: not in the fight an ally ends herself", not notes.due(ws, "round_end", ME, at))
 stop()
 
 # ---- 3. resting

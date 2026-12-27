@@ -2,7 +2,7 @@
 fights the troll, and stays some days at the guild house after. She is one of the people here, spoken to as anyone is. What is hers alone
 goes through one door, mentor_event: something has happened beside her, and she hands over what is due at it and has the first thing to say
 of it that is true. What and when is in data/world/mentor.yaml and engine/mentor.py. Neither of the lesson's two fights is lost or left."""
-from engine import along, battlefield, clock, combat, encounters, entities, ground_words, inventory, memory, mentor, noticing, presence, public_identity, pulse, regard
+from engine import along, battlefield, clock, combat, encounters, entities, figures, ground_words, inventory, memory, mentor, noticing, presence, public_identity, pulse, regard
 from engine.facts import decided
 from engine.names import cap_first
 from npc import unasked
@@ -15,10 +15,10 @@ class MentorActions:
 
     # ---------- where she is, and who with ----------
 
-    def mentor_label(self, who: str = "") -> str:
-        """What her lines are shown under: her name once she has given it, and until then what you can see of her (f273). (f842) who:
-        the character whose knowing it is, by id; none, the scene's own."""
-        return mentor.NAME if self.knows_her_name(who or self.acting) else M["unnamed"]
+    def mentor_label(self, who: str) -> str:
+        """What her lines are shown under to the character `who` (f842): her name once she has given it, and until then what you can see of
+        her (f273)."""
+        return mentor.NAME if self.knows_her_name(who) else M["unnamed"]
 
     def knows_her_name(self, who: str) -> bool:
         """(f859) Has the character `who` been given her name? Her record's regard for them says so (the remark sets it)."""
@@ -44,6 +44,10 @@ class MentorActions:
         """(f1056) Could she go along with a character: is she still in the story, and with none already?"""
         her = self.mentor_record()
         return her is not None and not her.gone and not self.mentor_along()
+
+    def mentor_board(self, hall: str) -> bool:
+        """(f1056) Does the board of this guild hall hold only her posting for the acting character (mentor.board_hers)?"""
+        return mentor.board_hers(self.player_of(self.acting), self.mentor_free(), hall == mentor.hall_of(self.world))
 
     def mentor_together(self, who: str) -> list[str]:
         """(f1056) The character `who`, then every other of the scene's who stands with them at the same step: they take the lesson
@@ -106,7 +110,7 @@ class MentorActions:
         if who == self.acting:
             console.note(unasked.fill(row["note"], slots))
         if row["item"] == "keepsake":
-            me.character.key_items.append(mentor.keepsake(me, self.minutes))
+            self.to_keys(mentor.keepsake(me, self.minutes), who)
             me.mentor["keepsake"] = slots["animal"]
             self.mentor_keeps(who, "paid", animal=slots["animal"])
         else:
@@ -121,23 +125,25 @@ class MentorActions:
                     turn=self.store.meta.turn, subject=public_identity.face_of(self, who), importance=2)
         self.store.save_npc(her)
 
-    def mentor_stays(self, why: str = "") -> None:
-        """(f1056) The day her stay in the town ends: so many from now by `why` (mentor.yaml stays), a later one left standing; none at all
-        while she is out with somebody (no `why`)."""
+    def mentor_stays(self, why: str) -> None:
+        """(f1056) The day her stay in the town ends: so many from now by `why` (mentor.yaml stays), a later one left standing."""
         her = self.mentor_record()
-        if why:
-            pulse.stay_for(her, M["stays"][why], self.minutes)
-        else:
-            her.stays_until = 0
+        pulse.stay_for(her, M["stays"][why], self.minutes)
+        self.store.save_npc(her)
+
+    def mentor_stays_open(self) -> None:
+        """(f1056) No day ends her stay while she is out with somebody."""
+        her = self.mentor_record()
+        her.stays_until = 0
         self.store.save_npc(her)
 
     # ---------- after every action ----------
 
-    def mentor_tick(self, ids=None, approach: bool = True) -> None:
+    def mentor_tick(self, approach: bool = True) -> None:
         """After every action: has the next step come due? (f859) First where she is, the campaign's (mentor_place); then, on a typed
         line's tail (`approach`), her approach to every character here she may come over to (mentor_comes_over); then each character's own
-        step. `ids`: the characters of the scene (characters()) when none are handed."""
-        ids = [c.id for c in self.characters()] if ids is None else list(ids)
+        step."""
+        ids = [c.id for c in self.characters()]
         self.mentor_place(ids)
         self.mentor_known(ids)
         came = self.mentor_comes_over(ids) if approach else []
@@ -207,16 +213,22 @@ class MentorActions:
             return
         for cid in ids:
             me = self.player_of(cid)
-            if not (mentor.stage(me) or me.mentor.get("never") or me.mentor.get("skipped")) and regard.of(her, cid).met:
+            if not regard.of(her, cid).met:
+                continue
+            if not (mentor.stage(me) or me.mentor.get("never") or me.mentor.get("skipped")):
                 self.mentor_met(cid)
+            elif not her.stays_until and mentor.stage(me) not in mentor.WALKS and not self.mentor_along():
+                self.mentor_stays("met")
 
     def mentor_met(self, who: str) -> None:
-        """(f859) The character `who` has met her: at `met`, or with a badge at `board`, her hunt posted as at the signing."""
+        """(f859) The character `who` has met her: at `met`, or with a badge at `board`, her hunt posted as at the signing. (f1056) Her stay in the
+        town is dated from it."""
         if self.player_of(who).guild_rank:
             self.mentor_signed(who)
         else:
             mentor.set_stage(self.player_of(who), "met")
         self.mentor_save(who)
+        self.mentor_stays("met")
 
     def mentor_save(self, cid: str) -> None:
         """(f859) A character's record saved under its own id (f836)."""
@@ -227,15 +239,10 @@ class MentorActions:
             self.store.save_player(me, cid)
 
     def mentor_put(self, npc, place_id: str) -> None:
-        """(f859) Her record moved to a place, and the scene's people made right in the same operation."""
-        was = npc.location
+        """(f859) Her record moved to a place, and the scene's people made right in the same operation: gone from here, the talk with her ends
+        without a word (nobody was with her); come here, she is among them."""
+        was, here = npc.location, self.player_of(self.acting).location
         pulse.move_npc(self.store, npc, place_id)
-        self.mentor_moved(npc, was)
-
-    def mentor_moved(self, npc, was: str) -> None:
-        """(f859) The people here after her record moved: gone from here, the talk with her ends without a word (nobody was with her); come
-        here, she is among them."""
-        here = self.player_of(self.acting).location
         if was != here and npc.location != here:
             return
         if npc.location != here:
@@ -258,15 +265,12 @@ class MentorActions:
     def mentor_may_approach(self, who: str) -> bool:
         """(f859) May she come over to the character `who` now: one she has not met (mentor_known) and may approach (mentor.may_appear), in
         Parth or a part of it, out of a fight and a delve."""
-        me = self.player_of(who)
-        p = self.world.places.get(me.location)
-        return (not regard.of(self.mentor_record(), who).met and self.mentor_in_town(who)
-                and mentor.may_appear(me, self.minutes, me.location, p.parent if p else None))
+        return not regard.of(self.mentor_record(), who).met and self.mentor_in_town(who) and mentor.may_appear(self.player_of(who))
 
     def mentor_comes_over(self, ids) -> list:
         """(f859) Her one approach (doc 48 beat 1), at the end of a typed line, while she is about and free and the one here is not in
         the middle of a talk: she comes over once to every character standing together whom she may approach (bring_over), with what she
-        then says (f1054) and her name. (f1056) Her stay in the town is dated from it. The ids approached."""
+        then says (f1054) and her name. The ids approached."""
         if self.combat or self.partner is not None or not self.mentor_free() or not mentor.about_and_free(self.mentor_record(), self.minutes, self.world):
             return []
         may = [cid for cid in ids if self.mentor_may_approach(cid)]
@@ -275,7 +279,6 @@ class MentorActions:
         if moment is None:
             return []
         self.bring_over(ID, them[0], brief=M["approach"]["look_event"], moment=moment, gives_name=True, say=M["meeting"]["arrived"], also=them[1:])
-        self.mentor_stays("met")
         for cid in them:
             self.mentor_met(cid)
         return them
@@ -317,7 +320,7 @@ class MentorActions:
             if her.location != me.location:
                 self.mentor_put(her, me.location)
         self.begin_going_along(who, ID, [M["gate"]["place"], M["hunt"]["place"]], mentor.hall_of(self.world))
-        self.mentor_stays()
+        self.mentor_stays_open()
         self.mentor_event("taken", who, them[1:])
 
     def mentor_left(self, who: str, place_id: str) -> None:
@@ -370,7 +373,7 @@ class MentorActions:
         page = f"{M['letter']['found']}\n\n{words}"
         console.narrate(page)
         self.remember_receipt({"type": "narration", "text": page})
-        me.character.key_items.append(mentor.letter_item(words, self.minutes))
+        self.to_keys(mentor.letter_item(words, self.minutes), who)
         self.to_pack(inventory.make_good(M["hunt"]["potion"]), who=who)
         me.mentor["given"] = [*me.mentor.get("given", []), "letter"]
         self.mentor_save(who)
@@ -402,7 +405,7 @@ class MentorActions:
 
         def prepare(fight):
             fight.mentor = True                            # (f847) no way out of it, from its first showing
-        slots = {"wolves": mentor.things([creature] * wolves)}
+        slots = {"wolves": figures.things([creature] * wolves)}
         found = unasked.fill(A["found_narrate"], slots)
         console.narrate(found)
         console.note(ground_words.say("stands_by", mentor=self.mentor_label(self.acting)))
@@ -452,9 +455,9 @@ class MentorActions:
         for all of them, to them together. The rounds she spoke at are kept with the fight (mentor_beats): what can wait is not said in the
         round after one."""
         f, cast = scene.fight, self.mentor_cast(scene)
-        if f.over:
-            return
         who, *others = cast
+        if f.over or not self.mentor_beside(who):
+            return
         spoke = [self.mentor_event("round", cid, also, **mentor.round_facts(f, cast[cid], self.player_of(cid)))
                  for cid, also in ([(who, others)] if f.mentor_troll else [(cid, []) for cid in cast])]
         if any(spoke):
@@ -484,7 +487,7 @@ class MentorActions:
                 mentor.set_stage(player, "harvest")
             self.mentor_save(who)
             self.mentor_keeps(who, "spared" if short else "caught" if saw["downs"] else "wolves",
-                              spared_things=won["spared_things"], times=mentor.times(saw["downs"]))
+                              spared_things=won["spared_things"], times=figures.times(saw["downs"]))
             self.mentor_event("won", who, **won)
 
     def mentor_troll_dead(self, f, cast: dict) -> None:

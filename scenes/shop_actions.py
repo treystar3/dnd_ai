@@ -274,11 +274,11 @@ class ShopActions:
     def several(name: str, n: int, measure: bool = False) -> str:
         """(f646) A ware by its number, as a person would say it: "a jar of wine" is "three jars of wine", "bandage" "two bandages";
         and a good sold by measure under its bare name ("salt") is "three measures of salt"."""
-        from engine import mentor, quests
+        from engine import figures, quests
         if n <= 1:
             return name
         bare = re.sub(r"^(?:a|an|the|some)\s+", "", name.strip(), flags=re.I)
-        word = mentor.in_words(n)
+        word = figures.in_words(n)
         if measure:
             return f"{word} measures of {bare}"
         head, of, rest = bare.partition(" of ")
@@ -1195,8 +1195,8 @@ class ShopActions:
 
     def spoke_last(self) -> str:
         """(f879) Who spoke to the player last, by the records the replies read: the hire who spoke after the last line ("hire:" and
-        their name; _hire_last, as hire_followup reads it), else the person last spoken with who is still here (last_spoken, as the
-        reader's LAST SPOKE TO has it; a buyer who answered a card's offer, its typed settling or its typed closing in the passage
+        their name; _hire_last, as hire_followup reads it), else the person last spoken with who is still here (last_spoken, whom the
+        reader's LAST SPOKE TO names first; a buyer who answered a card's offer, its typed settling or its typed closing in the passage
         counts, as a talk does); '' for nobody."""
         hl = getattr(self, "_hire_last", None)
         if hl and hl[1] >= self.store.meta.turn - 1:

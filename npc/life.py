@@ -563,9 +563,9 @@ def converse(
     if seller_publication:
         reply, _ = seller_publication.review(reply, reply)
     facts = req.facts
-    if getattr(reply, "they_are_clear", False):             # (f1057) the word they wait on in a fight is said, never asked
+    if reply.they_are_clear:                                # (f1057) the word they wait on in a fight is said, never asked
         from npc import unasked
-        reply.they_are_clear = not unasked.only_asks(player_text if said is None else said)
+        reply.they_are_clear = not unasked.all_questions(player_text if said is None else said)
     if voice is not None:                                   # (f1033) decided; the words written before anything reads them
         from npc import voiced
         if voice.own:                                       # (f1055) a fact of the world is theirs to answer from as well
@@ -587,7 +587,8 @@ def converse(
     if dropped:
         console.debug(f"ignored reveals {npc.name} does not know: {sorted(dropped)}")
 
-    step, seen = apply_answer(npc, store, reply.answers(who)[0], who, player_text, reply.intent, reply.told_own_name, reply.speech, said, face=face)
+    step, seen = apply_answer(npc, store, reply.answers(who)[0], who, player_text, reply.intent, reply.told_own_name, reply.speech, said, face=face,
+                              earlier=[words for h, words in convo if h == "Stranger"])
     store.save_npc(npc)
 
     console.debug(
@@ -686,11 +687,12 @@ def decide(npc: NPC, store: CampaignStore, world: World, convo: list[tuple[str, 
 
 
 def apply_answer(npc: NPC, store: CampaignStore, ans, who: str, words: str, intent: str, told_own_name: bool, speech: str,
-                 said: str | None = None, *, face: str = ""):
+                 said: str | None = None, *, face: str = "", earlier: list[str] = ()):
     """(f487) What one reply means for one character `who`, the one commit path of NPCReply (its one block) and NPCReplyMany (a block
     each): their trust, their meeting, the name they gave in their own words, when they last spoke, the names the speech mentioned to
     them, what they promised, what to remember of them. Returns (the trust step, their view). (f825) said: the words said aloud, ""
-    when none: the claims (a name given, a promise, what they were told) are read from them alone; None, `words` are what was said."""
+    when none: the claims (a name given, a promise, what they were told) are read from them alone; None, `words` are what was said. (f1055) earlier: what they
+    said before in this talk, for an answer to what this person asked is often read a line late."""
     import types as _types
     from engine import regard, trust as _trust
     observed = face or who
@@ -728,7 +730,7 @@ def apply_answer(npc: NPC, store: CampaignStore, ans, who: str, words: str, inte
         memory.keep(npc, ans.remember.strip(), day=clock.day(store.meta.minutes), turn=store.meta.turn, kind="told", subject=observed,
                     source=observed, minute=store.meta.minutes)
     from npc import unasked                                 # (f1055) what they answered of what this person asked them, and that question closed
-    if (question := unasked.open_to(seen, store.meta.minutes)) and (kept := unasked.answered(ans.they_answered, heard)):
+    if (question := unasked.open_to(seen, store.meta.minutes)) and (kept := unasked.answered(ans.they_answered, heard, *earlier)):
         seen.answers, seen.asked = {**seen.answers, question["id"]: {"words": kept, "minute": store.meta.minutes}}, {}
     return step, seen
 

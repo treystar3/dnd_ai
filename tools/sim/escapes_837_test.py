@@ -101,24 +101,24 @@ class Said(BaseModel):
 
 class Many(BaseModel):
     text: str = ""
-    paragraphs: list[str] = []
+    scene: list[str] = []
     said: list[Said] = []
     inner: Said | None = None
     topic: str = ""                  # not a prose field
 
 
 ANSWER = raw(text="The fire" + BS + " burns low.",
-             paragraphs=["She waits." + BS + "tThe rain keeps on.", "First light." + BS + "n" + BS + "nThe road is empty."],
+             scene=["She waits." + BS + "tThe rain keeps on.", "First light." + BS + "n" + BS + "nThe road is empty."],
              said=[{"speech": "She told me " + BS + '"no" and left.', "reveals": ["road" + BS + "north"]}],
              inner={"gesture": "nods" + BS + "r" + BS + "nslowly"},
              topic="road" + BS + "nnorth")
 r0, d0 = hygiene.REPAIRS["backslash"], hygiene.REPAIRS["dash"]
 got, sent, err = ask("npc_conversation", Many, ANSWER)
 check("a lone backslash in the middle of a sentence is taken out", got is not None and got.text == "The fire burns low.", (got, err))
-check("a written tab is a space", got is not None and got.paragraphs[0] == "She waits. The rain keeps on.", got and got.paragraphs)
+check("a written tab is a space", got is not None and got.scene[0] == "She waits. The rain keeps on.", got and got.scene)
 check("a backslash before a quotation mark inside speech leaves the mark alone", got is not None and got.said[0].speech == 'She told me "no" and left.',
       got and got.said)
-check("an escape inside a list field is mended", got is not None and got.paragraphs[1] == "First light.\n\nThe road is empty.", got and got.paragraphs)
+check("an escape inside a list field is mended", got is not None and got.scene[1] == "First light.\n\nThe road is empty.", got and got.scene)
 check("...and inside a nested field the dash mend walks (a written backslash r and n is a line break, joined as a lone one is)",
       got is not None and got.inner.gesture == "nods slowly", got and got.inner)
 check("a field the dash mend does not walk is not touched by this one either", got is not None and got.topic == "road" + BS + "nnorth"
@@ -126,13 +126,13 @@ check("a field the dash mend does not walk is not touched by this one either", g
 check("...and the answer was taken the first time", len(sent) == 1, len(sent))
 check("the mend is counted under its own name where the dash mend is counted", hygiene.REPAIRS["backslash"] - r0 >= 1
       and hygiene.REPAIRS["dash"] == d0, dict(hygiene.REPAIRS))
-plain = raw(text="The fire burns low.", paragraphs=["She waits."])
+plain = raw(text="The fire burns low.", scene=["She waits."])
 r0 = hygiene.REPAIRS["backslash"]
 got, sent, err = ask("npc_conversation", Many, plain)
 check("...and not counted for an answer with none", got is not None and hygiene.REPAIRS["backslash"] == r0, dict(hygiene.REPAIRS))
 
 # the dash mend and this one walk the same fields: one walk, every field either reaches
-m = Many.model_validate_json(raw(text="a" + BS + "b — c", paragraphs=["d" + BS + "e — f"], said=[{"speech": "g" + BS + "h — i", "reveals": ["j" + BS + "k — l"]}],
+m = Many.model_validate_json(raw(text="a" + BS + "b — c", scene=["d" + BS + "e — f"], said=[{"speech": "g" + BS + "h — i", "reveals": ["j" + BS + "k — l"]}],
                                  inner={"gesture": "m" + BS + "n — o"}, topic="p" + BS + "q — r"))
 dashed, escaped = m.model_copy(deep=True), m.model_copy(deep=True)
 hygiene.undash_answer("narrate", dashed)
@@ -152,7 +152,7 @@ def touched(a, b):
     walk(da, db, "")
     return out
 check("the escape mend reaches exactly the fields the dash mend reaches", touched(m, dashed) == touched(m, escaped)
-      and touched(m, dashed) == [".text", ".paragraphs[0]", ".said[0].speech", ".inner.gesture"], (touched(m, dashed), touched(m, escaped)))
+      and touched(m, dashed) == [".text", ".scene[0]", ".said[0].speech", ".inner.gesture"], (touched(m, dashed), touched(m, escaped)))
 
 # a mend that fails is written down under its own name, and the answer stands as it was, for the gate to refuse
 real_unescape = hygiene.unescape

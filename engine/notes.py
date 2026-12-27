@@ -173,18 +173,13 @@ def ally_hurt_with_healer(ws, who: str, at: At) -> dict | None:
     return {"name": name, "item": inventory.GOODS[item.good].name}
 
 
-def _waits_on_word(fight) -> bool:
-    """(f1058) Whether the fight will wait for one word of theirs (Combat.waits_on_word); a fight that knows of none waits for nothing."""
-    return bool(getattr(fight, "waits_on_word", False))
-
-
 def ally_takes_orders(ws, who: str, at: At) -> dict | None:
     """(f854) N6: someone who takes orders (engine/combat.py takes_orders, the orders' own test) fights beside the character, and a foe
     of a kind stands. {name}: the first such ally whose word is theirs alone (_own_word), opening the line; {foe}: foe_word, which an
-    order is matched by (engine/combat.py by_kind). (f1058) Not while the fight waits for a word of theirs (_waits_on_word)."""
+    order is matched by (engine/combat.py by_kind). (f1058) Not in the fight an ally ends herself: what is said to her there is no order."""
     from engine import combat
     f = at.fight
-    if f is None or at.fighter is None or _waits_on_word(f):
+    if f is None or at.fighter is None or f.mentor_troll:
         return None
     ally, name = _own_word(f, at.fighter.id, [a for a in f.allies() if combat.takes_orders(a)], head=True)
     foe = foe_word(ws.world, f) if ally is not None else ""

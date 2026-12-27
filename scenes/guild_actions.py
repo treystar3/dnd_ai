@@ -94,7 +94,7 @@ class GuildActions:
             return []
         from engine import mentor
         me = self.player_of(self.acting)
-        if mentor.board_hers(me, self.mentor_free()):                     # (f859) from the approach on, (f1056) while she can go
+        if self.mentor_board(gid):                                        # (f859) from the approach on, (f1056) while she can go
             return mentor.tutorial_board(me, self.minutes)                # during the lesson the board holds one posting: her hunt
         state = self.store.load_place(gid)
         day = clock.day(self.minutes)
@@ -201,7 +201,7 @@ class GuildActions:
         return {"hall": self.world.places[hall].name if hall else "", "member": bool(self.rank), "rank": self.rank, "fee": money.fmt(G["joining_fee"]),
                 "fee_ok": c.coins >= G["joining_fee"], "clerk": bool(clerk), "postings": postings, "held": held,
                 "requests": requests, "purse": money.fmt(c.coins), "hires": self.board_hires() if hall else [],
-                "lesson": bool(__import__("engine.mentor", fromlist=["tutorial_on"]).tutorial_on(self.player))}
+                "no_hires": self.nobody_for_hire()}
 
     def board_hires(self) -> list[dict]:
         """Adventurers looking for work at this hall, for the board pane (f281): the week's roster with a Hire button each; none while
@@ -483,7 +483,7 @@ class GuildActions:
             return []
         from engine import mentor
         me = self.player_of(self.acting)                # (f924) by the acting id
-        if mentor.board_hers(me, self.mentor_free()):
+        if self.mentor_board(gid):
             post = me.mentor.get("posting")              # read as stored: tutorial_board would make one
             return [] if mentor.has_contract(me) or not post else [post]
         return self.store.load_place(gid).board

@@ -118,7 +118,7 @@ def interpret_request(time_label: str, place_name: str, places: list[tuple[str, 
         f"FOR SALE:\n" + ("\n".join(f"  {w}" for w in wares) or ("  (not listed)" if "wares" in left_out else "  (nothing)")) + "\n"
         f"YOUR ABILITIES:\n" + ("\n".join(f"  {a}" for a in abilities) or ("  (not listed)" if "abilities" in left_out else "  (none)")) + "\n"
         f"YOUR PACK: {', '.join(pack) or ('(not listed)' if 'pack' in left_out else 'empty')}\n"
-        f"KEY ITEMS: {', '.join(keys) or 'none'}\n"
+        f"KEY ITEMS{' (to read one or look at it is use, with its name as item)' if keys else ''}: {', '.join(keys) or 'none'}\n"      # (f1058)
         f"ON THE GROUND HERE: {', '.join(ground) or 'nothing'}\n"
         f"ITEM BOX: {('here - ' + (', '.join(box) or ('(not listed)' if 'stash' in left_out else 'empty'))) if box is not None else 'not here'}\n"
         f"WHO BUYS WHAT: {'; '.join(buyers) or ('(not listed)' if 'buyers' in left_out else 'no one here buys anything')}\n"

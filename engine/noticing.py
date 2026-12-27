@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from core import yamlio
-from engine import battlefield, facts, inventory, martial, spells, techniques
+from engine import battlefield, facts, martial, spells, techniques
 from engine import combat as C
 
 N = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "noticing.yaml").read_text(encoding="utf-8"))
@@ -18,8 +18,8 @@ CARRIED = ("strikes again at", "sweeps on into", "arcs on to", "cleaves on into"
            "is struck by another head against", "answers with", "strikes", "smites", "rends", "engulfs", "follows through")   # what came before it
 IN_COURSE = ("blow", "unnamed", "lightning")      # (f1056) the harms (combat.yaml harms) a deed does in its own course; the rest work later
 NOTICES = ("held", "low", "first_down", "split", "unused", "open")       # what notices() may hold
-UNSEEN = {"guards": 0, "used": [], "unused": "", "downs": 0, "hurt": 0.0, "drank": False, "killed_with": None, "split": False, "stayed": False,
-          "spared": 0, "kills": 0}      # the review of no fight. killed_with: None while no foe has gone down, "" when no ability of theirs did it
+UNSEEN = {"guards": 0, "used": [], "unused": "", "downs": 0, "hurt": 0.0, "killed_with": None, "split": False, "stayed": False,
+          "spared": 0}      # the review of no fight. killed_with: None while no foe has gone down, "" when no ability of theirs did it
 
 
 def notices(combat, me, drinks=()) -> dict[str, dict]:
@@ -53,18 +53,17 @@ def review(combat, me) -> dict:
     foes, down = [x for x in combat.fighters if battlefield.hostile(me, x)], _first_down(combat, me)
     return {"guards": _guards(combat, me), "used": list(dict.fromkeys(n for f in combat.facts if f.by == me.id and (n := _deed(me, f)))),
             "unused": _unused(combat, me, facts.decided(combat)), "downs": len(_held(combat, me)),
-            "hurt": round(_lost(combat, me) / max(1, me.max_hp), 3), "drank": _drank(combat, me),
+            "hurt": round(_lost(combat, me) / max(1, me.max_hp), 3),
             "killed_with": None if down is None else _brought_down(combat, me, down) or "",
             "split": any(_split(combat, me, rnd) for rnd in range(1, facts.decided(combat) + 1)), "stayed": _stayed(combat, me),
-            "spared": sum(x.alive and bool(x.surrendered or x.unconscious_round) for x in foes),
-            "kills": sum(not x.alive and any((f.kind, f.on, f.by) == ("fall", x.id, me.id) for f in combat.facts) for x in foes)}
+            "spared": sum(x.alive and bool(x.surrendered or x.unconscious_round) for x in foes)}
 
 
 def together(first: dict, then: dict) -> dict:
     """What there is to say of two fights, one after the other, from the review of each."""
     used = list(dict.fromkeys([*first["used"], *then["used"]]))
-    return {**{k: round(first[k] + then[k], 3) for k in ("guards", "downs", "hurt", "spared", "kills")},
-            **{k: first[k] or then[k] for k in ("drank", "split", "stayed")}, "used": used,
+    return {**{k: round(first[k] + then[k], 3) for k in ("guards", "downs", "hurt", "spared")},
+            **{k: first[k] or then[k] for k in ("split", "stayed")}, "used": used,
             "unused": next((x["unused"] for x in (first, then) if x["unused"] not in ("", *used)), ""),
             "killed_with": then["killed_with"] if first["killed_with"] is None else first["killed_with"]}
 
@@ -175,24 +174,6 @@ def _lost(combat, me) -> float:
     """The health blows took from them: a blow's own, what it carried (a torn wound, an element), and what a floor let through."""
     return -sum(min(0.0, f.figures.get("hp", 0.0)) for f in combat.facts if f.on == me.id
                 and (f.kind == "blow" or (f.kind, f.what) == ("harm", "blow") or (f.kind, f.why) == ("held", "blow")))
-
-
-def _drank(combat, me) -> bool:
-    """Whether an item healed them at or under `low`: their health walked back from now through every change of it the record holds, to
-    before the heal that the item's fact follows."""
-    hp, item = me.hp, False
-    for f in reversed(combat.facts):
-        gain = f.figures.get("hp", 0.0) if f.on == me.id else 0.0
-        hp -= gain + (f.figures.get("paid_hp", 0.0) if f.by == me.id else 0.0)
-        if item and f.on == me.id and f.kind == "heal" and gain > 0 and _low(me, hp):
-            return True
-        item = f.on == me.id and (f.kind == "item" and _heals(f.what) or item and f.kind in ("heal", "status", "effect") and gain <= 0)
-    return False
-
-
-def _heals(good: str) -> bool:
-    """Whether what was used gives health back; a creature's own draught, no good of the pack's, does."""
-    return next(("health" in g.restores for g in inventory.GOODS.values() if g.name == good), True)
 
 
 def _brought_down(combat, me, at: int) -> str | None:

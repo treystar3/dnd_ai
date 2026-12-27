@@ -82,7 +82,7 @@ GAME_SUBTITLE = "A tale of gifts unforgiven"
 UPDATE_REPO = "treystar3/dnd_ai"            # "owner/repo" of the public GitHub repository whose releases carry the installer; empty turns the update check off
 UPDATE_CHECK = True                          # (f780) False: no release looked for, offered or installed (core/updates.py enabled())
 
-VOICED_MENTOR = True                         # the hires' own talk, written by the model: their exchanges, asides and details (False: none of it)
+HIRES_TALK = True                            # the hires' own talk, written by the model: their exchanges, asides and details (False: none of it)
 EMBED_MODEL = "nomic-embed-text-970aa74c"    # (f527) the embedding model's GGUF id (about 270 MB): tells how alike two lines are in meaning
 EMBED_ENABLED = True                         # False: the game uses its simpler word checks instead
 SIM_REPEAT = 0.93                            # a sentence this close in meaning to one the speaker said lately is a repeat

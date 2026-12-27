@@ -305,6 +305,7 @@ def their_work(label: str, role: str) -> str:
 
 
 def _present_people(ws) -> list[Present]:
+    from npc import authored
     from npc.life import manner
     out = []
     from engine import entities
@@ -318,7 +319,7 @@ def _present_people(ws) -> list[Present]:
                 "and 'taking the pay' once it is done is part of that work." if job else "")
         out.append(Present(id=n.id, name=n.name or n.label(ws.acting), label=n.label(ws.acting), kind="npc", doing=n.activity or "", role=n.role.replace("_", " "),
                            desc=f"({people}) {n.description} Manner: {manner(n, ws.catalog, ws.store)}." + (f" Lately: {n.mood}." if n.mood else ""),   # (f334) a mood shows
-                           note=note, plain=n.description or "",
+                           note=" ".join(x for x in (note, authored.talks_of(n, ws.acting)) if x), plain=n.description or "",
                            local=ws.world.locals_group(n.location) or ""))
     for hid, name, desc, doing in ws.hire_people():
         out.append(Present(id=hid, name=name, label=name, desc=desc, doing=doing, kind="hire",

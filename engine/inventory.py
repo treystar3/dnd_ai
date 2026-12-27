@@ -398,14 +398,14 @@ def _spans(words, term):
 
 def lot_quantity(item: Item, clause: str, world=None) -> int | None:
     """(c270) Only a quantity immediately before a complete reference counts toward this transfer."""
-    from engine import mentor
+    from engine import figures
     words = _tokens(clause)
     starts = {start for label in lot_names(item, world, plurals=True)
               for start, _ in _spans(words, _tokens(label)) if start}
     for start in sorted(starts):
         word = words[start - 1]
-        if word in mentor.WORD_NUM:
-            return mentor.WORD_NUM[word]
+        if word in figures.WORD_NUM:
+            return figures.WORD_NUM[word]
         if word.isdecimal():
             try:
                 return int(word)

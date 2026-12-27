@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-from engine import inventory, mentor, money, quests
+from engine import figures, inventory, money, quests
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +90,7 @@ def item_names(key: str, name: str) -> tuple[str, ...]:
 
 def _number(word: str) -> int | None:
     if not re.fullmatch(r"[1-9][0-9]*", word):
-        return mentor.WORD_NUM.get(word)
+        return figures.WORD_NUM.get(word)
     try:
         return int(word)
     except ValueError:
@@ -205,7 +205,7 @@ def offered_amount(words: str) -> int | None:
     number, _, coin = words.rpartition(" ")
     parts = number.replace("-", " ").split()
     if len(parts) == 2:
-        tens, units = (mentor.WORD_NUM.get(part, 0) for part in parts)
+        tens, units = (figures.WORD_NUM.get(part, 0) for part in parts)
         if 20 <= tens <= 90 and tens % 10 == 0 and 1 <= units <= 9:
             return coin_amount(f"{tens + units} {coin}")
     return coin_amount(words)

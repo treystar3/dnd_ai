@@ -609,7 +609,7 @@ def by_name_scope():
 
 
 # ---- 16. the fence --------------------------------------------------------------------------------------------------------------------
-FENCED = {"remove_npc", "on_kills", "town_outcome", "_catch_people", "apply_effects", "apply_one", "leave_town", "end_stays", "moved_on"}
+FENCED = {"remove_npc", "on_kills", "town_outcome", "_catch_people", "apply_effects", "apply_one", "leave_town", "end_stays"}
 EXEMPT = ("scenes/arc_actions.py", 'pulse.remove_npc(self.store, self.world, npc, how, self.minutes, dead=state == "executed", '
           "mourned=False, live=())")       # (f925) saved just before and reloaded just after: no live copy to hand on
 

@@ -150,11 +150,11 @@ check("...and not again", stub.calls.get("PairDynamic", 0) == n0)
 s0 = w.relation(live[0], live[1])["score"]
 w.relations_shift(live[0], 3)
 check("a shared hard win draws them closer", w.relation(live[0], live[1])["score"] == s0 + 3)
-config.VOICED_MENTOR = False
+config.HIRES_TALK = False
 w.player.party_relations = {}
 w.relations_seed()
 check("with the model off the written pair line is used", "Bram" in w.relation(live[0], live[1])["dynamic"])
-config.VOICED_MENTOR = True
+config.HIRES_TALK = True
 check("relation words", rules.relation_words(50) == "close as kin" and rules.relation_words(-20) == "grating on each other")
 
 # talking to a hire: memory and impression come back on the same call; a gesture may stand alone (the others joining in is director_test's)

@@ -398,13 +398,12 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                         kind, found = hygiene.problem(task, result)
                         if kind:
                             reason = f"{hygiene.reason(kind)} (not '{found}')"
-                        elif not phantom_sent and attempt < retries:     # (f701) a creature not here: sent back once, never the telling lost
+                        elif not phantom_sent and attempt < retries:     # (f701) a creature or (f1058) a person not here: sent back once, never the telling lost
                             from engine import phantoms
                             if task in hygiene.NARRATOR:
                                 _count("told", counted)
-                            ghost = phantoms.found(task, _told(result), str(request))
-                            if ghost:
-                                reason, phantom_sent = phantoms.reason(ghost), True
+                            if ghost := phantoms.problem(task, _told(result), str(request)):
+                                reason, phantom_sent = ghost, True
                                 _count("phantom", counted)
                     if cat:
                         reason = f"{guard.script_reason() if cat == 'script' else guard.reason(cat)} (not '{hit}')"   # (f370) the word named, or the model writes it again

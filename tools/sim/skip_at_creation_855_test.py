@@ -291,7 +291,7 @@ g3 = simlib.campaign("skip_855_rule8", cls="warrior", seed=855, location="parth"
 w3 = g3.scene
 vessa = simlib.stood_beside(w3, "vessa", mentor={"skipped": True, "stage": "done"})
 check("rule 8: she may appear to the scene's own new character and not to the one who skipped",
-      mentor.may_appear(w3.player, w3.minutes, "parth", None) and not mentor.may_appear(w3.player_of("vessa"), w3.minutes, "parth", None))
+      mentor.may_appear(w3.player) and not mentor.may_appear(w3.player_of("vessa")))
 mentor.set_stage(w3.player, "board")
 check("...the stage and the lesson read each record apart", mentor.stage(w3.player) == "board" and mentor.tutorial_on(w3.player)
       and mentor.stage(vessa) == "done" and not mentor.tutorial_on(w3.player_of("vessa")) and vessa.mentor.get("skipped") is True)

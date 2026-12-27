@@ -35,7 +35,7 @@ class BanterActions:
                  first_speaker: str = "", moment: bool = False, silent_ok: tuple = (), must_name: str = "",
                  *, labelled: tuple) -> list[tuple[str, str]] | None:
         """The model writes a short exchange between these people (name -> who they are); None if it fails or is turned off."""
-        if not getattr(config, "VOICED_MENTOR", True):
+        if not config.HIRES_TALK:
             return None
         from engine import canon
         self._last_claims = []
@@ -166,7 +166,7 @@ class BanterActions:
 
     def exchange_frame(self, merged: list[list[str]]) -> tuple[str, str]:
         """(f325) How the party falls into talking and how it ends, from the narrator - one call for the whole exchange. ('', '') without it."""
-        if not merged or not actor.prefs().dialogue or not getattr(config, "VOICED_MENTOR", True):
+        if not merged or not actor.prefs().dialogue or not config.HIRES_TALK:
             return "", ""
         from llm.contracts import DialogueFrame
         from scenes import world_prompts as wp
@@ -798,7 +798,7 @@ class BanterActions:
     def pair_dynamic(self, a: dict, b: dict, history: list[str] | None = None, words: str = "") -> tuple[str, dict, dict] | None:
         """(the line on how two hires are with each other, {id: what each tends to want from the other}, {id: what each thinks of the other}),
         or None if the model fails."""
-        if not getattr(config, "VOICED_MENTOR", True):
+        if not config.HIRES_TALK:
             return None
         from engine import canon
         self._last_claims = []

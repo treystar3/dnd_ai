@@ -1256,6 +1256,8 @@ class FieldFunctions:
         if not dest:
             console.note("There's no town behind you to return to yet.")
             return None
+        if self.mentor_troll_comes("leaving"):
+            return None
         self.advance(F["word_of_recall"]["minutes"])
         self.end_conversation()
         self.last_spoken = None

@@ -1,14 +1,13 @@
 """(f1057) The set fight that waits on a word (docs/design/87 f1057, the fight's own half). Someone beside the characters takes the beast's
-blow, then has it held, and cannot swing with them so close: a word that they are clear, or an order to attack, and they end it before
-the beast acts; with no word they shove them clear and end it all the same. Played first on a ferryman and a bear of the test's own, the
+blow, then has it held, and cannot swing with them so close: a word that they are clear, and they end it before the beast acts; with no
+word they shove them clear and end it all the same. Played first on a ferryman and a bear of the test's own, the
 fight rebuilt from its row after every round, then on Maren and her troll in the scene. Held:
 1. the first round: the beast's blow lands on the ferryman alone, about two fifths of his health, a recorded blow; no word is waited on;
 2. the second: he has it held, his line for it is told, and from then on the fight waits on a word (Combat.waits_on_word), which no
    other fight does, nor this one once he has struck or is down;
 3. the word (Combat.mentor_word) given in round three ends it before the bear acts, in one real, recorded blow, under the line for a
    word; it is on the fight's row, so a fight resumed still has it;
-4. an order to him to attack is the word; with two characters beside him, either's is, for it is one fight and one word; one from before
-   he had it held is not;
+4. an order to attack is no word of itself: said to one who waits it is theirs to answer (10);
 5. no word: he holds it for as many rounds more as the data says (troll_combat waits), his line told each round, then strikes under
    the other line; the number is read from the data;
 6. what is no word costs nothing here: an order to guard, to hold back or to fall back leaves him holding it, and brings the strike no
@@ -16,10 +15,11 @@ fight rebuilt from its row after every round, then on Maren and her troll in the
 7. he never dies of it, and no blow lands on anyone else;
 8. the row: an ordinary fight writes the row it wrote; a troll fight saved before this plays on;
 9. held, the beast is on him alone and has no turn: one who steps away is struck by nobody, and stepping out of its reach is the word too,
-   as long as nothing else is on them;
+   either's of two, as long as nothing else is on them; with nobody where it is when he takes hold of it, he waits for no word;
 10. her fight in the scene, from her data: she fights, then she waits, and is told so when she answers; only then is a reply asked whether the
    line is the word; one that is not costs no round, one that is plays the round at once, she strikes in it, and the character stands on
-   their guard; an order to her to attack does the same; with no word she shoves them clear; the data is checked at startup.
+   their guard; an order to her to attack is hers to answer like any other line, and running from the troll is getting out of her way;
+   a bare command read as nothing in particular is not said to her; with no word she shoves them clear; the data is checked at startup.
 Run: python tools/sim/troll_1057_test.py"""
 import io
 import json
@@ -144,17 +144,11 @@ check("...given in round three it ends the fight before the bear acts: one real 
       (f.over, told, made))
 check("...and nothing is waited on once he has struck", waiting(f) is False, waiting(f))
 
-# ---- 4. an order to attack is the word, whoever gives it
-for speaker in ("player", "p2"):
-    f, _, _ = played(bear_fight("Tamsin Reed", "Oswin Hale"), 2)
-    problem = combat.give_order(f, f.mentor_ally, "focus", "e1", by=speaker)
-    f, told, made = played(rebuilt(f))
-    check(f"4. an order to attack, given by {speaker}, is the word for them both", not problem and struck(f, told, made, CLEAR), (problem, told, made))
-
+# ---- 4. an order given before he had it held is no word
 f = bear_fight()
 combat.give_order(f, f.mentor_ally, "focus", "e1", by="player")
 f, told, made = played(f, 3)
-check("...but not one given before he had it held: he holds it, and waits", HELD in told and waiting(f) is True and not by(made, "odo1057"), told)
+check("4. an order to attack from before he had it held is no word: he holds it, and waits", HELD in told and waiting(f) is True and not by(made, "odo1057"), told)
 
 # ---- 5. no word
 for waits in (WAITS, 1):
@@ -169,11 +163,11 @@ for waits in (WAITS, 1):
 C["waits"] = WAITS
 
 # ---- 6. what is no word
-for kind in ("guard", "hold", "back", "heal"):
+for kind in ("focus", "guard", "hold", "back", "heal"):
     f, _, _ = played(bear_fight(), 2)
     at, tied = f.mentor_ally.zone_id, list(f.mentor_ally.engaged_with)
     was = (f.round, f.mentor_stalls, f.mentor_ally.hp)
-    combat.give_order(f, f.mentor_ally, kind, by="player")
+    combat.give_order(f, f.mentor_ally, kind, "e1" if kind == "focus" else "", by="player")
     check(f"6. an order to {kind} is no word and costs nothing: he has the bear held where he stood", waiting(f) is True
           and (f.round, f.mentor_stalls, f.mentor_ally.hp) == was and (f.mentor_ally.zone_id, list(f.mentor_ally.engaged_with)) == (at, tied) and tied,
           (waiting(f), f.mentor_ally.order, f.mentor_ally.engaged_with, tied))
@@ -218,10 +212,16 @@ for walker in ("player", "p2"):
     check(f"9. held, it strikes nobody who steps away ({walker}), and stepping away is the word for them both", not blows and combat.clear_to_strike(f), blows)
     f, told, made = played(rebuilt(f))
     check("...he strikes on that round", struck(f, told, made, CLEAR), (f.over, told))
-f = bear_fight()
+f = bear_fight("Tamsin Reed", "Oswin Hale")
 stepped(f)
 f, told, made = played(f, 2)
-check("...one step taken before he had it held is no word", waiting(f) is True and not combat.clear_to_strike(f), told)
+check("...one step taken before he had it held is no word while somebody still stands there", waiting(f) is True and not combat.clear_to_strike(f), told)
+f, _, _ = played(bear_fight())
+f.battlefield.zones["bank"] = next(iter(f.battlefield.zones.values())).model_copy(update={"id": "bank", "name": "the bank"})
+bf.enter_zone(f, f.player, "bank")
+f, told, made = played(f)
+check("...with nobody there when he takes hold of it he waits for no word, and is not said to", f.over == "victory" and CLEAR in told and HELD not in told,
+      (f.over, told))
 f, _, _ = played(bear_fight(), 2)
 wolf = fighter("e2", "enemy", name="a wolf")
 combat.enters(f, wolf)
@@ -243,7 +243,7 @@ ASKED = []
 def reply(u, k):
     said = u.split('THEY SAY: "')[1].split('"')[0]
     ASKED.append((said, "they_are_clear" in u, "they_are_clear" in k["format"]["properties"], u))
-    return {"speech": LINES_SAID[len(ASKED) % 3], "intent": "small_talk", **({"they_are_clear": said == "All right, I'm out of there!"} if ASKED[-1][2] else {})}
+    return {"speech": LINES_SAID[len(ASKED) % 3], "intent": "small_talk", **({"they_are_clear": said in ("All right, I'm out of there!", "Maren, attack the troll!")} if ASKED[-1][2] else {})}
 
 
 LINES_SAID = ["It is only a scratch.", "Trouble, mostly.", "Good. Stay where you are."]            # never the same line twice running
@@ -313,8 +313,22 @@ g.close()
 g, w = her_fight("troll1057b")
 for _ in range(2):
     w.combat.turn("I set my guard")
+was = w.combat.fight.round
+f, asked, told = says(w, "wait", kind="other")
+check("...a bare command read as nothing in particular is not said to her", not asked, asked)
+f, asked, told = says(w, "Maren, that thing will kill you!")
+check("...a word to her with an attack in it is hers to answer, and no word", len(asked) == 1 and waiting(f) is True, (asked, f.over))
 f, asked, told = says(w, "Maren, attack the troll!")
-check("...an order to her to attack is the word, and plays the round too", f.over == "victory" and not asked and C["strike_narrate"] in told, (f.over, told))
+check("...an order to her to attack is hers to answer too, and the word", len(asked) == 1 and f.over == "victory" and C["strike_narrate"] in told, (f.over, told))
+g.close()
+
+g, w = her_fight("troll1057d")
+f, _, _ = says(w, "I run for it!", kind="flee")
+check("...there is no running from it before she has it held", f.round == 1 and not f.over, (f.round, f.over))
+for _ in range(2):
+    w.combat.turn("I set my guard")
+f, asked, told = says(w, "I run for it!", kind="flee")
+check("...held, it is after nobody: to run is to get out of her way, and she strikes on it", not asked and f.over == "victory" and C["strike_narrate"] in told, (f.over, told))
 g.close()
 
 g, w = her_fight("troll1057c")

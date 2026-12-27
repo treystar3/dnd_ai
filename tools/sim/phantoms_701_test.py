@@ -6,6 +6,9 @@ none of that kind (in view, the event, the fight), is sent back once with the re
 telling lost. Names are read whole ("awakened tree", "will-o'-wisps"), never by a common word alone ("trees", "wisps of mist"); a
 one-word name counts as a creature only as one ("two wolves", "the bear", never "bear the weight"). A creature the request names
 passes; a place that holds no creatures (a town) is never checked; a speaker's line is not the narrator's.
+(f1058) Nor may it show a person who is elsewhere: after an evening beside her at the guild house, a passage at the inn made the woman of
+the recent passages its innkeeper. Held on anyone the character knows by name: sent back once, unless the request names them outside
+the passages it shows again (they are here, spoken of, or leaving); one the character has no name for is not theirs to be named, or held.
 Run: python tools/sim/phantoms_701_test.py"""
 import sys
 sys.path.insert(0, ".")
@@ -94,5 +97,37 @@ text, seen = run(['{"text": "The awakened tree sways."}', '{"text": "An awakened
 check("a second phantom in a row is taken: the telling is never lost to it", text == "An awakened tree creaks." and len(seen) == 2, (text, len(seen)))
 text, seen = run(['not json', '{"other": "x"}', '{"text": "The awakened tree sways."}'])
 check("a phantom on the last try is taken: the telling is never lost to it", text == "The awakened tree sways." and len(seen) == 3, (text, len(seen)))
+
+# ---------------------------------------------------------------- (f1058) a person who is elsewhere
+from engine import regard
+from npc.models import NPC
+g = simlib.campaign("phantoms_701", seed=701, location="tilted_plough", minutes=240)
+ws = g.scene
+ws.enter("tilted_plough")
+for name, role, place, known in (("Berrit Sands", "innkeeper", "tilted_plough", True), ("Corwen Pyle", "scribe", "guild_house", True), ("Ystra Vane", "farmer", "guild_house", False),
+                                 ("Berrit Lowe", "farmer", "guild_house", True), ("Amber Rook", "weaver", "guild_house", True)):
+    npc = NPC(id=name.lower().replace(" ", "_"), name=name, people="human", role=role, location=place, traits=[])
+    regard.own(npc, ws.acting).met = regard.own(npc, ws.acting).name_known = known
+    ws.store.save_npc(npc)
+ws.present = [*ws.present, ws.store.load_npc("berrit_sands")]
+INN = "GAME STATE\nPLACE: the Tilted Plough\nPEOPLE HERE:\n- Berrit Sands\nGAME EVENT: You come into the inn.\nRECENT NARRATION:\n  - Corwen Pyle sets down a pen."
+shown = lambda text, request=INN, task="narrate": phantoms.elsewhere(task, text, request)
+check("a person who is elsewhere, named in a passage and not in its request, is not here to be shown", shown("Corwen Pyle wipes the bar.") == "Corwen Pyle", shown("Corwen Pyle wipes the bar."))
+check("...nor by a first name that is only theirs", shown("The innkeeper, Corwen, looks up.") == "Corwen Pyle")
+check("...one who is here is, and by a first name they share with one who is elsewhere", shown("Berrit Sands wipes the bar.") == shown("Berrit wipes the bar.") == "")
+check("...and one the request speaks of", shown("You think of Corwen Pyle.", INN.replace("You come into the inn.", "You ask after Corwen Pyle.")) == "")
+check("...one they have no name for is not held", shown("Ystra Vane wipes the bar.") == "")
+check("...nor is a thing that has a word of somebody's name: an amber light, a rook", all(shown(x) == "" for x in ("An amber light lies along the bar.", "A rook calls on the roof."))
+      and shown("Amber looks up from the bar.") == "Amber Rook", [shown(x) for x in ("An amber light lies along the bar.", "A rook calls on the roof.", "Amber looks up from the bar.")])
+check("...nor is a speaker's own talk of them", shown("Corwen Pyle owes me money.", task="npc_conversation") == "")
+
+
+REQ = INN                                                    # what `run` asks from here on
+text, seen = run(['{"text": "Corwen Pyle wipes the bar."}', '{"text": "The innkeeper wipes the bar."}'])
+check("the passage that shows them is sent back with its reason, and the rewrite is taken", text == "The innkeeper wipes the bar." and len(seen) == 2 and "Corwen Pyle" in seen[-1]
+      and "not here" in seen[-1], (text, seen[-1:]))
+text, seen = run(['{"text": "Corwen Pyle wipes the bar."}', '{"text": "Corwen Pyle pours an ale."}'])
+check("...once: a second one is taken, and the telling is never lost to it", text == "Corwen Pyle pours an ale." and len(seen) == 2, (text, len(seen)))
+g.close()
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)
 sys.exit(1 if bad else 0)

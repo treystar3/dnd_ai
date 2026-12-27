@@ -449,7 +449,7 @@ want5 = TEXT["N5"].format(name="Bram", item="healing draught")
 check("N5: a hurt hire, the pack holding a draught: shown by the first name", got.count(want5) == 1, got)
 clear_round_items()
 hp0, r0 = fx().get(BR).hp, fx().round
-got, passed = round_("give Bram a healing draught")
+got, passed = round_("give Bram a healing draught", {"kind": "item", "item": "healing draught", "buff_for": BR})
 check("N5: its line typed hands the draught to Bram, counts as the item used, at no round", fx().get(BR).hp > hp0 and not passed
       and fx().round == r0 and fx().player.counters.get("items_used") == 1 and drafts() == 1, (fx().get(BR).hp, hp0, passed, drafts()))
 check("N6: not again at the next opening or round", not any(t.startswith("Someone fighting alongside") for t in got), got)
@@ -471,7 +471,7 @@ want5 = TEXT["N5"].format(name=LOOK, item="healing draught")
 check("N5 by look: given by the look, never the name", got.count(want5) == 1 and not any("Oda" in t for t in got), got)
 clear_round_items()
 hp0, r0 = fx().get(OD).hp, fx().round
-got, passed = round_(f"give {LOOK} a healing draught")
+got, passed = round_(f"give {LOOK} a healing draught", {"kind": "item", "item": "healing draught", "buff_for": OD})
 check("...and the line typed with the look hands her the draught, at no round", fx().get(OD).hp > hp0 and not passed and drafts() == 1,
       (fx().get(OD).hp, hp0, passed))
 end_fight()

@@ -55,6 +55,11 @@ def unmarked(axis: str) -> str:
     return next((k for k, o in opts.items() if not o.get("text")), next(iter(opts)))
 
 
+def own(samples) -> dict:
+    """(f374) The speech profile of a person written by hand, with lines in their voice: no kit habits, and no rolled stance (voice_rules.py)."""
+    return {"own_voice": True, "kit": {axis: unmarked(axis) for axis in AXES}, "samples": [" ".join(s.split()) for s in samples][:5]}
+
+
 def trim(kit: dict) -> dict:
     """(f374) The kit with at most `max_marked` habits: the most audible marked axes (by axis weight, then in axis order) are kept and
     the rest go back to unmarked."""

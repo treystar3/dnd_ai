@@ -196,7 +196,7 @@ OPENING: dict[str, Opening] = {
     **_opens(REMADE, "session store world catalog", "made with the scene, over the save"),
     **_opens(REMADE, "actor", "made with the scene, over the save; its caches (f634) start empty, as a campaign's open puts them back"),
     **_opens(REMADE, "rng", "the line's key: every input begins the scene's dice again (engine/streams.py)"),
-    **_opens(REMADE, "residents present _doing_changes _routine_here _routine_cache _streets_cache",
+    **_opens(REMADE, "residents present _doing_changes _held_doings _routine_here _routine_cache _streets_cache",
              "the place's people and streets, read from their rows by the opening's entry"),
     **_opens(REMADE, "first_arrival revisit", "the opening's restore, where the character stood before: no first arrival, and a return "
                                               "where the place's people are written (an arrival only where they never stood)"),

@@ -361,7 +361,7 @@ def mentor_row(sd):
     m = combat.Fighter(id="ally_mentor", name="Maren", side="ally", level=5, attrs={a: 14 for a in combat.ATTRIBUTES}, hp=10 ** 4,
                        max_hp=10 ** 4, weapon_damage=200, weapon_attrs=["strength"], ally_role="mentor")
     f, foes = pack(p, others=(m,), serial=f"mt{sd}")
-    f.mentor_troll, f.mentor_ally, f.mentor_phase, m.order = True, m, 2, "focus"            # told to strike: her blows go at every foe in turn
+    f.mentor_troll, f.mentor_ally, f.mentor_phase, f.mentor_word = True, m, 2, True          # told to strike: her blows go at every foe in turn
     return f, foes, (lambda: combat.mentor_strikes(f, random.Random(sd))), foes
 
 

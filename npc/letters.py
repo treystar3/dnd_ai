@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 import config
 from npc import voiced
-from npc.unasked import Tell, _dashed, _each, _slot_problems, _text, _unmet, fill, holds
+from npc.unasked import Tell, dashed, each, fill, holds, is_text, slot_problems, unmet
 
 L = voiced.V["letters"]
 WORD = re.compile(r"#?[a-z]+|\d+")
@@ -28,8 +28,8 @@ class Letter:
 
 def written(table: dict, now: dict, said, slots: dict[str, str]) -> Letter:
     """The letter a person's table holds for one character: the lines whose `when` is true of `now`, `said` being what they were told already."""
-    return Letter(tuple(fill(k, slots) for k in _each(table["know"])),
-                  tuple(Tell(fill(r["text"], slots), tuple(voiced.level(fill(r["says"], slots)))) for r in table["says"] if holds(r, now, said)))
+    return Letter(tuple(fill(k, slots) for k in each(table["know"])),
+                  tuple(Tell(fill(r["text"], slots), tuple(voiced.level(fill(r["says"], slots)))) for r in table["lines"] if holds(r, now, said)))
 
 
 # ---------- the request
@@ -46,7 +46,7 @@ def _listed(lines) -> str:
 
 def _asking(who: str, to: str, know, say) -> str:
     """One asking, a sample's or this letter's."""
-    return f"WHO: {who}\nTO: {to}\nKNOW:{_listed(_each(know))}\nSAY:{_listed(_each(say))}"
+    return f"WHO: {who}\nTO: {to}\nKNOW:{_listed(each(know))}\nSAY:{_listed(each(say))}"
 
 
 # ---------- what comes back
@@ -59,9 +59,9 @@ def left_out(says, text: str) -> list[str]:
 
 def refused(text: str, given: str) -> str:
     """Why a letter is sent back, or "": a figure that nobody gave, in either way of writing it, or a word of the game's."""
-    from engine import mentor
+    from engine import figures
     new = set(WORD.findall(text.lower())) - set(WORD.findall(given.lower()))
-    found = {"figure": mentor.new_figures(text, given), "game": [w for w in new if w[0] == "#" or w in mentor.BANNED_WORDS or w in L["game"]]}
+    found = {"figure": figures.new_figures(text, given), "game": [w for w in new if w[0] == "#" or w in figures.BANNED_WORDS or w in L["game"]]}
     return next((L["refused"][why].format(word=words[0]) for why, words in found.items() if words), "")
 
 
@@ -96,7 +96,7 @@ def write(npc, letter: Letter, voice, context: dict) -> str:
     checks = {**context, "given_also": [*context.get("given_also", ()), first], "material": [first]}
 
     def asked(request: str, *before) -> str:
-        return _framed(generate("npc_letter", L["system"], request, NPCLetter, retries=1, validation_context=checks, max_tokens=config.PROSE_MAX_TOKENS,
+        return _framed(generate("npc_letter", voiced.told(L["system"]), request, NPCLetter, retries=1, validation_context=checks, max_tokens=config.PROSE_MAX_TOKENS,
                                 _quiet=True, turns=[*samples, *before]).letter, to, npc.name)
     text, came, why = "", "written", []
     try:
@@ -117,27 +117,27 @@ def write(npc, letter: Letter, voice, context: dict) -> str:
 
 def _worded(value) -> bool:
     """Whether it is words: a text, or a list of them, none empty."""
-    return bool(_each(value)) and all(map(_text, _each(value)))
+    return bool(each(value)) and all(map(is_text, each(value)))
 
 
 def problems(section: dict) -> list[str]:
     """What is wrong with the sentences a letter is asked for and sent back in, and with the letters of nobody's (voiced.yaml letters)."""
     line = dict(voiced.strings(section))
-    out = [f"{where}: needs words {slot}".rstrip() for where, slot in SENTENCES.items() if not _text(line.get(where)) or slot not in line[where]]
-    out += _unmet((_worded(section["game"]), "game: needs words"), (section["samples"], "samples: needs one at least"))
+    out = [f"{where}: needs words {slot}".rstrip() for where, slot in SENTENCES.items() if not is_text(line.get(where)) or slot not in line[where]]
+    out += unmet((_worded(section["game"]), "game: needs words"), (section["samples"], "samples: needs one at least"))
     for i, s in enumerate(section["samples"], 1):
         missing = [f"needs {k}" for k in ("who", "to", "know", "say", "letter") if not _worded(s.get(k))]
-        out += [f"samples {i}: {x}" for x in missing or _each(refused(s["letter"], _asking(s["who"], s["to"], s["know"], s["say"])))]
+        out += [f"samples {i}: {x}" for x in missing or each(refused(s["letter"], _asking(s["who"], s["to"], s["know"], s["say"])))]
     return out
 
 
 def table_problems(table: dict, slots: dict[str, dict], words) -> list[str]:
     """What is wrong with a person's table. `slots`: each its engine fills, with what a line's `when` must say for it to be; `words`: those
     that a `when` may ask for."""
-    return (_unmet((_worded(table["know"]), "know: needs words"), (any(not r.get("when") for r in table["says"]), "says: needs a line that is always true"))
-            + [f"know: {x}" for x in _slot_problems({"know": table["know"]}, slots)]
-            + [f"says {i}: {x}" for i, r in enumerate(table["says"], 1) for x in _line_problems(r, slots, words) + _shared(r, table["says"])]
-            + _dashed(table))
+    return (unmet((_worded(table["know"]), "know: needs words"), (any(not r.get("when") for r in table["lines"]), "lines: needs one that is always true"))
+            + [f"know: {x}" for x in slot_problems({"know": table["know"]}, slots)]
+            + [f"lines {i}: {x}" for i, r in enumerate(table["lines"], 1) for x in _line_problems(r, slots, words) + _shared(r, table["lines"])]
+            + dashed(table))
 
 
 def _shared(row: dict, rows: list[dict]) -> list[str]:
@@ -150,5 +150,5 @@ def _shared(row: dict, rows: list[dict]) -> list[str]:
 
 def _line_problems(row: dict, slots: dict[str, dict], words) -> list[str]:
     line = Tell(row.get("text") or "", tuple(voiced.level(row.get("says") or "")))
-    return (_unmet((not left_out([line], line.tell), "needs its text, and in `says` words of it, any one of which shows that it is there"))
-            + [f"when: nothing gives the word '{w}'" for w in row.get("when") or () if w not in words] + _slot_problems(row, slots))
+    return (unmet((not left_out([line], line.tell), "needs its text, and in `says` words of it, any one of which shows that it is there"))
+            + [f"when: nothing gives the word '{w}'" for w in row.get("when") or () if w not in words] + slot_problems(row, slots))

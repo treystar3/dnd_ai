@@ -119,6 +119,15 @@ got = repaired(f"I ask {name} where to find work, then turn away.", [{"kind": "t
 check("[red] a question, then leaving words that only narrate: the question stands and the leaving is quiet",
       got == [("talk", partner.id, QUESTION), ("leave_conversation", "", "")], got)
 
+# ---- 3c. what is told of a leaving is no speech, and what is said at one is
+SAID = ("Go home, Tobin. It's late.", "Stop by the mill tomorrow.", "Leave the lamp burning for me.", "We thank you for the bread.")
+check("(f1055) words said at a leaving that open with a parting verb of their own, or tell of no leaving, are said",
+      all(repaired(x, [{"kind": "leave_conversation", "target": partner.id, "speech": x}]) == parting(x) for x in SAID),
+      [repaired(x, [{"kind": "leave_conversation", "target": partner.id, "speech": x}]) for x in SAID])
+TELLS = ("I wave and go.", "We step back from the counter", "I try to leave quietly")
+check("...and what only tells of it is not", all(repaired(x, [{"kind": "leave_conversation", "target": partner.id, "speech": x}]) == parting("") for x in TELLS),
+      [repaired(x, [{"kind": "leave_conversation", "target": partner.id, "speech": x}]) for x in TELLS])
+
 # ---- 4. [red] the whole turn: the question is put to the partner and answered, then the parting
 ws.partner = partner
 ws.last_spoken = partner.id

@@ -123,7 +123,7 @@ def game(name, location=HALL, never=True):
 S = M.get("stands") or {}
 check("0. (f1055) her `stands` block: a line for each way she stands with a character, and what she calls them", sorted(S) == sorted(data_check.STANDS), S)
 check("...her card no longer says she took the stranger through their first contract", "first contract" not in M["npc"]["personality"]
-      and M["npc"]["personality"].rstrip().endswith("sharply serious when someone is in real danger."), M["npc"]["personality"][-120:])
+      and M["npc"]["personality"].rstrip().endswith("serious the moment anyone is in danger."), M["npc"]["personality"][-120:])
 fn = getattr(data_check, "stands_problems", None)
 check("...the startup check reads it, and finds nothing", fn is not None and fn() == [] and data_check.check() == [], fn and fn())
 if fn is not None:
@@ -244,6 +244,9 @@ n, _ = say(ws, "Hello there.", "maren")
 plan = last(n, "ActionPlan")
 check("...the reader's request lists her by her name, with her record's id, for one given it", "maren:" in plan and mentor.NAME in plan,
       [x for x in plan.splitlines() if "maren" in x.lower()])
+check("...(f1055) and what she talks of with those who have met her, so that a line on it finds her", M["npc"]["talks_of"] in plan, [x for x in plan.splitlines() if "maren" in x.lower()])
+check("...which is told of nobody to one who has not met her, and of nobody the world made", authored.talks_of(ws.store.load_npc("maren"), "vessa") == ""
+      and authored.talks_of(next(n for n in ws.present if n.id != "maren"), ws.acting) == "")
 hers = ws.store.load_npc("maren")
 with ws.operation("test", "a character not given her name"):
     regard.own(hers, ws.acting).name_known = False

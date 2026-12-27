@@ -19,6 +19,7 @@ never named (a party member carrying "npc", as events.recruit_allies builds one)
 Run: python tools/sim/ally_by_look_853_test.py"""
 import json
 import random
+import re
 import sys
 sys.path.insert(0, ".")
 sys.path.insert(0, "tools")
@@ -31,7 +32,19 @@ uc.put("status_block", lambda *a, **k: None)
 uc.put("combat_state", lambda *a, **k: False)
 uc.put("combat_panel", lambda lines: PANE.append(list(lines)))
 PANE = []
-stub.a_CombatIntent = lambda u, k: {"kind": "defend"}
+
+
+def read(u, k):
+    """The fight's reader, stood in for: a draught in the line goes to the ally whose row in the request has the most of its words."""
+    line = set(re.findall(r"[a-z]+", u.split('PLAYER TYPED: "')[1].split('"')[0].lower())) - {"a", "an", "the"}
+    if "draught" not in line:
+        return {"kind": "defend"}
+    rows = re.findall(r"^  (\S+): (.+)$", u.split("ALLIES:\n")[1].split("\n\n")[0], re.M)
+    shared = {i: len(line & set(re.findall(r"[a-z]+", words.lower()))) for i, words in rows}
+    return {"kind": "item", "item": "healing draught", "buff_for": max(shared, key=shared.get) if any(shared.values()) else ""}
+
+
+stub.a_CombatIntent = read
 from engine import combat, damage, inventory, mentor, regard
 from npc.models import NPC
 from scenes.combat_scene import CombatScene
@@ -160,7 +173,8 @@ for s in (s1, s2):
 got = w.combat.orders_in("The blacksmith, attack wolf 1", who=ME)
 check("'The blacksmith, attack wolf 1' with two blacksmiths: the trade is no one's, so no order is read",
       got == [] and not s1.order and not s2.order, [([a.id for a in t], k, x) for t, k, x in got])
-check("...nor a draught handed to either", w.combat.ally_for_item("Give the blacksmith a draught", ME) is None)
+ok, lines = handed("Give the blacksmith a draught")
+check("...and a draught for the blacksmith goes to one of them, never down the character's own throat", any(t.startswith("You give the blacksmith ") for t in lines), lines)
 check("...while one of them is still found by the name typed", [a.id for a in (w.combat.orders_in("Hale, attack wolf 1", who=ME) or [([],)])[0][0]] == [s1.id])
 
 # ---- 6. given the name mid-fight: the name from the next order

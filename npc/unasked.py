@@ -54,7 +54,7 @@ class Moment:
             raise ValueError("a moment is of something that has happened, or of something said to them")
 
 
-def _each(value) -> tuple:
+def each(value) -> tuple:
     """What a table gives as one or as a list of them."""
     return tuple(value) if isinstance(value, (list, tuple)) else (value,) if value else ()
 
@@ -65,7 +65,7 @@ def pick(rows: list[dict], now: dict, said) -> dict | None:
     """The first row that was not said yet (`said`, their ids) and whose `when` is true of `now`, the words of this moment, with what it
     knows only while something is so left out while it is not."""
     row = next((r for r in rows if r["id"] not in said and holds(r, now, said)), None)
-    return row and {**row, "know": [k if isinstance(k, str) else k["text"] for k in _each(row.get("know")) if isinstance(k, str) or holds(k, now, said)]}
+    return row and {**row, "know": [k if isinstance(k, str) else k["text"] for k in each(row.get("know")) if isinstance(k, str) or holds(k, now, said)]}
 
 
 def holds(row: dict, now: dict, said=()) -> bool:
@@ -103,22 +103,22 @@ def moment(row: dict, slots: dict[str, str]) -> Moment:
     """The moment a row tells of, its texts filled."""
     put = lambda key, of=row: fill(of.get(key) or "", slots)
     asks = row.get("asks")
-    return Moment(id=row["id"], happened=put("happened"), around=put("around"), know=tuple(fill(k, slots) for k in _each(row.get("know"))),
-                  tells=tuple(Tell(put("tell", t), tuple(voiced.level(put("says", t))), put("line", t)) for t in _each(row.get("tells"))),
+    return Moment(id=row["id"], happened=put("happened"), around=put("around"), know=tuple(fill(k, slots) for k in each(row.get("know"))),
+                  tells=tuple(Tell(put("tell", t), tuple(voiced.level(put("says", t))), put("line", t)) for t in each(row.get("tells"))),
                   asks=Asks(asks["id"], put("what", asks), put("keeps", asks), put("line", asks)) if asks else None,
-                  mood=row.get("mood", ""), shape=_each(row.get("shape")), hands=tuple(fill(h, slots) for h in _each(row.get("hands"))))
+                  mood=row.get("mood", ""), shape=each(row.get("shape")), hands=tuple(fill(h, slots) for h in each(row.get("hands"))))
 
 
 def lines_of(moment: Moment) -> str:
     """What they say of it when no call answers: the line of each tell, and of the question, or "" when it has none."""
-    return " ".join(x.line for x in (*moment.tells, *_each(moment.asks)) if x.line)
+    return " ".join(x.line for x in (*moment.tells, *each(moment.asks)) if x.line)
 
 
 def left_out(moment: Moment, passage: str) -> list[Tell | Asks]:
     """What the words said aloud leave out: a tell none of whose `says` is among them ("broom's" says broom), and the question when they
     ask nothing."""
     said = {x for w in voiced.level(voiced.words(passage)) for x in (w, w.partition("'")[0])}
-    return [t for t in moment.tells if t.says and not said & set(t.says)] + [a for a in _each(moment.asks) if "?" not in said]
+    return [t for t in moment.tells if t.says and not said & set(t.says)] + [a for a in each(moment.asks) if "?" not in said]
 
 
 # ---------- the request
@@ -133,10 +133,10 @@ def _asking(row: dict, who: str, they: str, must: str = "") -> str:
     """One asking, a sample's or this moment's: who they are, what is around them, what bears on it, what it is for, its shape, and last
     what was said to them or what has happened. (f1055) With `must`, the words it is to say, it is given those and nothing else to go on."""
     answer = " ".join(x for x in (U["answer"], row.get("decided")) if x)
-    tells, asks = "; ".join(_each(row.get("tells"))), row.get("asks")
+    tells, asks = "; ".join(each(row.get("tells"))), row.get("asks")
     for_ = [_of_them("tells", they, tells=tells)] if tells else []
     for_ += [_of_them("last" if tells else "only", they, asks=_of_them("asks", they, what=asks))] if asks else []
-    know, for_ = (voiced.V["nothing"], voiced.V["kept_for"]) if must else (voiced.listed(_each(row.get("know"))), " ".join(for_) or answer)
+    know, for_ = (voiced.V["nothing"], voiced.V["kept_for"]) if must else (voiced.listed(each(row.get("know"))), " ".join(for_) or answer)
     said = voiced.line_said(row["said"]) if row.get("said") else U["happened"].format(happened=row["happened"])
     shape = U["words"] if row["shape"] == ALONE else voiced.V["shapes"][row["shape"]]["text"]
     return voiced.laid_out(who, row.get("around") or voiced.V["nothing"], know, shape, said, for_, must)
@@ -219,19 +219,20 @@ def answer(npc, reply, voice, context: dict) -> str:
     their own voice from that and from what was asked for outright. Of the reply's own, plain, what is handed over is each sentence with a name
     that nothing of theirs holds or a figure they are not handed, and, for a kind of `unasked.plain_for`, all of them while nothing of theirs
     bears on it. With nothing to tell they say one thing. "" when no call answers."""
-    from engine import entities, mentor, streams, truth
+    from engine import entities, streams, truth
+    from engine.figures import new_figures
     from llm.gateway import LLMError
     dice = streams.keyed("voiced", npc.id, npc.id, len(voice.talk))
     near = [*([] if voice.doing else [dice.choice(voice.own["carries"])]), *voiced.dealt(voice, dice)][:int(voiced.V["around"])]
     bears = [text for i, text in voice.know if i and (i in reply.reveals or i in voice.asked)]
     know = [*bears, *(text for i, text in voice.know if not i)]
-    if getattr(reply, "they_are_clear", False):              # all else they knew of it was true until that word
+    if reply.they_are_clear:                                 # all else they knew of it was true until that word
         know = [standing_by("strikes", npc.gender)]
     held = lambda rows: voiced.held_to(" ".join([voice.who(), voice.said, npc.concern, *rows]), voice)
     names, figures, whole = held([text for _, text in voice.know]), held(know), reply.heard_as in U["plain_for"] and not bears
-    if plain := " ".join(s for s in voiced.sentences(reply.speech) if whole or truth.coined(s, names) or mentor.new_figures(s, figures)):
+    if plain := " ".join(s for s in voiced.sentences(reply.speech) if whole or truth.coined(s, names) or new_figures(s, figures)):
         know.append(U["plainly"].format(answer=plain))
-    asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know else U["unsaid"])
+    asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know or reply.they_answered else U["unsaid"])
     moment = Moment(reply.heard_as, said=voice.said, around="; ".join(near), know=tuple(know), shape=voice.shape or tuple(() if know else U["bare"]),
                     decided=" ".join(entities.gendered(x, voice.pronoun) for x in (asked.format(asked=voice.awaits), U["decides"].get(reply.intent, "")) if x))
     try:
@@ -261,7 +262,7 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
     text, came, ask, more = "", "", first, []
     for n in range(int(voiced.V["tries"])):
         try:
-            raw = generate("npc_voice", U["system"], ask, NPCVoice, retries=1, validation_context=checks, max_tokens=config.PROSE_MAX_TOKENS,
+            raw = generate("npc_voice", voiced.told(U["system"]), ask, NPCVoice, retries=1, validation_context=checks, max_tokens=config.PROSE_MAX_TOKENS,
                            _quiet=True, turns=before + more).passage.strip()
         except LLMError as e:
             why.append(f"try {n + 1}: no answer ({e})")
@@ -269,10 +270,10 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
                 raise
             break
         text, came = _tidy(raw, moment), voiced.nth(n)
-        left, wrong = left_out(moment, text), voiced.misses(npc, text, True, "", given, checks.get("known") or (), [], moment.hands)
+        left, wrong = left_out(moment, text), voiced.misses(npc, text, "", given, checks.get("known") or (), [], moment.hands)
         over = reply_rules.oversteps(voiced.words(text), *voice.beside)
-        missed = ([*_asked_for(left, voice.pronoun), *wrong, *_each(over)]
-                  or [*([U["echoed"]] if echoes(moment.said, text) else []), *voiced.faults(text, voiced.mine(voice), True, voice.label)])
+        missed = ([*_asked_for(left, voice.pronoun), *wrong, *each(over)]
+                  or [*([U["echoed"]] if moment.id not in U["said_back"] and echoes(moment.said, text) else []), *voiced.faults(text, voiced.mine(voice), True, voice.label)])
         text = _alone(text) if wrong else text
         if not missed:
             break
@@ -294,35 +295,36 @@ def open_to(seen, minute: int) -> dict:
     return seen.asked if seen.asked and minute - seen.asked["minute"] <= U["open_minutes"] else {}
 
 
-def only_asks(line: str) -> bool:
+def all_questions(line: str) -> bool:
     """(f1057) Whether a line does nothing but ask, whoever is called to first ("Maren! What do I do?")."""
     said = [s for s in voiced.sentences(line) if len(s.split()) > 1]
     return bool(said) and all("?" in s for s in said)
 
 
-def answered(answer: str, line: str) -> str:
-    """The answer a reply read in a line, as it is kept: in a few words, and only where half at least of those that tell anything were said, for
-    of a line that answers nothing the model writes a note of its own (f493)."""
+def answered(answer: str, *lines: str) -> str:
+    """The answer a reply read in one of these lines, as it is kept: in a few words, and only where one line said half at least of those that tell
+    anything, for of a line that answers nothing the model writes a note of its own (f493)."""
     from engine import brief, relevance
     kept = brief.clause(answer).replace('"', "'")
-    words, said = set(voiced.level(kept)), set(voiced.level(line))
     telling = lambda of: {relevance.stem(w) for w in of if len(w) > 3} - relevance.STOP
+    words = set(voiced.level(kept))
     mine = telling(words)
-    return kept if mine and 2 * len(mine & telling(said)) >= len(mine) or words and words <= said else ""
+    said = [set(voiced.level(line)) for line in lines]
+    return kept if any(mine and 2 * len(mine & telling(s)) >= len(mine) or words and words <= s for s in said) else ""
 
 
 # ---------- the tables, as the game starts
 
-def _text(x) -> bool:
+def is_text(x) -> bool:
     return isinstance(x, str) and bool(x.strip())
 
 
-def _unmet(*rules: tuple) -> list[str]:
+def unmet(*rules: tuple) -> list[str]:
     """What is wrong, of (whether it holds, what is wrong when it does not)."""
     return [what for holds, what in rules if not holds]
 
 
-def _dashed(value) -> list[str]:
+def dashed(value) -> list[str]:
     return [f"{where}: a dash" for where, line in voiced.strings(value) if voiced.DASH.search(line)]
 
 
@@ -340,33 +342,33 @@ def _mood(row: dict) -> tuple[bool, str]:
 
 def _exchange_problems(row: dict) -> list[str]:
     says = str(row.get("passage") or "")
-    return _unmet((voiced.words(says) and says.count('"') % 2 == 0, "its passage says something, in double quotes"),
-                  (_text(row.get("said")) != _text(row.get("happened")), "needs what was said to them, or what has happened"),
+    return unmet((voiced.words(says) and says.count('"') % 2 == 0, "its passage says something, in double quotes"),
+                  (is_text(row.get("said")) != is_text(row.get("happened")), "needs what was said to them, or what has happened"),
                   (row.get("said") or row.get("tells") or row.get("asks"), "of something that happened, it tells or asks something"),
                   (row.get("shape") == ALONE or not _shapes_problems((row.get("shape"),)), f"shape: there is no '{row.get('shape')}'"), _mood(row))
 
 
 def _shown_problems(voice: dict, key: str) -> list[str]:
     """What is wrong with the shapes a voice is dealt, and with the exchanges under `key` that show it."""
-    rows = _each(voice.get(key))
-    return (_unmet((voice.get("shapes"), "shapes: needs one at least"), (rows, f"{key}: needs one at least")) + _shapes_problems(_each(voice.get("shapes")))
+    rows = each(voice.get(key))
+    return (unmet((voice.get("shapes"), "shapes: needs one at least"), (rows, f"{key}: needs one at least")) + _shapes_problems(each(voice.get("shapes")))
             + [f"{key} {i}: {x}" for i, r in enumerate(rows, 1) for x in _exchange_problems(r)])
 
 
 def problems(section: dict) -> list[str]:
     """What is wrong with the shapes and the samples of nobody's (voiced.yaml unasked), and (f1055) with what is told of what a reply decided."""
-    told, kinds = section.get("decides") or {}, _each(section.get("plain_for"))
-    return (_shown_problems(section, "samples") + [f"samples {i}: needs who speaks in it" for i, s in enumerate(_each(section.get("samples")), 1) if not _text(s.get("who"))]
-            + [f"bare: {x}" for x in _shapes_problems(_each(section.get("bare")))]
-            + _unmet((set(told) == set(voiced.V["decides"]) and all(map(_text, told.values())), f"decides: a sentence for each of {', '.join(voiced.V['decides'])}, and no other"),
-                     (set(kinds) <= set(voiced.V["kinds"]), "plain_for: kinds of the table")))
+    told = section.get("decides") or {}
+    return (_shown_problems(section, "samples") + [f"samples {i}: needs who speaks in it" for i, s in enumerate(each(section.get("samples")), 1) if not is_text(s.get("who"))]
+            + [f"bare: {x}" for x in _shapes_problems(each(section.get("bare")))]
+            + unmet((set(told) == set(voiced.V["decides"]) and all(map(is_text, told.values())), f"decides: a sentence for each of {', '.join(voiced.V['decides'])}, and no other"),
+                     *((set(each(section.get(k))) <= set(voiced.V["kinds"]), f"{k}: kinds of the table") for k in ("plain_for", "said_back"))))
 
 
 def own_problems(own: dict) -> list[str]:
     """What is wrong with the voice of a person written in data (their block's `own`)."""
     who = str(own.get("who") or "")
-    return (_unmet(("{who}" in who, "who: needs {who}, how they are known")) + [f"who: nothing fills {{{s}}}" for s in _slots(who) - {"who"}]
-            + _shown_problems(own, "exchanges") + _dashed(own))
+    return (unmet(("{who}" in who, "who: needs {who}, how they are known")) + [f"who: nothing fills {{{s}}}" for s in _slots(who) - {"who"}]
+            + _shown_problems(own, "exchanges") + dashed(own))
 
 
 def table_problems(rows, slots: dict[str, dict], words) -> list[str]:
@@ -380,21 +382,21 @@ def conditions_problems(rows: list[dict], slots: dict[str, dict], words, moments
     """(f1055) What is wrong with the conditions and the slots of a table's rows, whatever the rows are for, and any dash in them. `slots`:
     each its engine fills, with what a row's `when` must say for it to be, one value or any of several; `words`: those a `when` of it may ask
     for; `moments`: the table whose rows it may say were told and whose questions were answered, and what was answered is a slot too."""
-    ids, asked = {r.get("id") for r in moments}, {a.get("id") for r in moments for a in _each(r.get("asks"))}
+    ids, asked = {r.get("id") for r in moments}, {a.get("id") for r in moments for a in each(r.get("asks"))}
     slots = {**{i: {"answered": i} for i in asked}, **slots}
-    whens = lambda r: [r.get("when") or {}, *(k.get("when") or {} for k in _each(r.get("know")) if isinstance(k, dict))]
+    whens = lambda r: [r.get("when") or {}, *(k.get("when") or {} for k in each(r.get("know")) if isinstance(k, dict))]
     return [f"{i} ({r.get('id')}): {x}" for i, r in enumerate(rows, 1)
-            for x in (*(p for when in whens(r) for p in _when_problems(when, words, ids, asked)), *_slot_problems(r, slots))] + _dashed(rows)
+            for x in (*(p for when in whens(r) for p in _when_problems(when, words, ids, asked)), *slot_problems(r, slots))] + dashed(rows)
 
 
 def _row_problems(row: dict) -> list[str]:
-    said, shape = (*_each(row.get("tells")), *_each(row.get("asks"))), _each(row.get("shape"))
-    return _unmet((_text(row.get("id")), "needs an id"), (_text(row.get("happened")), "needs what has happened"), _mood(row),
+    said, shape = (*each(row.get("tells")), *each(row.get("asks"))), each(row.get("shape"))
+    return unmet((is_text(row.get("id")), "needs an id"), (is_text(row.get("happened")), "needs what has happened"), _mood(row),
                   (said, "needs something to tell or to ask"),
-                  (all(_text(x.get("tell") or x.get("what")) for x in said), "what they tell or ask needs its words"),
-                  (all(_text(x.get("line")) for x in said), "what they tell or ask needs its line, for when no call says it"),
+                  (all(is_text(x.get("tell") or x.get("what")) for x in said), "what they tell or ask needs its words"),
+                  (all(is_text(x.get("line")) for x in said), "what they tell or ask needs its line, for when no call says it"),
                   (not any('"' in str(x.get("line")) for x in said), "a line stands inside a quotation, and holds none"),
-                  (all(_text(k) or isinstance(k, dict) and k.get("when") and _text(k.get("text")) for k in _each(row.get("know"))),
+                  (all(is_text(k) or isinstance(k, dict) and k.get("when") and is_text(k.get("text")) for k in each(row.get("know"))),
                    "know: a text, or one with the `when` it is true of"),
                   (all(voiced.level(x["says"] or "") for x in said if "says" in x), "says: words, any one of which shows it was told")
                   ) + (_shapes_problems(shape) if shape != (ALONE,) else [])
@@ -416,9 +418,9 @@ def _says(when: dict, word: str, value) -> bool:
     return all(x in (value if isinstance(value, tuple) else (value,)) for x in (asked if isinstance(asked, list) else [asked]))
 
 
-def _slot_problems(row: dict, slots: dict[str, dict]) -> list[str]:
-    when, parts = row.get("when") or {}, [k for k in _each(row.get("know")) if isinstance(k, dict)]
-    said = [(when, {**row, "know": [k for k in _each(row.get("know")) if k not in parts]}), *(({**when, **(k.get("when") or {})}, k.get("text")) for k in parts)]
+def slot_problems(row: dict, slots: dict[str, dict]) -> list[str]:
+    when, parts = row.get("when") or {}, [k for k in each(row.get("know")) if isinstance(k, dict)]
+    said = [(when, {**row, "know": [k for k in each(row.get("know")) if k not in parts]}), *(({**when, **(k.get("when") or {})}, k.get("text")) for k in parts)]
     return ([f"nothing fills {{{s}}}" for s in sorted(_slots(row) - set(slots))]
             + [f"{{{s}}} is there only when {w} is {v}" for when_, text in said for s in sorted(_slots(text) & set(slots))
                for w, v in slots[s].items() if not _says(when_, w, v)])
