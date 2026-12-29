@@ -512,6 +512,9 @@ npc:
   # (f1055) What the reader of a line is told of her (engine/truth.py), once a character has met her: a bare list, as other words sent half the
   # lines meant for anybody to nobody
   talks_of: "The player talks with her about her brother Wilf, letters, turnips, carts, her late party, Ansa Pike, her sword, wolves, the troll."
+  # (f1097) Whom she speaks of, and what each is called: a "she" or a "he" in a question is the one of them last named in the talk
+  # (npc/authored.py meant), and a row that names only others is not what was asked for.
+  people_of: {ansa: {is: she, called: [ansa, pike, teacher]}, linnet: {is: she, called: [linnet]}, dov: {is: he, called: [dov]}, wilf: {is: he, called: [wilf, brother]}, cooper: {is: he, called: [cooper]}}
   # (f1055) What she knows, for her answers (npc/authored.py known_lines): a row is handed over when what was said to her asks for it, as the
   # lines in `asked` do, and its `when` is true (engine/mentor.py now). Told of her in the third person, as `day` is, and never shown as it stands.
   knows:
@@ -680,7 +683,7 @@ npc:
     - {id: sword_hers, shown: "brought carry carried", text: "The people who found Ansa Pike dead brought her sword back, and nobody else would carry it. Maren would give it back to her tomorrow if she could.",
        asked: ["How did you come to have her sword?", "Did she give you the sword?", "Why do you carry her sword?", "Why do you use a dead woman's sword?"]}
     - {id: taught, shown: "taught teacher packs", text: "Ansa Pike taught her this work. Ansa came up to Maren's shoulder, made her carry both their packs for a year before she could touch the sword, and sang on the road all day, badly.",
-       asked: ["Who taught you to fight?", "How did you learn this?", "Did you have a teacher?", "What was Ansa like?", "Who was Ansa Pike?", "Can I hold your sword?"]}
+       asked: ["Who taught you to fight?", "How did you learn this?", "Did you have a teacher?", "What was Ansa like?", "Who was Ansa Pike?", "Who was Ansa?", "Can I hold your sword?"]}
     - {id: ansa_died, shown: "found died dead belt saving", text: "Ansa Pike is dead. Maren was not there when it happened. Others found Ansa, with a full healing draught still on her belt: she had been saving it.",
        asked: ["What happened to Ansa?", "What happened to your teacher?", "How did she die?", "Where is your teacher now?", "Is Ansa dead?"]}
     - {id: why_drink, shown: "why reason yours", text: "Ansa Pike, who taught her this work, was found dead with a full healing draught on her belt, saved for something worse. That is why Maren told you that yours was for drinking, and why she does not save things for later.",

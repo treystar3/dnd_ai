@@ -1450,6 +1450,10 @@ def authored_problems(N: dict | None = None) -> list[str]:
         out.append(f"{at}: role '{N.get('role')}' is not a role of roles.yaml")
     if N.get("people") not in peoples:
         out.append(f"{at}: people '{N.get('people')}' is not a people of peoples.yaml")
+    of = N.get("people_of") or {}
+    if not isinstance(of, dict) or any(not isinstance(p, dict) or p.get("is") not in ("she", "he") or not p.get("called") or any(not isinstance(w, str) or w != w.lower() or not w.isalpha() for w in p["called"])
+                                       for p in of.values()):
+        out.append(f"{at}: people_of: each needs `is`, she or he, and the lowercase words it is `called` by")
     if N.get("gender") not in GENDER:
         out.append(f"{at}: gender '{N.get('gender')}' is not one of {sorted(GENDER)}")
     if N.get("tier") not in tiers:

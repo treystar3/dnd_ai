@@ -6114,7 +6114,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from npc import prompts
         state = public_identity.state_for(self, who)
         own = authored.lines_for(npc, speech, state, regard.of(npc, public_identity.visible_ref(state, who)), self.world, self.minutes,
-                                 beside=self.combat and self.combat.fighter_in(who), posted=self.posted_for(who) if authored.own_of(npc.id) else ())
+                                 beside=self.combat and self.combat.fighter_in(who), posted=self.posted_for(who) if authored.own_of(npc.id) else (),
+                                 talk=[said for _, said in convo])
         core, bears = self.npc_context_parts(npc, who)
         core = prompts.written_rows(npc, own) + core
         if config.SELLER_PRODUCT_FACTS and npc.location == self.player_of(who).location:

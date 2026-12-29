@@ -76,16 +76,19 @@ class CompanyActions:
         """The character `who` is with this person from here on; one more `quiet` stretch of it when nothing was said."""
         me, now = self.player_of(who), self.company_of(who)
         if now.get("with") != pid:
-            now = {"with": pid, "at": me.location, "since": self.minutes, "quiet": 0}
+            was = me.company if me.company.get("hush") and me.company["at"] == me.location and self.minutes - me.company["last"] <= company.R["lasts"] else {}
+            now = {"with": pid, "at": me.location, "since": self.minutes, "quiet": 0, **({"hush": True} if was else {})}
         me.company = {**now, "last": self.minutes, "quiet": now["quiet"] + bool(quiet)}
         self.save_company(who)
         return me.company
 
     def hush_company(self, who: str, hush: bool) -> None:
-        """(f1095) Whether the one they are with is to start no talk of their own."""
-        now = self.company_of(who)
-        if now and hush != bool(now.get("hush")):
-            self.player_of(who).company = {**{k: v for k, v in now.items() if k != "hush"}, **({"hush": True} if hush else {})}
+        """(f1095) Whether the one they are with is to start no talk of their own. (f1097) Asked before they sit with anybody, it holds for whom
+        they sit with next."""
+        me = self.player_of(who)
+        now = self.company_of(who) or {"with": "", "at": me.location, "since": self.minutes, "last": self.minutes, "quiet": 0}
+        if hush != bool(me.company.get("hush")):
+            me.company = {**{k: v for k, v in now.items() if k != "hush"}, **({"hush": True} if hush else {})} if hush or now["with"] else {}
             self.save_company(who)
 
     def company_quiet(self, who: str, text: str) -> None:

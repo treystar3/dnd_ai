@@ -81,7 +81,7 @@ RIVER = {"flood": False}
 BESIDE = []                                                   # the fight each asking was told of
 
 
-def his(line, player, seen, npc, world, minute, beside=None, posted=()):
+def his(line, player, seen, npc, world, minute, beside=None, posted=(), talk=()):
     """What the ferryman knows for an answer: his rows true of the river now, and where he stands with this character."""
     BESIDE.append(beside)
     known = authored.known_lines(OWN, line, RIVER, seen.told, {"fare": "two coppers"})
