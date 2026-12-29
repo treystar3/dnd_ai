@@ -3940,6 +3940,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     getattr(self, f"on_{intent.kind}")(intent, text)
                     if intent.kind == "talk":
                         self.company_said(intent, text, asked)      # (f1092) sat down as they spoke, or said yes to staying
+                        self.going_said(intent, text)               # (f1138) or proposed that they go
                     else:
                         self.company_also(intent, text)             # (f1102) or as they looked about, or stretched their legs
                 if getattr(intent, "_improv_unsettled", False):

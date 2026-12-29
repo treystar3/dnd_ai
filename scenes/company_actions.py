@@ -238,6 +238,27 @@ class CompanyActions:
         if quiet:
             self.company_quiet(self.acting, text, intent)
 
+    def going_said(self, intent, text: str) -> None:
+        """(f1138) After a talk: a line that proposes to somebody who goes along that the two of them go sets out, where the reader made words of it and
+        no step: to the one place it names, or the town by them. The walk is a move like any other, and refused like any other."""
+        from engine import operation, pulse
+        from llm.contracts import ActionIntent
+        from scenes import spoken_destination
+        who, pid = self.acting, self.said_to(intent)
+        if self.combat or self.halted or not operation.stood() or any(a.kind not in ("talk", "wait", "look") for a in self.plan_now or ()):
+            return
+        if not (pid in self.company_hires(who) or pid == mentor.ID and self.mentor_along() == who):
+            return
+        words = company.heads_off(self.words_said(intent, text) or text)
+        if words is None:
+            return
+        at = self.player_of(who).location
+        near = self.world.neighbors(at)
+        named = {p if p in near else pulse.town_of(self.world, p) for p in spoken_destination.named_places(self, words, at) or ()}
+        towns = {p for p in near if pulse.settled(self.world, p)} if not named and company.to_town(words) and not pulse.settled(self.world, pulse.town_of(self.world, at)) else set()
+        if len(found := (named or towns) - {at}) == 1:
+            self.on_move(ActionIntent(kind="move", destination=found.pop()), text)
+
     def company_said(self, intent, text: str, asked: tuple[str, str]) -> None:
         """After a talk: a line that sat down as it spoke has, and one that said yes to staying (`asked`, asked_to_stay's before the talk) does,
         for as long as that sentence asked for, or (f1101) a few minutes when it named no length, or one no one could wait."""

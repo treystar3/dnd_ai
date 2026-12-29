@@ -35,6 +35,11 @@ quiet: ["(?:quietly|silently|awhile|again|too|here|there|together|still|peaceful
         "(?:i )?(?:just |quietly )?(?:watch|watching|look at|looking at) (?:the )?(?:\\w+ )?(?:trees|leaves|sky|clouds|fire|flames|embers|water|river|stream|rain|snow|stars|sunset|sunrise|sun|moon|birds|light|view|world go by)", "(?:i )?(?:just |quietly )?(?:listen|listening|watch|watching|rest|resting|breathe|wait|waiting)(?: quietly)?(?! (?:at|to|by|near|on|in)\\b)", "(?:i )?listen(?:ing)? to the (?:\\w+ )?(?:sounds?|noises?|quiet|silence|wind|rain|fire)(?: around (?:us|me)| nearby)?",
         "(?:i )?give (?:us|him|her|them)(?: both)? (?:a|some) (?:quiet )?(?:minute|moment|time|space|peace)", "(?:i )?let (?:him|her|them) (?:be|rest|breathe)"]
 
+# (f1138) said to somebody who goes along: that the two of them go, and what of it means the town they came by
+heads: "(?:(?:ok|okay|right|well|so|come on|good|great|alright|all right|now|then|yes|yeah)[,.!]* )*(?:(?:let's|lets|let us|we should|we'd better|we better|time to|time we) (?:\\w+ )?(?:go|going|went|head|headed|get|walk|run|ride|set off|start|make our way)\\b|(?:i'll |ill )?race you\\b|come on(?= (?:back|home|to)\\b))(?P<to>.*)"
+to_town: "\\b(?:back|home)\\b(?! (?:to|at|in|into) (?!(?:the )?(?:town|village|city)\\b))|\\b(?:to|into) (?:the )?(?:town|village|city)\\b"
+not_now: ["if", unless, when, after, before, until, later, tomorrow, soon, sometime, someday, one day, not, "don't", never, "can't", once, "back to back"]
+
 # what a person says that asks them to stay (f1101): a clause that is one of these and no more than what goes with it (`asks_with`), so "Sit tight", "Rest
 # assured" and "Stay with the road" ask nobody to sit down. `asks_less`: these ask it only with a length or somebody named in it ("Stay back!" does not)
 asks: [take a break, take a breather, take a rest, have a rest, sitting, sitting down, resting, sit, sit down, sit back down, sit yourself down, come and sit, come sit, come and sit down, come and rest, rest, rest yourself, take a seat, have a seat, pull up a chair, pull up a stool, take the stool, take the chair, take a stool,

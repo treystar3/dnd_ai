@@ -535,6 +535,7 @@ class PartyActions:
         self.company_step(said, text)
         self.hire_talk(m, text, tended=tended)
         self.company_said(said, text, asked)               # (f1103) one who asked them to sit down, and was told yes
+        self.going_said(said, text)                        # (f1138)
         return True
 
     def hire_wants_talk(self, text: str, forms: bool = True) -> dict | None:

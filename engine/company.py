@@ -9,7 +9,7 @@ from pathlib import Path
 from core import yamlio
 
 R = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "company.yaml").read_text(encoding="utf-8"))
-WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_less", "asks_with", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes", "hushes_alone", "courtesies", "stays_on", "sits_on", "lets", "apart", "warned", "hush_after", "hush_with")
+WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_less", "asks_with", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes", "hushes_alone", "courtesies", "stays_on", "sits_on", "lets", "apart", "warned", "hush_after", "hush_with", "not_now")
 QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']+[.!?,]'")
 CLAUSE = re.compile(r"[;:,]|\s+(?:and then|then|and|but)\s+")
 SENTENCE = re.compile(r"[^.;!?]+[.;!?]*")
@@ -49,6 +49,9 @@ LETS = re.compile(rf"^(?:(?:no|{_alt('accepts')})[\s,.!]+)*(?:{_alt('lets')})(?!
 APART = re.compile(rf"\b(?:{_alt('apart')})\b")
 WARNED = re.compile(rf"(?<![\w'])(?:{_alt('warned')})(?![\w'])")
 OBJECTS = re.compile(r"(?=\w)(?:yes|yeah|yep|aye)?(?:[\s,.!]*(?:actually|i do mind|i do|i would mind|i would|i'd mind))*[\s,.!]*")      # (f1116) asked if they mind
+HEADS = re.compile(R["heads"])
+TO_TOWN = re.compile(R["to_town"])
+NOT_NOW = re.compile(rf"(?<![\w'])(?:{_alt('not_now')})(?![\w'])")
 REFUSES = re.compile(rf"\b(?:{_alt('refuses')})\b")
 
 
@@ -206,10 +209,25 @@ def takes_up(line: str, words: str = "", forms=()) -> bool:
     return stays(line) or bool(ACCEPTS.search(low)) and not rest
 
 
+def heads_off(line: str) -> str | None:
+    """(f1138) Where a line proposes that the two of them go ("ok let's go back and get paid", "race you to town"), in its own words; None when it proposes
+    nothing of the kind, asks it, or puts it off."""
+    for s in SENTENCE.findall(QUOTED.sub(" ", _low(line))):
+        m = None if s.rstrip().endswith("?") or NOT_NOW.search(s) else HEADS.fullmatch(s.strip(" .;!"))
+        if m:
+            return m["to"].strip()
+    return None
+
+
+def to_town(words: str) -> bool:
+    """(f1138) Whether these words of heads_off mean the town, and name no other place."""
+    return bool(TO_TOWN.search(words))
+
+
 def problems(rules: dict) -> list[str]:
     """What is wrong with company.yaml."""
     out = [f"company.yaml {k}: needs its words" for k in WORDS if not (isinstance(rules.get(k), list) and rules[k] and all(isinstance(w, str) and w.strip() for w in rules[k]))]
-    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with") for p in rules.get(k) or ()), ("asks_length", rules.get("asks_length") or "(")]:
+    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with") for p in rules.get(k) or ()), *((k, rules.get(k) or "(") for k in ("asks_length", "heads", "to_town"))]:
         try:
             re.compile(str(pattern))
         except re.error as e:
