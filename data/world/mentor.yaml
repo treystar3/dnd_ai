@@ -692,7 +692,7 @@ npc:
        asked: ["Do you miss her?", "I'm sorry about Ansa.", "Were the two of you close?", "I'm sorry about your teacher."]}
     - {id: sorry_draught, when: {troll: yes, gave_draught: no}, text: "She got by without the draught, and is not counting.",
        says: "Don't be. I got by. I wasn't counting, and I'd like it if you didn't.",
-       asked: ["I'm sorry.", "I'm sorry I kept the draught.", "I should have given you the draught.", "Are you angry with me?"]}
+       asked: ["I'm sorry.", "I'm sorry I kept the draught.", "I should have given you the draught.", "Are you angry with me?", "Are you angry?"]}
     - {id: wood, when: {keepsake: no}, text: "She cuts small animals out of kindling as she walks, and never knows which one it is until it is nearly done. This one is not nearly done.",
        says: "I don't know yet. It'll be an animal. I never know which one till it's nearly done, and then it's always too late to make it a horse.",
        asked: &carving ["What are you making?", "What will it be when it's done?", "What's with the knife and the wood?"]}

@@ -94,7 +94,8 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     one of its own said again (config.SIM_ASKED), and is as near as the nearest, or nearly. A row whose `when` is not true is not known
     (npc/unasked.py holds: `now` the words of this moment, `told` the ids of the rows they have said); `slots` fill its text. Of the rows
     marked `brings` that they have not told this character, the nearest to the line is theirs to bring up when it is near
-    (config.SIM_BRINGS), and before it, however far, one that is true only now (it has a `when`). What a row `says` is their own words for
+    (config.SIM_BRINGS), and before it, however far, one that is true only now (it has a `when`); (f1098) a line nearer to any other row is about that, and brings
+    nothing. What a row `says` is their own words for
     it, had until they have told it. (f1097) A "she" or a "he" is somebody (meant, by the `talk` so far): a row that names others and not that
     one is not near, and while nobody can be meant, none that names somebody is asked for outright. (f1094) One they have told this character says so of itself, and `shown` tells when one has been. (f1093) In a fight (`now`'s), a row that is not of one is there only when it is asked for outright."""
     from engine import relevance
@@ -118,6 +119,8 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     if (now or {}).get("fight"):
         near = {i: v for i, v in near.items() if v >= outright or "fight" in (rows[i].get("when") or {})}
     own = next(iter(relevance.asked_for(line, today or mine, 1, 0 if today else config.SIM_BRINGS)), "")
+    if own and not today and own != next(iter(near), ""):                    # (f1098) the line is nearer to something else they know: it is about that
+        own = ""
     words = {i: unasked.fill(r["says"], slots or {}) for i, r in rows.items() if "says" in r and i not in told}
     had = gendered(unasked.U["had"], GENDER.get(block.get("gender"), "they"))
     says |= {i: f"{says[i]} {had}" for i, r in rows.items() if "asked" in r and i in told}
