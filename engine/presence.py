@@ -28,6 +28,11 @@ def lines_cap() -> int:
     return int(_rules().get("lines", 60))
 
 
+def kept(lines) -> list:
+    """(f1115) A conversation as it is kept, in play as in the save: its last lines_cap() lines, so that opening the save again changes nothing."""
+    return list(lines or ())[-lines_cap():]
+
+
 def hire_here(state, member, *, assisting=False) -> bool:
     """A hire must be awake and within reach. A hire ordered to hold can hear there, but retains that order."""
     if not member.get("active", True) or member.get("fallen") or member.get("down"):

@@ -2532,7 +2532,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         Written with each operation's commit, so it rolls back with the operation and is there when the save is opened again. (f759)
         And the hire who spoke last, by id, while a line could still go on with them (hire_followup: their turn is this one or the last)."""
         from engine import presence
-        lines = [list(x) for x in (self.convo or [])][-presence.lines_cap():]
+        lines = [list(x) for x in presence.kept(self.convo)]
         rec = {"speaker": self.partner.id if self.partner else "", "stance": getattr(self, "stance", "") or "", "lines": lines,
                "last_spoken": self.last_spoken or "", **({"moves": list(self.moves)} if self.moves else {})}     # (f724)
         origin = getattr(self, "_conversation_origin", None)
@@ -5930,7 +5930,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if reply.intent == "leave" and not has_parting(reply.speech):
             reply.intent = "small_talk"            # nobody walks off without a word: no goodbye or dismissal in the speech, no leaving
         if not keeper_reply:
-            self.convo += [("Stranger", speech), (npc.name, reply.speech)]
+            self.convo = presence.kept([*self.convo, ("Stranger", speech), (npc.name, reply.speech)])      # (f1115)
         if keeper_reply or seller_publication or config.INVESTIGATION_EVIDENCE or config.SPOKEN_DESTINATIONS or config.SCOPED_JOURNEYS:
             self._conversation_origin = (self.acting, self.player_of(self.acting).location, npc.id)
         if note_due and reply.journal_note.strip():
@@ -6248,7 +6248,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         their said and heard, their meeting of `of` (and the name, when given and said), their memory of saying it. No trust moves.
         No answer, and nothing written: `op` is void and gives back what it wrote (the profile among it), counted as no failure."""
         import types
-        from engine import memory, partings, public_identity, voices
+        from engine import memory, partings, presence, public_identity, voices
         from engine import reply as reply_rules
         from llm.contracts import says_name
         from npc import unasked, voiced
@@ -6274,7 +6274,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.end_conversation()
             self.partner, self.stance = npc, stance
         self.last_spoken = npc.id
-        self.convo = list(self.convo) + [(npc.name, shown)]
+        self.convo = presence.kept([*self.convo, (npc.name, shown)])
         partings.remember(npc, moment.happened, shown)
         voices.heard(self, self.town_here(), npc.id, shown)           # (f850) said aloud here: the town's way of talking hears it, as a reply's
         for to in [of, *r.get("also", ())]:                           # (f859) one remark for the scene, marked for each it was said to
@@ -6475,11 +6475,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def part_from(self, npc, text: str) -> None:
         """(f347) The player's goodbye: a word's worth of time passes, the person answers with one short parting line (a written one if
         the model fails), the words are printed alone, and the talk ends."""
-        from engine import partings
+        from engine import partings, presence
         self.advance(clock.TALK_MINUTES)
         self.last_spoken = npc.id
         speech, gesture = partings.line(self, npc, text)
-        self.convo += [("Stranger", text), (npc.name, speech)]
+        self.convo = presence.kept([*self.convo, ("Stranger", text), (npc.name, speech)])
         partings.remember(npc, text, speech)
         self.store.save_npc(npc)
         self.hear_names(speech)

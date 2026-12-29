@@ -507,10 +507,12 @@ Other findings include a boast read as a paid bet, a narrator placing Maren at t
 shown at a shut desk. Help omits stamina, mana and healing. In an ordinary fight “Here, Maren, take it!” can become an attack
 order when the item is unnamed.
 
-## 8. After the troll, nothing is set (f1090 to f1100)
+## 8. After the troll, nothing is set (f1090 to f1115)
 
 **Status.** The owner said yes to building this on 29 December 2026, on a branch of its own (claude/project-thread-xj5ios). It is not merged, and
-no real model has spoken from it yet. Her words after the troll have still to be read by the owner in whole playthroughs.
+no real model has spoken from it yet. Her words after the troll have still to be read by the owner in whole playthroughs. The goals reviewer and Codex
+each read the first build (f1090 to f1100) and said to hold it; f1101 to f1115 answer what they found
+(meravia-evidence/2026-12-29_maren_one_plan/stage2, CODEX-REVIEW-build1.md and GOALS-REVIEW-build1.md).
 
 She is not sat down, no fire is lit and no hour is named. She has been through the troll with you, and Ansa is on her mind. What comes of that
 goes by what you do.
@@ -518,24 +520,31 @@ goes by what you do.
 | You | She |
 |---|---|
 | Ask about the sword, her teacher, the draught | answers then, one thing at a time, whenever it is |
-| Sit with her and say nothing | is quiet too. At a second quiet stretch she may say one thing of what you have both been through, at a later one something of her own. Four times in ten she leaves even that |
+| Sit with her and say nothing | is quiet too. After a first quiet stretch, now and then (four times in ten) she says one thing out of what you have both been through, once in a sitting. One of her own only if you have asked about her before, and only with nobody else sitting there |
 | Joke, thank her, say you drank it | answers that, as somebody who was there |
 | Skin the wolves and go home | comes along |
-| Ask to be left alone | leaves you be until you speak to her |
+| Ask to be left alone | leaves you be until you speak to her, wherever you go |
 
 | Feature | What the engine does |
 |---|---|
 | f1090 | A question to somebody beside you in a fight reaches them |
-| f1091 | What is around her is what is there: the dead, the hour, what she is doing, in place of a draw from a list |
-| f1092 | Keeping somebody company is a deed (`engine/company.py`, `data/rules/company.yaml`): "I sit with Maren" is time spent with her, and so is saying yes when anybody asks you to sit, stay or walk |
-| f1093 | What can get you killed in a fight is also said by the game, beside her advice |
-| f1094 | `lately` tells her what the two of you did, for as long as it is `fresh`. What she knows of Ansa is six facts, each told once her words hold it (`shown`) |
-| f1095 | The event `beside`, raised when a quiet stretch with her ends. `lets_out` draws one fact this character has not heard, or none |
-| f1096 | What a person written in data says unasked is drafted three times. The one that misses least is shown, then the one least like what they said before |
-| f1097 | "She" and "he" in a question are whoever was last named in the talk (`people_of`) |
+| f1091 | What is around her is what is there: the dead, the hour, what she is doing, in place of a draw from a list. It is what the records hold, and no more: trees, weather and light are the place's own text |
+| f1092 | Keeping somebody company is a deed (`engine/company.py`, `data/rules/company.yaml`): "I sit with Maren" is time spent with her, and so is saying yes when anybody asks you to sit or stay a while. Walking on together is a move like any other, and ends it |
+| f1093, f1110 | What can get you killed in a fight is also said by the game, under her words: read once your line has done all it does, so that it is true, and once to a character |
+| f1094, f1104 | `lately` tells her what the two of you did, for as long as it is `fresh`. What she knows of Ansa is six facts, each told only once her words hold it (`shown`: the words that must all be there, in one of the ways listed) |
+| f1095, f1111 | The event `beside`, raised when a quiet stretch with her ends |
+| f1096, f1113 | What a person written in data says is drafted three times, unasked or in answer, unless they are given their own words for it. The one that misses least is shown, then the one least like what they said before, and what is asked for again is taken only when it is no worse |
+| f1097, f1105 | "She" and "he" in a question are whoever was last named in the talk (`people_of`), and what is known of that one comes first. Somebody else spoken of in the line itself ("my mother") is nobody of theirs |
 | f1098 | A line nearer to anything else she knows does not set off a story of hers |
 | f1099 | The lines written for what she is asked after the troll are gone; the facts stay |
-| f1100 | A thing held up, or over your hand, is not taken for a gift |
+| f1100, f1106 | A thing held up, or over your hand, is not a gift until it leaves their hand, or they tell you to take it |
+| f1101 to f1103 | A yes answers the sentence that asked, and the one who asked it. The length is theirs, or the one you name |
+| f1107 | Two characters: whose draught it was and whether she had one are told apart, she holds the troll until each of them is clear, and what one is told the other has heard |
+| f1108 | Quiet asked of one person is kept by that person |
+| f1109 | A body that is not your kill says so |
+| f1112 | While she waits on a word, a question to somebody else in the fight is theirs |
+| f1114 | Where a contract's quarry is still to be found, a look for its signs is the search for it |
+| f1115 | A long talk is kept to the same last lines in play as in the save, so that opening the game again does not change whom "she" is |
 
-With no call to answer, a quiet stretch stays quiet. The older written lines after the troll are kept for that case alone and never reach the
-call that writes her words.
+With no call to answer, a quiet stretch stays quiet. The written lines of the moments after the troll are kept for that case alone and do not reach the
+call that writes her words. The older facts that carry her own words for them (`says`) still do: those are said much as written, once.
