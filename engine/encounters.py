@@ -21,6 +21,13 @@ def rest_periods(creature):
     return rules["families"].get(creature.family, rules["ordinary"])
 
 
+def owned(world, creature, place_id: str) -> bool:
+    """(f1063) Has this animal an owner? One of a kind people keep has, on a farm or in a town."""
+    place = world.places[place_id]
+    biome = place.biome or (world.places[place.parent].biome if place.parent in world.places else None)
+    return creature.kept and biome in CREATURE_RULES["owned_in"]
+
+
 def resting(creature, minutes, disturbed=False):
     return not disturbed and clock.period(minutes) in rest_periods(creature)
 

@@ -235,7 +235,7 @@ class EncounterWatch:
             duration = encounters.watch_minutes(mode, creature, self.minutes, disturbed)
         edge = self.watch_edges(creature, self.minutes, duration, mode != "draw_closer" and not guarded,
                                 disturbed or earlier.get("called", False))
-        tame = mode == "close_in" and creature.kept  # (f917) a kept animal is not stalked
+        tame = mode == "close_in" and encounters.owned(self.world, creature, me.location)  # (f917) an owned animal is not stalked
         degree = "success" if tame else roll(edge)
         success = degree in ("success", "strong success")
         self.advance(duration if success else min(duration, encounters.E["search_minutes"]), observing=mobile)

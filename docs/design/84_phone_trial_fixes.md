@@ -13,6 +13,7 @@ check and goals review, are in the same folder. Code lines are at `d2f2b3b`.
 - **f913:** the quotation marks are dropped: the speech card of f1051, which the owner chose later, shows words without them. A bracketed deed at the head or end of a line is still split off, into the card's round brackets.
 - **f914:** the part about Maren's own talk path went with that path. A review found it kept "I nod, and climb." as talk; f1062 sends a
   last word after ", and" to the reader ("I nod, climb." is still kept as talk).
+- **f917:** f1063 builds the owner's D6: no roll only for an animal with an owner, which a farm or a town implies.
 - **f919:** a key item named whole is found first (f1058's `named_key`), then by the stricter match.
 
 Every feature is one feature with its own test in tools/sim, named by the fault it catches and run on a case other than the one
@@ -27,7 +28,7 @@ that found it. Before each build: a touch list made by search, then the builder'
 | D3 | A `kept` mark in data for animals people keep, approached and touched without a Stealth roll; the line "You lose sight of it." | Yes |
 | D4 | A "bring back a lost animal" job | Not taken: nothing is built for it |
 | D5 | f916: an attack naming an ability the character does not have (2026-12-15) | "plain attack": it goes ahead as a plain attack; only an ability the reading names that is left in the book is refused |
-| D6 | f917: which kept animals are approached without a roll (2026-12-15) | "only if they have an owner which being in a farm or town would imply"; how ownership is decided is put to the owner, not yet built |
+| D6 | f917: which kept animals are approached without a roll (2026-12-15) | "only if they have an owner which being in a farm or town would imply"; built as f1063: a kept animal has an owner where the land is farmland or a town (`data/rules/creatures.yaml` `owned_in`); anywhere else it is wild and rolls |
 
 **Already ruled, so not a question.** Picking up something only spoken of (the "piece of paper") is doc 72's "fleece fault", left as it is until stage 8 asks the world (72_engine_plan.md:2766-2768). It stays there unless the owner asks for it sooner.
 
@@ -241,7 +242,7 @@ the character is self.acting, not ws.player (matters.py:394 reads ws.player)
 - `review` does not append a lost line when the step succeeded.
 - The raven case is NOT built: a lost line standing as the whole passage, or added after narration of touching a wild animal after a failed roll (`engine/encounter_prose.py` review, and the capture in `observation_answers`), stays as before, because changing how the encounter check replaces a contradicting passage is a design of its own (not built; left for the owner, 2026-12-10).
 
-- **Test:** a kept animal is approached without a roll. Cases: a goat and a dog. A deer and a wolf still roll.
+- **Test:** a kept animal is approached without a roll. Cases: a goat and a dog. A deer and a wolf still roll, and so do a goat and a dog met in the forest (f1063).
 - **Data:** yes, so re-stamp the goldens and fight fixtures last.
 - **Line:** the owner reads it first.
 - **Builder:** routine.

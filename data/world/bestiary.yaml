@@ -15,7 +15,7 @@
 # group:       [min, max] how many appear together. Missing means alone.
 # colonies:    monstrous races that can form camps and settlements of their own. Never friendly.
 # unique:      at most one in the world; never rolled for a zone, only placed deliberately
-# kept:        true for animals people keep (a horse, a goat, a dog): approached and touched without a Stealth roll
+# kept:        true for animals people keep (a horse, a goat, a dog): approached and touched without a Stealth roll where it has an owner (creatures.yaml owned_in)
 # roster:      false means it never appears as wildlife (person templates)
 # attacks:     attack names from the SRD, for flavor; the engine decides damage
 # profile:     the SRD's six ability scores, used only as PROPORTIONS for how this creature's stats are split

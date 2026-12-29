@@ -1,4 +1,4 @@
-"""(f917) A kept animal is approached without a roll, and losing one says "it"."""
+"""(f917) A kept animal with an owner is approached without a roll, (f1063) one met in the wild is not, and losing one says "it"."""
 import sys
 from dataclasses import replace
 from unittest.mock import patch
@@ -26,7 +26,7 @@ def sight(ws, cid):
     ws.keep_quarry(ws.acting, "sight", cr, [f])
 
 
-g = simlib.campaign("kept_917", cls="warrior", seed=29, minutes=60, location="greywood")
+g = simlib.campaign("kept_917", cls="warrior", seed=29, minutes=60, location="south_fields")
 w = g.scene
 w.opening()
 assert {c for c, cr in w.world.bestiary.items() if cr.kept} == NINE, "the kept list is exactly the nine"
@@ -47,6 +47,23 @@ for cid in ("deer", "wolf"):
     assert rolls.called, f"{cid}: a wild animal still rolls"
     w.combat = None
     w.forget_quarry(w.acting)
+
+# (f1063) an owner is what a farm or a town implies: in the forest a goat and a dog are stalked as a deer is
+from engine import encounters
+where = {p: encounters.owned(w.world, w.world.bestiary["goat"], p) for p in ("south_fields", "parth", "greywood")}
+assert where == {"south_fields": True, "parth": True, "greywood": False}, where
+indoors = next(p for p in w.world.places.values() if p.parent == "parth" and not p.biome)
+assert encounters.owned(w.world, w.world.bestiary["cat"], indoors.id), "a room in a town is in the town"
+assert not encounters.owned(w.world, w.world.bestiary["deer"], "south_fields"), "a deer on a farm is nobody's"
+w.player.location = "greywood"
+for cid in ("goat", "mastiff"):
+    sight(w, cid)
+    with patch.object(w, "resolve", return_value="failure") as rolls:
+        play(w, "I reach out and pet it.", kind="other", approach="close_in")
+    assert rolls.called, f"{cid}: with no owner about, it is wild and rolls"
+    w.combat = None
+    w.forget_quarry(w.acting)
+w.player.location = "south_fields"
 
 sight(w, "goat")
 with patch.object(w, "resolve", return_value="success") as rolls:
