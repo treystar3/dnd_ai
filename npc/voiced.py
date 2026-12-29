@@ -591,7 +591,7 @@ def problems(D: dict | None = None) -> list[str]:
         for k in ("only_speak", "floor", "fights", "waits", "strikes"):
             holds(f"unasked.standing_by.{k}", D["unasked"]["standing_by"][k])
         need(D["unasked"]["moods"] and all(map(text, D["unasked"]["moods"])), "unasked.moods: words")
-        for k in ("open_minutes", "answer_chars"):
+        for k in ("open_minutes", "answer_chars", "drafts"):
             need(whole(D["unasked"][k]), f"unasked.{k}: a whole number above 0")
         out += [f"voiced.yaml unasked.{x}" for x in unasked.problems(D["unasked"])]
         out += [f"voiced.yaml letters.{x}" for x in letters.problems(D["letters"])]

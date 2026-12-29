@@ -50,6 +50,7 @@ class Moment:
     hands: tuple[str, ...] = ()                      # what passes from hand to hand in it, by the words for it: the engine has moved it
     fallback_only: bool = False                      # (c1146) Give the speaker the facts without the fallback wording. (f1094) What has none is left unsaid with no call.
     lets_out: str = ""                               # (f1095) the one thing of what they know that it lets out, by its id: told once the words hold it
+    worded: bool = False                             # (f1096) their words for it are given them: one draft is as good as three
     note: str = ""                                   # (f1093) what the game itself says under it: what getting it wrong could cost the character dear
 
     def __post_init__(self):
@@ -109,7 +110,7 @@ def moment(row: dict, slots: dict[str, str]) -> Moment:
     put = lambda key, of=row: fill(of.get(key) or "", slots)
     asks = row.get("asks")
     return Moment(id=row["id"], happened=put("happened"), around=put("around"), know=tuple(fill(k, slots) for k in each(row.get("know"))),
-                  fallback_only=row.get("fallback_only", False), note=put("note"), lets_out=row.get("lets_out", ""),
+                  fallback_only=row.get("fallback_only", False), worded=not row.get("fallback_only", False), note=put("note"), lets_out=row.get("lets_out", ""),
                   tells=tuple(Tell(put("tell", t), tuple(voiced.level(put("says", t))), put("line", t)) for t in each(row.get("tells"))),
                   asks=Asks(asks["id"], put("what", asks), put("keeps", asks), put("line", asks)) if asks else None,
                   mood=row.get("mood", ""), shape=each(row.get("shape")), hands=tuple(fill(h, slots) for h in each(row.get("hands"))))
@@ -257,7 +258,7 @@ def answer(npc, reply, voice, context: dict) -> str:
     if plain := " ".join(s for s in voiced.sentences(reply.speech) if whole or truth.coined(s, names) or new_figures(s, figures)):
         know.append(U["plainly"].format(answer=plain))
     asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know or reply.they_answered else U["unsaid"])
-    moment = Moment(reply.heard_as, said=voice.said, around="; ".join(near), know=tuple(know), shape=voice.shape or tuple(U["said_whole"] if {*tells} & {*voice.says} else () if know else U["bare"]),
+    moment = Moment(reply.heard_as, said=voice.said, around="; ".join(near), know=tuple(know), worded=bool({*tells} & {*voice.says}), shape=voice.shape or tuple(U["said_whole"] if {*tells} & {*voice.says} else () if know else U["bare"]),
                     decided=" ".join(entities.gendered(x, voice.pronoun) for x in
                                      (U["brings"] if brings else "", asked.format(asked=voice.awaits), U["decides"].get(reply.intent, "")) if x))
     try:
@@ -273,9 +274,20 @@ def echoes(said: str, passage: str) -> bool:
     return len(line) > 1 and 2 * len(line & pairs(voiced.level(voiced.words(passage)))) >= len(line)
 
 
+def worn(passage: str, voice, npc) -> float:
+    """(f1096) How much of the words said aloud stood somewhere already, two and two: in the exchanges they are shown, in this talk, in what they
+    said before. Of drafts that miss nothing, the one that says it freshest is theirs."""
+    pairs = lambda words: set(zip(words, words[1:]))
+    mine = pairs(voiced.level(voiced.words(passage)))
+    old = [r["passage"] for r in (voice.own or {}).get("exchanges", ())] + [theirs for _, theirs in voice.talk]
+    seen = {p for x in old for p in pairs(voiced.level(voiced.words(x) or x))} | {p for x in npc.said for p in pairs(voiced.level(x))}
+    return len(mine & seen) / len(mine) if mine else 1.0
+
+
 def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[str, str]:
-    """(the passage, which try it came of); what each try missed goes to `why`. The last answered stands, and when what is done in it will
-    not do, only its words are kept."""
+    """(the passage, which try it came of); what each try missed goes to `why`. (f1096) The first try of one written in data is several drafts, and
+    the one that misses least is taken, then the least worn. The last answered stands, and when what is done in it will not do, only its words
+    are kept."""
     from engine import reply as reply_rules
     from engine import streams
     from llm.contracts import NPCVoice
@@ -285,21 +297,30 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
     given = voiced.held_to(first, voice)
     checks = {**context, "given_also": [*context.get("given_also", ()), given]}
     text, came, ask, more = "", "", first, []
-    for n in range(int(voiced.V["tries"])):
-        try:
-            raw = generate("npc_voice", system_for(voice), ask, NPCVoice, retries=1, validation_context=checks, max_tokens=config.PROSE_MAX_TOKENS,
-                           _quiet=True, turns=before + more).passage.strip()
-        except LLMError as e:
-            why.append(f"try {n + 1}: no answer ({e})")
-            if not text:
-                raise
-            break
-        text, came = _tidy(raw, moment), voiced.nth(n)
+
+    def read(raw: str) -> tuple[list[str], str, str]:
+        """(what a passage misses, the passage as it would be shown, as it came)."""
+        text = _tidy(raw, moment)
         left, wrong = left_out(moment, text), voiced.misses(npc, text, "", given, checks.get("known") or (), [], moment.hands)
         over = reply_rules.oversteps(voiced.words(text), *voice.beside)
         missed = ([*_asked_for(left, voice.pronoun), *wrong, *each(over)]
                   or [*([U["echoed"]] if moment.id not in U["said_back"] and echoes(moment.said, text) else []), *voiced.faults(text, voiced.mine(voice), True, voice.label)])
-        text = _alone(text) if wrong else text
+        return missed, _alone(text) if wrong else text, raw
+    for n in range(int(voiced.V["tries"])):
+        drafts = []
+        for _ in range(int(U["drafts"]) if voice.own and not n and not moment.worded else 1):
+            try:
+                drafts.append(read(generate("npc_voice", system_for(voice), ask, NPCVoice, retries=1, validation_context=checks, max_tokens=config.PROSE_MAX_TOKENS,
+                                            _quiet=True, turns=before + more).passage.strip()))
+            except LLMError as e:
+                why.append(f"try {n + 1}: no answer ({e})")
+                if not (text or drafts):
+                    raise
+                break
+        if not drafts:
+            break
+        missed, text, raw = min(drafts, key=lambda d: (len(d[0]), worn(d[1], voice, npc)))
+        came = voiced.nth(n)
         if not missed:
             break
         why.append(f"try {n + 1}: {' '.join(missed)}")

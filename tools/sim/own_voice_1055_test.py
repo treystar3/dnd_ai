@@ -39,6 +39,7 @@ from llm.prompts import WORLD_RULES                                             
 from llm.errors import LLMError                                                                      # noqa: E402
 from scenes import combat_prompts                                                                    # noqa: E402
 from npc import authored, life, prompts, unasked, voiced                                                       # noqa: E402
+voiced.V["unasked"]["drafts"] = 1                            # (f1096) one draft: these count the calls
 from npc.models import NPC, Regard                                                                   # noqa: E402
 from ui import console                                                                               # noqa: E402
 
@@ -870,7 +871,7 @@ DAY = [{"id": "asks", "when": {"event": "hall"}, "happened": "You are here.", "a
 table = lambda change: unasked.table_problems([DAY[0], {**ROW, **change}], {"who": {}}, ("event",))
 check("...an answer is a slot of a row whose `when` names the question, however it is written", table({}) == [] and table({"when": {"event": "hall", "answered": {"buy": 2}}}) == [], table({}))
 check("...and of no other", any("{buy}" in p for p in table({"when": {"event": "hall"}})), table({"when": {"event": "hall"}}))
-hers = lambda change: data_check.day_problems({**M, "npc": {**M["npc"], "knows": [{"id": "K", "asked": ["Are the roads safe?"], "text": "The roads are bad.", **change}]}})
+hers = lambda change: data_check.day_problems({**M, "npc": {**M["npc"], "knows": [*M["npc"]["knows"], {"id": "K", "asked": ["Are the roads safe?"], "text": "The roads are bad.", **change}]}})
 check("...a row of what she knows is held to the words of now", hers({}) == [] and hers({"when": {"stage": "hunt", "told": {"meet": True}}, "text": "It costs {fee}."}) == [], hers({}))
 for what, change, word in (("a word no moment holds", {"when": {"weather": "rain"}}, "weather"), ("a word only an event brings", {"when": {"event": "hall"}}, "event"),
                            ("a row of the day that is not there", {"when": {"told": {"nobody": True}}}, "nobody"), ("a question nobody asks", {"when": {"answered": "nothing"}}, "nothing"),

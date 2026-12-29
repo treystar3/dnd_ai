@@ -542,6 +542,7 @@ unasked:
   plain_for: [asks_place]
   said_back: [greeting, leaving]
   open_minutes: 60
+  drafts: 3                               # (f1096) how many passages are asked for at first of one written in data, the best of them shown; one where their words are given them
   answer_chars: 120
   happened: "WHAT HAS HAPPENED: {happened}"
   left_out: "They leave out something you were told to have them say: {left}."
