@@ -699,7 +699,12 @@ npc:
     - {id: eat, brings: yes, text: "She never says no to food. She has eaten worse than anything you could offer her, and asked for more. She takes her tea black, and too strong.",
        says: "I could eat. I can always eat. Whatever it is.", asked: ["Are you hungry?", "Can I buy you a drink?", "What do you like to eat?"]}
     - {id: owes, shown: [i owe, owe you, my round, buy you, was yours, tasted], when: {gave_draught: yes}, text: "The draught you got into her was the one she had given you to keep. She drank the whole of it, it tasted terrible, and she knows very well that she owes you one.",
-       asked: ["You owe me a drink.", "You drank my draught.", "That draught was mine.", "That bottle was mine.", "You owe me a healing draught.", "I want my draught back."]}      # (f1124)
+       asked: &was_mine ["You owe me a drink.", "You owe me a new one.", "You drank my draught.", "That was my drink.", "That draught was mine.", "That bottle was mine.", "You owe me a healing draught.", "I want my draught back."]}      # (f1124)
+    # (f1139) and when she drank none of it
+    - {id: owes_kept, when: {troll: yes, had_draught: no, draught: yes}, text: "She has drunk no draught of yours. The one that was hers rolled over to you in the fight, and it is in your pack still. She wants you to keep it.",
+       asked: *was_mine}
+    - {id: owes_gone, when: {troll: yes, had_draught: no, draught: no}, text: "She has drunk no draught of yours. The one that was hers rolled over to you in the fight, and it is gone, and she never had any of it.",
+       asked: *was_mine}
     - {id: scar, shown: [mule, rope river, rope arm], brings: yes, text: "The pale seam down her left forearm is from a rope, at a river crossing. There was a mule on the other end of it, and the mule had changed its mind.",
        says: "That's a rope. There was a mule on the other end, and it changed its mind in the middle of a river. I'd said I wouldn't let go, so I didn't.",
        asked: ["How did you get that scar?", "Do you have any scars?", "What is the worst wound you ever had?"]}

@@ -18,5 +18,9 @@ for said in ("That bottle was mine, you know. You owe me a drink.", "You owe me 
     got = known(said, gave_draught=True)
     check(f"3. a joke about the draught is about the draught: {said}", near(said, gave_draught=True) == "owes" and "eat" not in got.asked, (got.asked, [i for i, _ in got.rows if i]))
 check("...and where none was given her, nothing is owed", "owes" not in dict(known("You owe me a drink.").rows))
+for said in ("that was my drink you know", "you owe me a new one", "hey, I want my draught back"):
+    for left, row in ((True, "owes_kept"), (False, "owes_gone")):
+        got, first_of = known(said, troll=True, draught=left), near(said, troll=True, draught=left)
+        check(f"...and she knows whose it was, and that she had none of it: {said} ({row})", row in got.asked and first_of == row, (first_of, got.asked))      # (f1139)
 check("...a drink offered is still hers to take", near("Can I buy you a drink?") == "eat")
 finish()
