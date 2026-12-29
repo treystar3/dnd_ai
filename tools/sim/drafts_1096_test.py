@@ -52,6 +52,8 @@ THREE = ('"You had the bottle out early." Maren turns the wood over.', '"You had
 check("1. three drafts are asked for, all with the same request", said(*THREE) == THREE[1] and len(ASKED) == 3 and len({*ASKED}) == 1, (len(ASKED), {*ASKED}))
 check("...of two that hold what she had to say, the one less like what she has said before", said(THREE[2], THREE[1], THREE[0]) == THREE[1])
 check("...one that every draft leaves out is asked for once more, by name", said(THREE[0], THREE[0], THREE[0], THREE[1]) == THREE[1] and len(ASKED) == 4 and "leaves out" in ASKED[-1], ASKED[-1][:200])
+WORSE = '"What." Maren hands you an iron key.'
+check("...and what comes back worse than there was is not taken (f1113)", said(THREE[0], THREE[0], THREE[0], WORSE, WORSE) == THREE[0] and len(ASKED) > 3, ASKED[-1][:200])
 check("...a call that fails after one draft leaves that draft", said(THREE[1]) == THREE[1] and len(ASKED) == 2, len(ASKED))
 try:
     said()

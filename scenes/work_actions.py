@@ -4,7 +4,7 @@ import random
 import re
 
 from engine import obligations, public_identity, regard
-from engine import addressing, clock, crafting, inventory as inv, items, loot, money, pools, purse
+from engine import addressing, clock, crafting, field, inventory as inv, items, loot, money, pools, purse, quests
 from engine import wages
 from engine.wages import DECLINES_PAY, PAY_WORDS, PLACEHOLDER_TASKS, TASK_WORDS, W, task_named
 from llm.contracts import WorkOffer
@@ -253,9 +253,23 @@ class WorkActions:
         self.narrate(f"The player spends an hour working{who}. No pay was agreed, so none changes hands - but the "
                      "help is noticed.", text)
 
+    def not_their_kill(self, state, text: str) -> str:
+        """(f1109) The body here that a line would have worked and that this character did not bring down, as it is called ("the troll"): one the
+        line names, or any where nothing here is theirs to work. "" for none."""
+        kinds = lambda rows: {self.world.bestiary[r["creature"]].name.lower() for r in rows if r["creature"] in self.world.bestiary}
+        theirs = kinds(state.carcasses)
+        others = kinds(b for b in field.keep_bodies(state.bodies, self.minutes) if b.get("unearned")) - theirs
+        named = lambda many: [k for k in sorted(many) if re.search(rf"\b(?:{re.escape(k)}|{re.escape(quests.plural(k))})\b", text.lower())]
+        due = named(others) if named(others) and not named(theirs) else sorted(others) if not theirs else []
+        return f"the {due[0]}" if due else ""
+
     def on_harvest(self, intent, text: str) -> None:
         state = self.store.load_place(self.player.location)
         state.carcasses = self.fresh_carcasses(state)
+        if other := self.not_their_kill(state, text):
+            self.store.save_place(state)
+            self.refuse(f"{cap_first(other)} isn't your kill, so there is nothing of it for you to skin or butcher.")      # (f1109)
+            return
         if not state.carcasses:
             self.store.save_place(state)
             self.refuse("There's nothing here to skin or butcher.")

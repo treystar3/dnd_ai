@@ -305,8 +305,8 @@ def worn(passage: str, voice, npc) -> float:
 
 def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[str, str]:
     """(the passage, which try it came of); what each try missed goes to `why`. (f1096) The first try of one written in data is several drafts, and
-    the one that misses least is taken, then the least worn. The last answered stands, and when what is done in it will not do, only its words
-    are kept."""
+    the one that misses least is taken, then the least worn; (f1113) what is asked for again is taken only when it is better than what there was.
+    When what is done in it will not do, only its words are kept."""
     from engine import reply as reply_rules
     from engine import streams
     from llm.contracts import NPCVoice
@@ -315,7 +315,7 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
     before, first = turns(voice, moment, dice), request(voice, moment, dice)
     given = voiced.held_to(first, voice)
     checks = {**context, "given_also": [*context.get("given_also", ()), given]}
-    text, came, ask, more = "", "", first, []
+    text, came, ask, more, best = "", "", first, [], None
 
     def read(raw: str) -> tuple[list[str], str, str]:
         """(what a passage misses, the passage as it would be shown, as it came)."""
@@ -338,8 +338,10 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
                 break
         if not drafts:
             break
-        missed, text, raw = min(drafts, key=lambda d: (len(d[0]), worn(d[1], voice, npc)))
-        came = voiced.nth(n)
+        better = min(drafts, key=lambda d: (len(d[0]), worn(d[1], voice, npc)))
+        if best is None or len(better[0]) <= len(best[0]):
+            best, came = better, voiced.nth(n)
+        missed, text, raw = best
         if not missed:
             break
         why.append(f"try {n + 1}: {' '.join(missed)}")

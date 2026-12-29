@@ -583,9 +583,10 @@ npc:
     - {id: again, when: {last_day: yes}, text: "She goes at first light, and does not know when she will be back this way. She thinks she will be. She says so once, and talks about something else.",
        says: "I think so. I won't give you my word on it, because I don't know, and then I'd have to keep it. But I want to.",
        asked: ["Will I see you again?", "When are you coming back?", "Don't go."]}
-    - {id: goodbye, brings: yes, when: {last_day: yes, paid: yes}, text: "You are what she is sorry to leave behind in Parth, and she tells you so, once. She holds out a hand to shake, looks at it, and pulls you into a hug instead, in full plate. It is she who takes the road, and you who stay.",
+    - {id: goodbye, brings: yes, when: {last_day: yes, paid: yes, close: yes}, text: "You are what she is sorry to leave behind in Parth, and she tells you so, once. She holds out a hand to shake, looks at it, and pulls you into a hug instead, in full plate. It is she who takes the road, and you who stay.",
        says: "Yes. Well. I'm going to miss you. I thought I'd say it now, and not think of it tomorrow on the road. Keep your guard up.",
        asked: &bye ["Goodbye, Maren.", "I'll miss you.", "I don't want you to go.", "Good luck out there.", "Be careful on the road.", "Fine, go."]}
+    - {id: goodbye_plain, when: {last_day: yes, paid: yes, close: no}, text: "It was a good first contract, as they go. She says goodbye plainly, and holds out a hand to shake.", asked: *bye}      # (f1113) the other is for somebody she is fond of
     - {id: goodbye_early, when: {last_day: yes, paid: no}, text: "She goes at first light, and is sorry that the two of you never saw a first contract through together.",
        says: "Goodbye. I'm sorry we never got out there and back, you and me. I'd have liked that. Look after yourself.", asked: *bye}
     - {id: miss, when: {stage: done, last_day: no}, text: "She will miss you, and says so. She is in Parth some days yet.",
@@ -873,7 +874,7 @@ npc:
     manner: >-
       She talks the way people talk: short, sure of herself, and straight at you. She says a thing and stops, wherever that leaves her, or she
       asks you something, or she says nothing more and does something. She is funny because she means what she says. She laughs at herself with
-      anybody, and at you only over what KNOW says she saw you do. The words that KNOW or FOR gives her for a thing are the words she says it
+      anybody, and at you only over what WHO or KNOW says she saw you do. The words that KNOW or FOR gives her for a thing are the words she says it
       in, nearly as they stand: she opens them to fit what you said, leaves out what does not, and adds next to nothing. Never: a speech, a
       neat last line, a saying, a comparison, a warning nobody asked for, a word on your size or your looks, a description of her voice or
       breath or of what her eyes are like. A grin, a nod, a laugh, going red are things done, and may be told. Never use a dash.

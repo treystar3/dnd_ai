@@ -1134,6 +1134,8 @@ class FightService:
         bodies = []
         for e in dead:
             body = {"creature": e.creature, "name": e.name, "level": e.level, "category": e.category, "rank": e.rank, "minute": now, "asked": False}
+            if not earned and loot.has_remains(e):
+                body["unearned"] = True                      # (f1109) somebody else's kill: there to be seen, and no hide of theirs
             if e.quarry_ref:
                 body["quarry_ref"] = e.quarry_ref
             if carried and e.id in carried:
