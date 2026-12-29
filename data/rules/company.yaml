@@ -1,0 +1,44 @@
+# (f1092) Keeping somebody company (engine/company.py): the deed of sitting, resting or staying with a person, anyone's, told from a line's own
+# words; what a person says that asks somebody to stay with them; and the words that take it up.
+
+minutes: 10                             # what goes by when the line, or the one who asked, states no length
+lasts: 90                               # minutes with nothing said or done together after which it is over
+
+# the steps that go on beside them; any other, or getting up, ends it
+keeps: [talk, wait, look, give, show, use, gamble, pray, buy, haggle, party]
+rises: [stand up, stand back up, get up, get back up, get to my feet, rise to my feet, rise, climb to my feet, push myself up]
+
+# what puts the character there: "I sit with the smith", "we rest beside him"
+stays: [sit down, sit back down, sit back, sit, settle down, settle in, settle, rest, stay, linger, wait, lie down, kneel down, kneel, crouch down,
+        crouch, squat down, squat, perch, lean, take a seat, have a seat, take a place, pull up a chair, pull up a stool]
+joins: [join, keep company with]        # these take the person straight after them
+between: [down, back, quiet, still, close, right, a little, on the ground, on the floor]   # and any of `quiet`
+beside: [with, beside, by, next to, near, alongside, across from, opposite, facing, at the side of, close to, by the side of]
+opening: [so, then, now, okay, ok, well, sure, alright, all right, fine, "yes", i guess, and]
+going: [go, go over, go and, go over and, go over to, come, come over, come and, walk over, walk over and, move over, move over and, just, simply, quietly,
+        slowly, carefully, finally, also, choose to, decide to, try to]
+
+# what may stand beside it and the line still does nothing else: said of how it is done, and clauses of their own. A line with more in it (a wound bound, a
+# rope reached for, someone listened for) is that deed as well, and is left as it was read
+quiet: ["(?:quietly|silently|awhile|again|too|here|there|together|still|peacefully|comfortably)", "in (?:the )?(?:silence|quiet|peace)",
+        "without (?:a word|saying (?:a word|anything|a thing)|speaking|talking)", "(?:to )?(?:quietly )?keep(?:ing)? (?:him|her|them|us|\\w+) (?:quiet )?company",
+        "for (?:(?:a|an|the|another|\\w+) )?(?:\\w+ )?(?:minutes?|hours?|moments?|seconds?|while|bit|spell|time|night|evening|afternoon|rest of the \\w+)", "a (?:little )?(?:while|bit|moment)", "(?:an|one|two|three|four|five|ten) (?:minutes?|hours?)",
+        "(?:by|at|under|near|on|in|against) (?:the|a|an|my|our|his|her|their) \\w+(?: \\w+)?", "until (?:dawn|morning|midday|noon|afternoon|evening|night|dusk|dark)",
+        "(?:i )?(?:say|saying) nothing(?: more)?", "nothing said", "(?:i )?(?:close|closing) my eyes",
+        "(?:i )?(?:just |quietly )?(?:listen|listening|watch|watching|rest|resting|breathe|wait|waiting)(?: quietly)?(?! (?:at|to|by|near|on|in)\\b)", "(?:i )?listen(?:ing)? to the (?:\\w+ )?(?:sounds?|noises?|quiet|silence|wind|rain|fire)(?: around (?:us|me)| nearby)?",
+        "(?:i )?give (?:us|him|her|them)(?: both)? (?:a|some) (?:quiet )?(?:minute|moment|time|space|peace)", "(?:i )?let (?:him|her|them) (?:be|rest|breathe)"]
+
+# what a person says that asks them to stay: a sentence that opens on one of these
+asks: [sit, sit down, come and sit, come sit, rest, rest a, take a seat, have a seat, pull up a chair, pull up a stool, stay a while, stay a bit,
+       stay awhile, stay a minute, stay a moment, stay with, stop a while, stop a minute, stop a moment, stop for a, wait with]
+asks_after: [good, well, now, come on, come, here, then, so, and, please, just, right, there, "let's", we should, we could, we can, you should, you could, you can, "you'd better",
+             "why don't you", "why don't we", do you want to, want to, would you like to, care to, will you]
+
+# and what takes it up, said back: one of `accepts`, and then nothing but `small` words, or the thing itself or a rest or a length named (`names`);
+# with one of `refuses` in it, it does not
+accepts: ["yes", yeah, yep, aye, sure, okay, ok, alright, all right, of course, gladly, fine, certainly, i will, sounds good, good idea, why not,
+          "don't mind if i do", happy to, "i'd like that", i could use]
+small: [then, "that", thank, thanks, you, please, i, it, a, an, the, me, too, very, well, good, just, so, think, guess, now, if, insist, say]
+names: [rest, sit, seat, breather, break, while, bit, minute, minutes, moment, hour, hours, breath]
+refuses: ["no", not, "can't", "won't", never, later, rather, but, instead, unless, before, "don't want", "don't need", "don't have"]
+

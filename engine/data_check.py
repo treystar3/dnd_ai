@@ -1284,6 +1284,8 @@ def check() -> list[str]:
     bad += deal_problems()                                             # (f878) the deal card's words
     bad += verdicts_problems()                                         # (f1032) the judging-sentence banks and patterns
     bad += voiced_problems()                                           # (f1033) the townspeople's passages
+    from engine import company as _company
+    bad += _company.problems(_load("data/rules/company.yaml") or {})   # (f1092) the words of keeping somebody company
     bad += noticing_problems()                                         # (f1056) what a watcher notices in a fight
     from engine import inventory as _inventory
     bad += _inventory.word_problems()                                  # (f845) the gift words and the parting words

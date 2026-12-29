@@ -125,6 +125,7 @@ class PlayerState(BaseModel):
     standing: dict[str, dict] = {}   # how the groups of each town regard you, hidden: town -> group -> [value, day] (engine/standing.py)
     standing_told: dict[str, dict] = {}   # (f431) the word last said for each: town -> group -> word, so it is said again only when it changes
     orenna: dict = {}                    # progress of the quest Orenna (engine/orenna.py)
+    company: dict = Field(default_factory=dict, exclude_if=lambda value: not value)   # (f1092) whom they are keeping company: {with, at, since, last, quiet}
     mentor: dict = {}                    # progress of the mentor's first contract (engine/mentor.py)
     trial: dict = {}                     # the trial of rank (scenes/trial_actions.py): pending rank, examiner, tries, wait_until, told_day
     standing_seen: dict[str, dict] = {}  # deed news already felt in far towns: news id -> town -> {group: change}

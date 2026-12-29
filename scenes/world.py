@@ -20,6 +20,7 @@ from core.models import Companion
 from engine import faith as faith_mod
 from scenes.orenna_actions import OrennaActions
 from scenes.exit_actions import ExitActions
+from scenes.company_actions import CompanyActions
 from scenes.mentor_actions import MentorActions
 from scenes.stats_actions import StatsActions
 from scenes.banter_actions import BanterActions
@@ -68,7 +69,7 @@ from scenes.part_actions import PartActions
 from scenes.listening import Listening
 from scenes.spell_actions import SpellActions
 from scenes import markup
-from engine import entities, failures, features, hygiene, ledger, mapview, mentor, needs, pulse, pulselog, questions, quests, roads, turnlog
+from engine import company, entities, failures, features, hygiene, ledger, mapview, mentor, needs, pulse, pulselog, questions, quests, roads, turnlog
 from engine import telling
 from engine import inventory as inv
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -103,7 +104,7 @@ def _coin_row(row: dict) -> bool:
 
 
 class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckActions, WorkActions, GuildActions, TrainingActions, DungeonActions,
-                 RoadActions, ExploreActions, PropertyActions, MountActions, ArcActions, CampActions, PartyActions, TrialActions, PassiveHooks, FieldActions, AuditActions, LawActions, StandingActions, OrennaActions, MentorActions, StatsActions, BanterActions, QuirkActions,
+                 RoadActions, ExploreActions, PropertyActions, MountActions, ArcActions, CampActions, PartyActions, TrialActions, PassiveHooks, FieldActions, AuditActions, LawActions, StandingActions, OrennaActions, MentorActions, CompanyActions, StatsActions, BanterActions, QuirkActions,
                  PastimeActions, PlanRepairs, PartActions, Listening, SpellActions, HuntActions, EncounterWatch):
     def __init__(self, store: CampaignStore, world, catalog: TraitCatalog, player: PlayerState, session=None, *, context=None):
         from engine.session import CampaignSession
@@ -3918,6 +3919,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 self.halted = True
                 return
             actor.turn_of(self).add("ran", intent.kind)
+            self.company_step(intent, text)
             refused_before = sum(1 for r in ledger.this_turn() if r.get("kind") == "refused")
             if intent.kind == "other" and (aid_minutes := self.perform_road_aid(self.acting, intent, text)) is not None:
                 intent._improv_outcome_checked = True
@@ -3930,7 +3932,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     if not degree:
                         return  # (c210) A held or refused selection spends nothing through the generic action tail.
                 else:
+                    asked = self.asked_to_stay()
                     getattr(self, f"on_{intent.kind}")(intent, text)
+                    if intent.kind == "talk":
+                        self.company_said(intent, text, asked)      # (f1092) sat down as they spoke, or said yes to staying
                 if getattr(intent, "_improv_unsettled", False):
                     return  # (c201) An ungrounded ruling grants no time charge, mark or secondary consequence.
                 if self.player.road:
@@ -7031,6 +7036,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import world_improv
         if length is None:
             length = getattr(intent, "_repeat_minutes", None)
+        beside = intent.target if intent.target in self.company_here(self.acting) else ""        # (f1092) time kept with somebody
+        if length is None and beside and not clock.backs(text):
+            length = company.R["minutes"]
         minutes = self.wait_length(intent, text) if length is None else length
         turn = self.store.meta.turn
         if minutes is None:                                # (f844) a length the game could not read: asked, nothing happens yet
@@ -7063,7 +7071,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             minutes = max(180, minutes // 2)
         if self.mentor_troll_comes("resting"):
             return
-        self.end_conversation()
+        beside = "" if sleeping else beside
+        if not beside or not self.partner or self.partner.id != beside:
+            self.end_conversation()
         before = {n.id: n.label(self.acting) for n in self.present}
         c0 = self.player.character
         hp0, hp_top0, fat0 = pools.current(c0, "health"), pools.maximum(c0, "health"), c0.fatigue
@@ -7119,7 +7129,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if left:
             changes += f" Gone home meanwhile: {', '.join(left)}."
         console.debug(f"waited {minutes} minutes")
-        how = "sleeps" if sleeping else "rests"
+        beside = beside if beside in self.company_here(self.acting) else ""
+        how = "sleeps" if sleeping else f"keeps {self.company_label(self.acting, beside)} company" if beside else "rests"
         elapsed = (f"The player {how} at {self.place.name} for {clock.describe_duration(minutes)}.{bed} "
                    f"It is now {clock.period(self.minutes)}.{changes}")
         from engine import observation_answers
@@ -7169,8 +7180,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             wait_row["wait_line"] = " ".join([wait_row["wait_line"], *details, *noticed[:2]])
         feel = f" While they rest, {' and '.join(body)} (say so in the story; no numbers)." if body else ""
         self.habits("rest")                                    # (f412) told in the rest's passage, not after it
-        self.narrate(f"{elapsed}{feel} Describe the player resting and the passing of time, then the scene now, "
-                     "mentioning at most two of the people present.", text)
+        if beside:                                             # (f1092)
+            self.keep_company(self.acting, beside, quiet=True)
+            self.refresh_present()                             # what they are at, now that the character is with them
+            at = next((n.activity.rstrip(".") for n in self.present if n.id == beside), "")
+            self.narrate(f"{elapsed}{feel} Tell the quiet the two of them share: where they are, and what {self.company_label(self.acting, beside)} does "
+                         f"with it{f' (now: {at})' if at else ''}. Nobody speaks.", text)
+        else:
+            self.narrate(f"{elapsed}{feel} Describe the player resting and the passing of time, then the scene now, "
+                         "mentioning at most two of the people present.", text)
         if sleeping:
             self.after_sleep()
         self.rest_quirks(sleeping)

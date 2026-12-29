@@ -327,6 +327,8 @@ class CombatScene:
         hunted = False
         scouted = False
         me = ws.player_of(ws.acting)
+        for one in ws.characters():
+            ws.end_company(one.id)                         # (f1092) nobody is sitting with anybody any more
         if getattr(ws, "wildlife", None):
             if enemies and ws.wildlife[1] is enemies:
                 hunted = initiated
