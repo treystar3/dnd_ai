@@ -84,6 +84,7 @@ class Voice:
     stands: str = ""                                 # (f1055) where the two of them stand, of one written in data: "you", so after all that is theirs
     calls: str = ""                                  # the name they know the one they answer by
     around: list[str] = field(default_factory=list)
+    here: list[str] = field(default_factory=list)    # (f1091) what the game knows to be lying here
     sights: list[str] = field(default_factory=list)
     helpers: dict[str, list[str]] = field(default_factory=dict)      # by need
     decided: bool = False                            # the game decided something of this reply: a check, a secret, a clue, an audience
@@ -285,8 +286,10 @@ def known(reply, voice: Voice) -> list[str]:
 
 
 def dealt(voice: Voice, dice) -> list[str]:
-    """What is in reach that a passage is told of."""
-    return dice.sample(voice.around, min(int(V["around"]), len(voice.around)))
+    """What is in reach that a passage is told of: (f1091) one of the things the game knows to be here, when there are any, and the rest of
+    what such a place has."""
+    here = [dice.choice(voice.here)] if voice.here else []
+    return here + dice.sample(voice.around, min(int(V["around"]) - len(here), len(voice.around)))
 
 
 def request(reply, voice: Voice, speech: str, free: bool, gift: str, dice) -> str:

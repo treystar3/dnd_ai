@@ -14,6 +14,7 @@
 #         (npc/unasked.py answer), beside one thing of what they carry (their block's own.carries).
 
 most: 7
+has: 4                                 # (f1091) how many of `about` one place has: the same ones each time, by its id
 
 about:
   shop:        [the counter, a crooked shelf, the bell over the door, a cat among the jars, dust in the light, a doorstep worn hollow]

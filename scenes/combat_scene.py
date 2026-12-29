@@ -1659,6 +1659,8 @@ class CombatScene:
     def victory(self, died: tuple | list = (), trail: str = "") -> None:
         """(f750) `died`: the ids of the hires this fight's end buried or killed (services/fight.py end)."""
         if self.fight.no_rewards:
+            if dead := self.service.fallen(self.fight):
+                self.service.remains(dead, earned=False)      # (f1091) what fell lies there, whoever's kill it was
             self.sync_player()
             return
         ws, f, svc = self.ws, self.fight, self.service

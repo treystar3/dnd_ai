@@ -475,6 +475,7 @@ class MentorActions:
         f, cast = scene.fight, self.mentor_cast(scene)
         if f.mentor and self.mentor_beside(next(iter(cast))):
             (self.mentor_troll_dead if f.mentor_troll else self.mentor_pack_dead)(f, cast)
+            self.reread_here()                             # (f1091) what she is at goes by what that settled
 
     def mentor_pack_dead(self, f, cast: dict) -> None:
         """What she saw of each character is folded into their own record (engine/noticing.py), and she keeps it. With none left to find there

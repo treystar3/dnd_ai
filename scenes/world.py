@@ -6014,7 +6014,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         others = [n for n in self.present if n.id != npc.id]
         sights = [" ".join(v.split()) for v in self.place.visible] + [markup.hide_names(f"{n.label(who)}: {n.activity}", others, who) for n in others if n.activity]
         return dataclasses.replace(voice, said=said, doing=doing, stands=" ".join(talk.own.stands),
-                                   around=reach.about(self.place.type) if voice.own else self.reach_of(npc)[0], sights=sights,
+                                   around=reach.about(self.place.type, self.place.id, self.player_of(who).spot or "") if voice.own else self.reach_of(npc)[0],
+                                   here=self.on_the_ground(who) if voice.own else [], sights=sights,
                                    helpers=self.voice_helpers(npc, args["given_also"], [w for _, w in voice.talk]),
                                    decided=decided, things=[w.name for w in self.wares_of(npc)] + [re.split(r"[:(]", x)[0] for x in args["wares"] or () if not x.startswith("commissions:")],
                                    gift=self.voice_gift(npc), asked=talk.own.asked, brings=talk.own.brings, says=talk.own.says, shape=(unasked.ALONE,) if beside else (),
@@ -6281,6 +6282,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """The text with the real name of anyone the player has not been told hidden behind how the player knows them."""
         people = list(self.present) + ([self.partner] if getattr(self, "partner", None) else []) + [x for x in extra if x]
         return markup.hide_names(text, people, self.acting)
+
+    def on_the_ground(self, who: str) -> list[str]:
+        """(f1091) What the game holds to be on the ground where the character `who` stands: the fallen, counted, and the things set down."""
+        from engine import figures, objects
+        at = self.store.load_place(self.player_of(who).location)
+        fallen = [f"dead {self.world.bestiary[b['creature']].name.lower()}" for b in self.keep_bodies(at.bodies) if b["creature"] in self.world.bestiary]
+        return [*([figures.things(fallen)] if fallen else []), *(inv.label(i) for i in inv.ground_items(at, self.minutes)),
+                *objects.lying_unmarked(self.store, at.id, self.minutes)]
 
     def reach_of(self, npc) -> tuple[list[str], str]:
         """(f344) What this townsperson can lay hands on now, and how tense the moment is (engine/reach.py)."""
