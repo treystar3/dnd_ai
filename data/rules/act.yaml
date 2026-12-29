@@ -29,6 +29,7 @@ private_actions:
   gesture: [blink, smile, shrug, nod, frown, stretch, yawn, sigh, bow, breathe, exhale, inhale, kneel, crouch, dance, meditate, curtsy, salute]
   speech: [say, declare, whisper, shout, proclaim, announce, recite, speak]
   senses: [look, listen, watch, examine, inspect, study, scan, observe, peer, scrutinize, squint, glance, count]
+  posture: [get up, get back up, get to my feet, stand up, stand back up, rise to my feet, sit back down, sit up, lie back, turn around]      # (f1136) whole
   motion: [lean, sit, stand, walk, run, sprint, jog, climb, swing, jump, leap, crawl, duck, swim, wade, kneel, step]
   manner: [carefully, closely, quietly, intently, briefly, slowly, slightly, again, once, twice]
   quality: [distant, near, faint, loud, soft, quiet, rough, smooth, far, tall, low, upper, lower]

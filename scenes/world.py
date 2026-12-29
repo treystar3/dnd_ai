@@ -6066,7 +6066,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         talk = [(re.sub(r"\s*\[[^\]]*\]", "", said).strip() if by == "Stranger" else "", theirs)
                 for (by, said), (whose, theirs) in zip([("", ""), *convo], convo) if whose == npc.name]
         return voiced.Voice(label=label, head=head, nature=nature, state=" ".join(x for x in state if x), calls=view.knows_as if view.met else "",
-                            talk=talk, shown=list(self.recent_narration), pronoun=entities.GENDER.get(npc.gender, "they"), own=own,
+                            talk=talk, shown=list(self.recent_narration), pronoun=entities.GENDER.get(npc.gender, "they"), theirs=next((c.pronoun for c in self.characters() if c.id == who), ""), own=own,
                             beside=self.beside_fight(npc))
 
     def beside_fight(self, npc) -> tuple[str, ...]:

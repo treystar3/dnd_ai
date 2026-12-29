@@ -42,6 +42,11 @@ def _moment(action, rules, named, argument, self_only):
     if gesture := improv_material._body_motion("i " + action):
         return gesture
     verb, _, rest = action.partition(" ")
+    for whole in rules["posture"]:                           # (f1136)
+        if action == whole or action.startswith(whole + " ") and action[len(whole) + 1:] in {*rules["manner"], *improv_material._body_words("manner")}:
+            return action
+    if verb in rules["gesture"] and (mine := re.fullmatch(r"my ([a-z]+)(?: (?:out|a little|a bit))?", rest)) and mine[1] in {*improv_material._body_words("body"), "leg", "legs"}:
+        return action
     if named and (sense := re.fullmatch(rf"(?:hold|press|put|place) my (ear|eye) (?:to|at|against) "
                                         rf"(?:the |a |an )?(?:[a-z]+ )?(?:{named})", action)):
         return "" if self_only else ("listen" if sense[1] == "ear" else "look closely")

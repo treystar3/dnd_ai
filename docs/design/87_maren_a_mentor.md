@@ -507,12 +507,13 @@ Other findings include a boast read as a paid bet, a narrator placing Maren at t
 shown at a shut desk. Help omits stamina, mana and healing. In an ordinary fight “Here, Maren, take it!” can become an attack
 order when the item is unnamed.
 
-## 8. After the troll, nothing is set (f1090 to f1129)
+## 8. After the troll, nothing is set (f1090 to f1136)
 
-**Status.** The owner said yes to building this on 29 December 2026, on a branch of its own (claude/project-thread-xj5ios). It is not merged, and
-no real model has spoken from it yet. Her words after the troll have still to be read by the owner in whole playthroughs. The goals reviewer and Codex
+**Status.** The owner said yes to building this on 29 December 2026, on a branch of its own (claude/project-thread-xj5ios). It is not merged.
+Six test players have played it on the real model; her words after the troll have still to be read by the owner in whole playthroughs. The goals reviewer and Codex
 each read the first build (f1090 to f1100) and said to hold it, and said so again of the second (f1101 to f1115); f1116 to f1129 answer what they
 found after that (meravia-evidence/2026-12-29_maren_one_plan/stage2: the reviews, and an answer to each finding).
+f1130 to f1136 answer what the test players showed.
 
 She is not sat down, no fire is lit and no hour is named. She has been through the troll with you, and Ansa is on her mind. What comes of that
 goes by what you do.
@@ -550,6 +551,12 @@ goes by what you do.
 | f1127 | "Be quiet, I'm trying to think" asks for quiet; "Keep quiet, there's something in the trees" is a warning, and changes nothing. Every row she has for the guild house says whether it is for somebody who asked her for quiet: to them she gives the carving, says what it is, and no more |
 | f1117, f1125 | "Take it easy" gives nothing, nor does a last drop let fall; and somebody else leaning over the fire does not make a ring held out to you their own |
 | f1119, f1124, f1129 | "Like a mother to you" is nobody else; "a woman at the gate" is. A line asked in the very words of something she knows is about that, and with no helper model every word of it counts |
+| f1130 | With the troll in somebody's hands, "I'm clear" is the word to her once she waits on it, and before that it is stepping out of the way, however the fight's reader took it. One test player's line was read as running away and refused forty times, with no round between |
+| f1131 | In a fight, a line that only asks strikes nobody, and one that speaks of a foe that cannot be talked to ("that's not a wolf") is for whoever is beside the character |
+| f1132 | A draught that only heals stays in the pack while the one it is for is not hurt |
+| f1133 | Her written answers are never handed to the call that finds her words: she is given what she knows, and three drafts are made of it as of anything else. Asked "were you scared?" she had given, whole, the answer written for another question. The written words are kept, only to know that a thing has been told |
+| f1134 | A draft that makes a he of her teacher, or a she of Dov, or calls the character a boy when nobody has said so, loses to one that does not |
+| f1135, f1136 | "You owe me one" is not "I owe you one"; getting up, and stretching, are acts that need no ruling |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 

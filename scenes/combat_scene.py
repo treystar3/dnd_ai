@@ -29,6 +29,11 @@ from services.fight import FightService, FightSpec, RoundIntent, ROLE_PROFILES, 
 TAG = re.compile(r"\s*(?:\(\s*[\[\{]\s*#?\s*h\d+\s*[\]\}]\s*\)|[\[\(\{]\s*#?\s*h\d+\s*[\]\)\}])", re.IGNORECASE)
 TAG_N = re.compile(r"\s*(?:\(\s*[\[\{]\s*#?\s*h(\d+)\s*[\]\}]\s*\)|[\[\(\{]\s*#?\s*h(\d+)\s*[\]\)\}])", re.IGNORECASE)
 
+_SAID = {k: "|".join(re.escape(w) for w in sorted(v, key=len, reverse=True)) for k, v in combat.RULES["said_in_a_fight"].items()}
+CLEAR = re.compile(rf"(?:(?:{_SAID['before']})\s+)*(?:{_SAID['clear']})(?:\s+(?:{_SAID['after']}))*")                      # (f1130) a clause of a line
+ASKS_ONLY = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?:{_SAID['asks']})(?![\w'])[^.,;!?]*[.!?\s]*")              # (f1131) a whole line
+OF_IT = re.compile(r"\b(?:it|it's|its|that|that's|thats|this|these|those|he|he's|him|they|them)\b", re.I)                     # (f1131) spoken of, or to
+TO_IT = re.compile(r"\b(?:you|you're|youre|your|yours|yourself)\b", re.I)
 SELF = ("", "self", "me", "myself", "you")                    # (f1057) the reader's words for the character's own use
 
 
@@ -1031,6 +1036,38 @@ class CombatScene:
             one = self.person_of(self.asks_another(intent, text)) if f.waits_on_word and self.asks_another(intent, text) else f.mentor_ally.id if f.waits_on_word else next((n.id for n in [*self.only_hearer(who), *self.fighting_beside()] if n.id == intent.target), "")
         return bool(one) and self.answered_by(one, text)
 
+    def beside_alone(self, who: str) -> str:
+        """(f1131) The one person here whom a word called out in this fight can be for: who stands by it, or fights beside the character; "" for none, or several."""
+        both = list(dict.fromkeys(n.id for n in [*self.only_hearer(who), *self.fighting_beside()]))
+        return both[0] if len(both) == 1 else ""
+
+    def says_clear(self, text: str) -> bool:
+        """(f1130) Whether the line tells whoever has the beast that the character is out of the way (combat.yaml said_in_a_fight), and tells of nothing else they do."""
+        name = "|".join(map(re.escape, self.fight.mentor_ally.name.lower().split()))
+        clauses = [" ".join(re.sub(rf"\b(?:{name})\b", " ", c.lower().replace("’", "'")).split()) for c in re.split(r"[.,;:!?]+|\band\b", text)]
+        clear = [bool(CLEAR.fullmatch(c)) for c in clauses]
+        return any(clear) and "?" not in text and not any(re.match(r"i\b|i'", c) and not k for c, k in zip(clauses, clear))
+
+    def meant_here(self, intent, text: str, who: str, fighter: str = ""):
+        """What a line is in this fight, where the reading of it as a fight's leaves out who is there. (f1130) With somebody who has the beast in
+        hand: that they are clear is the word to her once she waits on it, and before it getting out of the way, as running is once she has it. (f1131) A line
+        that only asks what, who or how strikes nobody, and words that speak of a foe that will not be talked to, and not to it, are for who is beside them."""
+        f = self.fight
+        if who != getattr(self.ws, "acting", ""):
+            return intent
+        if f.mentor_troll and not f.mentor_struck:
+            clear = self.says_clear(text)
+            if clear and f.waits_on_word:
+                return intent.model_copy(update={"kind": "talk", "target": f.mentor_ally.id, "approach": ""})
+            if clear or intent.kind == "flee" and (f.waits_on_word or intent.move == "back"):      # (f1057) held, it is not after them: to run from it is to get out of the way
+                back = intent.model_copy(update={"kind": "move", "move": "back", "target": "", "ability": "", "item": "", "step": ""})
+                return intent.model_copy(update={"kind": "defend", "target": ""}) if self.service.refused(f, RoundIntent(kind="move", move="back", actor=fighter)) else back
+        asks = intent.kind not in ("talk", "flee") and bool(ASKS_ONLY.fullmatch(" ".join(text.lower().split())))
+        lost = intent.kind == "talk" and combat.way_barred(f, "talk") and f.get(intent.target) in f.enemies() and OF_IT.search(text) and not TO_IT.search(text)
+        if (asks or lost) and (one := self.beside_alone(who)):
+            return intent.model_copy(update={"kind": "talk", "target": one, "approach": ""})
+        return intent
+
     def person_of(self, ally) -> str:
         """The person here whose fighter this is, by id; "" for a hire, who is none and answers by their own road."""
         return next((n.id for n in getattr(self.ws, "present", None) or [] if combat.fighter_for(self.fight, n.id, n.name) is ally), "")
@@ -1141,6 +1178,7 @@ class CombatScene:
         if away:                                                            # (f373) a power for outside a fight: say so, and no turn passes
             console.note(away)
             return
+        intent = self.meant_here(intent, text, who, fighter)
         if self.heard_by(intent, text, who):
             self.stand_clear(text, who)
             return
@@ -1152,8 +1190,6 @@ class CombatScene:
             self.ws.hire_talk(hire, text)
             self.show()
             return
-        if intent.kind == "flee" and f.waits_on_word:        # (f1057) held, it is after nobody: to run from it is to get out of the way
-            intent = intent.model_copy(update={"kind": "move", "move": "back"})
         if self.barred(intent, who):
             return
         if intent.kind == "item":
@@ -1504,6 +1540,17 @@ class CombatScene:
             return None, ground_words.say("no_hands", name=combat.called(f, me, one, head=True))
         return one, ""
 
+    def no_use_to(self, ally, name: str, text: str, lot_uid=None) -> str:
+        """(f1132) Why a thing is not handed to this ally: it only heals, and they are not hurt. It stays where it is. "" when it is of use."""
+        from engine import combat_perks
+        f = self.fight
+        item = ally and self.service.item_for(f, name, ally, lot_uid=lot_uid, clause=text or None)[0]
+        if not item:
+            return ""
+        g = inventory.GOODS[item.good]
+        useless = {*g.restores} == {"health"} and ally.hp >= ally.max_hp and not any(st in ally.statuses for st in g.cures) and not combat_perks.has(f.player, "overabundance", f)
+        return ground_words.say("not_hurt", name=combat.called(f, self.viewer(getattr(self.ws, "acting", "")), ally, head=True)) if useless else ""
+
     def use_item(self, name: str, target: "combat.Fighter | None" = None, *, lot_uid=None, clause=None) -> str | None:
         """Use a consumable mid-fight, on yourself or on a party member. It does not use up the action: see free_item. Frugal Hands (the
         scene's roll, on its own die) may keep the draught; the service drinks it."""
@@ -1534,7 +1581,7 @@ class CombatScene:
                                   if used == 1 else "Two items is all even you can manage in a turn. Do something else.", facts={"consumed": False})
             return
         ally, problem = self.handed_to(intent.buff_for, who)
-        problem = problem or self.use_item(intent.item or text, ally, lot_uid=lot_uid, clause=text or None)
+        problem = problem or self.no_use_to(ally, intent.item or text, text, lot_uid) or self.use_item(intent.item or text, ally, lot_uid=lot_uid, clause=text or None)
         if problem:
             console.action_result(problem, facts={"consumed": False})
             return

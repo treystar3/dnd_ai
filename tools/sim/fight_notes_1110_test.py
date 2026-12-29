@@ -46,11 +46,11 @@ g, ws = by_the_troll("fight_notes_1110b")
 ws.to_pack(inventory.make_good(M["hunt"]["potion"], 2), who=ws.acting)
 fought(ws, "I give Maren the healing draught.", kind="item", item="healing draught", buff_for=HER)
 fight, me = ws.combat.fighter_in(ws.acting)
-gave = [x for x in fight.facts if x.kind == "item" and x.on == combat.MENTOR]
+gave = [x for x in fight.facts if x.kind == "item" and x.on == combat.MENTOR]                 # (f1132) none: she was not hurt, and it is theirs yet
 fought(ws, "I set my guard.", kind="defend")
 fight, me = ws.combat.fighter_in(ws.acting)
 got = mentor.drinks(fight, me)
-check("4. a draught handed to her before the blow is no help with it", len(gave) == 1 and got == {"gave_draught": False, "drank_draught": False, "had_draught": False}, (gave, got))
+check("4. a draught handed to her before the blow is no help with it", gave == [] and got == {"gave_draught": False, "drank_draught": False, "had_draught": False}, (gave, got))
 check("...so she asks for the one that would be", "her_troll_flask" in due(ws), due(ws))
 
 # ---------------------------------------------------------------- whom a question is put to

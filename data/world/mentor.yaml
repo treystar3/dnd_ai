@@ -353,7 +353,7 @@ day:
     know: &out_of_today
       - {when: {gave_draught: yes}, text: "You got a healing draught into her while both her hands were full of troll."}
       - {when: {drank_draught: yes}, text: "You stopped and drank a healing draught with a troll standing there, and she saw it."}
-      - {when: {downs: yes}, text: "The wolves had you down, and you went back in."}
+      - {when: {downs: yes}, text: "The wolves knocked you down, and you got up again and went on fighting them."}
       - {when: {touched: hardly}, text: "The wolves hardly touched you."}
       - "Her hands always shake after a fight. They stop when there is wood in them."
     fallback_only: yes
@@ -520,9 +520,9 @@ activities:
   fight: "a pace behind you, her sword still on her back"
   troll: "between you and the troll, her greatsword drawn"
   harvest: "standing upwind of the dead wolves"
-  after: "cutting at a bit of kindling, to give her hands something to do"
-  after_draught: "cutting at a bit of kindling, to give her hands something to do, an empty flask stuck in her belt"
-  beside: "close by you, cutting at a bit of kindling"
+  after: "whittling a bit of kindling with a small knife, to give her hands something to do"
+  after_draught: "whittling a bit of kindling with a small knife, to give her hands something to do, an empty flask stuck in her belt"
+  beside: "close by you, whittling a bit of kindling with a small knife"
 
 # ---------------------------------------------------------------- what she keeps of it, in her own words: {them} is the character
 remembers:

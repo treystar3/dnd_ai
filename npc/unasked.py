@@ -274,10 +274,10 @@ def answer(npc, reply, voice, context: dict) -> str:
                       and not (voice.beside or voice.asked or reply.they_answered or {*reply.reveals} & {i for i, _ in voice.know})):
         reply.reveals = [voice.brings[0]]                    # nothing was asked and nothing decided: something of their own
     tells = {i: text for i, text in (*voice.know, *[voice.brings] * brings) if i and (i in reply.reveals or i in voice.asked)}
-    if next(iter(tells), "") in voice.says:                  # words of their own: the nearest, or one for each question; the rest keeps
+    if next(iter(tells), "") in voice.says:                  # one thing, or one for each question; the rest keeps
         tells = dict(list(tells.items())[:max(1, voice.said.count("?"))])
     reply.reveals = [*(i for i in reply.reveals if i not in {*dict(voice.know), *tells}), *tells]
-    bears = [U["says"].format(text=text, says=voice.says[i]) if i in voice.says else text for i, text in tells.items()]
+    bears = list(tells.values())                             # (f1133) what they know, and never their words for it
     know = [*bears, *(text for i, text in voice.know if not i)]
     if reply.they_are_clear:                                 # all else they knew of it was true until that word
         know = [standing_by("heard" if voice.beside[:1] == ("waits_all",) else "strikes", npc.gender)]      # (f1107) one clear, another not
@@ -286,7 +286,7 @@ def answer(npc, reply, voice, context: dict) -> str:
     if plain := " ".join(s for s in voiced.sentences(reply.speech) if whole or truth.coined(s, names) or new_figures(s, figures)):
         know.append(U["plainly"].format(answer=plain))
     asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know or reply.they_answered else U["unsaid"])
-    moment = Moment(reply.heard_as, said=voice.said, around="; ".join(near), know=tuple(know), worded=bool({*tells} & {*voice.says}), shape=voice.shape or tuple(U["said_whole"] if {*tells} & {*voice.says} else () if know else U["bare"]),
+    moment = Moment(reply.heard_as, said=voice.said, around="; ".join(near), know=tuple(know), shape=voice.shape or tuple(() if know else U["bare"]),
                     decided=" ".join(entities.gendered(x, voice.pronoun) for x in
                                      (U["brings"] if brings else "", asked.format(asked=voice.awaits), U["decides"].get(reply.intent, "")) if x))
     try:
@@ -319,6 +319,7 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
     from engine import reply as reply_rules
     from engine import streams
     from llm.contracts import NPCVoice
+    from npc import authored
     from llm.gateway import LLMError, generate
     dice = streams.keyed("unasked", npc.id, moment.id, len(voice.talk))
     before, first = turns(voice, moment, dice), request(voice, moment, dice)
@@ -330,8 +331,8 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
         """(what a passage misses, the passage as it would be shown, as it came)."""
         text = _tidy(raw, moment)
         left, wrong = left_out(moment, text), voiced.misses(npc, text, "", given, checks.get("known") or (), [], moment.hands)
-        over = reply_rules.oversteps(voiced.words(text), *voice.beside)
-        missed = ([*_asked_for(left, voice.pronoun), *wrong, *each(over)]
+        over = [*each(reply_rules.oversteps(voiced.words(text), *voice.beside)), *authored.miscalled(npc.id, voiced.words(text), voice.theirs)]
+        missed = ([*_asked_for(left, voice.pronoun), *wrong, *over]
                   or [*([U["echoed"]] if moment.id not in U["said_back"] and echoes(moment.said, text) else []), *voiced.faults(text, voiced.mine(voice), True, voice.label)])
         return missed, _alone(text) if wrong else text, raw
     for n in range(int(voiced.V["tries"])):
@@ -436,7 +437,7 @@ def problems(section: dict) -> list[str]:
     """What is wrong with the shapes and the samples of nobody's (voiced.yaml unasked), and (f1055) with what is told of what a reply decided."""
     told = section.get("decides") or {}
     return (_shown_problems(section, "samples") + [f"samples {i}: needs who speaks in it" for i, s in enumerate(each(section.get("samples")), 1) if not is_text(s.get("who"))]
-            + [f"{k}: {x}" for k in ("bare", "said_whole") for x in _shapes_problems(each(section.get(k)))]
+            + [f"bare: {x}" for x in _shapes_problems(each(section.get("bare")))]
             + unmet((set(told) == set(voiced.V["decides"]) and all(map(is_text, told.values())), f"decides: a sentence for each of {', '.join(voiced.V['decides'])}, and no other"),
                      *((set(each(section.get(k))) <= set(voiced.V["kinds"]), f"{k}: kinds of the table") for k in ("plain_for", "brings_to", "said_back"))))
 

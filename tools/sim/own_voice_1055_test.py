@@ -295,7 +295,7 @@ said = [say(teller, line, draft, next((p for w, p in HOLDS.items() if w in line)
     ("I lost my only hat on the way here.", ASIDE, "other"), ("Is there a bench by that oven?", ASIDE, "asks_place"), ("I heard the crossing is safe.", {**ASIDE, "reveals": ["dry"]}, "other"),
     ("The river is cold for a swim.", ASIDE, "good_news"), ("The river is cold for a swim.", ASIDE, "other"),
     ("I saw a crow on the mill.", ASIDE, "other"))]
-HATS_SAID = U["says"].format(text=HATS, says="Nine hats, and one head.")
+HATS_SAID = HATS                                             # (f1133) what he knows, and never his words for it
 check("...to a line that asks for nothing he brings up something of his own, the nearest to it, and is told that he does",
       know(said[0].voices[0]) == [HATS_SAID] and part(said[0].voices[0], "FOR", "SHAPE") == OPENS, last(said[0].voices[0]))
 check("...not to one that asks, nor where something of his was picked", not any(x in know(r.voices[0]) for r in said[1:3] for x in (HATS, SWIM)), [know(r.voices[0]) for r in said[1:3]])
@@ -773,11 +773,11 @@ check("10. Maren answers in her own voice: after her own exchanges, in her own `
       and last(v).startswith("WHO: Maren Holt, an adventurer of the A rank") and "One of mine" not in turns(v)[-1][0] and turns(v)[-1][1].startswith('"I took you for one of mine.'), turns(v)[-1])
 TODAY = S["since"].format(when="today")
 check("...knowing who she waits for, where the two of them stand and since when, what she sees of them, and nothing she was not asked about",
-      know(v) == [U["says"].format(**{k: K["K1"][k] for k in ("text", "says")})] and all(x in who_of(v) for x in mentor.stands(ws.player, regard.of(her, ws.acting), ws.minutes)) and S["met"] in who_of(v) and TODAY in who_of(v)
+      know(v) == [K["K1"]["text"]] and all(x in who_of(v) for x in mentor.stands(ws.player, regard.of(her, ws.acting), ws.minutes)) and S["met"] in who_of(v) and TODAY in who_of(v)
       and not any(K[k]["text"] in whole(v) for k in ("K1_last", "K5", "brother", "love")), know(v))
 check("...the first call told who she is in it", 'In these, "she" is you, and "you" is the stranger:' in last(r.replies[0]) and K["K1"]["text"] in last(r.replies[0]) and "HOW YOU SOUND" not in last(r.replies[0]))
 r = say(her, "Where could I earn some money?", {"speech": "See the clerk.", "reveals": ["next_met"]}, '"The clerk. Then the board." Maren tips her head at the desk.', w=ws)
-fee = U["says"].format(**{k: K["next_met"][k] for k in ("text", "says")}).replace("{fee}", money.words(mentor.G["joining_fee"]))
+fee = K["next_met"]["text"].replace("{fee}", money.words(mentor.G["joining_fee"]))
 check("...asked what comes next, she is told it, with the fee that is asked", fee in know(r.voices[0]) and not any(K[k]["text"] in whole(r.voices[0]) for k in ("next_board", "next_work")), know(r.voices[0]))
 
 

@@ -507,8 +507,8 @@ samples:
 #   brings_to     the kinds of line that ask for nothing: when nothing of theirs bears on one, they bring up something of their own, a row of
 #                 `knows` marked `brings` that they have not told yet (one with a `when` first, else the nearest that is near enough), and
 #                 `brings` says so in what it is for
-#   says          a row of `knows` with their own words for it, which they have until they have told it to that character
-#   said_whole    the shapes of an answer in such words: nothing is said after them
+#   wrong_one     (f1134) they call somebody they speak of he who is a she, or the other way round (their block's people_of)
+#   wrong_you     ...or you a boy or a girl that you have not said you are
 #   nearly        their written lines of a moment, when somebody written in data tells it: nearly the words they use
 #   said_back     the kinds of line that are answered with the same words: a good night, a hello
 #   open_minutes  how long, in the game's minutes, a question of theirs stands open to the character they asked
@@ -524,8 +524,8 @@ unasked:
   manner: "Never: comparisons, sayings, talk about life, fear, grief or people in general, a feeling named, a lesson drawn, a description of their voice or breath or of what their eyes or face are like. A nod, a laugh, a frown are things done, and may be told. Never use a dash."
   brings: "What you said puts them in mind of what they know there, and they tell you it."
   nearly: 'They say it nearly like this: "{lines}"'
-  says: '{text} These are the words for it, and with them everything is said: "{says}"'
-  said_whole: [words_act, act_words]
+  wrong_one: "{name} is {is}, never {never}."
+  wrong_you: "They call you '{word}', and do not know that you are one."
   brings_to: [good_news, other]
   tells: "They tell you all of this, in their own words: {tells}."
   asks: "they ask you {what}"

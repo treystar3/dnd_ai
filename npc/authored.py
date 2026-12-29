@@ -80,6 +80,51 @@ def named(block: dict, text: str) -> list[str]:
     return [called[w.removesuffix("'s")] for w in said if w.removesuffix("'s") in called]
 
 
+CALLS_YOU = re.compile(r"\b(?:my|good|well done|that's|attaboy|come on|easy|steady|sorry|thanks|thank you|right|no|yes),? (?:my |a |good |dear )*(boy|lad|son|girl|lass|lassie|sir|miss)\b(?!'s)|, (boy|lad|son|girl|lass|lassie|sir|miss)[.!?,]", re.I)
+A_SHE = {"girl", "lass", "lassie", "miss"}
+
+
+def miscalled(npc_id: str, said: str, you: str = "") -> list[str]:
+    """(f1134) What words of a person written in data have wrong of who is a she and who is a he, a line each: of somebody they speak of (their
+    block's people_of), in the sentence that names that one alone and the next, where nobody else is named that it could be; and of `you` (she, he, they, "" when it is not known), whom they
+    call a boy or a girl."""
+    from npc import unasked, voiced
+    block, _ = written_as(npc_id)
+    people, out, last, every = (block or {}).get("people_of") or {}, [], "", named(block or {}, said)
+    for s in voiced.sentences(said):
+        here = list(dict.fromkeys(named(block or {}, s)))
+        whom = here[0] if len(here) == 1 else "" if here else last
+        last = here[0] if len(here) == 1 else ""             # the next sentence may go on about them, and no more
+        by = {"she": "he", "he": "she"}.get(people.get(whom, {}).get("is", ""))
+        if by and re.search(rf"\b{by}\b", s, re.I) and not re.search(rf"\b{people[whom]['is']}\b", s, re.I) and not _somebody_else().search(s) and not any(people[k]["is"] == by for k in every):
+            out.append(unasked.U["wrong_one"].format(name=people[whom]["called"][0].capitalize(), **{"is": people[whom]["is"], "never": by}))
+    if m := CALLS_YOU.search(said):
+        word = next(filter(None, m.groups())).lower()
+        if you != ("she" if word in A_SHE else "he"):
+            out.append(unasked.U["wrong_you"].format(word=word))
+    return list(dict.fromkeys(out))
+
+
+def _swaps(line: str, asked: str) -> bool:
+    """(f1135) Whether two lines have you and me the other way round, by who stands before the words that they share: "You owe me one" does not ask
+    what "I owe you one" does."""
+    from engine import relevance
+    from npc import voiced
+
+    def by(text: str) -> dict[str, str]:
+        one, out = "", {}
+        for w in voiced.level(text):
+            bare = w.split("'")[0]
+            if bare in ("i", "you"):
+                one = bare
+            elif one and w not in relevance.STOP:
+                out.setdefault(relevance.stem(w), one)
+        return out
+    a, b = by(line), by(asked)
+    first = next((w for w in a if w in b), "")
+    return bool(first) and a[first] != b[first]
+
+
 @functools.cache
 def _somebody_else() -> re.Pattern:
     """Somebody a line speaks of by what they are, and not by a name: "my mother", "the clerk", "that old man". (f1119) Not what somebody is likened to
@@ -130,8 +175,8 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     (npc/unasked.py holds: `now` the words of this moment, `told` the ids of the rows they have said); `slots` fill its text. Of the rows
     marked `brings` that they have not told this character, the nearest to the line is theirs to bring up when it is near
     (config.SIM_BRINGS), and before it, however far, one that is true only now (it has a `when`); (f1098) a line nearer to any other row is about that, and brings
-    nothing. What a row `says` is their own words for
-    it, had until they have told it. (f1097) A "she" or a "he" is somebody (meant, by the `talk` so far): a row that names others and not that
+    nothing. What a row `says` is words for
+    it, by which it is known to have been told (f1133). (f1097) A "she" or a "he" is somebody (meant, by the `talk` so far): a row that names others and not that
     one is not near, and while nobody can be meant, none that names somebody is asked for outright. (f1105) What is known of that one comes before
     what is known of nobody; a row that asks for its own "she" in the very words of the line stays near, and with somebody else meant by the talk
     neither is asked for outright: whom the line is after is then the reply's to read. One named outright is known of, told of before or not. (f1094) One they have told this character says so of itself, and `shown` tells when one has been. (f1093) In a fight (`now`'s), a row that is not of one is there only when it is asked for outright."""
@@ -142,7 +187,7 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     rows = {r["id"]: r for r in block.get("knows") or () if unasked.holds(r, now or {}, told) or spoken_of & {*named(block, r["text"])} and unasked.holds(_unheard(r), now or {}, told)}
     says = {i: unasked.fill(r["text"], slots or {}) for i, r in rows.items()}
     after, whom = meant(block, line, talk, [says[i] for i in rows if i in told], here)
-    asks = {i: [says[i], *r["asked"]] for i, r in rows.items() if "asked" in r}
+    asks = {i: [says[i], *(x for x in r["asked"] if not _swaps(line, x))] for i, r in rows.items() if "asked" in r}
     near = relevance.asked_for(line, asks)
     about = {i: {*named(block, f"{rows[i]['text']} {rows[i].get('says', '')}")} for i in asks} if after else {}
     outright = max(config.SIM_ASKED, max(near.values(), default=0) - config.SIM_NEARLY)

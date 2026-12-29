@@ -75,4 +75,5 @@ stands_by: "{mentor} stands back and will not fight this one."
 no_words: "This one can't be talked out of."
 not_in_it: "{name} is not in this fight."
 no_hands: "{name} cannot take anything from you."
+not_hurt: "{name} is not hurt."                                   # (f1132) a draught that only heals stays in the bag
 for_whom: "Say by name whom that is for."

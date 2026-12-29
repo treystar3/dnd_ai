@@ -93,11 +93,12 @@ class Voice:
     shown: list[str] = field(default_factory=list)   # the last passages on the page
     gift: Callable = lambda gives, intent: None      # the scene's rule of what may be given
     pronoun: str = "they"
+    theirs: str = ""                                 # (f1134) she, he or they, of the one they answer, once that is known
     own: dict | None = None                          # (f1054) the shapes and the exchanges of one written in data (npc/authored.py own_of)
     know: tuple[tuple[str, str], ...] = ()           # (f1055) what one written in data has to answer from, by the id a reply picks it by (npc/authored.py Own)...
     asked: frozenset[str] = frozenset()              # ...and what of it was asked for outright
     brings: tuple[str, str] = ("", "")               # ...and what they bring up when nothing is asked, by its id
-    says: dict[str, str] = field(default_factory=dict)               # ...and their own words for it, by its id
+    says: dict[str, str] = field(default_factory=dict)               # ...and words for it, by its id: (f1133) they show that it was told, and are never handed over
     marks: dict[str, tuple[str, ...]] = field(default_factory=dict)  # (f1094) ...and the words any one of which, said, shows that it was told
     awaits: str = ""                                 # (f1055) what they had asked the one they answer, while it stands open
     shape: tuple[str, ...] = ()                      # the shapes their answer may take; none, one of their own is dealt
@@ -584,7 +585,7 @@ def problems(D: dict | None = None) -> list[str]:
         for k, slots in {"kept": ["said"], "gift": ["gift"], "handed": ["what"], "tells": ["line"], "marks": [], "retells": ["what"], "judged": ["line"],
                          "empty": [], "unknown": ["name"], "stock": ["words"], "repeats": ["words"], "write": [], "only_do": [], "do": []}.items():
             holds(f"again.{k}", D["again"][k], *slots)
-        for k, slots in {"system": ["manner"], "manner": [], "brings": [], "says": ["text", "says"], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
+        for k, slots in {"system": ["manner"], "manner": [], "brings": [], "wrong_one": ["name", "is", "never"], "wrong_you": ["word"], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
                          "again": [], "words": [], "only": ["asks"], "first": [], "before": [], "plainly": ["answer"], "had": [],
                          "takes_up": ["asked"], "unsaid": ["asked"], "echoed": []}.items():
             holds(f"unasked.{k}", D["unasked"][k], *slots)

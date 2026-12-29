@@ -747,7 +747,8 @@ def told_in(voice, reply) -> list[str]:
         return []
     aloud, brought = unasked.spoken(reply.speech), dict([voice.brings])
     own = [i for i in reply.reveals if reply.passage and i not in voice.marks and (i in voice.says or i in brought)]
-    return [*(i for i in own if unasked.told_so(aloud, voice.says.get(i) or brought[i])), *(i for i, ways in voice.marks.items() if unasked.holds_it(aloud, ways))]
+    knew = dict(voice.know)                                  # (f1133) said in words of their own, it is told by what it is
+    return [*(i for i in own if any(unasked.told_so(aloud, x) for x in (voice.says.get(i), brought.get(i), knew.get(i)) if x)), *(i for i, ways in voice.marks.items() if unasked.holds_it(aloud, ways))]
 
 
 def converse_many(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, convo: list[tuple[str, str]], speakers: list,

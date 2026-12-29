@@ -717,9 +717,9 @@ def problems() -> list[str]:
     private = A.get("private_actions")
     if not isinstance(A.get("unsettled"), str) or not A["unsettled"].strip():
         bad.append("act.yaml unsettled: needs a nonempty outcome line")
-    if (not isinstance(private, dict) or set(private) != {"gesture", "motion", "sound", "senses", "speech", "manner", "quality"}
-            or not all(isinstance(row, list) and row and all(isinstance(w, str) and re.fullmatch("[a-z]+", w) for w in row)
-                       for row in private.values())):
+    if (not isinstance(private, dict) or set(private) != {"gesture", "motion", "posture", "sound", "senses", "speech", "manner", "quality"}
+            or not all(isinstance(row, list) and row and all(isinstance(w, str) and re.fullmatch("[a-z]+" if k != "posture" else "[a-z ]+", w) for w in row)
+                       for k, row in private.items())):
         bad.append("act.yaml private_actions: expected lists of simple words for the transient action grammar")
     from engine import act_object_scope, situation_parts, targets
     bad.extend(act_object_scope.problems(A.get("object_methods"), [k for k in targets.CH["changes"] if targets.lands_on(k, "object")]))
