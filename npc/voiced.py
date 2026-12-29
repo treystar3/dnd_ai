@@ -585,7 +585,7 @@ def problems(D: dict | None = None) -> list[str]:
         for k, slots in {"kept": ["said"], "gift": ["gift"], "handed": ["what"], "tells": ["line"], "marks": [], "retells": ["what"], "judged": ["line"],
                          "empty": [], "unknown": ["name"], "stock": ["words"], "repeats": ["words"], "write": [], "only_do": [], "do": []}.items():
             holds(f"again.{k}", D["again"][k], *slots)
-        for k, slots in {"system": ["manner"], "manner": [], "brings": [], "wrong_one": ["name", "is", "never"], "wrong_you": ["word"], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
+        for k, slots in {"system": ["manner"], "manner": [], "brings": [], "wrong_one": ["name", "is", "never"], "wrong_you": ["word"], "not_known": [], "asks_after": [], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
                          "again": [], "words": [], "only": ["asks"], "first": [], "before": [], "plainly": ["answer"], "had": [],
                          "takes_up": ["asked"], "unsaid": ["asked"], "echoed": []}.items():
             holds(f"unasked.{k}", D["unasked"][k], *slots)

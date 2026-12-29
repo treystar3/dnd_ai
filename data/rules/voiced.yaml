@@ -507,6 +507,8 @@ samples:
 #   brings_to     the kinds of line that ask for nothing: when nothing of theirs bears on one, they bring up something of their own, a row of
 #                 `knows` marked `brings` that they have not told yet (one with a `when` first, else the nearest that is near enough), and
 #                 `brings` says so in what it is for
+#   asks_after    (f1137) how a line asks whether something is there, or where: what they know nothing of is not to be made up
+#   not_known     ...what the passage is for, then
 #   wrong_one     (f1134) they call somebody they speak of he who is a she, or the other way round (their block's people_of)
 #   wrong_you     ...or you a boy or a girl that you have not said you are
 #   nearly        their written lines of a moment, when somebody written in data tells it: nearly the words they use
@@ -555,6 +557,8 @@ unasked:
   answer_chars: 120
   happened: "WHAT HAS HAPPENED: {happened}"
   left_out: "They leave out something you were told to have them say: {left}."
+  asks_after: '(?<![iu] )(?<!we )(?<!they )(?<!he )\b(?:is|are|was|were)n?.?t? there\b|\bany\b[^.!?]*\b(?:here|near|nearby|around|about|close|close by)\b|\bdo you (?:see|know of|hear|smell)\b|\bcan you (?:see|hear|smell|show)\b|^\W*show me\b|\bwhere (?:is|are|can|could|do|would)\b'
+  not_known: "What you ask after, when KNOW does not hold it, they have not seen and do not know of, and they say so."
   echoed: "What they say gives your own words back to you. They answer in words of their own."
   again: "Write it again, whole."
   words: "words only; nothing is done or told beside them"

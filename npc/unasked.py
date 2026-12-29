@@ -285,10 +285,11 @@ def answer(npc, reply, voice, context: dict) -> str:
     names, figures, whole = held([text for _, text in voice.know]), held(know), reply.heard_as in U["plain_for"] and not bears
     if plain := " ".join(s for s in voiced.sentences(reply.speech) if whole or truth.coined(s, names) or new_figures(s, figures)):
         know.append(U["plainly"].format(answer=plain))
+    unknown = U["not_known"] if re.search(U["asks_after"], voice.said, re.I) else ""      # (f1137) nor is it made up
     asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know or reply.they_answered else U["unsaid"])
     moment = Moment(reply.heard_as, said=voice.said, around="; ".join(near), know=tuple(know), shape=voice.shape or tuple(() if know else U["bare"]),
                     decided=" ".join(entities.gendered(x, voice.pronoun) for x in
-                                     (U["brings"] if brings else "", asked.format(asked=voice.awaits), U["decides"].get(reply.intent, "")) if x))
+                                     (U["brings"] if brings else "", asked.format(asked=voice.awaits), U["decides"].get(reply.intent, ""), unknown) if x))
     try:
         return passage(npc, moment, voice, context, reply.intent)
     except LLMError:

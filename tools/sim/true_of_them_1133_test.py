@@ -62,5 +62,10 @@ check("...and who is to teach whom is the same, asked two ways", not authored._s
 own = lambda text: act_outcome.private_action(text, NS(rows=[]), act.A["private_actions"], self_only=True)
 check("5. getting up is an act of the character's own, with another or by itself", own("I get up and stretch") and own("I stand up slowly") and own("I yawn and get to my feet") and own("I stretch my legs"))
 check("...and is no word for anything it does to the world", not own("I get up and take the lantern") and not own("I stand up the ladder") and not own("I stretch my rope"))
+HOLDS = unasked.U["not_known"].split(",")[0]
+says_so = lambda line, *ids: (answers(line, *ids), HOLDS in ASKED[0])[1]
+check("6. asked if something is there, or where it is, she is told that what she does not know of she says she does not know of (f1137)",
+      all(says_so(x, "where_wood") for x in ("is there a stream nearby?", "any mushrooms around here?", "Do you see any tracks?", "show me", "Where can I get water?")))
+check("...and asked about herself she is not", not any(says_so(x, "nearly") for x in ("were you scared?", "Do you miss her?", "What are you making?", "You were there for me.")))
 print(f"\n{'FAILED: ' + str(len(BAD)) if BAD else 'ALL PASS'}", file=sys.__stdout__)
 sys.exit(1 if BAD else 0)

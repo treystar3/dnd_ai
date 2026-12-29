@@ -714,7 +714,7 @@ npc:
        asked: ["What do you do all day?", "Aren't you bored here?", "Where will you be tonight?", "Do you like it in Parth?"]}
     # (f1094) Ansa Pike, who taught her this work: a fact to a row, had whenever it is asked for, and this character has heard it once the words
     # said to them hold one of `shown` (f1104): each of those is words that are all said, and an everyday word never stands alone
-    - {id: sword, shown: [plank, hers ansa, "pike's", "teacher's", belonged ansa, belong ansa, "was ansa's", "it's ansa's", "ansa's sword", belonged teacher], text: "The sword was not made for her. It was Ansa Pike's, who taught her this work and only came up to her shoulder. It has no name: Ansa called it the plank.",
+    - {id: sword, shown: [plank, hers ansa, "pike's", "teacher's", belonged ansa, belong ansa, "was ansa's", "it's ansa's", "ansa's sword", belonged teacher], text: "The sword was not made for her. It was Ansa Pike's, the woman who taught her this work and only came up to her shoulder. It has no name: Ansa called it the plank.",
        asked: ["That's a big sword.", "Where did you get your sword?", "Does your sword have a name?", "Whose sword was that?"]}
     - {id: sword_hers, shown: [brought back, nobody carry, nobody carried, else carry], text: "The people who found Ansa Pike dead brought her sword back, and nobody else would carry it. Maren would give it back to her tomorrow if she could.",
        asked: ["How did you come to have her sword?", "Did she give you the sword?", "Why do you carry her sword?", "Why do you use a dead woman's sword?"]}
@@ -797,7 +797,7 @@ npc:
     - {id: next_walk, when: {stage: hunt, place: [street, room, hall, afield]}, text: "The Greywood is half an hour's walk, northwest of Parth. She goes when you go.",
        says: "The Greywood. It's half an hour, northwest. I go when you go.",
        asked: ["What should I do now?", "Where are we going?", "How far is it?", "Which way to the wolves?"]}
-    - {id: next_look, when: {stage: hunt, place: wood, fight: no}, text: "You are there: this is the Greywood. The wolves have still to be found: tracks where the ground is soft, fur caught on bark. A print is as wide as your palm, and wet at the edge if it is fresh.",
+    - {id: next_look, when: {stage: hunt, place: wood, fight: no}, text: "You are there: this is the Greywood. The wolves have still to be found: tracks where the ground is soft, fur caught on bark. A print is as wide as your palm, and wet at the edge if it is fresh. Nobody has found one yet. She has none to show you, and it is you who has to look.",
        says: "We look for them. They're in here somewhere. Tracks where the ground's soft, fur on the bark. If a print's as wide as your palm and wet at the edge, it's fresh.",
        asked: ["What should I do now?", "How do we find the wolves?", "What do tracks look like?", "Where do I look?", "How far is it?", "Are we there yet?"]}
     - {id: skin, when: {stage: [hunt, harvest]}, text: "There is not much to it: a knife, the belly first, and then you pull. She scraped hides for years, and she is not going near another.",

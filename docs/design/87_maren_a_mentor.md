@@ -507,13 +507,13 @@ Other findings include a boast read as a paid bet, a narrator placing Maren at t
 shown at a shut desk. Help omits stamina, mana and healing. In an ordinary fight “Here, Maren, take it!” can become an attack
 order when the item is unnamed.
 
-## 8. After the troll, nothing is set (f1090 to f1136)
+## 8. After the troll, nothing is set (f1090 to f1137)
 
 **Status.** The owner said yes to building this on 29 December 2026, on a branch of its own (claude/project-thread-xj5ios). It is not merged.
 Six test players have played it on the real model; her words after the troll have still to be read by the owner in whole playthroughs. The goals reviewer and Codex
 each read the first build (f1090 to f1100) and said to hold it, and said so again of the second (f1101 to f1115); f1116 to f1129 answer what they
 found after that (meravia-evidence/2026-12-29_maren_one_plan/stage2: the reviews, and an answer to each finding).
-f1130 to f1136 answer what the test players showed.
+f1130 to f1137 answer what the test players showed.
 
 She is not sat down, no fire is lit and no hour is named. She has been through the troll with you, and Ansa is on her mind. What comes of that
 goes by what you do.
@@ -557,6 +557,7 @@ goes by what you do.
 | f1133 | Her written answers are never handed to the call that finds her words: she is given what she knows, and three drafts are made of it as of anything else. Asked "were you scared?" she had given, whole, the answer written for another question. The written words are kept, only to know that a thing has been told |
 | f1134 | A draft that makes a he of her teacher, or a she of Dov, or calls the character a boy when nobody has said so, loses to one that does not |
 | f1135, f1136 | "You owe me one" is not "I owe you one"; getting up, and stretching, are acts that need no ruling |
+| f1137 | Asked if something is there, or where it is, she says that she has not seen it when nothing she knows holds it. Two test players in three got tracks and a creek that were not there |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 
