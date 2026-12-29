@@ -101,7 +101,7 @@ once. Keep the reason, method, condition and payment with the outcome they quali
 same order as two deeds. Distinct questions and acts get separate entries. Include attempts the scene cannot fulfill.
 
 Choose acquire for obtaining goods for oneself against payment, price when asking terms, bid for proposing different terms,
-service when asking for work or paying for someone to do something, walk for the traveler changing places, directions for information
+service when asking for work or paying for someone to do something, walk for the player changing places, directions for information
 about where a place is, address for speaking to a person, operate for physically changing an object, inspect for learning about it,
 wait for choosing to let time pass. Use other for anything outside these meanings. Never turn work on goods already owned into
 buying another lot. An item's price is evidence of a term and never consent. A request that someone else travel is addressed speech

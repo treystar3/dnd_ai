@@ -367,6 +367,11 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             as_written = result
             if any("\\" in s for s in hygiene.prose_of(result)):           # (f837) before any check reads it: an escape never costs the passage
                 result = _mended(task, result, "escapes", lambda r: hygiene.unescape_answer(task, r))
+            unescaped = result
+            from engine import guard
+            if guard.guarded(task) and any("_" in s for s in hygiene.prose_of(result)):     # (f920) nor a word joined with an underscore
+                request = system + "\n" + str(messages[1]["content"])
+                result = _mended(task, result, "ids", lambda r: hygiene.unjoin_answer(task, r, request, hygiene.field_names(schema)))
             reason = ""
             if hasattr(result, "spoken"):
                 from engine import truth
@@ -375,7 +380,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                 from engine import quirks
                 from llm.contracts import bracket_reason
                 for who, text in result.spoken():
-                    if quirks.acts_in(text):                    # (f848) a paragraph wholly in brackets is read on the page as a deed, never said
+                    if quirks.acts_in(text, spans=bool(getattr(type(result), "SPEECH", False))):                    # (f848, f913) a stage direction in brackets, whole or leading or trailing, is read on the page as a deed, never said
                         reason = f"{(who + ': ') if who else ''}{bracket_reason(type(result))}"
                         _count("bracketed", counted)
                         break
@@ -439,8 +444,9 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                     _log(task, attempt, elapsed, messages, raw, None, usage, shape=form, **earlier)
                 audit.record(task, attempt, elapsed, messages, raw, None, typed, config.MODEL, **earlier)
                 from engine import guard, hygiene, names
-                if as_written is not result:                             # (f837) the escapes counted on an answer taken, as dashes are
-                    hygiene.REPAIRS["backslash"] += sum(a != b for a, b in zip(hygiene.prose_of(as_written), hygiene.prose_of(result)))
+                if as_written is not unescaped:                          # (f837) the escapes counted on an answer taken, as dashes are
+                    hygiene.REPAIRS["backslash"] += sum(a != b for a, b in zip(hygiene.prose_of(as_written), hygiene.prose_of(unescaped)))
+                hygiene.count_mends("joined", unescaped, result)         # (f920) ...and the joined words, apart from a leak the screen mends ("id")
                 result = _mended(task, result, "dashes", lambda r: hygiene.undash_answer(task, r))   # (f396, f403) no dashes in the story
                 try:
                     if guard.guarded(task):                              # (f412) a name it was told, written wrong ('Zorra' for Zurra)

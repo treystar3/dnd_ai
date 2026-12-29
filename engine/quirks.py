@@ -571,9 +571,94 @@ def acted_words(paragraph: str) -> str:
     return p
 
 
-def acts_in(speech: str) -> bool:
-    """(f848) Spoken words holding a paragraph the page would read as what someone does: never a speech's."""
-    return any(acted(p) for p in (speech or "").split("\n"))
+def _first_pair_end(p: str) -> int:
+    """Index of the bracket that closes the one p opens with, or -1."""
+    depth = 0
+    for i, c in enumerate(p):
+        depth += (c == "(") - (c == ")")
+        if depth == 0:
+            return i
+    return -1
+
+
+FIRST_PERSON = {"i", "i'm", "i'll", "i've", "i'd", "we", "we're", "we'll", "we've", "me", "my", "our"}
+
+
+def _is_span(inner: str) -> bool:
+    """(f913) A bracketed span a speaker may be doing, not saying: a word of two letters or more, and not their own first-person aside."""
+    first = (inner.split() or [""])[0].lower().replace("\u2019", "'").strip(".,;:!?\"")
+    return bool(re.search(r"[A-Za-z]{2,}", inner)) and first not in FIRST_PERSON
+
+
+def _stage_sentence(span: str, who: str) -> str:
+    """(f913) A span shown as narration is framed as a gesture is: the speaker as its subject, a full stop."""
+    w = span.strip().rstrip(".!?").strip()
+    who = who[:1].upper() + who[1:]
+    if not w[:1].isupper() and who:
+        w = f"{who} {w}"
+    return f"{w[:1].upper()}{w[1:]}."
+
+
+def _unquoted(words: str) -> str:
+    """(f913) Words already wrapped in one pair of quotation marks lose it: the page puts its own pair on."""
+    if len(words) > 1 and words[0] in "\"\u201c" and words[-1] in "\"\u201d" and not re.search("[\"\u201c\u201d]", words[1:-1]):
+        return words[1:-1].strip()
+    return words
+
+
+def stage_parts(paragraph: str, who: str = "") -> list[tuple[str, str]]:
+    """(f913) One paragraph as the page shows it: [("narration", what they do), ("speech", what they say)], in order. A wholly bracketed
+    paragraph is narration (f848). A bracketed span leading words that begin a new sentence is split off, and so is one trailing words
+    that end a sentence; a bracket inside a sentence stays speech. An empty span is dropped. (f913) hygiene.STAGE (f449) already deletes a
+    punctuated sentence in brackets at the gate ("(He looks away.) Fine."); the unpunctuated one reaches here and is shown as what they do."""
+    p = (paragraph or "").strip()
+    if not p:
+        return []
+    if acted(p):
+        w = acted_words(p)
+        return [("narration", w)] if w else []
+    parts, tail = [], None
+    if p.startswith("("):
+        e = _first_pair_end(p)
+        rest = p[e + 1:].strip() if e > 0 else ""
+        inner = acted_words(p[:e + 1]) if e > 0 else ""
+        if rest and not rest[0].islower() and rest[0] not in ",;:)":
+            if not inner:
+                p = rest
+            elif _is_span(inner):
+                parts.append(("narration", _stage_sentence(inner, who)))
+                p = rest
+    if p.endswith(")"):
+        d, k = 0, -1
+        for i in range(len(p) - 1, -1, -1):
+            d += (p[i] == ")") - (p[i] == "(")
+            if d == 0:
+                k = i
+                break
+        head = p[:k].rstrip() if k > 0 else ""
+        inner = acted_words(p[k:]) if k > 0 else ""
+        if head and head[-1] in ".!?\u2026\"\u201d" and acted(p[k:]) and (not inner or _is_span(inner)):
+            p = head
+            if inner:
+                tail = ("narration", _stage_sentence(inner, who))
+    p = _unquoted(p)
+    if p:
+        parts.append(("speech", p))
+    if tail:
+        parts.append(tail)
+    return parts
+
+
+def shown_lines(text: str, speaker: str = "") -> list[tuple[str, str]]:
+    """(f913) What the page shows for a line said under a name, as (kind, words) in order: the one split the console and the
+    interpreter's context both read."""
+    return [part for para in (text or "").strip().split("\n") for part in stage_parts(para, speaker)]
+
+
+def acts_in(speech: str, spans: bool = True) -> bool:
+    """(f913) Spoken words the page would show, even in part, as what someone does (a bracketed paragraph, or a span leading or trailing
+    the words): never a speech's, so it is sent back once and the second answer stands (doc 37)."""
+    return any(acted(p) if not spans else any(kind == "narration" for kind, _ in stage_parts(p)) for p in (speech or "").split("\n"))
 
 
 NOT_A_GESTURE = re.compile(r"[()\[\]{}<>:\u201c\u201d\u2018]|(?<![A-Za-z])['\u2019]")

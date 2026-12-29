@@ -24,7 +24,7 @@ from scenes.mentor_actions import MentorActions
 from scenes.stats_actions import StatsActions
 from scenes.banter_actions import BanterActions
 from scenes.quirk_actions import QuirkActions
-from engine import encounters
+from engine import arcs, encounter_prose, encounters
 from engine import regard                                   # (f480) what each person makes of each character
 from core.interrupts import Interrupt                      # (f449) stopped on purpose: let through, never rolled back as a fault
 
@@ -3894,7 +3894,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 hunt = me.hunt or {}
                 if (intent._viewer != self.acting or me.location != intent._place or
                         choice.quarry and intent._subjects != self.watch_subjects(hunt)):
-                    self.refuse(encounters.CREATURE_RULES["observation"]["lost_tracks" if intent._trail else "lost"], needed_by_rest=True)
+                    self.refuse(encounters.CREATURE_RULES["observation"]["lost_tracks"] if intent._trail else encounter_prose.lost_line(len(intent._subjects), intent._person), needed_by_rest=True)
                     return
                 duration = getattr(intent, "_repeat_minutes", None)
                 if duration is None:
@@ -4023,10 +4023,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def scrub_markup(self, text: str, plan: list) -> list | None:
         if not markup.has_markup(text):
             return None
+        emptied = set()
         for a in plan:
             if a.speech:
+                had = a.speech.strip()
                 a.speech = markup.scrub_speech(a.speech, text)
-        return [a for a in plan if not (a.kind == "talk" and not a.speech)] or plan
+                if had and not a.speech and a.kind == "talk":
+                    emptied.add(id(a))          # (f915) only a talk the scrub emptied goes; one read wordless is markup.spoken's to word
+        return [a for a in plan if id(a) not in emptied] or plan
 
     @staticmethod
     def wordless_talk(text: str, plan: list) -> list:
@@ -5122,6 +5126,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                         step._place = me.location
                         step._subjects = self.watch_subjects(me.hunt or {})
                         step._trail = bool(sign)
+                        step._person = getattr(self.world.bestiary.get((me.hunt or {}).get("creature")), "category", "") in arcs.A["people_categories"]  # (f917)
                         duration = step.choice.duration_source
                         if duration and clock.sourced_wait(duration, duration, self.minutes) is None:
                             actions = []
@@ -5560,14 +5565,18 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f825) The words said aloud in this step (markup.spoken, decided once), "" when none, kept on the step's operation for what
         the talk writes after it (engine/operation.py wordless)."""
         from engine import operation
-        return operation.spoke(markup.spoken(intent, text))
+        return operation.spoke(self.words_said(intent, text))
+
+    def words_said(self, intent, text: str) -> str:
+        """(f915) markup.spoken for the step being done (rest_of_plan): a quoted span another step of the line says is that step's."""
+        return markup.spoken(intent, text, [getattr(s, "speech", "") or "" for s in self.rest_of_plan()])
 
     def forced_talk(self, intent, text: str) -> None:
         """(f824) A talk that lays hands on someone is a deed: the act rules it and the law judges it from what the ruling did, before
         anyone answers; the words said, if any, are answered after, only when the deed was done (a partial is done, roughly: its telling
         lets them speak, a failure's does not) and did not halt the line, and the person is still here."""
         from engine import act, operation
-        said = markup.spoken(intent, text)
+        said = self.words_said(intent, text)
         here = any(n.id == intent.target for n in self.present)
         degree = act.act(self, self.acting, intent.summary or text, text, giver=self.acting)
         fought = self.after_force(intent, text)
@@ -5686,7 +5695,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if private:
                 self.hire_talk(hire, words, audience=(private.listener,), recipients=(private.listener,))
             else:
-                self.hire_talk(hire, words)
+                self.hire_talk(hire, words, tended=self.tend_when_asked(hire, words))    # (f911) a heal asked through the talk step is done too
             return
         target_id = intent.target if intent.target not in ("", "none", "null") else ""
         if target_id and not any(n.id == target_id for n in self.present) and not self.store.npc_exists(target_id):
@@ -6122,6 +6131,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             from engine import purse                                     # (f875) what no passage told `who` yet, as decided() filters, once
             ctx = ctx + [purse.P["earlier_heard"] + " ".join(heard)]
             bearing, knows = bearing + ctx[-1:], knows + ctx[-1:]
+        from engine import owed
+        between = owed.lines(self, who, npc)                             # (f910) what is still owed between them, and what this turn did not do
+        ctx, bearing, knows = ctx + between, bearing + between, knows + between
         town = pulse.town_of(self.world, self.player.location)
         view = truth.scene_of(self).view(truth.viewer_for_npc(npc, self.world), "townsfolk").asking(speech)      # (f375) the streets when asked
         checks = self.speech_checks(npc, who, view)                     # (f486) the town's list and the board in full only when the line is
@@ -6499,6 +6511,32 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def named_ability(self, abilities, text, ability_id=""):
         return next((ability for ability in abilities if ability.id == ability_id or ability.name.lower() in text.lower()), None)
 
+    def brought_ability(self, actor_id: str, intent: ActionIntent, text: str) -> tuple:
+        """(f916) The ability a step names among those this character brought, for every handler that takes one, as (ability, left,
+        why): the ability found; else the one left in the book, with why it is refused; else why a name they do not have is refused;
+        (None, None, "") when the step names none of theirs."""
+        from engine import loadout
+        c = self.player_of(actor_id).character
+        brought = loadout.prepared(c)
+        ability = next((a for a in brought if a.id == intent.ability), None) or self.named_ability(brought, text)
+        if ability:
+            return ability, None, ""
+        left = self.named_ability(loadout.book(c), text, intent.ability)
+        if left is not None:
+            return None, left, f"{left.name} is in your book, but you did not bring it. (#book to see what you bring; #prepare to change it, out of a fight, once a day.)"
+        named = (intent.ability or "").strip()
+        if named and not any(named.lower() in (a.name.lower(), a.id.lower()) for a in c.actives):
+            return None, None, f"You don't have an ability called '{named}'."
+        return None, None, ""
+
+    def ready_buff(self, actor_id: str, ability) -> None:
+        """(f916) A fighting buff named before a fight: it goes up as the fight this character starts begins (f248)."""
+        if ability.id not in self.queued_buffs:
+            self.queued_buffs.append(ability.id)
+        lead = self.player_of(actor_id).hunt
+        if lead and lead["stage"] == "sight" and ability.id not in lead.setdefault("buffs", []):
+            lead["buffs"].append(ability.id)
+
     def on_ability(self, intent: ActionIntent, text: str) -> None:
         from engine import quarry
         if intent.ability in quarry.PERKS:
@@ -6506,18 +6544,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         me = self.player_of(self.acting)
         c = me.character
-        from engine import field, loadout
-        brought = loadout.prepared(c)
-        ability = next((a for a in brought if a.id == intent.ability), None) or self.named_ability(brought, text)
-        left = self.named_ability(loadout.book(c), text, intent.ability)
-        if not ability and left is not None:
-            self.refuse(f"{left.name} is in your book, but you did not bring it. (#book to see what you bring; #prepare to change it, out of a fight, once a day.)")
+        from engine import field
+        ability, _, why = self.brought_ability(self.acting, intent, text)
+        if why:
+            self.refuse(why)
             return
         if not ability:
-            named = (intent.ability or "").strip()
-            if named and not any(named.lower() in (a.name.lower(), a.id.lower()) for a in c.actives):
-                self.refuse(f"You don't have an ability called '{named}'.")
-                return
             self.on_other(intent, text)
             return
         craft_words = ("craft", "forge", "smith", "make", "brew", "temper", "work the", "hammer", "sew", "tan", "cook")
@@ -6537,11 +6569,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 return
         if ability.context.value == "combat" and not lure:
             if self.wildlife and ability.effect.value == "buff":       # it goes up as the fight they start this turn begins (f248)
-                if ability.id not in self.queued_buffs:
-                    self.queued_buffs.append(ability.id)
-                lead = self.player_of(self.acting).hunt
-                if lead and lead["stage"] == "sight" and ability.id not in lead.setdefault("buffs", []):
-                    lead["buffs"].append(ability.id)
+                self.ready_buff(self.acting, ability)
                 console.note(f"You ready {ability.name}. It takes effect the moment you strike.")
                 return
             if self.wildlife:                                        # a fighting ability turned on something hostile starts the fight with it
@@ -6821,7 +6849,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 lead = self.keep_quarry(self.acting, "tracks", creature, encounters.group(self.place, creature, self.rng, me.quests))
                 lead["sought"] = seek.lower()
         if scope and not pick:
-            self.narrate("The hunter searches the area and finds no signs of the quarry they sought.", text)
+            self.narrate("A search of the area finds no signs of the quarry sought.", text)
             return
         clue = self.world.bestiary[pick].name.lower() if pick else ""
         self.narrate(f"The player spends {clue and 'a while '}searching but finds no creature this time. They do find "
@@ -6860,11 +6888,41 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 ids.append(a.id)
         return ids
 
+    def attack_opener(self, actor_id: str, intent: ActionIntent, opener: str, text: str) -> str | None:
+        """(f916) The first blow of a fight an attack is about to start: the opener given, else from the ability the reading names, found
+        as the ability path finds it. A fighting ability's id (one used in and out of a fight only when it strikes); "" for none named, a
+        buff (readied to go up as the fight begins), or a name no fight of theirs opens with (left unused: the attack is what was asked);
+        None when the ability is left in the book, refused and said, so no fight begins."""
+        if opener or not (intent.ability or "").strip():
+            return opener
+        from engine import quarry
+        if intent.ability in quarry.PERKS:
+            console.debug(f"the attack names {intent.ability}, a quarry perk and no ability: the attack goes ahead without it")
+            return ""
+        ability, left, why = self.brought_ability(actor_id, intent, text)
+        named = (intent.ability or "").strip().lower()
+        if left is not None and named in (left.id.lower(), left.name.lower()):     # (f916) only the one the reading names; any other is a plain attack (owner, 2026-12-15)
+            self.refuse(why)
+            return None
+        if ability is None or ability.context.value == "out_of_combat":
+            console.debug(f"the attack names {intent.ability}, no fighting ability brought: the attack goes ahead without it")
+            return ""
+        if ability.effect.value == "buff":
+            self.ready_buff(actor_id, ability)
+            return ""
+        if ability.context.value == "both" and ability.effect.value not in ("damage", "control"):
+            console.debug(f"the attack names {ability.name}, used in and out of a fight and no blow: the attack goes ahead without it")
+            return ""                                           # (f916) only a striking one is a fighting ability given a field use
+        return ability.id
+
     def on_attack(self, intent: ActionIntent, text: str, opener: str = "", how: str = "You attack") -> None:
         prisoner = self.prisoner_here(intent)
         # (f978) the captive the target names is the one struck, a creature in view or not; an ability's opening blow is the creature's
         named = prisoner is not None and intent.target == prisoner.id
         if self.wildlife and (opener or not named):
+            opener = self.attack_opener(self.acting, intent, opener, text)    # (f916) an attack that names an ability opens the fight with it
+            if opener is None:
+                return
             creature, enemies = self.wildlife
             lead = self.player_of(self.acting).hunt or {}
             self.queued_buffs = list(dict.fromkeys(self.queued_buffs + lead.get("buffs", [])))
@@ -6902,6 +6960,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             found = self.creature_named(roster, text)                    # (f685) the line's own words, when the target is no one here
         if not found:
             return False
+        opener = self.attack_opener(self.acting, intent, opener, text)      # (f916) settled before the search spends any time
+        if opener is None:
+            return True
         name = self.world.bestiary[found[0]].name
         console.note(f"No {name.lower()} is within reach just now, though they are about these parts. You go looking.")
         approach = ""

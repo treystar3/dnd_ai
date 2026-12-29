@@ -1,5 +1,5 @@
 """One hunter's current trail or sighting, carried by the character across turns and saves."""
-from engine import combat, encounters, features, ledger, quarry_evidence, streams
+from engine import arcs, combat, encounters, features, ledger, quarry_evidence, streams
 
 
 class HuntActions:
@@ -41,7 +41,8 @@ class HuntActions:
         row = None
         if creature and lead.get("place") == me.location:
             stage = "lost_tracks" if lead.get("stage") == "tracks" else "lost"
-            row = ledger.add("happened", of=who, place=me.location, quarry_stage=stage, species=creature.name, count=len(lead.get("foes", [])))
+            row = ledger.add("happened", of=who, place=me.location, quarry_stage=stage, species=creature.name, count=len(lead.get("foes", [])),
+                             person=creature.category in arcs.A["people_categories"])
         quarry_evidence.lost_sight(self, who)
         me.hunt = None
         self._trail = self.wildlife = self.wildlife_at = None
@@ -74,7 +75,7 @@ class HuntActions:
         self.keep_quarry(who, "sight", creature, foes, followed=followed)
         names = ", ".join(combat.plain_name(e.name) for e in foes)
         hurt = ", ".join(f"{combat.who(e)}: {combat.condition(e)}" for e in foes if e.hp < e.max_hp)
-        event = (f"{how} The hunter sees {names} at a distance, before engaging them."
+        event = (f"{how} {names} in sight at a distance, not yet engaged."
                  + (f" Wounds still visible: {hurt}." if hurt else ""))
         if self.buffering:
             self.narrate(event, self.last_text)

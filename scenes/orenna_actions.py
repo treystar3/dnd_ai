@@ -287,7 +287,8 @@ class OrennaActions:
 
     def orenna_finish(self) -> None:
         B = O["blessing"]
-        self.orenna_say("Odrin Kesh", O["confront"]["after"][1:])
+        for line in O["confront"]["after"][1:]:
+            self.tell(line)                                         # (f913) told, not said: no one speaks under a name here
         self.tell(O["confront"]["after"][0])
         self.advance(8 * 60)
         self.tell(B["arrive"].strip())

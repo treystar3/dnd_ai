@@ -530,22 +530,31 @@ class InventoryActions:
         asked = (name or "").strip().lower()
         return next((k for k in self.player_of(self.acting).character.key_items if k.name.lower() == asked), None)
 
-    def find_key(self, name: str) -> KeyItem | None:
-        if key := self.named_key(name):
+    def find_key(self, item: str, line: str = "") -> KeyItem | None:
+        """The acting character's key item the reader's item phrase names, its own name first (f1058), then ranked as doc 72 B1 ranks
+        (engine/holding.py); with no item, the typed line read as before. None when none is."""
+        from engine import holding
+        if key := self.named_key(item):
             return key
-        bare = re.sub(r"^(?:the|my|a|an)\s+", "", name.strip().lower())
-        words = [w.rstrip("s") for w in name.lower().split() if w not in ("the", "my", "a", "an", "of")]
-        best, score = None, (False, 0)
-        for k in self.player_of(self.acting).character.key_items:
-            label = k.name.lower()
-            hit = (label == bare, sum(1 for w in words if w and w in label))
-            if hit > score:
-                best, score = k, hit
-        return best
+        keys = holding.reach(self, self.acting, ("key",))
+        if not item:
+            # (f919) a whole line keeps any shared word until doc 72's D9 rules how a line is matched
+            words = [w.rstrip("s") for w in line.lower().split() if w not in ("the", "my", "a", "an", "of")]
+            best, score = None, 0
+            for k in (r.thing for r in keys):
+                hit = sum(1 for w in words if w and w in k.name.lower())
+                if hit > score:
+                    best, score = k, hit
+            return best
+        asked = holding.words(item)
+        # (f919) every word said is a word of the name: one shared word ("guild") gave the badge for the dispatch
+        named = [r for r in keys if asked and asked <= holding.words(r.name)]
+        found = holding.resolve(named, item)
+        return found.ref.thing if found.ref else None
 
-    def refuse_key(self, name: str, what: str, named=False) -> bool:
+    def refuse_key(self, item: str, what: str, line: str = "", named=False) -> bool:
         """If the player names a key item for something key items can't do, say so. Returns True if refused. named: only by its own name."""
-        key = self.named_key(name) if named else None if inv.find(self.pack, name) else self.find_key(name)
+        key = self.named_key(item) if named else None if inv.find(self.pack, item or line) else self.find_key(item, line)
         if key:
             self.refuse(f"{cap_first(key.name)} is a {'quest' if key.kind == 'quest' else 'key'} item. You can't {what} it.")
             return True
@@ -660,7 +669,7 @@ class InventoryActions:
     def on_discard(self, intent, text: str) -> None:
         if self.held_off(intent, text):
             return
-        key = self.find_key(intent.item or text)
+        key = self.find_key(intent.item, text)
         if not key:
             self.on_drop(intent, text, missing="You don't have that.")
             return
@@ -692,7 +701,7 @@ class InventoryActions:
 
     def on_show(self, intent, text: str) -> None:
         npc = next((n for n in self.present if n.id == intent.target), None) or self.partner
-        key = self.find_key(intent.item or text)
+        key = self.find_key(intent.item, text)
         thing = (f"{key.name} ({key.description})" if key else
                  (lambda i: f"{items.display_name(i)} ({items.summary(i)})" if i else "")(inv.find(self.pack, intent.item or text)))
         if not thing:
@@ -951,7 +960,7 @@ class InventoryActions:
             self.drop_object(words, text)
             return
         pieces = inv.take_pieces(pack, choice.item, max(1, intent.count)) if choice.item else []
-        if not pieces and (self.refuse_key(words, "drop") or self.drop_object(words, text)):
+        if not pieces and (self.refuse_key(intent.item, "drop", clause) or self.drop_object(words, text)):
             return
         if not pieces:
             self.refuse(missing)
@@ -1414,7 +1423,7 @@ class InventoryActions:
         npc = next((n for n in self.present if n.id == intent.target), None) or \
             (self.partner if self.partner in self.present else None)
         if not npc:
-            key = self.find_key(intent.item or text)
+            key = self.find_key(intent.item, text)
             if key and key.for_whom:
                 npc = next((n for n in self.present if self.meant_for(n, key, self.acting)), None)
         if not npc or npc not in self.present:
@@ -1432,7 +1441,7 @@ class InventoryActions:
         if self.coin_word(named) and selected is None:
             self.pay_with_coins(intent, text, npc)
             return
-        key = None if selected else self.find_key(intent.item or self.lot_clause(intent, text))
+        key = None if selected else self.find_key(intent.item, self.lot_clause(intent, text))
         if key and not self.delivers(self.acting, npc, key):   # (f845) a key item is shown to anyone it is not meant for, never lost on a word
             intent.kind, intent.target = "show", npc.id
             self.on_show(intent, text)
@@ -1441,6 +1450,9 @@ class InventoryActions:
             c = self.player.character
             c.key_items.remove(key)
             operation.transfer(self.acting, "out", key.name)
+            from engine import reply as reply_rules
+            ledger.add("given", of=self.acting, to=npc.id, item=key.id, count=1, told=True,   # (f910) the one it was meant for reads it as decided
+                       say=reply_rules.R["owed"]["delivered"].format(name=npc.label(self.acting), item=key.name))
             day = clock.day(self.minutes)
             regard.step(npc, self.acting, R["gift_trust"] + 1, cause="a gift", minute=self.minutes)   # (f480) (f845) only ever delivered
             c.item_history.append(f"Delivered {key.name} to {npc.name}, as {key.source} asked (day {day}).")
@@ -1609,6 +1621,8 @@ class InventoryActions:
         operation.transfer(who, "out", inv.label(item))
         self.notice(Gift(minute=self.minutes, place=player.location, witnesses=(npc.id,), npc=npc.id, name=npc.label(who),
                          item=self.counted(item, n), count=n), npc)
+        ledger.add("given", of=who, to=npc.id, item=item.uid, count=n, lots=[i.uid for i in moved],    # (f910) every gift that stands, any route
+                   say=f"The player gave {self.counted(item, n)} to {npc.label(who)}.", told=True)
         console.ledger(f"Gave {inv.label(item, origin=True)} to {npc.label(who)}.")
         intent.target = npc.id
         intent.speech = (intent.speech.strip() + " " if intent.speech.strip() else "") + f"[They hand you {self.counted(item, n)}, asking nothing for it.]"
@@ -1624,7 +1638,7 @@ class InventoryActions:
         pack = player.character.inventory
         clause = self.lot_words(intent, text)
         choice = inv.select_lot(pack, intent.item, clause=clause, world=self.world)
-        if not choice.item and not choice.refusal and self.refuse_key(intent.item or clause, "store"):
+        if not choice.item and not choice.refusal and self.refuse_key(intent.item, "store", clause):
             return
         if not self.can_store():
             self.refuse("There's no item box here.")
@@ -2007,7 +2021,7 @@ class InventoryActions:
             return
         item = choice.item
         if not item:
-            if self.refuse_key(intent.item or clause, "sell"):
+            if self.refuse_key(intent.item, "sell", clause):
                 return
             worn = equipment.find(self.player_of(self.acting).character, intent.item or clause, "equipped")
             self.refuse(f"{cap_first(items.display_name(worn))} is equipped. Unequip it first." if worn else "You aren't carrying that.")

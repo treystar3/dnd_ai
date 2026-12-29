@@ -117,8 +117,7 @@ class CheckActions:
                     self.pending_check = self.social_outcome(check, degree, npc)
                 if intent.kind != "talk":
                     intent.kind, intent.target = "talk", npc.id
-                    from scenes import markup
-                    intent.speech = markup.spoken(intent, text)       # (f824) what was said, decided once
+                    intent.speech = self.words_said(intent, text)     # (f824) what was said, decided once
                 handled = False
             elif check == "insight":
                 if not npc:

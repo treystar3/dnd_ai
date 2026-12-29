@@ -119,6 +119,7 @@ class Creature(BaseModel):
     group: tuple[int, int] = (1, 1)
     colonies: bool = False
     unique: bool = False
+    kept: bool = False  # (f917) an animal people keep: approached and touched without a Stealth roll
     roster: bool = True
     family: str = ""
     attacks: list[str] = []

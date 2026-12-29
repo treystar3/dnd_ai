@@ -634,7 +634,7 @@ def check() -> list[str]:
     from engine import observation_answers
     bad.extend(observation_answers.problems(_load("data/rules/voice.yaml").get("observation_answers")))
     observation = _load("data/rules/creatures.yaml").get("observation", {})
-    for key in ("tracks", "lost_tracks", "lost", "close", "distant", "asleep_one", "asleep_many", "awake_one", "awake_many"):
+    for key in ("tracks", "lost_tracks", "lost_one", "lost_many", "close", "distant", "asleep_one", "asleep_many", "awake_one", "awake_many"):
         template = observation.get(key) if isinstance(observation, dict) else None
         try:
             fields = {name for _, name, _, _ in Formatter().parse(template or "") if name is not None}
@@ -972,6 +972,7 @@ def check() -> list[str]:
             need(False, f"improv.yaml {k_}: {e_}")
     _pw = _load("data/rules/guild.yaml").get("payer_words") or {}                        # (f694)
     need(all(_pw.get(k) for k in ("guild", "asker")), "guild.yaml payer_words: needs guild and asker")
+    bad += finishes_problems()                                                            # (f918) what finishes each asked kind
     bad += trial_problems()                                                               # (f771) who stands in a trial
     for t_ in Q.get("in_need", {}).get("kind", []) + Q.get("in_need", {}).get("hard", []):
         need(t_ in Q.get("blueprints", {}), f"quirks.yaml in_need: '{t_}' is not a temperament")
@@ -1062,6 +1063,9 @@ def check() -> list[str]:
     need(isinstance(_cd.I.get("before_a_called_name"), list) and _cd.I["before_a_called_name"]
          and all(isinstance(w, str) and re.fullmatch(r"[a-z']+(?: [a-z']+)*", w) for w in _cd.I["before_a_called_name"]),
          "interpret.yaml: before_a_called_name is a list of lower case words, the ones that may open a sentence before a called name (f841)")
+    for key in ("tag_who", "speech_opens", "tag_joins"):                 # (f914) said_only's small words
+        need(isinstance(_cd.I.get(key), list) and _cd.I[key] and all(isinstance(w, str) and re.fullmatch(r"[a-z']+", w) for w in _cd.I[key]),
+             f"interpret.yaml: {key} is a list of lower case words (f914: what may follow a speech tag, and what joins two verbs)")
     from engine import severity as _sv
     SVD = _sv.SV
     need(set(SVD.get("level") or {}) == {"light", "personal", "heavy"} and all(set(row) == {"self", "close", "known", "distant"}
@@ -1304,6 +1308,14 @@ def goods_problems(G: list | None = None) -> list[str]:
     return bad + [f"goods.yaml {g.get('id')}: a food must say what it restores, each share above 0"
                   for g in rows or [] if g.get("kind") == "food" and not (isinstance(g.get("restores"), dict) and g["restores"]
                   and all(isinstance(v, (int, float)) and v > 0 for v in g["restores"].values()))]
+
+
+def finishes_problems(G: dict | None = None) -> list[str]:
+    """(f918) Every kind the stakes call is told about (one with an issuers entry) has a line for what finishes it, and every line is a real kind."""
+    G = _load("data/rules/guild.yaml") if G is None else G
+    fin, asked = G.get("finishes") or {}, G.get("issuers") or {}
+    bad = [f"guild.yaml finishes: '{k}' has issuers but no line for what finishes it" for k in asked if not (isinstance(fin.get(k), str) and fin[k].strip())]
+    return bad + [f"guild.yaml finishes: '{k}' is not a kind in kinds" for k in fin if k not in (G.get("kinds") or {})]
 
 
 def trial_problems(T: dict | None = None) -> list[str]:

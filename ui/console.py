@@ -400,13 +400,14 @@ def print(*args, sep: str = " ", end: str = "\n", flush: bool = False) -> None:
 @_out
 def say(text: str = "", speaker: str = "", gesture: str = "", more: tuple = (), named: bool | None = None) -> None:
     """Speech under the speaker's name. A paragraph wrapped in parentheses is what they do, not what they say: it is shown as such
-    between the spoken parts (f277), in the card's brackets (f1051). (f848) `gesture` (its words) and the (gesture, words) beats in `more` are framed by the door."""
+    between the spoken parts (f277), in the card's brackets (f1051), and (f913) so is a bracketed span that opens or closes a spoken one.
+    (f848) `gesture` (its words) and the (gesture, words) beats in `more` are framed by the door."""
     from engine import quirks
-    paras = [(p.strip(), quirks.acted(p.strip())) for p in text.strip().split("\n") if p.strip()]
-    if paras and all(done for _, done in paras):
-        _prose("\n".join(quirks.acted_words(p) for p, _ in paras))
+    parts = quirks.shown_lines(text, speaker)
+    if parts and all(what == "narration" for what, _ in parts):
+        _prose("\n".join(words for _, words in parts))
     else:
-        _card(speaker, [(f"({quirks.acted_words(p)})" if done else p, done) for p, done in paras])
+        _card(speaker, [(f"({words})", True) if what == "narration" else (words, False) for what, words in parts])
 
 
 def _prose(text: str) -> None:

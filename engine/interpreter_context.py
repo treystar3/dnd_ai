@@ -57,11 +57,8 @@ def page(calls, *, price_note="", support_note=""):
                     out.append(("narration", excerpt(f"{speaker} {gesture}", limit)))
             else:
                 speaker = arg(1, "speaker")
-                for para in arg(0, "text").splitlines():
-                    if quirks.acted(para):
-                        out.append(("narration", excerpt(quirks.acted_words(para), limit)))
-                    elif para.strip():
-                        out.append(("speech", excerpt(f"{speaker}: {para}" if speaker else para, limit)))
+                for what, words in quirks.shown_lines(arg(0, "text"), speaker):      # (f913) the page's split
+                    out.append((what, excerpt(f"{speaker}: {words}" if speaker and what == "speech" else words, limit)))
                 continue
             if speech:
                 out.append(("speech", excerpt(f"{speaker}: {speech}" if speaker else speech, limit)))

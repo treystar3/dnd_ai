@@ -287,7 +287,8 @@ def build_paths(store, world, state, proposed, thread: dict, contract_posted: bo
         elif p.kind == "clear" and p.target in world.places and world.places[p.target].danger:
             add({"id": f"clear_{p.target}", "name": p.name, "how": p.how, "kind": "clear", "target": p.target, "spawn": "", "done": False})
         elif p.kind == "find" and p.target in world.places and world.places[p.target].type != "road":
-            add({"id": f"find_{p.target}", "name": p.name, "how": p.how, "kind": "find", "target": p.target, "spawn": "", "done": False})
+            add({"id": f"find_{p.target}", "name": p.name, "how": p.how, "kind": "find", "target": p.target, "spawn": "", "done": False,
+                 **({"object": p.object.strip()} if p.object.strip() else {})})      # (f912) the thing found, laid on the ground when it is
         elif p.kind == "contract" and contract_posted:
             add({"id": "contract", "name": p.name, "how": p.how, "kind": "contract", "target": "", "spawn": "", "done": False})
     if contract_posted:
