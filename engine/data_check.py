@@ -637,6 +637,8 @@ def check() -> list[str]:
     owned_in = creature_rules.get("owned_in")
     need(isinstance(owned_in, list) and bool(owned_in) and set(owned_in) <= set(_load("data/world/world.yaml")["biomes"]),
          "creatures.yaml owned_in: a list of biomes from world.yaml (f1063)")
+    signs = creature_rules.get("signs")
+    need(isinstance(signs, list) and bool(signs) and all(isinstance(x, str) and x.strip() and x == x.lower() for x in signs), "creatures.yaml signs: words in small letters (f1114)")
     observation = creature_rules.get("observation", {})
     for key in ("tracks", "lost_tracks", "lost_one", "lost_many", "close", "distant", "asleep_one", "asleep_many", "awake_one", "awake_many"):
         template = observation.get(key) if isinstance(observation, dict) else None

@@ -96,6 +96,27 @@ _PRINTS = re.compile(r"(?:^|\b(?:follow|following|read|find|for)\s+)(?:(?:the|an
                      r"(?:tracks?|prints?|signs|trail)\b(?:\s+(?:in|on|across|through|here|nearby)\b.*)?[.!? ]*$", re.I)
 
 
+_SIGNS = re.compile(rf"(?P<kind>(?:(?!(?:my|your|his|her|their|our)\b)[\w-]+ ){{0,3}})(?:{'|'.join(map(re.escape, CREATURE_RULES['signs']))})s?(?: (?:of|from) (?P<whose>.+)| (?:on|in|as|along|by|near|around|here|left|that|which)\b.*)?", re.I)
+
+
+def signs_of(world, thing: str, quarry: str) -> bool:
+    """(f1114) Whether what a look is for, as the reader names it, is what this creature leaves behind it: "fur", "a print as wide as my palm", "signs of
+    them". Not somebody's own ("her hair"), nor what is said to be of anything else."""
+    said = _SIGNS.fullmatch(" ".join(thing.split()).strip(" .?!"))
+    if not said:
+        return False
+    if re.fullmatch(r"(?:it|them|those|(?:the|an?|any) (?:pack|quarry|beasts?|animals?|creatures?))", said["whose"] or "it", re.I) and not said["kind"].strip():
+        return True
+    kinds = matching(world, list(world.bestiary), said["whose"] or said["kind"], whole_words=True)
+    return quarry in kinds if kinds else not said["whose"]
+
+
+def hunted_here(world, player) -> str:
+    """The creature of a hunt or bounty that this character holds for the place they stand in, while some are still to be found; "" for none."""
+    return next((q["creature"] for q in player.quests if q.get("kind") in ("hunt", "bounty") and q.get("place") == player.location
+                 and q.get("progress", 0) < q.get("count", 1) and q.get("creature") in world.bestiary), "")
+
+
 def search_subject(seek: str, text: str) -> str:
     """Read the object of an unfilled search before testing any of its words as creature names."""
     if not seek or re.match(r"^\s*(?:i|we)\b", seek, re.I):

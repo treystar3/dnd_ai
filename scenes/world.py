@@ -5560,6 +5560,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         if intent.seek and matters.try_find(self, text):          # (f317) looking for something, where a matter's find path points
             return
+        quarry = "" if self.wildlife or self.fresh_trail() else encounters.hunted_here(self.world, self.player_of(self.acting))
+        if quarry and encounters.signs_of(self.world, getattr(intent, "looks_for", "") or intent.seek, quarry):      # looks_for: f1052's slot, once it is here
+            from engine import notes
+            self.on_search(intent.model_copy(update={"kind": "search", "seek": notes.quarry_word(self.world, quarry)}), text)      # (f1114) a look for its signs is the search for it
+            return
         self._looking = True                                                     # (f380) a look sees the whole room, an arrival or not
         room = (" The player has rented a small room upstairs here; if their words take them to it, describe the "
                 "room - simple, private, theirs for the night. " if self.has_room() else "")

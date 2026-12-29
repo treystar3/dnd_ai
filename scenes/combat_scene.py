@@ -1036,10 +1036,9 @@ class CombatScene:
         hurt Odly?"), is theirs. One that only speaks of them ("Odly's clear!") may be the word."""
         her = self.fight.mentor_ally
         allies = [a for a in self.fight.allies() if a is not her]
-        forms = {x for a in allies for x in (a.name.lower(), a.name.split()[0].lower(), *self.known_forms(allies).get(a.id, ()))}
-        ends = re.search(r"([\w' -]+?)\W*$", text.lower())
-        called = bool(ends) and any(ends[1].endswith(" " + x) for x in forms)
-        return "?" in text and called or intent.target in {a.id for a in allies} and "?" in text
+        forms = "|".join(re.escape(x) for a in allies for x in (a.name, a.name.split()[0], *self.known_forms(allies).get(a.id, ())))
+        asks = re.search(rf"(?P<called>\b(?:{forms}))?\W*\?\W*$", text, re.I) if allies else None
+        return bool(asks) and (bool(asks["called"]) or intent.target in {a.id for a in allies})
 
     def stand_clear(self, text: str, who: str) -> None:
         """(f1057) Once the one who waits on a word has it (combat.clear_to_strike), the round is fought at once, the character on their guard."""
