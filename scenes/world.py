@@ -1113,8 +1113,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.ensure_homes(record)
         for record in records:
             self.ensure_road_place(record)
-        from scenes import shared_road
-        shared_road.restore(self)                    # (c198) Turning off enrollment must not erase a saved place.
         self.ensure_discoveries()
         self.place_dungeons(self.store.load_dungeons())
         for record in records:
@@ -1172,10 +1170,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.store.find_operation(op_id) is not None:
             console.debug("the world's opening stands from the last open: not run again")
         else:
-            with self.input("#start", "opening"), self.operation("world:open", "#start", world=True, op_id=op_id) as opening:
-                if config.SHARED_CONSEQUENCES and opening.steps == 0:
-                    from scenes import shared_road
-                    shared_road.enroll(self)
+            with self.input("#start", "opening"), self.operation("world:open", "#start", world=True, op_id=op_id):
                 self.stand_on_map()                                          # (f736) first: the pulse may read the record again
                 self.ensure_dungeons()
                 self.ensure_field_uses()
@@ -1257,9 +1252,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                             from engine import interpreter_context
                             record = records[order[op_id]]
                             proof = record.get("purchase_authority") or {}
-                            support_note = record.get("support_note") if record.get("actor") == self.acting else ""
-                            excerpts.extend(interpreter_context.page([(name, args, kwargs)], price_note=proof.get("price_note"),
-                                                                      support_note=mended(support_note)))
+                            excerpts.extend(interpreter_context.page([(name, args, kwargs)], price_note=proof.get("price_note")))
 
                 calls = entry.get("calls")
                 if calls is None:                                          # an entry from before the calls were kept: its lines, as narration
@@ -1557,7 +1550,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def customer_rows(self, actor_id: str, command: str):
         if command == "useitem":
             return self.store.character_rows(actor_id)
-        if self.store.versioned_actor_rows or config.INVESTIGATION_EVIDENCE or (actor_id != FIRST and self.store.player_text(actor_id) is not None):
+        if config.INVESTIGATION_EVIDENCE or (actor_id != FIRST and self.store.player_text(actor_id) is not None):
             return self.store.character_rows(actor_id)
         if inv.RULES["verify_purchase_authority"] or inv.RULES["bind_typed_trades"] or (inv.RULES["bind_shop_clicks"] and
                 command in (*self.SHOP_VIEWS, "shopbuy", "shopsell", "deal", *self.MENU_COMMANDS, "quit")):
@@ -2088,13 +2081,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     getattr(console, name)(*a, **k)
                 if owner and self.input_count:
                     from engine import interpreter_context
-                    price_note = support_note = ""
+                    price_note = ""
                     if name == "note":
                         op = next((entry for entry in reversed(self.line_ops) if entry.id == owner), None)
                         if op:
                             price_note = (op.purchase_authority or {}).get("price_note", "")
-                            support_note = op.support_note if op.actor == self.acting else ""
-                    excerpts = interpreter_context.page([(name, a, k)], price_note=price_note, support_note=support_note)
+                    excerpts = interpreter_context.page([(name, a, k)], price_note=price_note)
                     if excerpts:
                         self.store.remember_publication(self.acting, self.input_count[0], owner, excerpts)
 
@@ -2363,8 +2355,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             result = None
             try:
                 with self.operation(kind, text, where=where, world=world) as op:
-                    if self.store.versioned_actor_rows:
-                        self.store.require_current_player(self.player_of(self.acting), self.store.active_player_slot)
                     result = body(op)
             finally:
                 asked.end()
@@ -2440,7 +2430,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             local_journey.bind_dispatch(self, i, plan, text)
             if getattr(plan[i], "_local_route_blocked", False):
                 return True
-        if getattr(plan[i], "_support_choice", None) or material_declaration.blocked(self, plan[i]):
+        if material_declaration.blocked(self, plan[i]):
             return True
         if getattr(plan[i], "_named", "") is None:
             plan[i]._named = plan[i].target or ""          # (f824) before a prepare fills one in (a hand-in's payer), as run_step does
@@ -3695,12 +3685,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             counter = posted or counter_occurrence.coalesce(self, text, plan)
         pack_read = len(plan) == 1 and getattr(plan[0], "_pack_viewer", None) == self.acting
         material = plan if pack_read else counter
-        support = None
-        from scenes import shared_road
-        if shared_road.active(self) and material is None and not (asked or self.dropped_steps or self.let_go):
-            from scenes import support_actions
-            support = support_actions.prepare(self, text, plan)
-            material = support
         journey = None
         if (config.LOCAL_JOURNEY_AUTHORITY or config.SCOPED_JOURNEYS) and material is None and not asked:
             from scenes import local_journey
@@ -3732,7 +3716,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if material is not None:
             plan = material
             self.handled(text, "interpret", raw=raw_plan, final=[s.model_dump(exclude_defaults=True) for s in plan],
-                         audit=("support" if support is not None else "pack_observation" if pack_read else "posted_checkout" if posted else "counter_occurrence"
+                         audit=("pack_observation" if pack_read else "posted_checkout" if posted else "counter_occurrence"
                                 if counter else "local_journey" if journey is not None else "material_clauses"),
                          clauses=[getattr(s, "_source_clause", "") for s in plan],
                          interpreter=list(self.interpret_calls))
@@ -3819,10 +3803,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if not road_reading.fits(self, self.acting, intent, text):
                 act_outcome.unsupported(self, self.acting, None, [])
                 return
-        if getattr(intent, "_support_choice", None):
-            from scenes import support_actions
-            support_actions.execute(self, intent)
-            return
         if getattr(intent, "_pack_viewer", None) == self.acting:
             from scenes import pack_observation
             pack_observation.show(self, self.acting)
@@ -5004,12 +4984,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         species = visible or sign or lost
         contracts = [f"[{q['letter']}] {q['title']}" for q in self.player_of(self.acting).quests]
         extra = self.site_reading(self.acting)
-        from scenes import shared_road
-        if shared_road.active(self):
-            from engine import shared_support
-            from scenes import support_actions
-            if support_site := shared_support.site_at(self.store, here):
-                extra += support_actions.instructions(support_site)
         if any(self.acting in n.known_givers or self.acting in n.possession_givers.values()
                for n in self.present if not n.gone):
             extra += "\nFor talk about returning a possession, including a reported or conditional return, copy the item as named."
@@ -5478,23 +5452,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     return
                 console.note(B["around"].format(**say))
                 (route, walk), barrier, already = around, None, 0       # the walk out to a fork is not part of the way round
-        passage = None
-        from scenes import shared_road
-        enrolled = shared_road.active(self)
-        if enrolled:
-            passage = shared_road.encounter(self, route)
-            if passage and barrier:
-                segment = roads.edges(self.world, route, walk)
-                before = sum(m for _, _, m in segment[:passage.index]) + segment[passage.index][2] * passage.fraction
-                if self.barrier_minutes(segment, barrier) <= before:
-                    passage = None
-            if passage and not passage.assessment.admitted:
-                route, walk = shared_road.approach(self, route, passage)
-                barrier = None
-                if len(route) == 1:
-                    shared_road.acknowledge(self, passage)
-                    return
-                goal = goal or dest
         free = pulse.way_out(self.world, self.player.location)                 # (f390) a closure never shuts in whoever is already there
         near = self.near_end(self.here_stop()) if self.here_stop() else ""
         if near:
@@ -5536,15 +5493,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         else:
             walk, fatigue_factor = self.take_haste(walk)
         fatigue_factor *= self.take_swift(walk)
-        if not enrolled:
-            self.travel_fatigue(self.barrier_minutes(roads.edges(self.world, route, walk), barrier) if barrier else walk, fatigue_factor)
+        self.travel_fatigue(self.barrier_minutes(roads.edges(self.world, route, walk), barrier) if barrier else walk, fatigue_factor)
         self.leaving_stop(route, text)                      # (f427) the hazard ahead got past, and anyone in need walked past, seen
         self.see_off()                                      # (f1058) the hours spent here are asked of while they still stand here
         self.end_conversation()
         self.last_spoken = None
         console.debug(f"walking {walk} minutes: {' -> '.join(route)}" + (f" (to the barrier on {barrier[1]})" if barrier else ""))
-        self.run_journey(route, walk, text, events, barrier=barrier, goal=goal,
-                         fatigue_factor=fatigue_factor if enrolled else None, passage=passage)
+        self.run_journey(route, walk, text, events, barrier=barrier, goal=goal)
 
     def on_look(self, intent: ActionIntent, text: str) -> None:
         from engine import matters

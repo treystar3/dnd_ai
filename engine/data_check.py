@@ -818,10 +818,6 @@ def check() -> list[str]:
     from llm.contracts import WorldEffect as _WE
     import typing as _ty
     _pl = {p_["id"] for p_ in _load("data/world/places.yaml")}
-    from engine import shared_support
-    from scenes import support_actions
-    bad.extend(shared_support.problems(_load("data/rules/shared_support.yaml"), {row["id"] for row in _load("data/world/roads.yaml")}, _pl))
-    bad.extend(support_actions.problems())
     _cr = {c_["id"] for c_ in _load("data/world/bestiary.yaml")}
     for p_ in _th.problems({pr["id"]: pr for pr in _load("data/world/pressures.yaml")}, _ty.get_args(_WE.model_fields["kind"].annotation), _pl, _cr):
         need(False, p_)

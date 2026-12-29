@@ -6,7 +6,6 @@ from functools import lru_cache
 from engine import candidates, clock, exits, features, journey_clock, mapview, questions, roads
 from engine.roads import R
 from llm.gateway import LLMError
-from scenes import shared_road
 from ui import console
 
 SETTLEMENTS = ("city", "town", "village")
@@ -229,8 +228,6 @@ class ExitActions:
             self.travel_route(members[0]["to"], text)
             return
         fork = gp["fork_minutes"]
-        if shared_road.active(self):
-            fork = shared_road.fork_distance(self, top, gp)
         self.end_conversation()
         events = self.fork_walk(gp, top, fork, text, tell_fork=True) if fork else 0
         if events is None:
@@ -244,8 +241,7 @@ class ExitActions:
             self.travel_route(chosen["to"], text, already=fork, events=events)
             return
         self.ask_next("fork", "The road forks: " + "; ".join(exits.option_label(m) for m in members) + ". Which way?",
-                      top=top, dir=gp["dir"], text=text, events=events, tries=0,
-                      **({"walked": fork} if shared_road.active(self) else {}))
+                      top=top, dir=gp["dir"], text=text, events=events, tries=0)
 
     def on_answer_fork(self, asked: dict, text: str):
         """(f460) The answer at a fork: a road named or pointed at is taken (the walk out already made: already=fork), 'back' turns back
@@ -255,7 +251,7 @@ class ExitActions:
         gp = next((g for g in exits.groups(self.world, d["top"]) if g["dir"] == d["dir"]), None)
         if gp is None or len(gp["members"]) < 2:
             return None
-        members, fork = gp["members"], d.get("walked", gp["fork_minutes"])
+        members, fork = gp["members"], gp["fork_minutes"]
         if exits.wants_back(text):
             self.advance(fork, exert=True)
             console.note("You turn back and walk the way you came.")

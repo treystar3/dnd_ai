@@ -96,12 +96,10 @@ def item_problems(store, *, live_player=None, duplicate_ids=None) -> list[str]:
             bag(stock or [], f"{npc} stock")
 
         holders = store._db.execute("SELECT ref, kind, state, owner, place, json_extract(json, '$.data') FROM entities "
-                                    "WHERE kind IN ('support_carrier', 'object') OR (kind = 'stock' AND state = 'held')")
+                                    "WHERE kind = 'object' OR (kind = 'stock' AND state = 'held')")
         for ref, kind, state, owner, place, saved in holders:
             data = json.loads(saved) if saved else {}
-            if kind == "support_carrier":
-                bag(data.get("cargo", []), f"{ref} cargo")
-            elif kind == "stock":
+            if kind == "stock":
                 quantity(data.get("count"), f"held stock {ref}")
             elif state == "carried":
                 if not owner:

@@ -1,4 +1,4 @@
-"""(f935) The first character, under its default id and with versioned actor rows off (the single player's game), whose save row another
+"""(f935) The first character, under its default id (the single player's game), whose save row another
 writer re-saved as a different character mid-sitting: the next operation writes nothing over the newer row and a failed operation never
 loads the other character into the scene. The sitting ends at the main menu as f921 ends it for a renamed character.
 
@@ -10,10 +10,9 @@ loads the other character into the scene. The sitting ends at the main menu as f
 4. Negative control: a first character whose record never read a row (unsaved) plays a line, and the line stands.
 5. Same-id control: the row re-saved by the second connection under the SAME id with one field changed is not a lost row: the next
    typed line and the next #places stand, no ROW_LOST, no menu.
-6. Versioned actor rows on, the first character under its default id: the row re-saved under another id before a typed look.
-7. Re-entry through asked_operation: the line's operation stood down to ask the model outside, the row was taken over while it was
+6. Re-entry through asked_operation: the line's operation stood down to ask the model outside, the row was taken over while it was
    asked (no operation open), and the attempt run again meets it at its entry.
-8. The row taken over inside the operation, between the entry's read and the commit, by the second connection: what SQLite says to
+7. The row taken over inside the operation, between the entry's read and the commit, by the second connection: what SQLite says to
    the scene's write is the game's fault, rolled back, and give_back's reload meets the lost row.
 Run: python tools/sim/first_row_935_test.py"""
 import sys
@@ -78,7 +77,7 @@ def sitting(tag, rename=""):
     scene = game.reopen(opening=False)
     if tag != "opening":
         scene.opening()
-    assert scene.acting == (rename or FIRST) and not game.store.versioned_actor_rows
+    assert scene.acting == (rename or FIRST)
     return game, scene
 
 
@@ -105,7 +104,7 @@ def outcome(label, game, scene, act, newer_of, *, ends=True):
     return got
 
 
-# ---- 1. the row re-saved under another id before an input, versioning off, acting as "player"
+# ---- 1. the row re-saved under another id before an input, acting as "player"
 def run_quietly(scene):
     """The game's loop from its start: a prompt asked for would mean the sitting went on."""
     asked = []
@@ -169,14 +168,7 @@ for tag, line in (("typed", "I look around."), ("places", "#places")):
     game.close()
 
 
-# ---- 6. versioned actor rows on, the first character under its default id
-game, scene = sitting("versioned")
-game.store._shared_actor_rows = True                         # the property's cache: on, as a shared support's save has it
-newer = elsewhere(game.store, "other")
-outcome("first row lost, versioned rows on, typed", game, scene, lambda: scene.play("I look around."), lambda: newer)
-
-
-# ---- 7. the row taken over while the line's operation stood down to ask the model; the re-run's entry meets it
+# ---- 6. the row taken over while the line's operation stood down to ask the model; the re-run's entry meets it
 from engine import asked as _asked
 game, scene = sitting("asked")
 asked_once, newer = [], []
@@ -200,7 +192,7 @@ check("...the model was asked outside (the row taken then) and the re-run never 
       (newer, asked_once))
 
 
-# ---- 8. the row taken over between the entry's read and the commit: the commit's first write meets the newer row
+# ---- 7. the row taken over between the entry's read and the commit: the commit's first write meets the newer row
 import traceback
 game, scene = sitting("inside")
 newer, faults, lost_at = [], [], []
