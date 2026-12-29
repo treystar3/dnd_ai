@@ -327,8 +327,6 @@ class CombatScene:
         hunted = False
         scouted = False
         me = ws.player_of(ws.acting)
-        for one in ws.characters():
-            ws.end_company(one.id)                         # (f1092) nobody is sitting with anybody any more
         if getattr(ws, "wildlife", None):
             if enemies and ws.wildlife[1] is enemies:
                 hunted = initiated
@@ -374,6 +372,8 @@ class CombatScene:
             ws.store.save_player(me)
         prep += opening.notes
         scene = cls(ws, fight, creature.name)
+        for one, _ in scene.service.cast(fight):
+            ws.end_company(one.id)                         # (f1092) nobody in it is sitting with anybody any more
         label, rate = opening.label, opening.rate
         console.debug(f"danger estimate: {label}, {rate:.0%} win rate")   # (f647) the label is the debug view's and the tools', never the player's
         opening_events = [TAG.sub("", e) for e in opening.events]      # the opening blows are logged, not narrated with figures
@@ -876,7 +876,10 @@ class CombatScene:
         """One player turn. forced is an intent already decided (a fight opened with an ability, f248): it is not interpreted. (f847)
         who: the character whose line it is (the acting one when none is named), for a way out refused and a bystander's answer."""
         with actor.check_turn(self.ws, live=True, who=who):
+            self.answers = None
             self._take_turn(text, forced, who)
+            if self.answers and self.ws.combat is self:
+                self.ws.fight_notes(self.answers, who or self.ws.acting)       # (f1110) once the line has done all it does
 
     def _take_turn(self, text: str, forced, who: str) -> None:
         f = self.fight
@@ -983,8 +986,14 @@ class CombatScene:
         if f.over:
             return ""
         if own is not None:
-            return "" if not any(a is own for a in f.allies()) else "waits" if f.waits_on_word and own is f.mentor_ally else "fights"
+            return "" if not any(a is own for a in f.allies()) else self.waits_for() if f.waits_on_word and own is f.mentor_ally else "fights"
         return "" if combat.fights_in(f, person, name) else "floor" if combat.holds_floor(f, person) else "only_speak"
+
+    def waits_for(self) -> str:
+        """(f1107) Whom the one who has it held waits on, as the acting character is told it: them alone (or nobody), them and another, or another."""
+        me = (self.fighter_in(self.ws.acting) or (None, None))[1]
+        left = combat.in_the_way(self.fight)
+        return "waits" if not left or left == [me] else "waits_all" if me in left else "waits_other"
 
     def said_to(self, text: str, who: str) -> str:
         """(f847) The one to whom every clause of a line is said, with nothing in it of the player's own (own_part): a person here who is not
@@ -1019,8 +1028,18 @@ class CombatScene:
         if ally is not None:                                 # the person here whose fighter it is; a hire is none, and answers by their own road
             one = next((n.id for n in getattr(ws, "present", None) or [] if combat.fighter_for(f, n.id, n.name) is ally), "")
         elif not one and intent.kind == "talk":
-            one = f.mentor_ally.id if f.waits_on_word else next((n.id for n in [*self.only_hearer(who), *self.fighting_beside()] if n.id == intent.target), "")
+            one = "" if f.waits_on_word and self.asks_another(intent, text) else f.mentor_ally.id if f.waits_on_word else next((n.id for n in [*self.only_hearer(who), *self.fighting_beside()] if n.id == intent.target), "")
         return bool(one) and self.answered_by(one, text)
+
+    def asks_another(self, intent, text: str) -> bool:
+        """(f1112) While one waits on a word, a line that is put to somebody else in the fight, by the reading or by the name it ends in ("Are you
+        hurt Odly?"), is theirs. One that only speaks of them ("Odly's clear!") may be the word."""
+        her = self.fight.mentor_ally
+        allies = [a for a in self.fight.allies() if a is not her]
+        forms = {x for a in allies for x in (a.name.lower(), a.name.split()[0].lower(), *self.known_forms(allies).get(a.id, ()))}
+        ends = re.search(r"([\w' -]+?)\W*$", text.lower())
+        called = bool(ends) and any(ends[1].endswith(" " + x) for x in forms)
+        return "?" in text and called or intent.target in {a.id for a in allies} and "?" in text
 
     def stand_clear(self, text: str, who: str) -> None:
         """(f1057) Once the one who waits on a word has it (combat.clear_to_strike), the round is fought at once, the character on their guard."""
@@ -1032,6 +1051,7 @@ class CombatScene:
         """(f847) They answer as outside a fight, with nothing changing hands (scenes/world.py on_talk)."""
         from llm.contracts import ActionIntent
         self.ws.on_talk(ActionIntent(kind="talk", target=person), text, answer_only=True)
+        self.answers = next((n for n in getattr(self.ws, "present", None) or [] if n.id == person), None)
         self.show()
         return True
 
@@ -1500,8 +1520,8 @@ class CombatScene:
             return
         from engine import combat_perks
         p = f.player
-        used = p.counters.get("items_used", 0) if (f.item_round == f.round and p.counters.get("items_round") == f.round) else 0
-        if used >= combat_perks.item_limit(f, p):
+        used = combat_perks.items_used(f, p)
+        if combat_perks.item_spent(f, p):
             console.action_result("You've already used an item this turn. Do something else now, and use another next turn."
                                   if used == 1 else "Two items is all even you can manage in a turn. Do something else.", facts={"consumed": False})
             return

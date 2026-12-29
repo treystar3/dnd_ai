@@ -5,7 +5,7 @@ fight rebuilt from its row after every round, then on Maren and her troll in the
 1. the first round: the beast's blow lands on the ferryman alone, about two fifths of his health, a recorded blow; no word is waited on;
 2. the second: he has it held, his line for it is told, and from then on the fight waits on a word (Combat.waits_on_word), which no
    other fight does, nor this one once he has struck or is down;
-3. the word (Combat.mentor_word) given in round three ends it before the bear acts, in one real, recorded blow, under the line for a
+3. the word (Combat.mentor_clear) given in round three ends it before the bear acts, in one real, recorded blow, under the line for a
    word; it is on the fight's row, so a fight resumed still has it;
 4. an order to attack is no word of itself: said to one who waits it is theirs to answer (10);
 5. no word: he holds it for as many rounds more as the data says (troll_combat waits), his line told each round, then strikes under
@@ -136,9 +136,9 @@ check("...and down he strikes no one", not down.mentor_struck and not by(made, "
 
 # ---- 3. the word
 f, _, _ = played(bear_fight(), 2)
-put(f, "mentor_word", True)
+put(f, "mentor_clear", ["player"])
 f = rebuilt(f)
-check("3. the word is on the fight's row", getattr(f, "mentor_word", None) is True)
+check("3. the word is on the fight's row", getattr(f, "mentor_clear", None) == ["player"])
 f, told, made = played(f)
 check("...given in round three it ends the fight before the bear acts: one real blow, under the line for a word", struck(f, told, made, CLEAR) and f.round == 4,
       (f.over, told, made))
@@ -190,7 +190,7 @@ else:
 # ---- 8. the row
 plain = combat.Combat(fighters=[fighter("player", "player"), fighter("e1", "enemy")])
 row = json.loads(FightService.row(plain, "wolf"))["fight"]
-check("8. an ordinary fight writes the row it wrote", not {"mentor_word", "mentor_shove_line"} & set(row), sorted(row))
+check("8. an ordinary fight writes the row it wrote", not {"mentor_clear", "mentor_shove_line"} & set(row), sorted(row))
 f, _, _ = played(bear_fight(), 2)
 old = json.loads(FightService.row(f, "bear"))
 old["fight"].pop("mentor_shove_line", None)
@@ -209,7 +209,10 @@ def stepped(f, who="player"):
 for walker in ("player", "p2"):
     f, _, _ = played(bear_fight("Tamsin Reed", "Oswin Hale"), 2)
     blows = stepped(f, walker)
-    check(f"9. held, it strikes nobody who steps away ({walker}), and stepping away is the word for them both", not blows and combat.clear_to_strike(f), blows)
+    check(f"9. held, it strikes nobody who steps away ({walker}), and the other is in the way still (f1107)", not blows and not combat.clear_to_strike(f)
+          and [p.id for p in combat.in_the_way(f)] == [{"player": "p2", "p2": "player"}[walker]], blows)
+    f.mentor_clear.append({"player": "p2", "p2": "player"}[walker])
+    check("...until they say that they are clear", combat.clear_to_strike(f), combat.in_the_way(f))
     f, told, made = played(rebuilt(f))
     check("...he strikes on that round", struck(f, told, made, CLEAR), (f.over, told))
 f = bear_fight("Tamsin Reed", "Oswin Hale")

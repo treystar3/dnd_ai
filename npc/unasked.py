@@ -53,7 +53,6 @@ class Moment:
     lets_out: str = ""                               # (f1095) the one thing of what they know that it lets out, by its id: told once the words hold it
     worded: bool = False                             # (f1096) their words for it are given them: one draft is as good as three
     event: str = ""                                  # (f1111) what it was handed over at
-    note: str = ""                                   # (f1093) what the game itself says under it: what getting it wrong could cost the character dear
 
     def __post_init__(self):
         if bool(self.happened) == bool(self.said):
@@ -112,7 +111,7 @@ def moment(row: dict, slots: dict[str, str]) -> Moment:
     put = lambda key, of=row: fill(of.get(key) or "", slots)
     asks = row.get("asks")
     return Moment(id=row["id"], happened=put("happened"), around=put("around"), know=tuple(fill(k, slots) for k in each(row.get("know"))),
-                  fallback_only=row.get("fallback_only", False), worded=not row.get("fallback_only", False), note=put("note"), lets_out=row.get("lets_out", ""), event=(row.get("when") or {}).get("event", ""),
+                  fallback_only=row.get("fallback_only", False), worded=not row.get("fallback_only", False), lets_out=row.get("lets_out", ""), event=(row.get("when") or {}).get("event", ""),
                   tells=tuple(Tell(put("tell", t), tuple(t["says"]) if isinstance(t.get("says"), (list, tuple)) else tuple(voiced.level(put("says", t))), put("line", t)) for t in each(row.get("tells"))),
                   asks=Asks(asks["id"], put("what", asks), put("keeps", asks), put("line", asks), asks.get("deeds") or {}) if asks else None,
                   mood=row.get("mood", ""), shape=each(row.get("shape")), hands=tuple(fill(h, slots) for h in each(row.get("hands"))))
@@ -272,7 +271,7 @@ def answer(npc, reply, voice, context: dict) -> str:
     bears = [U["says"].format(text=text, says=voice.says[i]) if i in voice.says else text for i, text in tells.items()]
     know = [*bears, *(text for i, text in voice.know if not i)]
     if reply.they_are_clear:                                 # all else they knew of it was true until that word
-        know = [standing_by("strikes", npc.gender)]
+        know = [standing_by("heard" if voice.beside[:1] == ("waits_all",) else "strikes", npc.gender)]      # (f1107) one clear, another not
     held = lambda rows: voiced.held_to(" ".join([voice.who(), voice.said, npc.concern, *rows]), voice)
     names, figures, whole = held([text for _, text in voice.know]), held(know), reply.heard_as in U["plain_for"] and not bears
     if plain := " ".join(s for s in voiced.sentences(reply.speech) if whole or truth.coined(s, names) or new_figures(s, figures)):
@@ -458,7 +457,7 @@ def conditions_problems(rows: list[dict], slots: dict[str, dict], words, moments
 def _row_problems(row: dict) -> list[str]:
     said, shape = (*each(row.get("tells")), *each(row.get("asks"))), each(row.get("shape"))
     return unmet((is_text(row.get("id")), "needs an id"), (is_text(row.get("happened")), "needs what has happened"), _mood(row),
-                  (isinstance(row.get("fallback_only", False), bool), "fallback_only needs yes or no"), ("note" not in row or is_text(row["note"]), "note: words"),
+                  (isinstance(row.get("fallback_only", False), bool), "fallback_only needs yes or no"),
                   (said, "needs something to tell or to ask"),
                   (all(is_text(x.get("tell") or x.get("what")) for x in said), "what they tell or ask needs its words"),
                   (all(is_text(x.get("line")) or row.get("fallback_only") is True and "line" not in x for x in said),     # (f1094) kept from the call, one may have none

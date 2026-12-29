@@ -432,7 +432,7 @@ class Combat(BaseModel):
     no_rewards: bool = False       # no experience, coin or loot for this fight (the player did not earn it)
     mentor_phase: int = 0          # the troll script: 0 its blow is still to land on her, 1 it has, 2 she has it held and waits for a word
     mentor_stalls: int = 0         # rounds she has held it since, with no word
-    mentor_word: bool = Field(default=False, exclude_if=lambda value: not value)       # (f1057) somebody beside her has said they are clear
+    mentor_clear: list[str] = Field(default_factory=list, exclude_if=lambda value: not value)       # (f1057) who beside her has said that they are clear (f1107), by their fighter's id
     bound_id: str = ""             # the summon ability that holds the player's Bound summon (engine/summons.py)
     bound_fell: bool = False       # the Bound summon was destroyed in this fight: it cannot be made again until the fight is over
     mentor_hurt_line: str = ""     # the blow that lands on her, told to the narrator
@@ -3373,20 +3373,20 @@ def mentor_script(combat: Combat, rng: random.Random) -> None:
     tell(combat, combat.mentor_guard_line or f"{m.name} has {who(troll)} held, and cannot swing with you so close")
 
 
-def in_the_way(combat: Combat) -> bool:
-    """(f1057) Whether a character stands where the held one is."""
-    return any(p.zone_id == combat.mentor_ally.zone_id for p in combat.player_fighters() if in_fight(combat, p))
-
-
-def clear_to_strike(combat: Combat) -> bool:
-    """(f1057) Whether the one who has it held may strike: a character has said that they are clear (mentor_word), or got out of every foe's
-    reach since it was last held, or none is in the way."""
+def in_the_way(combat: Combat) -> list[Fighter]:
+    """(f1057, f1107) Each character who is still in the way of her sword: one who stands where the held one is, has not said that they are clear
+    (mentor_clear), and has not got out of every foe's reach since it was last held. One of them clear does not clear another."""
     from engine import battlefield as bf
     from engine import facts
     held = facts.last(combat, 0, "turn_lost", by=combat.mentor_ally)
-    stepped = {x.by for x in facts.since(combat, held.n if held else 0) if x.kind == "move" and x.result in ("fell_back", "went", "high_ground")}
-    return (combat.mentor_word or not in_the_way(combat)
-            or any(p.id in stepped and not bf.engaged(combat, p) for p in combat.player_fighters()))
+    stepped = {x.by for x in facts.since(combat, held.n) if x.kind == "move" and x.result in ("fell_back", "went", "high_ground")} if held else ()
+    return [p for p in combat.player_fighters() if in_fight(combat, p) and p.zone_id == combat.mentor_ally.zone_id and p.id not in combat.mentor_clear
+            and not (p.id in stepped and not bf.engaged(combat, p))]
+
+
+def clear_to_strike(combat: Combat) -> bool:
+    """(f1057) Whether the one who has it held may strike: nobody is in the way."""
+    return not in_the_way(combat)
 
 
 @one_action

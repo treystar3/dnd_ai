@@ -5,7 +5,7 @@ of it that is true. What and when is in data/world/mentor.yaml and engine/mentor
 from engine import along, battlefield, clock, combat, encounters, entities, figures, ground_words, inventory, memory, mentor, noticing, presence, public_identity, pulse, regard
 from engine.facts import decided
 from engine.names import cap_first
-from npc import unasked
+from npc import authored, unasked
 from ui import console
 
 M, ID = mentor.M, mentor.ID
@@ -455,6 +455,9 @@ class MentorActions:
         for all of them, to them together. The rounds she spoke at are kept with the fight (mentor_beats): what can wait is not said in the
         round after one."""
         f, cast = scene.fight, self.mentor_cast(scene)
+        if f.waits_on_word:                                    # (f1107) what she waits on is said first to one who is in the way
+            way = combat.in_the_way(f)
+            cast = dict(sorted(cast.items(), key=lambda x: x[1] not in way))
         who, *others = cast
         if f.over or not self.mentor_beside(who):
             return
@@ -462,6 +465,23 @@ class MentorActions:
                  for cid, also in ([(who, others)] if f.mentor_troll else [(cid, []) for cid in cast])]
         if any(spoke):
             f.mentor_beats.append(str(decided(f)))
+
+    def fight_notes(self, npc, who: str) -> None:
+        """(f1093) What the game itself says to the character `who` of a fight that this person stands by, once they have had a word there: only
+        what is true as it is read, and each of it once to a character (f1110)."""
+        notes = authored.notes_of(npc.id)
+        beside = notes and self.combat and self.combat.fighter_in(who)
+        if not beside:
+            return
+        me = self.player_of(who)
+        due = notes(me, regard.of(npc, public_identity.face_of(self, who)), npc, self.world, self.minutes, beside)
+        had = me.mentor.get("noted", [])
+        for i, text in due.items():
+            if i not in had:
+                console.note(text)
+        if due.keys() - {*had}:
+            me.mentor["noted"] = [*had, *(i for i in due if i not in had)]
+            self.mentor_save(who)
 
     def mentor_refused(self, who: str, how: str) -> None:
         """(f1056) The character `who` tried what cannot be done in this fight (`how`), and the pane has said so: she may have a word of her own."""
@@ -495,7 +515,7 @@ class MentorActions:
         """One remark for the group, addressed to the helper first, otherwise to the drinker (c1146)."""
         won = {who: mentor.won_facts(f, me, 0) for who, me in cast.items()}
         for who, facts in won.items():
-            did = {k: facts[k] for k in ("gave_draught", "drank_draught")}
+            did = {k: facts[k] for k in ("gave_draught", "drank_draught", "had_draught")}
             self.player_of(who).mentor.update(troll_done=True, troll_at=self.minutes, **did)      # (f1094) and when, for as long as it is fresh
             self.mentor_save(who)
             for k, kept in (("gave_draught", "draught"), ("drank_draught", "drank")):

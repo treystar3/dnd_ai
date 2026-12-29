@@ -471,7 +471,7 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
     promised = brief.promised(player_text) and aloud                   # (f493) only when the line may make one
     npc = perceived or npc
     question = unasked.open_to(regard.of(npc, who), store.meta.minutes) if aloud else {}      # (f1055) theirs, still open to the one who speaks
-    waits = aloud and beside[:1] == ("waits",)                                                # (f1057) on a word, and this line may be it
+    waits = aloud and bool({*beside[:1]} & {"waits", "waits_all"})                                          # (f1057) on a word, and this line may be it
     prompt, facts, recent = _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun,
                                      promised, exemplars, face=face, plain=voice is not None, question=question, waits=waits)
     context = {"known": known, "recent": [] if beside else recent,       # (f1093) in a fight the same warning may be given twice

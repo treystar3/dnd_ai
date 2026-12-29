@@ -160,6 +160,20 @@ def overheard_name(ws, speaker, who: str, name: str) -> list[str]:
     return kept
 
 
+def hears_told(ws, speaker, ids: list[str]) -> None:
+    """(f1107) What somebody has told the acting character of their own (npc/models.py Regard.told, by id) is told to every other of the scene's
+    characters who stands there as well."""
+    from engine import public_identity, regard
+    here = ws.player_of(ws.acting).location
+    others = [c.id for c in ws.characters() if c.id != ws.acting and ws.player_of(c.id).location == here] if ids else []
+    for who in others:
+        mine = regard.of(speaker, public_identity.face_of(ws, who))
+        if mine.met:
+            mine.told = list(dict.fromkeys([*mine.told, *ids]))
+    if others:
+        ws.store.save_npc(speaker)
+
+
 def overheard_facts(ws, speaker, facts: list) -> list[str]:
     """A fact said aloud by `speaker`: each bystander who did not know it keeps it, heard from the speaker. `facts`: world facts (id,
     text). Returns the bystanders who kept something."""

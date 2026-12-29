@@ -316,7 +316,7 @@ def _oversteps_problems(O) -> list[str]:
 
 TELLS = {"name": (), "yours": (), "gift": ("name", "description"), "work": ("task", "minutes", "pay"), "hunt": ("what", "count"), "gather": ("what", "count"),
          "deliver": ("item", "to")}                                          # each telling, and the figures its words must have a place for
-PARTS = ("only_speak", "floor", "fights", "waits")                           # what someone by a fight does in it (scenes/combat_scene.py part_of)
+PARTS = ("only_speak", "floor", "fights", "waits", "waits_all", "waits_other")                           # what someone by a fight does in it (scenes/combat_scene.py part_of)
 STANDING = {"round": ("round",), "them": ("condition",), "beside": ("list",), "against": ("list",), "out": ("list",), "yielded": ("name",),
             "fled": ("name",), "unnamed": (), **dict.fromkeys(PARTS, ())}    # (f863) what they are told, and each line's places
 OWED = {"carried": ("item",), "open": ("title",), "ready": ("title",), "delivered": ("name", "item")}   # (f910) what a speaker is told is owed

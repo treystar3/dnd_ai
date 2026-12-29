@@ -21,7 +21,6 @@ class Own(NamedTuple):
     brings: tuple[str, str] = ("", "")           # what they bring up of their own when the line asks for nothing, its id and its text
     says: dict[str, str] = {}                    # their own words for what they know, by its id, while this character has not heard it
     marks: dict[str, tuple[str, ...]] = {}       # (f1094) the words that, said, show that it was told, by its id: any one of these ways of it (f1104)
-    notes: tuple[str, ...] = ()                  # (f1093) what the game itself says under an answer, in a fight, of what they know
 
 
 def in_no_place(npc) -> bool:
@@ -35,6 +34,12 @@ def written() -> list[tuple[dict, object]]:
     Today one: data/world/mentor.yaml `npc`."""
     from engine import mentor
     return [(mentor.M["npc"], mentor.knows)]
+
+
+def notes_of(npc_id: str):
+    """(f1110) The reader of what the game itself says of a fight that this person stands by (engine/mentor.py notes), None for anyone without one."""
+    from engine import mentor
+    return {mentor.M["npc"]["id"]: mentor.notes}.get(npc_id)
 
 
 def written_as(npc_id: str) -> tuple[dict, object] | tuple[None, None]:
@@ -100,6 +105,13 @@ def meant(block: dict, line: str, talk=(), heard=()) -> tuple[bool, str]:
     return True, last or (next(iter(of)) if len(of) == 1 else "")
 
 
+def notes(block: dict, now: dict, told=(), slots: dict | None = None) -> dict[str, str]:
+    """(f1093) What the game itself has to say of what they know, where getting it wrong would cost the character dear: each row's `note` that is
+    true, by the row's id."""
+    from npc import unasked
+    return {r["id"]: unasked.fill(r["note"], slots or {}) for r in block.get("knows") or () if r.get("note") and unasked.holds(r, now, told)}
+
+
 def _unheard(row: dict) -> dict:
     """The row as it is known when it need not have been heard of before."""
     return {**row, "when": {k: v for k, v in (row.get("when") or {}).items() if k != "heard"}}
@@ -150,8 +162,7 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     says |= {i: f"{says[i]} {had}" for i, r in rows.items() if "asked" in r and i in told}
     return Own((*(("", says[i]) for i, r in rows.items() if "asked" not in r), *((i, says[i]) for i in near)),
                frozenset(i for i in near if i in asked), brings=(own, says.get(own, "")), says=words,
-               marks={i: tuple(rows[i]["shown"]) for i in near if "shown" in rows[i]},
-               notes=tuple(unasked.fill(r["note"], slots or {}) for r in rows.values() if r.get("note")))
+               marks={i: tuple(rows[i]["shown"]) for i in near if "shown" in rows[i]})
 
 
 def make(block: dict, world, npc_id: str | None = None) -> NPC:

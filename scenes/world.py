@@ -5885,6 +5885,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                     seller_publication=seller_publication, decision=decision,
                                     decided=self.voice_decided(npc, said, check_note, pending_secret))
         from scenes.witness_publication import KeeperDraftsRejected
+        had = list(regard.of(npc, face).told)
         try:
             if journal_only:
                 raise KeeperDraftsRejected("The question refers to the named entry, but its source selection is uncertain.")
@@ -5917,6 +5918,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             claimed = (getattr(reply, "learned_player_name", "") or "").strip()
             if claimed and claimed.lower() in said.lower():                       # (f825) a name given in the words said, never in a deed
                 presence.overheard_name(self, npc, face, claimed)
+            presence.hears_told(self, npc, [i for i in regard.of(npc, face).told if i not in had])      # (f1107)
             told = [f for f in (self.world.lore.get(r) for r in revealed if not str(r).startswith("clue:")) if f is not None]
             if told:
                 presence.overheard_facts(self, npc, told)
@@ -5934,7 +5936,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 seen.note_trust, seen.note_mem = seen.trust, kept.memory_total
             self.store.save_npc(kept)
         if reply.they_are_clear:                                             # (f1057) the word they waited on in the fight: the round is the scene's
-            self.combat.fight.mentor_word = True
+            self.combat.fight.mentor_clear.append(self.combat.fighter_in(self.acting)[1].id)
         self.orenna_named(said)                                              # (f825) her name said aloud
         self.hear_names(reply.speech)
         if not keeper_reply:
@@ -5962,8 +5964,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                   reasons=self.frame_reasons(npc, reply, revealed, check_note), **checked)     # (f347) the engine decides if there is a frame
         else:
             self.show_speech(speaker, reply, npc, keeper_reply=keeper_reply)
-        for line in talk.own.notes if answer_only and self.combat else ():
-            console.note(line)                                               # (f1093) what the game says of it itself
 
         if (not seller_publication and reply.speech and inv.RULES.get("verify_purchase_authority")
                 and not private and not keeper_reply):
@@ -6290,8 +6290,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.store.save_npc(npc)
         self.__dict__.setdefault("_framed_here", set()).add(npc.id)   # (f850) their first words here this visit are said
         self.show_passage(npc.label(self.acting), types.SimpleNamespace(passage=passage, speech=shown), npc)
-        if moment.note:
-            console.note(moment.note)                                 # (f1093) what the game says of it itself
+        self.fight_notes(npc, self.acting)                            # (f1110) what the game says of it itself, under theirs
 
     def unnamed(self, text: str, *extra) -> str:
         """The text with the real name of anyone the player has not been told hidden behind how the player knows them."""

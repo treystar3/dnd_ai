@@ -12,10 +12,10 @@ from pathlib import Path
 
 from core import yamlio
 from core.models import KeyItem
-from engine import battlefield, clock, combat, inventory, money, noticing, party, quests, streams
+from engine import battlefield, clock, combat, combat_perks, inventory, money, noticing, party, quests, streams
 from engine.facts import decided
 from engine.figures import a, ago, in_words, things, times
-from npc import letters, unasked, voiced
+from npc import authored, letters, unasked, voiced
 
 M = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "world" / "mentor.yaml").read_text(encoding="utf-8"))
 NAME = M["name"]
@@ -49,8 +49,8 @@ def about_and_free(npc, minutes: int, world) -> bool:
 
 # (f1055) what a row's `when` may ask for: the words of now(), and (f1056) those that an event brings with it, by event
 NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "fresh", "owed", "paid", "days", "last_day", "keepsake", "close", "hushed", "answered")
-EVENTS = {"approach": (), "signed": (), "taken": (), "arrived": (), "fight": ("fight",), "round": ("fight", "phase", "quiet", "gave_draught", "drank_draught", *noticing.NOTICES),
-          "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught", "drank_draught"), "beside": ("stretch", "opened", "several", "gave_draught", "drank_draught", "downs", "touched"), "hall": (), "paid": ()}
+EVENTS = {"approach": (), "signed": (), "taken": (), "arrived": (), "fight": ("fight",), "round": ("fight", "phase", "quiet", "spent", "in_way", "gave_draught", "drank_draught", "had_draught", *noticing.NOTICES),
+          "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught", "drank_draught", "had_draught"), "beside": ("stretch", "opened", "several", "gave_draught", "drank_draught", "downs", "touched"), "hall": (), "paid": ()}
 WHEN = ("event", "handed", *NOW, *dict.fromkeys(word for brings in EVENTS.values() for word in brings))
 # what her texts may name, and what the `when` must then say, one value or any of several
 SLOTS = {"who": {}, "fee": {}, "weapon": {"armed": True}, "weapon_a": {"armed": True}, "left_things": {"event": ("fight", "round", "refused")},
@@ -68,7 +68,7 @@ KNOWS_SLOTS = {"who": {}, "fee": {}, "pay": {"stage": ("board", *WALKS)}, **dict
 # (f1058) what a line of her letter may ask for: the words of now(), what she has told them, and what is kept of the hunt; and what it may name
 LETTER_WHEN = (*NOW, "told", "gave_draught", "downs")
 # (f1094) what a line of what they have just been through may ask for, and name
-LATELY_WHEN, LATELY_SLOTS = (*NOW, "gave_draught", "drank_draught", "downs", "touched"), {"times": {"downs": True}}
+LATELY_WHEN, LATELY_SLOTS = (*NOW, "gave_draught", "drank_draught", "had_draught", "downs", "touched"), {"times": {"downs": True}}
 LETTER_SLOTS = {"times": {"downs": True}, "buy": {"answered": "buy"}}
 
 
@@ -184,10 +184,16 @@ def _ruled() -> dict[str, str]:
 
 
 def kept_of_hunt(player) -> dict:
-    """(f1058) What is kept of a character's hunt with her: whether they got the draught into her, (f1094) whether they drank one while she held
-    the troll, how often she caught them, and how hard the wolves had been on them."""
+    """(f1058) What is kept of a character's hunt with her: whether they got the draught into her, (f1107) or anybody did, (f1094) whether they
+    drank one while she held the troll, how often she caught them, and how hard the wolves had been on them."""
     saw = noticing.words(player.mentor.get("saw") or noticing.UNSEEN)
-    return {**{k: bool(player.mentor.get(k)) for k in ("gave_draught", "drank_draught")}, **{k: saw[k] for k in ("downs", "touched")}}
+    return {**{k: bool(player.mentor.get(k)) for k in ("gave_draught", "drank_draught")}, "had_draught": bool(player.mentor.get("had_draught") or player.mentor.get("gave_draught")), **{k: saw[k] for k in ("downs", "touched")}}
+
+
+def notes(player, seen, npc, world, minute: int, beside) -> dict[str, str]:
+    """(f1110) What the game itself says of the fight she stands `beside`, of what she knows and is true now, by the row's id."""
+    true = {**dict.fromkeys(KNOWS_WHEN, False), **now(player, seen, npc, world, minute), **round_facts(*beside, player)}
+    return authored.notes(M["npc"], true, seen.told, slots_of(true, npc.label(player.character.id), seen, player))
 
 
 def knows(line: str, player, seen, npc, world, minute: int, beside=None, posted=(), talk=()):
@@ -196,7 +202,6 @@ def knows(line: str, player, seen, npc, world, minute: int, beside=None, posted=
     (it, and their fighter in it) whatever is said; and where the two of them stand. One she has not met, or meets masked, has no lesson with
     her. `posted`: what the board has for them. `talk`: what has been said in this talk."""
     from engine import public_identity
-    from npc import authored
     c, (fight, me) = player.character, beside or (None, None)
     if not seen.met or public_identity.visible_ref(player, c.id) != c.id:
         player = player.model_copy(update={"mentor": {}})
@@ -248,9 +253,9 @@ def fight_facts(fight, me) -> dict:
 def round_facts(fight, me, player) -> dict:
     """What the round just decided brings for the character `player`, `me` their fighter: of the troll, how far it has gone; of any other
     fight what is worth a word (engine/noticing.py), and whether she kept quiet in the round before and nothing was held in this one."""
-    out = fight_facts(fight, me)
+    out = fight_facts(fight, me) | {"spent": combat_perks.item_spent(fight, me)}
     if fight.mentor_troll:
-        return {**out, **drinks(fight, me), "phase": "held" if fight.waits_on_word else "hurt" if fight.mentor_phase == 1 else ""}
+        return {**out, **drinks(fight, me), "in_way": fight.waits_on_word and me in combat.in_the_way(fight), "phase": "held" if fight.waits_on_word else "hurt" if fight.mentor_phase == 1 else ""}
     seen = noticing.notices(fight, me, [i for i in player.character.inventory if i.good == M["hunt"]["potion"]])
     out |= {**dict.fromkeys(seen, True), "quiet": "held" not in seen and str(decided(fight) - 1) not in fight.mentor_beats}
     if "held" in seen:
@@ -266,13 +271,15 @@ def round_facts(fight, me, player) -> dict:
 
 
 def drinks(fight, me) -> dict:
-    """Whether `me`, a character's fighter in it, got a healing draught into her, and whether they drank one themselves once she was hurt."""
+    """Whether `me`, a character's fighter in it, got a healing draught into her once she was hurt, whether anybody did (f1107), and whether they
+    drank one themselves then."""
     from engine import facts
     draught = inventory.GOODS[M["hunt"]["potion"]].name
-    # (c1146) Only a drink after the hit answers her request. A remaining dose tells us nothing about that choice.
+    # (c1146) Only a draught after the hit answers her request, (f1107) hers or theirs. A remaining dose tells us nothing about that choice.
     hurt = facts.last(fight, 0, "blow", on=combat.MENTOR, results=("hit", "crit", "graze"), first=True)
-    uses = [f for f in fight.facts if (f.kind, f.result, f.by, f.what) == ("item", "used", me.id, draught)]
-    return {"gave_draught": any(f.on == combat.MENTOR for f in uses), "drank_draught": hurt is not None and any(f.on == me.id and f.n > hurt.n for f in uses)}
+    uses = [f for f in fight.facts if (f.kind, f.result, f.what) == ("item", "used", draught) and hurt is not None and f.n > hurt.n]
+    given = {f.by for f in uses if f.on == combat.MENTOR}
+    return {"gave_draught": me.id in given, "drank_draught": any(f.by == f.on == me.id for f in uses), "had_draught": bool(given)}
 
 
 def won_facts(fight, me, short: int) -> dict:
