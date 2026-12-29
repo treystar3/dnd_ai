@@ -1537,7 +1537,7 @@ def day_problems(MT: dict | None = None) -> list[str]:
     out = _held("mentor.yaml ", mentor.problems, MT)
     meets = [] if out else [r for r in MT["day"] if (r.get("when") or {}).get("event") == "approach"]
     return out + [f"mentor.yaml day {r['id']}: needs her name in a line, for when no call gives it" for r in meets
-                  if not says_name(" ".join(t["line"] for t in r.get("tells") or ()), MT["name"])]
+                  if not says_name(" ".join(t.get("line", "") for t in r.get("tells") or ()), MT["name"])]
 
 
 STANDS = {**dict.fromkeys(("new", "met", "board", "hunt", "harvest", "done", "last_day", "without"), set()), "since": {"when"}, "looks": {"people_a"}, "armed": {"weapon_a"}}      # (f1055) each, and its slots
