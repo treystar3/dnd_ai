@@ -462,9 +462,9 @@ class RoadActions:
         except LLMError as e:
             console.debug(f"road: nothing happened this time ({e})")
             return None
-        console.narrate(ev.journey.strip() or self.journey_line(route, a, b, walked))      # (f408) the road goes by before it happens
+        self.tell(ev.journey.strip() or self.journey_line(route, a, b, walked))      # (f408) the road goes by before it happens
         console.ledger(f"On the road - {ev.title}")
-        console.narrate(ev.scene)
+        self.tell(ev.scene)
         log.append(f"{ev.title}: {ev.scene}")
         self.road_effects(ev, tier, a, b, state)
         if matter and (hostile or not deterred):

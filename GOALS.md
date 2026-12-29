@@ -254,6 +254,7 @@ Newest first. Each is a call the owner made about what the game should be; follo
 | A far place named only in part: "For major cities they need to say it exactly but for places off a road or locations it can ask."; major cities are "places the map types as a city or major town" | review Q17 |
 | Place names the narrator or a townsperson coins: "They should be walkable aliases." | review Q18 |
 | A place heard of but not visited: it is to be "reveal[ed] on the map but not get rid of the fog of war. It should be travelable from the map pane if you've heard of it" | 2026-12-28, f1060 |
+| A place the narration names is one the player has heard of: "I want a new playthrough to show parth when the narration mentions it"; "It shouldn't be hard coded to do that but the narration always mentions parth which should show it on the" map | 2026-12-28, f1061 |
 | A companion on an errand: "They do actually leave but still count as being in your party. They can be gone but the party pane still shows where they are and what they're doing if they're not with you." | review Q19 |
 | Companions keeping gifts or coin: "Memory only for now but maybe return to this." | review Q20 |
 | Dropping the "questions" voice quirk for saved hires: "Accept it." | review Q21 |

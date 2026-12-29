@@ -17,6 +17,7 @@ class OrennaActions:
     def orenna_say(self, speaker: str, lines) -> None:
         for line in ([lines] if isinstance(lines, str) else lines):
             console.say(line, speaker)
+            self.hear_names(line)
 
     def orenna_lore(self, fact: str) -> None:
         known = self.player.character.knowledge
@@ -74,14 +75,14 @@ class OrennaActions:
         orenna.set_stage(self.player, "contact")
         self.player.orenna["due"] = self.minutes + 24 * 60          # (f460) asked once a day, however the two questions below end
         self.store.save_player(self.player)
-        console.narrate(C["arrive"].strip())
+        self.tell(C["arrive"].strip())
         console.say(C["ask"], "The stranger")
         self.ask_next("orenna_name", C["ask"], show=False, speaker="The stranger")   # (f460) the stranger's question ends the turn; the next line answers it
 
     def on_answer_orenna_name(self, asked: dict, text: str):
         """(f460) However they came by the name, the stranger carries on, and asks the second question."""
         C = O["contact"]
-        console.narrate(C["after"].strip())
+        self.tell(C["after"].strip())
         self.orenna_say(O["contact_name"], C["speech"])
         self.ask_next("orenna_ruin", "Go with them to the ruin? (y/n)")
         return True
@@ -112,7 +113,7 @@ class OrennaActions:
         R = O["ruin"]
         spec = R["floors"][f]
         console.ledger(f"Floor {f + 1} cleared: {spec['title']}.")
-        console.narrate(spec["mural"].strip())
+        self.tell(spec["mural"].strip())
         self.orenna_lore(spec["lore"])
         if f + 1 < len(d["floors"]):
             console.note(f"Stairs lead down to floor {f + 2}.")
@@ -120,7 +121,7 @@ class OrennaActions:
         self.orenna_say(O["contact_name"], R["after_speech"])
         o = self.player.orenna
         city = self.orenna_city(o["meeting"])
-        console.say(R["to_order"].format(city=city), O["contact_name"])
+        self.orenna_say(O["contact_name"], R["to_order"].format(city=city))
         self.give_order_coin()
         console.note(R["coin_given"])
         orenna.set_stage(self.player, "leaving")
@@ -150,11 +151,12 @@ class OrennaActions:
     def orenna_order(self) -> None:
         S = O["order"]
         o = self.player.orenna
-        console.narrate(S["arrive"].strip())
-        self.orenna_say("The eldest", S["speech"][:2])
-        console.say(S["speech"][2], "The eldest")
+        self.tell(S["arrive"].strip())
+        self.orenna_say("The eldest", S["speech"][:3])
         t1, t2, t3 = (self.orenna_city(c) for c in o["trails"])
-        console.note(S["task"].format(t1=t1, t2=t2, t3=t3))
+        task = S["task"].format(t1=t1, t2=t2, t3=t3)
+        console.note(task)
+        self.hear_names(task)
         self.orenna_lore(S["lore"])
         orenna.set_stage(self.player, "trails")
         self.store.save_player(self.player)
@@ -163,9 +165,9 @@ class OrennaActions:
         T = O["trails"][i]
         o = self.player.orenna
         city = self.orenna_city(o["trails"][i])
-        console.narrate(T["arrive"].format(city=city))
+        self.tell(T["arrive"].format(city=city))
         degree = self.resolve(T["check"])
-        console.narrate(T["results"].get(degree, T["results"]["failure"]))
+        self.tell(T["results"].get(degree, T["results"]["failure"]))
         orenna.add_evidence(self.player, degree)
         self.orenna_lore(T["lore"])
         o["trails_done"].append(i)
@@ -180,7 +182,7 @@ class OrennaActions:
         E = O["executioner"]
         o = self.player.orenna
         o["executioner"] = True
-        console.narrate(E["arrive"].strip())
+        self.tell(E["arrive"].strip())
         self.orenna_say("The man in plain cloth", E["speech"])
         self.orenna_lore(E["lore"])
         self.ask_next("executioner", E["press"])                     # (f460) the next line answers; pressed or left, he is met only once
@@ -190,14 +192,14 @@ class OrennaActions:
         E = O["executioner"]
         yes = questions.yes_no(text)
         if not yes:
-            console.narrate(E["leave"])
+            self.tell(E["leave"])
             return yes is False
         console.say(E["warn"], "The man in plain cloth")
         creature = self.world.bestiary["bound_executioner"]
         foe = combat.fighter_from_creature(creature, self.player.character.level + 1, "elite", "e1", "the Bound Executioner", "near")
         foe.yields_at, foe.yield_text = E["yield_at"], E["yield_story"]
         from scenes.combat_scene import CombatScene, purpose
-        console.narrate(E["fight_intro"])
+        self.tell(E["fight_intro"])
         self.combat = CombatScene.begin(self, creature, [foe], "Facing you,", purpose=purpose(self, "orenna", foe="executioner"))
         return True
 
@@ -236,9 +238,9 @@ class OrennaActions:
 
     def orenna_registry(self) -> None:
         R = O["registry"]
-        console.narrate(R["arrive"].strip())
+        self.tell(R["arrive"].strip())
         degree = self.resolve(R["check"])
-        console.narrate(R["results"].get(degree, R["results"]["failure"]))
+        self.tell(R["results"].get(degree, R["results"]["failure"]))
         orenna.add_evidence(self.player, degree)
         self.orenna_lore(R["lore"])
         orenna.set_stage(self.player, "confront")
@@ -249,12 +251,12 @@ class OrennaActions:
         from engine import bosses
         K = O["confront"]
         o = self.player.orenna
-        console.narrate(K["arrive"].strip())
+        self.tell(K["arrive"].strip())
         self.orenna_say("The High Keeper", K["speech"])
         strong = orenna.evidence_text(self.player) == "strong"
         if strong:
-            console.narrate(K["strong_evidence"])
-        console.narrate(K["begin"])
+            self.tell(K["strong_evidence"])
+        self.tell(K["begin"])
         keeper_c = self.world.bestiary["high_keeper"]
         exec_c = self.world.bestiary["bound_executioner"]
         lvl = self.player.character.level + 2
@@ -273,7 +275,7 @@ class OrennaActions:
         """(f765) `info` is the fight's purpose: which of the quest's two fights it was."""
         if info.get("foe") == "executioner":
             if outcome == "victory":
-                console.narrate(O["executioner"]["yield"])
+                self.tell(O["executioner"]["yield"])
             return
         if outcome == "victory":
             self.orenna_finish()
@@ -286,9 +288,9 @@ class OrennaActions:
     def orenna_finish(self) -> None:
         B = O["blessing"]
         self.orenna_say("Odrin Kesh", O["confront"]["after"][1:])
-        console.narrate(O["confront"]["after"][0])
+        self.tell(O["confront"]["after"][0])
         self.advance(8 * 60)
-        console.narrate(B["arrive"].strip())
+        self.tell(B["arrive"].strip())
         console.say(B["line"], "Orenna")
         c = self.player.character
         c.orenna_breath = True

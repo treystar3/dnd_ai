@@ -401,10 +401,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if text.strip():
             self.recent_narration = (self.recent_narration + [text])[-6:]
             self.store.save_story(self.recent_narration, shown or {"type": "narration", "text": text})
+            self.hear_names(f"{text} {(shown or {}).get('speech', '')}")   # (f1061) a place the story names, or who speaks in it, is heard of
         self.note_worn(text, shown)
 
     def remember_receipt(self, shown: dict) -> None:
         self.store.save_story(self.recent_narration, shown)
+        if shown.get("type") == "narration":
+            self.hear_names(shown["text"])                              # (f1061)
         from engine import operation
         op = operation.current()
         mark = self.line_mark(op) if op else None
@@ -4574,6 +4577,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 raise
             console.debug(str(e))
             console.narrate(line)
+        self.heard_flush()                               # (f1061) no turn's end follows the opening: what it named is told and kept now
+        self.save_character(self.acting)
 
     def narrate(self, event: str, player_text: str = "") -> None:
         """A passage the narrator is asked for. Several actions in one line: held back and told together at the end (flush, the passage

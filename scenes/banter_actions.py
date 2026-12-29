@@ -131,6 +131,7 @@ class BanterActions:
                 merged[-1][1] += ("\n" if text.startswith("(") else " ") + text
             else:
                 merged.append([who, text])
+        self.hear_names("\n".join(text for _, text in merged))     # (f1061)
         by_name = {m["name"]: m for m in self.player.party if m.get("permanent")}
         from engine import severity
         before, after = self.exchange_frame(merged)                # (f325) the narrator opens and closes the exchange, as it frames anyone's words

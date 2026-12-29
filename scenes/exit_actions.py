@@ -1,6 +1,7 @@
 """Leaving a place by a road, a gate or a compass direction without knowing where it ends, and the places a player learns of.
 The rules (which roads leave where, forks, matching the player's words) are in engine/exits.py; this is the play of it."""
 import re
+from functools import lru_cache
 
 from engine import candidates, clock, exits, features, journey_clock, mapview, questions, roads
 from engine.roads import R
@@ -12,6 +13,15 @@ SETTLEMENTS = ("city", "town", "village")
 KNOWS = {"innkeeper": 5, "server": 4, "merchant": 5, "caravan_master": 6, "scout": 5, "guild_clerk": 4, "guild_contractor": 4, "guild_master": 4,
          "watch_captain": 4, "guard": 4, "royal_guard": 4, "quartermaster": 4, "bargeman": 5, "dockhand": 4, "fisher": 3, "hunter": 3,
          "trapper": 3, "elder": 4, "loremaster": 5, "relic_dealer": 4, "courtier": 3, "noble": 3}
+
+
+@lru_cache(maxsize=512)
+def _spelled(name: str) -> re.Pattern:
+    """(f1061) A place's name as prose and talk write it. A word the name capitalises needs its capital ("the first hall you come to" is not
+    the First Hall), or stands all in capitals, as on a sign; its other words are read in any case."""
+    word = lambda w: re.escape(w).replace("'", "['’]")
+    return re.compile(r"\b" + r"\s+".join(f"(?i:{word(w)})" if w.islower() else f"(?:{word(w)}|{word(w.upper())})"
+                                          for w in name.removeprefix("the ").split()) + r"\b")
 
 
 class ExitActions:
@@ -209,7 +219,7 @@ class ExitActions:
                 interval = journey_clock.span(since, self.minutes)
                 self.narrate(journey_clock.passage(self.fork_text(gp, top), interval, self.time_label), text)
             except LLMError:
-                console.narrate(f"The road forks ahead: {', or '.join(exits.option_label(m) for m in gp['members'])}.")
+                self.tell(f"The road forks ahead: {', or '.join(exits.option_label(m) for m in gp['members'])}.")
         return events
 
     def leave_by(self, gp: dict, text: str, member: dict | None = None) -> None:     # (f880) member: the road a move named, taken at a fork
@@ -283,14 +293,15 @@ class ExitActions:
         console.ledger(f"Heard of: {shown} (on your map).")
 
     def hear_names(self, text: str) -> None:
-        """Whoever names a place aloud has told the player of it."""
-        low = (text or "").lower()
+        """Whoever names a place aloud has told the player of it, and so has the story (f1061)."""
         for p in self.world.places.values():
-            if p.parent:
-                continue
-            n = p.name.lower().replace("the ", "", 1)
-            if len(n) >= 4 and re.search(rf"\b{re.escape(n)}\b", low):
+            if not p.parent and len(p.name.removeprefix("the ")) >= 4 and _spelled(p.name).search(text or ""):
                 self.hear(p.id)
+
+    def tell(self, text: str) -> None:
+        """(f1061) Words of the story that the narrator is not shown again (remember_narration): told, and the places they name heard of."""
+        console.narrate(text)
+        self.hear_names(text)
 
     def sync_heard(self) -> None:
         """A contract or request that names a place is a place the player has heard of."""
