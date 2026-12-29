@@ -69,8 +69,8 @@ got = pane(ws, f"#boardaccept {post['id']}")
 check("...the hunt taken by the pane, she goes along", stage(ws) == "hunt" and beside(ws) and mentor.has_contract(ws.player), (stage(ws), hers(ws).location, ws.mentor_along()))
 check("...the draught is in hand by the game's own word before she speaks of it", draughts(ws) == 1 and lines_of(row("taken")) in by_her(got)
       and words(got).index("hands you a healing draught") < words(got).index("The wolves are yours to fight."), got)
-road = next(r["dir"] for r in ws.places_data()["roads"] if r["dir"] == "northwest")       # the Greywood is not on their map yet: the pane has the way out alone
-got = pane(ws, f"#goroad {road}")
+check("...and the wood she named is on their map", any(r["id"] == WOOD and r["state"] == "heard" for r in ws.places_data()["far"]), ws.places_data()["far"])   # (f1061)
+got = pane(ws, "#goroad northwest")
 check("...walked to by the pane, the wood has her in it, and her words of it", ws.player.location == WOOD and beside(ws) and lines_of(row("arrive")) in by_her(got), (hers(ws).location, got))
 check("...nothing is left over for the next input, and each is said once, as by typed lines", not ws.remarks and by_her(line(ws)) == ""
       and told(ws) == ["meet", "signed", "taken", "arrive"], (ws.remarks, told(ws)))

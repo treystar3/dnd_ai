@@ -3,7 +3,7 @@
 Where a place sits is its own x and y in places.yaml, else its entry in data/world/map.yaml (0-1000, x to the right, y down, north up).
 A place with neither (a find, a dungeon's entrance, the stop on the road) sits off the drawn places by the ways it was made with; only
 a world with nothing drawn is laid out by springs of the travel times (always the same). The road shapes are in data/world/map_roads.json.
-Only places you have been, and the places they lead to, are shown; the rest of the map is fog."""
+Only places you have been or heard of are shown; the page clears the fog only where you have been and along the roads between (f1060)."""
 import heapq
 import json
 import math

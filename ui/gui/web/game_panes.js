@@ -145,7 +145,7 @@ function renderMap(d, side) {
   if (!keep) { vb.x = Math.max(0, Math.min(S - vb.w, vb.x)); vb.y = Math.max(0, Math.min(S - vb.h, vb.y)); }      // ...and stays on the painted map
   const svg = mk("svg", { class: "mapsvg", viewBox: `${vb.x} ${vb.y} ${vb.w} ${vb.h}` });
   svg.style.aspectRatio = `${vb.w} / ${vb.h}`;
-  // the painted map, then the fog over it with holes where you have been, along the roads you know and around places you have heard of
+  // the painted map, then the fog over it with holes where you have been and along the roads between; (f1060) a place only heard of is marked over its fog
   mk("image", { href: d.image || "/map.jpg", x: 0, y: 0, width: S, height: S, preserveAspectRatio: "none" }, svg);
   const defs = mk("defs", {}, svg);
   const soft = mk("filter", { id: "mapsoft", filterUnits: "userSpaceOnUse", x: 0, y: 0, width: S, height: S }, defs);
@@ -161,13 +161,13 @@ function renderMap(d, side) {
     }
   };
   const pathOf = (e) => (e.path && e.path.length > 1 ? e.path : [[byId[e.a].x, byId[e.a].y], [byId[e.b].x, byId[e.b].y]]);
-  for (const e of d.edges) stamp(pathOf(e), byId[e.a].state === "heard" || byId[e.b].state === "heard" ? 24 : 34, 18);
-  for (const n of d.nodes) mk("circle", { cx: n.x, cy: n.y, r: n.state === "here" ? 92 : n.state === "visited" ? 74 : 40 }, holes);
+  const dim = (e) => byId[e.a].state === "heard" || byId[e.b].state === "heard";
+  for (const e of d.edges) if (!dim(e)) stamp(pathOf(e), 34, 18);
+  for (const n of d.nodes) if (n.state !== "heard") mk("circle", { cx: n.x, cy: n.y, r: n.state === "here" ? 92 : 74 }, holes);
   mk("rect", { x: 0, y: 0, width: S, height: S, class: "mapfog", mask: "url(#mapfog)" }, svg);
   // roads: solid black between settlements, dashed to wild places, a faint dotted line underground
   for (const e of d.edges) {
-    const dim = byId[e.a].state === "heard" || byId[e.b].state === "heard";
-    const pl = mk("polyline", { points: pathOf(e).map((p) => p.join(",")).join(" "), class: "maproad " + (e.under ? "under" : e.main ? "main" : "minor") + (dim ? " dim" : ""), "vector-effect": "non-scaling-stroke" }, svg);
+    const pl = mk("polyline", { points: pathOf(e).map((p) => p.join(",")).join(" "), class: "maproad " + (e.under ? "under" : e.main ? "main" : "minor") + (dim(e) ? " dim" : ""), "vector-effect": "non-scaling-stroke" }, svg);
     const label = `${byId[e.a].name} - ${byId[e.b].name}: ${e.label}`;
     mk("title", {}, pl).textContent = label;
     const road = mk("polyline", {points: pl.getAttribute("points"), class: "stubhit", "vector-effect": "non-scaling-stroke"}, svg);

@@ -739,6 +739,7 @@ class PartyActions:
             except LLMError:
                 pass
         console.say(said, name, gesture=done, named=True)              # (f848) a hire is shown under their given name
+        self.hear_names(said)                                          # (f1061)
 
     def fellow_names(self, m: dict) -> list[str]:
         """(f385) Everyone else in the party a hire might mix the player up with: the other hires."""
