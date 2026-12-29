@@ -86,6 +86,8 @@ def _holds(word: str, want, now: dict, said) -> bool:
         return any(i in said for i in want)
     if word not in now:
         return False
+    if word == "drew":                               # (f1123) any of these, asked about
+        return any(i in now[word] for i in want)
     if word == "answered":                           # now, the days since each was answered
         return all(now[word].get(i, -1) >= days for i, days in _answers(want).items())
     if isinstance(want, list):
@@ -338,13 +340,14 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
                 break
         if not drafts:
             break
-        better = min(drafts, key=lambda d: (len(d[0]), worn(d[1], voice, npc)))
-        if best is None or len(better[0]) <= len(best[0]):
+        rank = lambda d: (len(d[0]), worn(d[1], voice, npc))
+        better = min(drafts, key=rank)
+        if best is None or rank(better) <= rank(best):      # (f1125) as good but staler is no better
             best, came = better, voiced.nth(n)
         missed, text, raw = best
         if not missed:
             break
-        why.append(f"try {n + 1}: {' '.join(missed)}")
+        why.append(f"try {n + 1}: {' '.join(better[0])}")
         ask, more = " ".join([*missed, U["again"]]), [(first, raw)]
     return text, came
 

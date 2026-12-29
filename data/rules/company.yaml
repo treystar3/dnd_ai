@@ -9,7 +9,7 @@ keeps: [talk, wait, look, give, show, use, gamble, pray, buy, haggle, party]
 rises: [stand up, stand back up, get up, get back up, get to my feet, rise to my feet, rise, climb to my feet, push myself up]
 
 # what puts the character there: "I sit with the smith", "we rest beside him"
-stays: [sit down, sit back down, sit back, sit, settle down, settle in, settle, rest, stay, linger, wait, lie down, kneel down, kneel, crouch down,
+stays: [take a break, take a breather, take a rest, have a rest, sit down, sit back down, sit back, sit, settle down, settle in, settle, rest, stay, linger, wait, lie down, kneel down, kneel, crouch down,
         crouch, squat down, squat, perch, lean, take a seat, have a seat, take a place, pull up a chair, pull up a stool]
 joins: [join, keep company with]        # these take the person straight after them
 between: [down, back, quiet, still, close, right, a little, on the ground, on the floor]   # and any of `quiet`
@@ -34,7 +34,7 @@ quiet: ["(?:quietly|silently|awhile|again|too|here|there|together|still|peaceful
 
 # what a person says that asks them to stay (f1101): a clause that is one of these and no more than what goes with it (`asks_with`), so "Sit tight", "Rest
 # assured" and "Stay with the road" ask nobody to sit down. `asks_less`: these ask it only with a length or somebody named in it ("Stay back!" does not)
-asks: [sitting, sitting down, resting, sit, sit down, sit back down, sit yourself down, come and sit, come sit, come and sit down, come and rest, rest, rest yourself, take a seat, have a seat, pull up a chair, pull up a stool, take the stool, take the chair, take a stool,
+asks: [take a break, take a breather, take a rest, have a rest, sitting, sitting down, resting, sit, sit down, sit back down, sit yourself down, come and sit, come sit, come and sit down, come and rest, rest, rest yourself, take a seat, have a seat, pull up a chair, pull up a stool, take the stool, take the chair, take a stool,
        settle down, settle in, join me, join us, keep me company, keep us company]
 asks_less: [stay, stop, wait, stay put, staying, stopping, waiting]
 asks_length: "(?:for )?(?:a|an|the|another|half an?|one|two|three|four|five|six|ten|fifteen|twenty|thirty|\\d+|a few|a couple of) (?:little |short |good |half )?(?:while|bit|minutes?|moments?|hours?|spell|night|evening|week|days?|breather|break)"      # and how long, in it or as a sentence of its own after it
@@ -56,7 +56,7 @@ refuses: ["no", not, "can't", "won't", never, later, rather, but, instead, unles
 
 # (f1095) what a character says who wants no talk just now. (f1108) A clause of the line is one of these and nothing more than what goes before it
 # (`hush_after`) and with it (`hush_with`, or their name), so "Let me be clear" and "Don't leave me alone" ask nobody for quiet
-hushes: ["(?:leave|let) me (?:alone|be|in peace)", "go away", "give me (?:some|a little|a bit of) (?:space|peace|quiet|room|time)(?: alone| to myself)?", "not another word", "no (?:more )?(?:talking|talk)",
+hushes: ["give (?:me|us) (?:\\w+ ){1,3}(?:minutes?|hours?|moments?|while|bit) (?:alone|in peace|to myself|to ourselves|of (?:quiet|peace|silence))", "(?:leave|let) me (?:alone|be|in peace)", "go away", "give me (?:some|a little|a bit of) (?:space|peace|quiet|room|time)(?: alone| to myself)?", "not another word", "no (?:more )?(?:talking|talk)",
          "i (?:want|need|would like|would love|just want|just need|only want) (?:to be (?:left )?(?:alone|by myself|on my own)|(?:some|a little|a bit of) (?:quiet|peace|silence|space|time alone|time to myself)|(?:quiet|peace|silence)|a (?:minute|moment|while) (?:alone|to myself|of quiet))",
          "i'd like (?:to be (?:left )?alone|some (?:quiet|peace|silence|time alone|time to myself))", "i (?:don't|do not|really don't) (?:want|feel like|want any|feel like any|need) (?:to |a |any )?(?:talk|talking|company|speak|speaking|chat|chatting|conversation)(?: about it| about this| about that)?",
          "i'm not in the mood (?:to|for) (?:a |any )?(?:talk|talking|chat|chatting|speak|company|conversation)", "(?:i'd|i would) rather (?:not talk|not speak|be alone|be left alone|sit in silence|sit quietly|be quiet)(?: about it)?",
@@ -65,4 +65,4 @@ hushes: ["(?:leave|let) me (?:alone|be|in peace)", "go away", "give me (?:some|a
 hushes_alone: ["(?:be|stay|keep) (?:quiet|silent)", "shut up", "hush", "quiet", "silence", "(?:just )?(?:sit|stay|rest|wait) (?:here )?(?:quietly|in silence|in (?:the )?quiet|without (?:talking|speaking|a word))"]
 hushes_kept: 12                         # so many people at most, the last asked
 hush_after: [can you, could you, will you, would you, please, just, "let's", can we, could we, may we, i said, i say, i tell, i ask, to, i tell her, i tell him, i tell them, i ask her to, i ask him to, i ask them to, now, then, so, okay, ok, well, look, sorry, hey]
-hush_with: ["for (?:a|the) (?:\\w+ )?(?:\\w+)", "a (?:bit|while|minute|moment|little|second)", "for now", "right now", "just now", now, please, tonight, today, awhile, okay, "will you", "would you", "can you", "again", "then", "about it"]
+hush_with: ["for the rest of (?:the|this) \\w+", "for (?:\\w+ ){1,3}(?:minutes?|hours?|moments?|while|bit|days?|night|evening|morning|afternoon)", "(?:until|till) (?:the )?\\w+(?: \\w+)?", "for (?:a|the) (?:\\w+ )?(?:\\w+)", "a (?:bit|while|minute|moment|little|second)", "for now", "right now", "just now", now, please, tonight, today, awhile, okay, "will you", "would you", "can you", "again", "then", "about it"]

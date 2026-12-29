@@ -48,7 +48,7 @@ def about_and_free(npc, minutes: int, world) -> bool:
 
 
 # (f1055) what a row's `when` may ask for: the words of now(), and (f1056) those that an event brings with it, by event
-NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "fresh", "owed", "paid", "days", "last_day", "keepsake", "close", "hushed", "answered")
+NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "fresh", "owed", "paid", "days", "last_day", "keepsake", "close", "hushed", "drew", "answered")
 EVENTS = {"approach": (), "signed": (), "taken": (), "arrived": (), "fight": ("fight",), "round": ("fight", "phase", "quiet", "spent", "in_way", "gave_draught", "drank_draught", "had_draught", *noticing.NOTICES),
           "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught", "drank_draught", "had_draught"), "beside": ("stretch", "opened", "several", "gave_draught", "drank_draught", "downs", "touched"), "hall": (), "paid": ()}
 WHEN = ("event", "handed", *NOW, *dict.fromkeys(word for brings in EVENTS.values() for word in brings))
@@ -83,7 +83,7 @@ def now(player, seen, npc, world, minute: int) -> dict:
             "troll": bool(m.get("troll_done")), "fresh": 0 <= minute - m.get("troll_at", minute + 1) <= M["fresh"], "owed": st == "harvest" and has_contract(player),
             "paid": paid is not None, "days": 0 if paid is None else clock.day(minute) - clock.day(paid),
             "last_day": 0 < npc.stays_until - minute <= clock.MINUTES_PER_DAY, "keepsake": bool(m.get("keepsake")),
-            "close": seen.trust >= M["close"], "hushed": ID in player.hushed, "answered": {i: clock.day(minute) - clock.day(a["minute"]) for i, a in seen.answers.items()}}
+            "close": seen.trust >= M["close"], "hushed": ID in player.hushed, "drew": seen.drew, "answered": {i: clock.day(minute) - clock.day(a["minute"]) for i, a in seen.answers.items()}}
 
 
 def true_of(event: str, seen, npc, world, minute: int, *players, **brought) -> dict:

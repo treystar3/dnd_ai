@@ -122,7 +122,13 @@ sit(ws)
 check("3. a character who has never asked about her is told nothing of hers, however long they sit", [sit(ws) for _ in range(3)] == [("", "")] * 3)
 with ws.operation("test", ""):
     her = hers(ws)
-    regard.own(her, ws.acting).told += ["wood"]                                             # "What are you carving?"
+    regard.own(her, ws.acting).told += ["wood"]
+    ws.store.save_npc(her)
+    ws.reread_here()
+check("...nor is one who has only overheard it (f1123)", [sit(ws) for _ in range(3)] == [("", "")] * 3)
+with ws.operation("test", ""):
+    her = hers(ws)
+    regard.own(her, ws.acting).drew += ["wood"]                                             # "What are you carving?"
     ws.store.save_npc(her)
     ws.reread_here()
 always(False)

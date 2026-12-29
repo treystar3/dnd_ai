@@ -3886,6 +3886,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             record_inspection = intent.kind in ("search", "look", "other") and self.inspect_private_record(intent, text)
             if record_inspection is None:
                 return
+        if not focused and (sought := self.looked_for_signs(intent)):      # (f1121) a search from here on, its time and all
+            intent = plan[i] = self.step = intent.model_copy(update={"kind": "search", "seek": sought})
         step_minutes = TIME_COST.get(intent.kind)
         watching = getattr(intent, "approach", "") and intent.kind in ("look", "wait", "other", "search", "move")
         if record_inspection:
@@ -5552,6 +5554,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.run_journey(route, walk, text, events, barrier=barrier, goal=goal,
                          fatigue_factor=fatigue_factor if enrolled else None, passage=passage)
 
+    def looked_for_signs(self, intent: ActionIntent) -> str:
+        """(f1114) What a look searches for, in the word a search is given: the quarry of a hunt held for this place, when it is that one's signs that are
+        looked for and none is in sight or on a trail; "" for any other look."""
+        quarry = "" if intent.kind != "look" or self.wildlife or self.fresh_trail() else encounters.hunted_here(self.world, self.player_of(self.acting))
+        if not quarry or not encounters.signs_of(self.world, getattr(intent, "looks_for", "") or intent.seek, quarry):      # looks_for: f1052's slot, once it is here
+            return ""
+        from engine import notes
+        return notes.quarry_word(self.world, quarry)
+
     def on_look(self, intent: ActionIntent, text: str) -> None:
         from engine import matters
         from engine import arrival_people, markers, stay
@@ -5559,11 +5570,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if markers.show_inspection(self, self.acting, text, intent):
             return
         if intent.seek and matters.try_find(self, text):          # (f317) looking for something, where a matter's find path points
-            return
-        quarry = "" if self.wildlife or self.fresh_trail() else encounters.hunted_here(self.world, self.player_of(self.acting))
-        if quarry and encounters.signs_of(self.world, getattr(intent, "looks_for", "") or intent.seek, quarry):      # looks_for: f1052's slot, once it is here
-            from engine import notes
-            self.on_search(intent.model_copy(update={"kind": "search", "seek": notes.quarry_word(self.world, quarry)}), text)      # (f1114) a look for its signs is the search for it
             return
         self._looking = True                                                     # (f380) a look sees the whole room, an arrival or not
         room = (" The player has rented a small room upstairs here; if their words take them to it, describe the "
@@ -5890,7 +5896,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                     seller_publication=seller_publication, decision=decision,
                                     decided=self.voice_decided(npc, said, check_note, pending_secret))
         from scenes.witness_publication import KeeperDraftsRejected
-        had = list(regard.of(npc, face).told)
         try:
             if journal_only:
                 raise KeeperDraftsRejected("The question refers to the named entry, but its source selection is uncertain.")
@@ -5916,14 +5921,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.decision = decision
             self.moves = (self.moves + [decision.move])[-int(reply_rules.R["moves"]["running"]):]
             console.debug(f"{npc.name} decided: {decision.line()}")
-        from engine import voices
-        if not private and not keeper_reply:
+        from engine import presence, voices
+        if not private and not keeper_reply:                                       # (f485) what was said aloud reaches those standing by
             voices.heard(self, talk.town, npc.id, reply.speech)
-            from engine import presence                                            # (f485) what was said aloud reaches those standing by
             claimed = (getattr(reply, "learned_player_name", "") or "").strip()
             if claimed and claimed.lower() in said.lower():                       # (f825) a name given in the words said, never in a deed
                 presence.overheard_name(self, npc, face, claimed)
-            presence.hears_told(self, npc, [i for i in regard.of(npc, face).told if i not in had])      # (f1107)
+            presence.hears_told(self, npc, life.told_in(a["voice"], reply))      # (f1107) and (f1123) again, when the one who asked had heard it before
             told = [f for f in (self.world.lore.get(r) for r in revealed if not str(r).startswith("clue:")) if f is not None]
             if told:
                 presence.overheard_facts(self, npc, told)
@@ -5931,6 +5935,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             reply.intent = "small_talk"            # nobody walks off without a word: no goodbye or dismissal in the speech, no leaving
         if not keeper_reply:
             self.convo = presence.kept([*self.convo, ("Stranger", speech), (npc.name, reply.speech)])      # (f1115)
+            self.player_of(self.acting).took_up = []                                                       # (f1120) said now, it may be asked again
         if keeper_reply or seller_publication or config.INVESTIGATION_EVIDENCE or config.SPOKEN_DESTINATIONS or config.SCOPED_JOURNEYS:
             self._conversation_origin = (self.acting, self.player_of(self.acting).location, npc.id)
         if note_due and reply.journal_note.strip():
@@ -7088,6 +7093,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.mentor_troll_comes("resting"):
             return
         beside = "" if sleeping else beside
+        if beside:
+            self.answered_by_deed(self.acting, "wait", *(n for n in self.present if n.id == beside))      # (f1120) as they sit down, however long they stay
+            self.take_up(beside)
         if not beside or not self.partner or self.partner.id != beside:
             self.end_conversation()
         before = {n.id: n.label(self.acting) for n in self.present}
@@ -7198,7 +7206,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.habits("rest")                                    # (f412) told in the rest's passage, not after it
         if beside:                                             # (f1092)
             self.keep_company(self.acting, beside, quiet=self.nothing_said(text, intent))
-            self.answered_by_deed(self.acting, "wait", *(n for n in self.present if n.id == beside))
             self.refresh_present()                             # what they are at, now that the character is with them
             at = next((n.activity.rstrip(".") for n in self.present if n.id == beside), "")
             self.narrate(f"{elapsed}{feel} Tell the quiet the two of them share: where they are, and what {self.company_label(self.acting, beside)} does "

@@ -145,9 +145,11 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     about = {i: {*named(block, f"{rows[i]['text']} {rows[i].get('says', '')}")} for i in asks} if after else {}
     outright = max(config.SIM_ASKED, max(near.values(), default=0) - config.SIM_NEARLY)
     asked = {i for i, v in near.items() if v >= outright and not (after and about[i])}
+    asks_so = [voiced.level(s) for s in re.findall(r"[^.!?]+\??", line)]
+    in_so_many = {i for i in asks if any(voiced.level(x) in asks_so for x in rows[i]["asked"])}
+    asked = asked & in_so_many or asked                                      # (f1124) asked in its very words, it is that and nothing near it
     if whom:                                                                 # "Who was she?" is asked as "Who was Ansa?" is, the nearest of it alone
-        asks_so = [voiced.level(s) for s in re.findall(r"[^.!?]+\??", line)]
-        same = [i for i in asks if about[i] and whom not in about[i] and any(voiced.level(x) in asks_so for x in rows[i]["asked"])]
+        same = [i for i in asks if about[i] and whom not in about[i] and i in in_so_many]
         line = re.sub(rf"\b(?:{'|'.join(w for w, p in PRONOUNS.items() if p == block['people_of'][whom]['is'])})\b", block["people_of"][whom]["called"][0].capitalize(), line, flags=re.I)
         of_them = {i: v for i, v in relevance.asked_for(line, asks).items() if whom in about[i]}
         near = {**dict.fromkeys(same, 1.0), **of_them} or {i: v for i, v in near.items() if not about[i]}

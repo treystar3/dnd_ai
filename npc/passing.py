@@ -99,6 +99,7 @@ def _done(w: list[str]) -> set[str]:
 def _own_place(clause: str, sentence: str) -> bool:
     """Whether a thing held in this clause is held where it is for themselves, by the clause or by what follows on it directly."""
     after = sentence[sentence.find(clause) + len(clause):]
+    clause = re.split(r"\s+(?:and|while|as)\s+(?:the|an?|his|her|their)\s+(?:\w+\s+)?\w+s\b", clause)[0]      # (f1125) "and the boy leans over the fire" is the boy's
     return bool(re.search(_T()["own_place"], clause, re.I) or re.match(rf"\s*,?\s*(?:{_T()['own_place']})", after, re.I))
 
 

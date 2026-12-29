@@ -3375,10 +3375,10 @@ def mentor_script(combat: Combat, rng: random.Random) -> None:
 
 def in_the_way(combat: Combat) -> list[Fighter]:
     """(f1057, f1107) Each character who is still in the way of her sword: one who stands where the held one is, has not said that they are clear
-    (mentor_clear), and has not got out of every foe's reach since it was last held. One of them clear does not clear another."""
+    (mentor_clear), and has not got out of every foe's reach since it was first held. One of them clear does not clear another."""
     from engine import battlefield as bf
     from engine import facts
-    held = facts.last(combat, 0, "turn_lost", by=combat.mentor_ally)
+    held = next((x for x in combat.facts if x.kind == "turn_lost" and x.by == combat.mentor_ally.id and x.why == "holding"), None)      # (f1122) the first of them, however many rounds she has held it
     stepped = {x.by for x in facts.since(combat, held.n) if x.kind == "move" and x.result in ("fell_back", "went", "high_ground")} if held else ()
     return [p for p in combat.player_fighters() if in_fight(combat, p) and p.zone_id == combat.mentor_ally.zone_id and p.id not in combat.mentor_clear
             and not (p.id in stepped and not bf.engaged(combat, p))]

@@ -49,6 +49,7 @@ for words, said, kind, least, most in (("Sit for half an hour.", "Yes.", "talk",
     ws.end_company(ws.acting)
     ws._hire_last = None
     ws.partner, ws.convo = next(n for n in ws.present if n.id == clerk.id), [("Stranger", "Hello."), (clerk.name, words)]
+    ws.player_of(ws.acting).took_up = []                  # (f1120) said now
     went = spent(said, kind=kind, **({"target": clerk.id, "speech": said} if kind == "talk" else {}))
     check(f"2. {words!r} {said!r}: {least} to {most} minutes", least <= went <= most, went)
 

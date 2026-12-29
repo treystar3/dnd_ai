@@ -71,14 +71,16 @@ def ensure_roster(store, world, place_id: str) -> list[str]:
     return roster
 
 
+def singular(w: str) -> str:
+    if w.endswith("ves"):
+        return w[:-3] + "f"
+    if w.endswith("ies"):
+        return w[:-3] + "y"
+    return w[:-1] if w.endswith("s") and not w.endswith("ss") else w
+
+
 def matching(world, roster: list[str], seek: str, *, whole_words: bool = False) -> list[str]:
     """Roster creatures whose name matches what the player is looking for ('wolves' finds wolf, dire wolf...)."""
-    def singular(w: str) -> str:
-        if w.endswith("ves"):
-            return w[:-3] + "f"
-        if w.endswith("ies"):
-            return w[:-3] + "y"
-        return w[:-1] if w.endswith("s") and not w.endswith("ss") else w
     tokens = seek.lower().split()
     if whole_words:
         from string import punctuation
@@ -96,17 +98,24 @@ _PRINTS = re.compile(r"(?:^|\b(?:follow|following|read|find|for)\s+)(?:(?:the|an
                      r"(?:tracks?|prints?|signs|trail)\b(?:\s+(?:in|on|across|through|here|nearby)\b.*)?[.!? ]*$", re.I)
 
 
-_SIGNS = re.compile(rf"(?P<kind>(?:[\w'-]+ ){{0,4}})(?:{'|'.join(map(re.escape, CREATURE_RULES['signs']))})s?(?: (?:of|from) (?P<whose>.+)| (?:on|in|as|along|by|near|around|here|left|that|which)\b(?P<where>.*))?", re.I)
+_SIGNS = re.compile(rf"(?P<kind>(?:[\w'-]+ ){{0,4}})(?:{'|'.join(map(re.escape, CREATURE_RULES['signs']))})s?(?: (?:of|from|left by) (?P<whose>.+)| (?:on|in|along|by|near|around|under|across|among) (?P<where>.+)| (?:as|here|around|nearby|left|that|which)\b(?P<how>.*))?", re.I)
 _ANY_OF = re.compile(r"(?:it|them|those|(?:the|an?|any) (?:pack|quarry|beasts?|animals?|creatures?))", re.I)
 
 
 def signs_of(world, thing: str, quarry: str) -> bool:
     """(f1114) Whether what a look is for, as the reader names it, is what this creature leaves behind it: "fur", "a print as wide as my palm", "signs of
-    them", "wolf tracks". Not somebody's own ("her hair", "blood on Maren's sword"), nor (f1118) what is called anything else's ("wagon tracks")."""
-    said = _SIGNS.fullmatch(" ".join(thing.split()).strip(" .?!"))
-    if not said or re.search(r"\w's\b", said["where"] or ""):
+    them", "wolf tracks". Not somebody's own ("her hair"), nor (f1118) what is called anything else's ("wagon tracks"), nor (f1121) what is looked for on anything but the
+    ground of the place ("blood on my sleeve"), or is of another foot than this creature's."""
+    said = _SIGNS.fullmatch(re.sub(r"\b(hoof|paw)(?=prints?\b)", r"\1 ", " ".join(thing.lower().split()).strip(" .?!")))
+    if not said or re.search(r"\b(?:not|mine|yours|ours|his|hers)\b|n't\b", said["how"] or ""):
+        return False
+    if said["where"] and (re.search(r"\w's\b|\b(?:my|your|our|his|her)\b", said["where"]) or not {singular(w) for w in re.findall(r"[a-z]+", said["where"])} & {*CREATURE_RULES["signs_on"]}):
         return False
     of = [w for w in (said["kind"].lower().split() if not said["whose"] or _ANY_OF.fullmatch(said["whose"]) else said["whose"].lower().split()) if w not in CREATURE_RULES["signs_said"]]
+    feet = CREATURE_RULES["signs_feet"]
+    if any(w in feet and not matching(world, [quarry], " ".join(feet[w]), whole_words=True) for w in of):
+        return False
+    of = [w for w in of if w not in feet]
     return not of or quarry in matching(world, [quarry], " ".join(re.sub(r"'s?$", "", w) for w in of), whole_words=True)
 
 

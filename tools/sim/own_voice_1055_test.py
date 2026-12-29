@@ -243,7 +243,7 @@ HIS = U["system"].format(manner=OWN["own"]["manner"])
 check("...under the system text of what is said unasked, for one writer writes both, in his own manner in place of anybody's, with the world's rules as every speaker has them",
       v.messages[0]["content"] == voiced.told(HIS) and v.messages[0]["content"].startswith(HIS) and U["manner"] not in HIS and WORLD_RULES in v.messages[0]["content"])
 check("...each of them told as somebody else's, long ago, and what is asked now is not", U["before"] not in last(v), last(v))
-check("...he knows what the reply picked, its slots filled, and nothing else; where he stands with them is told of him", know(v) == [PLANK, DRY] and who_of(v).endswith(" He has met you."), last(v))
+check("...he knows what the reply picked, its slots filled, and nothing else; where he stands with them is told of him", know(v) == [DRY, PLANK] and who_of(v).endswith(" He has met you."), last(v))
 check("...it is to answer what was said, which comes last", part(v, "FOR", "SHAPE") == U["answer"] and last(v).endswith('\n\nYou say: "Is the crossing safe today?"'), last(v))
 check("...with what he has in his hands around him, unless he is told to be at something", part(v, "AROUND", "KNOW").count("; ") < V["around"] and "cool. Just now: watching the water. He has met you." in who_of(v)
       and not {"a tar brush", "a wet rope"} & set(part(v, "AROUND", "KNOW").split("; ")), last(v))
@@ -408,7 +408,7 @@ r = say(joss, "Is the crossing safe today?", {"speech": "It is. No horses, thoug
 also = last(r.replies[0]).split("RIGHT NOW YOU ALSO KNOW:\n", 1)[-1]
 check("5. the first call, which is told that it is him, is told who \"he\" is, ahead of where he stands with them and of what he may answer from, each of that by its id, to pick from",
       also.startswith('  - In these, "he" is you, and "you" is the stranger:\n    - He has met you.\n'
-                      f'  - {prompts.PICKED} In these, "he" is you, and "you" is the stranger:\n    - [plank] {PLANK}\n    - [dry] {DRY}\n  - '), also[:500])
+                      f'  - {prompts.PICKED} In these, "he" is you, and "you" is the stranger:\n    - [dry] {DRY}\n    - [plank] {PLANK}\n  - '), also[:500])      # (f1124) the nearer by every word of it first
 check("...and nothing of how he talks: his words are found after", not any(x in whole(r.replies[0]) for x in ("Boat's always full", "Plain and slow", "HOW YOU SOUND")))
 check("...it reads the line it answers, as for a townsperson", list(r.replies[0].fields)[:2] == ["heard_as", "need"])
 
@@ -631,8 +631,8 @@ MINE = '"The left wolf\'s mine!"'
 r = shout("what do you see?", LIMPS, MINE, '"The left one limps!"')
 check("...words of his that say he will fight are sent back once, saying which", len(r.replies) == 1 and len(r.voices) == 2 and "The left wolf's mine" in last(r.voices[1]) and r.shown == '"The left one limps!"',
       (len(r.voices), last(r.voices[-1]), r.shown))
-r = shout("what do you see?", LIMPS, MINE, '"I\'ve got the left one!"')
-check("...and said again, the second stands", len(r.voices) == 2 and r.shown == '"I\'ve got the left one!"', (len(r.voices), r.shown))
+r = shout("what do you see?", LIMPS, MINE, '"I\'ve got that big brute!"')
+check("...and said again, the second stands", len(r.voices) == 2 and r.shown == '"I\'ve got that big brute!"', (len(r.voices), r.shown))
 BOLD, STAY = {"speech": "I'll take the left one.", "intent": "help"}, {"speech": "Keep your feet under you.", "intent": "refuse"}
 r = shout("help me!", [BOLD, STAY], '"Feet under you first!"', kind="other")
 check("...a reply that decides to is sent back once too, and he answers by what comes back", len(r.replies) == 2 and "I'll take the left one" in whole(r.replies[1]) and whole(r.replies[1]).startswith(whole(r.replies[0])[:400])

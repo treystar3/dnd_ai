@@ -62,6 +62,7 @@ class Regard(BaseModel):
     met_by_remark: bool = False   # (f850) met by their remark alone (scenes/world.py remark): their first reply to the character opens their trust
     declined_work: str = ""      # (c130) The last in-kind proposal declined under these terms.
     told: list[str] = []          # (f1054) what they have said to the character unasked, by the ids of their own rows (npc/unasked.py)
+    drew: list[str] = Field(default_factory=list, exclude_if=lambda it: not it)   # (f1123) those of `told` that the character asked them about
     asked: dict = Field(default_factory=dict, exclude_if=lambda it: not it)       # (f1055) the question of theirs still open to the character: {id, what, keeps, minute}
     answers: dict = Field(default_factory=dict, exclude_if=lambda it: not it)     # (f1055) what they were answered, by the question's id: {"words", "minute"}
 

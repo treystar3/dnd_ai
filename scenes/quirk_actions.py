@@ -212,7 +212,8 @@ class QuirkActions:
         only: the words are about them, they concern the whole party, they are close to their own life, or they are heavy enough that
         everyone has a say. Often nobody does. Several who join are one exchange."""
         from engine import banter, party_director as director
-        others = [o for o in self.quirk_crew() if o is not m and
+        hushed = self.player_of(self.acting).hushed           # (f1120) asked for quiet, they join in with nothing
+        others = [o for o in self.quirk_crew() if o is not m and f"hire:{o['id']}" not in hushed and
                   (audience is None or f"hire:{o['id']}" in audience)]
         if not others or getattr(self, "_chimed", None) == self.store.meta.turn:
             self.last_plan = None                            # (f386) the others join in once a turn, however many the player spoke to

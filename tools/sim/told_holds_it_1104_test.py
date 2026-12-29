@@ -19,8 +19,8 @@ TOLD = {"why_drink": ["Ansa had a full one on her belt when they found her. So. 
         "ansa_died": ["She died. I wasn't there.", "They found her with a full one on her belt."], "misses": ["On the road, mostly. She sang."], "hands": ["It stops once I've got something to cut.", "They shake, after. I give them some wood."],
         "sorry_draught": ["I got by. I'm not counting."], "thanks_even": ["You got that draught into me when my hands were full.", "I should be thanking you."], "that_troll": ["A troll. I've killed a few, up north."],
         "K2_seen": ["They keep to the hills, a long way north."], "home": ["I scraped hides till I was nineteen."], "scar": ["A rope. There was a mule on the other end."], "party": ["Dov has the map and can't read it."], "carts": ["Turnips, so far."],
-        "fear_true": ["A cart coming in with one of them on it and not the other."]}
-NOT = {"why_drink": ["Because it's yours.", "Why not?", "No reason."], "wood": ["Nothing yet.", "Nearly there."], "sword_hers": ["You try and carry it.", "I brought lunch."], "ansa_died": ["I found some mushrooms.", "The troll is dead.", "I'm saving my breath."],
+        "owes": ["I know. I owe you one.", "It was yours, wasn't it. It tasted like a boot."], "fear_true": ["A cart coming in with one of them on it and not the other."]}
+NOT = {"owes": ["Bring me my pack.", "It's only a bottle."], "why_drink": ["Because it's yours.", "She died.", "Why not?", "No reason."], "wood": ["Nothing yet.", "Nearly there."], "sword_hers": ["You try and carry it.", "I brought lunch."], "ansa_died": ["I found some mushrooms.", "The troll is dead.", "I'm saving my breath."],
        "misses": ["It's a long road."], "hands": ["Give me your hands.", "Good wood, this."], "K2_seen": ["Mind the woods."], "that_troll": ["Stay behind me when the troll comes."], "party": ["Have you got a map?"], "fear_true": ["There's a cart."], "sword": ["It's a sword."],
        "sorry_draught": ["Drink the draught."], "thanks_even": ["Is that a bottle?"]}
 for i, words in rows.items():

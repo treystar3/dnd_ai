@@ -57,10 +57,11 @@ check("...so she asks for the one that would be", "her_troll_flask" in due(ws), 
 fought(ws, "I set my guard.", kind="defend")
 hers = ws.combat.fight.mentor_ally
 odly = NS(id="ally_odly", name="Odly Marsh")
-scene = NS(fight=NS(mentor_ally=hers, allies=lambda: [hers, odly]), known_forms=lambda allies: {})
+scene = NS(fight=NS(mentor_ally=hers, allies=lambda: [hers, odly]), known_forms=lambda allies: {}, person_of=lambda a: "")
 asks = lambda text, target="": type(ws.combat).asks_another(scene, NS(target=target), text)
 check("5. a question that ends in another's name is theirs", asks("Are you hurt Odly?") and asks("Can you hold it, Odly Marsh?"))
 check("...and one that the reading puts to them", asks("Are you hurt?", "ally_odly"))
+check("...(f1122) whomever the reading has it said to it is said to, and only speaks of the other", not asks("How is Odly?", HER) and not asks("Can you see Odly?", HER) and not asks("How is Odly?") and asks("Are you hurt", "ally_odly"))
 check("...one that only speaks of them, or to her, is not", not asks("Odly's clear!") and not asks("Can you hold it Maren?", HER) and not asks("I'm clear of Odly"))
 g.close()
 finish()

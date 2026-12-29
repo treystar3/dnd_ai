@@ -590,7 +590,9 @@ def converse(
 
     step, seen = apply_answer(npc, store, reply.answers(who)[0], who, player_text, reply.intent, reply.told_own_name, reply.speech, said, face=face,
                               earlier=[words for h, words in convo if h == "Stranger"])
-    seen.told = list(dict.fromkeys([*seen.told, *told_in(voice, reply)]))
+    now_told = told_in(voice, reply)
+    seen.told = list(dict.fromkeys([*seen.told, *now_told]))
+    seen.drew = list(dict.fromkeys([*seen.drew, *(i for i in now_told if i != voice.brings[0] or i in voice.asked)]))      # (f1123) not what they brought up
     store.save_npc(npc)
 
     console.debug(

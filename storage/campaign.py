@@ -126,6 +126,7 @@ class PlayerState(BaseModel):
     standing_told: dict[str, dict] = {}   # (f431) the word last said for each: town -> group -> word, so it is said again only when it changes
     orenna: dict = {}                    # progress of the quest Orenna (engine/orenna.py)
     company: dict = Field(default_factory=dict, exclude_if=lambda value: not value)   # (f1092) whom they are keeping company: {with, at, since, last, quiet, opened}
+    took_up: list[str] = Field(default_factory=list, exclude_if=lambda value: not value)   # (f1120) the last invitation to stay that they have taken: whose, and the words
     hushed: dict[str, int] = Field(default_factory=dict, exclude_if=lambda value: not value)   # (f1108) who they have asked for quiet, by id, and when: until they speak to them again
     mentor: dict = {}                    # progress of the mentor's first contract (engine/mentor.py)
     trial: dict = {}                     # the trial of rank (scenes/trial_actions.py): pending rank, examiner, tries, wait_until, told_day

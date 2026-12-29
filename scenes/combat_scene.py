@@ -975,23 +975,23 @@ class CombatScene:
         out = [S["yielded" if x.surrendered else "fled"].format(name=named(x)) for x in others if x.alive and x.fled and bf.hostile(me, x)]
         lines = [S["round"].format(round=f.round), S["them"].format(condition=how(me))]
         lines += [S[k].format(list="; ".join(v)) for k, v in (("beside", beside), ("against", against), ("out", out)) if v]
-        if part := self.part_of(person, npc.name if npc is not None else ""):
+        if part := self.part_of(person, npc.name if npc is not None else "", who):
             lines.append(S[part])
         return Standing(lines, "; ".join([how(me), *beside, *against, *out]))
 
-    def part_of(self, person: str, name: str) -> str:
+    def part_of(self, person: str, name: str, who: str = "") -> str:
         """(f863) What the game decided somebody does in this fight, by its key: of one who is no fighter of it, only speak, or hold the floor;
         (f1057) of an ally in it, fight, or wait on a word. "" for a foe, for one yet to come in, and once it is over."""
         f, own = self.fight, combat.fighter_for(self.fight, person, name)
         if f.over:
             return ""
         if own is not None:
-            return "" if not any(a is own for a in f.allies()) else self.waits_for() if f.waits_on_word and own is f.mentor_ally else "fights"
+            return "" if not any(a is own for a in f.allies()) else self.waits_for(who) if f.waits_on_word and own is f.mentor_ally else "fights"
         return "" if combat.fights_in(f, person, name) else "floor" if combat.holds_floor(f, person) else "only_speak"
 
-    def waits_for(self) -> str:
-        """(f1107) Whom the one who has it held waits on, as the acting character is told it: them alone (or nobody), them and another, or another."""
-        me = (self.fighter_in(self.ws.acting) or (None, None))[1]
+    def waits_for(self, who: str = "") -> str:
+        """(f1107) Whom the one who has it held waits on, as the character `who` (else the acting one) is told it: them alone (or nobody), them and another, or another."""
+        me = (self.fighter_in(who or self.ws.acting) or (None, None))[1]
         left = combat.in_the_way(self.fight)
         return "waits" if not left or left == [me] else "waits_all" if me in left else "waits_other"
 
@@ -1026,19 +1026,26 @@ class CombatScene:
         one = self.said_to(text, who)
         ally = f.get(one) if one else None
         if ally is not None:                                 # the person here whose fighter it is; a hire is none, and answers by their own road
-            one = next((n.id for n in getattr(ws, "present", None) or [] if combat.fighter_for(f, n.id, n.name) is ally), "")
+            one = self.person_of(ally)
         elif not one and intent.kind == "talk":
-            one = "" if f.waits_on_word and self.asks_another(intent, text) else f.mentor_ally.id if f.waits_on_word else next((n.id for n in [*self.only_hearer(who), *self.fighting_beside()] if n.id == intent.target), "")
+            one = self.person_of(self.asks_another(intent, text)) if f.waits_on_word and self.asks_another(intent, text) else f.mentor_ally.id if f.waits_on_word else next((n.id for n in [*self.only_hearer(who), *self.fighting_beside()] if n.id == intent.target), "")
         return bool(one) and self.answered_by(one, text)
 
-    def asks_another(self, intent, text: str) -> bool:
-        """(f1112) While one waits on a word, a line that is put to somebody else in the fight, by the reading or by the name it ends in ("Are you
-        hurt Odly?"), is theirs. One that only speaks of them ("Odly's clear!") may be the word."""
+    def person_of(self, ally) -> str:
+        """The person here whose fighter this is, by id; "" for a hire, who is none and answers by their own road."""
+        return next((n.id for n in getattr(self.ws, "present", None) or [] if combat.fighter_for(self.fight, n.id, n.name) is ally), "")
+
+    def asks_another(self, intent, text: str):
+        """(f1112) While one waits on a word, whom else in the fight a line that asks something is put to: (f1122) whom the reading has it said to, and only
+        when that is nobody, whom it names last, after "you" ("Are you hurt Odly?"). None for one that only speaks of them ("Odly's clear!", "How is
+        Odly?"), which may be the word."""
         her = self.fight.mentor_ally
         allies = [a for a in self.fight.allies() if a is not her]
-        forms = "|".join(re.escape(x) for a in allies for x in (a.name, a.name.split()[0], *self.known_forms(allies).get(a.id, ())))
-        asks = re.search(rf"(?P<called>\b(?:{forms}))?\W*\?\W*$", text, re.I) if allies else None
-        return bool(asks) and (bool(asks["called"]) or intent.target in {a.id for a in allies})
+        called = {x.lower(): a for a in allies for x in (a.name, a.name.split()[0], *self.known_forms(allies).get(a.id, ()))}
+        asks = re.search(rf"\byou\b.*?(?:\b(?P<called>{'|'.join(map(re.escape, called)) or '(?!)'}))?\W*$|\?\W*$", text, re.I)
+        if not asks or intent.target:
+            return next((a for a in allies if asks and intent.target in (a.id, self.person_of(a))), None)
+        return called.get((asks["called"] or "").lower())
 
     def stand_clear(self, text: str, who: str) -> None:
         """(f1057) Once the one who waits on a word has it (combat.clear_to_strike), the round is fought at once, the character on their guard."""
@@ -1138,6 +1145,8 @@ class CombatScene:
             self.stand_clear(text, who)
             return
         hire = self.ws.hire_named(text) if intent.kind in ("talk", "other") else None
+        if not hire and f.waits_on_word and intent.kind == "talk" and (other := self.asks_another(intent, text)):      # (f1122) not named, and it is them all the same
+            hire = self.ws.hire_named(other.name)
         if hire and not self.ws.TALK_ACTIONS.search(text.lower()):    # (f308) a word to a companion mid-fight: they answer, and it costs no turn
             self.ws.said_aloud(intent, text)                 # (f825) what they keep of it
             self.ws.hire_talk(hire, text)

@@ -58,6 +58,8 @@ class CompanyActions:
         from engine import public_identity, regard
         from npc import unasked
         pid, words = self.spoken_with()
+        if pid not in self.company_here(self.acting) or [pid, words] == self.player_of(self.acting).took_up:      # (f1120) taken once, it asks for no more
+            return "", ""
         if (npc := next((n for n in self.present if n.id == pid), None)) and "wait" in (
                 q := unasked.open_to(regard.of(npc, public_identity.face_of(self, self.acting)), self.minutes)).get("deeds", {}) and q.get("aloud") and q["aloud"] in words:
             return pid, company.asked(q["aloud"]) or q["aloud"]
@@ -72,7 +74,7 @@ class CompanyActions:
         waits = next((a for a in plan if a.kind == "wait"), None)
         read = next((a.target for a in ([waits] if waits else plan) if a.target), "")
         pid, how = self.sits_with(self.acting, text, read)
-        if how != company.ONLY and not (not how and company.stays(text) and (pid := self.asked_to_stay()[0])):
+        if how != company.ONLY and not (not how and company.stays(text) and (pid := self.asked_to_stay()[0] or self.company_of(self.acting).get("with", ""))):      # (f1120) or with whom they sit already
             called = waits and not how and waits.target in self.company_here(self.acting) and company.beside_somebody(text)      # by a name of the reader's own
             if waits and (with_ := waits.target if called else pid):
                 waits.target = waits._beside = with_
@@ -112,6 +114,12 @@ class CompanyActions:
             return {}
         return now
 
+    def take_up(self, pid: str) -> None:
+        """(f1120) The acting character sits with this person: what they last said to ask it is taken up, and a later sitting is one of its own."""
+        asker, words = self.spoken_with()
+        if asker == pid and words:
+            self.player_of(self.acting).took_up = [pid, words]
+
     def keep_company(self, who: str, pid: str, quiet: bool) -> dict:
         """The character `who` is with this person from here on; one more `quiet` stretch of it when nothing was said."""
         me, now = self.player_of(who), self.company_of(who)
@@ -149,10 +157,11 @@ class CompanyActions:
         now = self.company_of(who)
         if now.get("with") != mentor.ID or not self.nothing_said(text, step):
             return
-        sit = [cid for cid in self.mentor_together(who) if self.company_of(cid).get("with") == mentor.ID]
-        if any(mentor.ID in self.player_of(cid).hushed for cid in sit):
+        by = [who, *(c.id for c in self.characters() if c.id != who and self.player_of(c.id).location == self.player_of(who).location)]      # (f1120) whoever can hear it
+        if any(mentor.ID in self.player_of(cid).hushed for cid in by):
             return
-        if self.mentor_event("beside", who, sit[1:], stretch=now["quiet"], opened=bool(now.get("opened")), several=len(sit) > 1,
+        sit = [cid for cid in self.mentor_together(who) if self.company_of(cid).get("with") == mentor.ID]
+        if self.mentor_event("beside", who, sit[1:], stretch=now["quiet"], opened=bool(now.get("opened")), several=len(by) > 1,
                              **mentor.kept_of_hunt(self.player_of(who))):
             self.player_of(who).company = {**now, "quiet": 0, "opened": True}
             self.save_company(who)
@@ -198,8 +207,8 @@ class CompanyActions:
         elif intent.kind == "talk":
             to = self.said_to(intent)
             self.hush(who, to, False)
-            if to and self.company_of(who).get("with") == to:
-                self.keep_company(who, to, quiet=False)
+            if to and (pid := self.company_of(who).get("with")):      # (f1120) a word to anybody is a word said
+                self.keep_company(who, pid, quiet=False)
 
     def said_to(self, intent) -> str:
         """(f1103) Whom a talk is said to, by id: the one it names, else the one they are in talk with."""
@@ -215,6 +224,7 @@ class CompanyActions:
         if how != company.ALSO or intent.kind == "wait" or intent.kind == "talk":
             return
         quiet, new = self.nothing_said(text, intent), self.company_of(self.acting).get("with") != pid
+        self.take_up(pid)
         if quiet or new:
             self.keep_company(self.acting, pid, quiet=quiet)
         if new:
@@ -235,4 +245,4 @@ class CompanyActions:
             said = self.words_said(intent, text)
             step = intent.model_copy(update={"kind": "wait", "target": pid, "speech": ""})
             step._beside = pid
-            self.on_wait(step, text, length=self.asked_minutes(said if clock.backs(said) == "length" else asked[1]))     # (f1103) their own length, when they say one
+            self.on_wait(step, text, length=clock.backs(said) == "length" and clock.stated(said, self.minutes) or self.asked_minutes(asked[1]))     # (f1103) their own length, when they say one, (f1120) held to a wait's own rule
