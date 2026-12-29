@@ -545,10 +545,8 @@ npc:
     - {id: K2, when: {troll: no, fight: ["", wolves, other]}, text: "Trolls keep to the hills and the old deep woods, far to the north.",
        says: "They keep to the hills and the old deep woods. A long way north.",
        asked: &trolls ["Do trolls come this far south?", "What was that thing doing here?", "Where do trolls live?", "What does a troll here mean?"]}
-    - {id: K2_seen, when: {troll: yes}, text: "Trolls keep to the hills and the old deep woods, far to the north. One in the Greywood is wrong, and she does not know why it was there.",
-       says: "They don't come here. They keep to the hills, a long way north. That one was wrong, and I don't know why, and I don't like it.", asked: *trolls}
-    - {id: that_troll, when: {troll: yes}, text: "The thing that came out of the trees was a troll, and it is dead: her sword saw to that. She has killed a few of them, up north, and never one this near a town. Whether there are more she does not know. One was already wrong.",
-       says: "That was a troll. It's dead, I made sure. I've killed a few up north, never one this near a town. I don't know if there's more. One was already wrong.",
+    - {id: K2_seen, shown: "hills north woods", when: {troll: yes}, text: "Trolls keep to the hills and the old deep woods, far to the north. One in the Greywood is wrong, and she does not know why it was there.", asked: *trolls}
+    - {id: that_troll, shown: "troll north killed", when: {troll: yes}, text: "The thing that came out of the trees was a troll, and it is dead: her sword saw to that. She has killed a few of them, up north, and never one this near a town. Whether there are more she does not know. One was already wrong.",
        asked: ["What was that thing?", "What was that?", "Is it dead?", "Are there more of them?", "Have you fought one before?"]}
     - {id: K3, text: "She has seen more go wrong on the roads these last seasons than she used to, and it is part of why the capital sent her south.",
        says: "The roads are bad. Worse than they used to be, and nobody can say why. It's half the reason I got sent down here.",
@@ -565,8 +563,7 @@ npc:
     - {id: thanks, when: {gave_draught: no}, text: "She is hopeless at being thanked. She goes red, and gets very busy with a strap or a buckle until it is over.",
        says: "I said I would.",
        asked: &thanked ["Thank you for everything.", "I owe you one.", "You saved my life.", "You're a good friend."]}
-    - {id: thanks_even, when: {gave_draught: yes}, text: "She is hopeless at being thanked, and she is the one who ought to be thanking: you got the draught into her when both her hands were full.",
-       says: "You got a draught into me with a troll standing there. Don't you thank me. I wouldn't know where to look.",
+    - {id: thanks_even, shown: "draught bottle flask", when: {gave_draught: yes}, text: "She is hopeless at being thanked, and she is the one who ought to be thanking: you got the draught into her when both her hands were full.",
        asked: *thanked}
     - {id: again, when: {last_day: yes}, text: "She goes at first light, and does not know when she will be back this way. She thinks she will be. She says so once, and talks about something else.",
        says: "I think so. I won't give you my word on it, because I don't know, and then I'd have to keep it. But I want to.",
@@ -690,16 +687,13 @@ npc:
        asked: ["Why did you give me the draught?", "Why do you tell me to drink it?", "Why do you care so much if I drink it?", "Why shouldn't I save the draught?", "Why don't you save things for later?"]}
     - {id: misses, when: {heard: [sword, sword_hers, taught, ansa_died, why_drink]}, shown: "road sings sang singing", text: "She misses Ansa most on a long road, because nobody sings.",
        asked: ["Do you miss her?", "I'm sorry about Ansa.", "Were the two of you close?", "I'm sorry about your teacher."]}
-    - {id: sorry_draught, when: {troll: yes, gave_draught: no}, text: "She got by without the draught, and is not counting.",
-       says: "Don't be. I got by. I wasn't counting, and I'd like it if you didn't.",
+    - {id: sorry_draught, shown: "counting counted managed", when: {troll: yes, gave_draught: no}, text: "She got by without the draught, and is not counting.",
        asked: ["I'm sorry.", "I'm sorry I kept the draught.", "I should have given you the draught.", "Are you angry with me?", "Are you angry?"]}
-    - {id: wood, when: {keepsake: no}, text: "She cuts small animals out of kindling as she walks, and never knows which one it is until it is nearly done. This one is not nearly done.",
-       says: "I don't know yet. It'll be an animal. I never know which one till it's nearly done, and then it's always too late to make it a horse.",
-       asked: &carving ["What are you making?", "What will it be when it's done?", "What's with the knife and the wood?"]}
+    - {id: wood, shown: "animal yet nearly", when: {keepsake: no}, text: "She cuts small animals out of kindling as she walks, and never knows which one it is until it is nearly done. This one is not nearly done.",
+       asked: &carving ["What are you making?", "What are you carving?", "What will it be when it's done?", "What's with the knife and the wood?"]}
     - {id: wood_next, when: {keepsake: yes}, text: "She has started on another bit of kindling. So far it is a turnip.",
        says: "I don't know yet. It was going to be a horse. So far it's a turnip.", asked: *carving}
-    - {id: hands, text: "Her hands shake after a fight, every time. They stop when there is wood in them.",
-       says: "I'm all right. My hands shake after a fight, that's all. Every time. They stop if I give them something to cut.",
+    - {id: hands, shown: "hands cut wood", text: "Her hands shake after a fight, every time. They stop when there is wood in them.",
        asked: ["Why do your hands shake?", "Do you ever get afraid?", "Were you frightened?", "Are you all right?"]}
     - {id: draught, when: {draught: yes, fight: no}, text: "A healing draught closes a wound at once. It is for the first time you are badly hurt, and it is no use to anybody in the pack.",
        says: "It closes you up, right there. Drink it the first time you're badly hurt. It's no use to anybody in the pack.",
