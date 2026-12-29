@@ -49,7 +49,7 @@ def about_and_free(npc, minutes: int, world) -> bool:
 
 # (f1055) what a row's `when` may ask for: the words of now(), and (f1056) those that an event brings with it, by event
 NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "owed", "paid", "days", "last_day", "keepsake", "close", "answered")
-EVENTS = {"approach": (), "signed": (), "taken": (), "arrived": (), "fight": ("fight",), "round": ("fight", "phase", "quiet", *noticing.NOTICES),
+EVENTS = {"approach": (), "signed": (), "taken": (), "arrived": (), "fight": ("fight",), "round": ("fight", "phase", "quiet", "gave_draught", "drank_draught", *noticing.NOTICES),
           "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught", "drank_draught"), "rested": (), "hall": (), "paid": ()}
 WHEN = ("event", "handed", *NOW, *dict.fromkeys(word for brings in EVENTS.values() for word in brings))
 # what her texts may name, and what the `when` must then say, one value or any of several
@@ -60,8 +60,8 @@ SLOTS = {"who": {}, "fee": {}, "weapon": {"armed": True}, "weapon_a": {"armed": 
          **{k: {"handed": "keepsake"} for k in ("animal", "animal_a", "animal_why", "animal_words", "animal_line")}}
 # (f1055) what a row of what she knows may ask for: the words of now(), those of the fight she stands by, `fight` no by none, what is kept of the
 # hunt, and whether the board has work for them; and what it may name
-KNOWS_WHEN, FIGHTS = (*NOW, *EVENTS["round"], "gave_draught", "downs", "touched", "posted"), ("wolves", "troll", "other")
-KNOWS_SLOTS = {"fee": {}, "pay": {"stage": ("board", *WALKS)}, **dict.fromkeys(("best", "best_line", "worst", "worst_line"), {"stage": "harvest"}),
+KNOWS_WHEN, FIGHTS = (*NOW, *EVENTS["round"], "downs", "touched", "posted"), ("wolves", "troll", "other")
+KNOWS_SLOTS = {"who": {}, "fee": {}, "pay": {"stage": ("board", *WALKS)}, **dict.fromkeys(("best", "best_line", "worst", "worst_line"), {"stage": "harvest"}),
                "left_things": {"fight": FIGHTS}, "hurt": {"fight": FIGHTS}, "unused": {"unused": True}, "rounds": {"unused": True}, "bites": {"open": True},
                "posted": {"posted": True}, **dict.fromkeys(("animal", "animal_a", "animal_why", "animal_line"), {"keepsake": True}),
                **dict.fromkeys(("e_level", "e_done", "board_active", "hire", "lands"), {})}
@@ -185,12 +185,12 @@ def knows(line: str, player, seen, npc, world, minute: int, beside=None, posted=
     true = {**dict.fromkeys(KNOWS_WHEN, False), **now(player, seen, npc, world, minute), **kept_of_hunt(player), "fight": "", "posted": bool(posted),
             **(round_facts(fight, me, player) if me else {})}
     hunt = next((q for q in (*player.quests, player.mentor.get("posting")) if q and q.get("mentor")), None)
-    slots = {**slots_of(true, "", seen, player), **_ruled(), "pay": money.words(hunt["coins"]) if hunt else "", "hurt": combat.condition(me) if me else "",
+    slots = {**slots_of(true, npc.label(c.id), seen, player), **_ruled(), "pay": money.words(hunt["coins"]) if hunt else "", "hurt": combat.condition(me) if me else "",
              "posted": posted[0] if posted else ""}
     T = M["conditions"]
     does = {**conditions(), **T["plainer"]}
     ails = [k for k in does if me and k in me.statuses]
-    taught = [{"id": k, "asked": [T["asked"].format(status=k)], "text": T["text"].format(status=k, does=does[k])} for k in does if k not in ails]
+    taught = [{"id": k, "asked": [T["asked"].format(status=k)], "text": T["text"].format(status=k, does=does[k]), "when": {"fight": true["fight"]}} for k in does if k not in ails]
     own = authored.known_lines({"knows": [*M["npc"]["knows"], *taught]}, line, true, seen.told, slots)
     return own._replace(rows=(*(("", T["ails"].format(status=k, does=does[k])) for k in ails), *own.rows), stands=tuple(stands(player, seen, minute, true["last_day"])))
 
@@ -226,7 +226,7 @@ def round_facts(fight, me, player) -> dict:
     fight what is worth a word (engine/noticing.py), and whether she kept quiet in the round before and nothing was held in this one."""
     out = fight_facts(fight, me)
     if fight.mentor_troll:
-        return {**out, "phase": "held" if fight.waits_on_word else "hurt" if fight.mentor_phase == 1 else ""}
+        return {**out, **drinks(fight, me), "phase": "held" if fight.waits_on_word else "hurt" if fight.mentor_phase == 1 else ""}
     seen = noticing.notices(fight, me, [i for i in player.character.inventory if i.good == M["hunt"]["potion"]])
     out |= {**dict.fromkeys(seen, True), "quiet": "held" not in seen and str(decided(fight) - 1) not in fight.mentor_beats}
     if "held" in seen:
@@ -241,18 +241,21 @@ def round_facts(fight, me, player) -> dict:
     return out
 
 
-def won_facts(fight, me, short: int) -> dict:
-    """What a fight won brings for `me`, a character's fighter in it: how many wolves the contract is still `short` of, whether they fought it
-    alone, and who used a healing draught on whom."""
+def drinks(fight, me) -> dict:
+    """Whether `me`, a character's fighter in it, got a healing draught into her, and whether they drank one themselves once she was hurt."""
     from engine import facts
     draught = inventory.GOODS[M["hunt"]["potion"]].name
     # (c1146) Only a drink after the hit answers her request. A remaining dose tells us nothing about that choice.
     hurt = facts.last(fight, 0, "blow", on=combat.MENTOR, results=("hit", "crit", "graze"), first=True)
     uses = [f for f in fight.facts if (f.kind, f.result, f.by, f.what) == ("item", "used", me.id, draught)]
+    return {"gave_draught": any(f.on == combat.MENTOR for f in uses), "drank_draught": hurt is not None and any(f.on == me.id and f.n > hurt.n for f in uses)}
+
+
+def won_facts(fight, me, short: int) -> dict:
+    """What a fight won brings for `me`, a character's fighter in it: how many wolves the contract is still `short` of, whether they fought it
+    alone, and who used a healing draught on whom."""
     return {"fight": fight_facts(fight, me)["fight"], "short": bool(short), "spared_things": things([M["hunt"]["creature"]] * short),
-            "alone": not any(x.id != me.id and not battlefield.hostile(me, x) for x in fight.fighters),
-            "gave_draught": any(f.on == combat.MENTOR for f in uses),
-            "drank_draught": hurt is not None and any(f.on == me.id and f.n > hurt.n for f in uses)}
+            "alone": not any(x.id != me.id and not battlefield.hostile(me, x) for x in fight.fighters), **drinks(fight, me)}
 
 
 def _ground(world, place_id: str) -> str:

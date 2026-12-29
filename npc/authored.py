@@ -18,6 +18,7 @@ class Own(NamedTuple):
     stands: tuple[str, ...] = ()                 # where they stand with the one who said it
     brings: tuple[str, str] = ("", "")           # what they bring up of their own when the line asks for nothing, its id and its text
     says: dict[str, str] = {}                    # their own words for what they know, by its id, while this character has not heard it
+    notes: tuple[str, ...] = ()                  # (f1093) what the game itself says under an answer, in a fight, of what they know
 
 
 def in_no_place(npc) -> bool:
@@ -69,7 +70,7 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     (npc/unasked.py holds: `now` the words of this moment, `told` the ids of the rows they have said); `slots` fill its text. Of the rows
     marked `brings` that they have not told this character, the nearest to the line is theirs to bring up when it is near
     (config.SIM_BRINGS), and before it, however far, one that is true only now (it has a `when`). What a row `says` is their own words for
-    it, had until they have told it."""
+    it, had until they have told it. (f1093) In a fight (`now`'s), a row that is not of one is there only when it is asked for outright."""
     from engine import relevance
     from npc import unasked
     rows = {r["id"]: r for r in block.get("knows") or () if unasked.holds(r, now or {}, told)}
@@ -78,10 +79,13 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     outright = max(config.SIM_ASKED, max(near.values(), default=0) - config.SIM_NEARLY)
     mine = {i: r["asked"] for i, r in rows.items() if r.get("brings") and i not in told}
     today = {i: x for i, x in mine.items() if "when" in rows[i]}
+    if (now or {}).get("fight"):
+        near = {i: v for i, v in near.items() if v >= outright or "fight" in (rows[i].get("when") or {})}
     own = next(iter(relevance.asked_for(line, today or mine, 1, 0 if today else config.SIM_BRINGS)), "")
     words = {i: unasked.fill(r["says"], slots or {}) for i, r in rows.items() if "says" in r and i not in told}
     return Own((*(("", says[i]) for i, r in rows.items() if "asked" not in r), *((i, says[i]) for i in near)),
-               frozenset(i for i, v in near.items() if v >= outright), brings=(own, says.get(own, "")), says=words)
+               frozenset(i for i, v in near.items() if v >= outright), brings=(own, says.get(own, "")), says=words,
+               notes=tuple(unasked.fill(r["note"], slots or {}) for r in rows.values() if r.get("note")))
 
 
 def make(block: dict, world, npc_id: str | None = None) -> NPC:

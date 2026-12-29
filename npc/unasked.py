@@ -49,6 +49,7 @@ class Moment:
     shape: tuple[str, ...] = ()                      # those it may take; none, one of the person's is dealt
     hands: tuple[str, ...] = ()                      # what passes from hand to hand in it, by the words for it: the engine has moved it
     fallback_only: bool = False                      # (c1146) Give the speaker the facts without the fallback wording.
+    note: str = ""                                   # (f1093) what the game itself says under it: what getting it wrong could cost the character dear
 
     def __post_init__(self):
         if bool(self.happened) == bool(self.said):
@@ -105,7 +106,7 @@ def moment(row: dict, slots: dict[str, str]) -> Moment:
     put = lambda key, of=row: fill(of.get(key) or "", slots)
     asks = row.get("asks")
     return Moment(id=row["id"], happened=put("happened"), around=put("around"), know=tuple(fill(k, slots) for k in each(row.get("know"))),
-                  fallback_only=row.get("fallback_only", False),
+                  fallback_only=row.get("fallback_only", False), note=put("note"),
                   tells=tuple(Tell(put("tell", t), tuple(voiced.level(put("says", t))), put("line", t)) for t in each(row.get("tells"))),
                   asks=Asks(asks["id"], put("what", asks), put("keeps", asks), put("line", asks)) if asks else None,
                   mood=row.get("mood", ""), shape=each(row.get("shape")), hands=tuple(fill(h, slots) for h in each(row.get("hands"))))
@@ -409,7 +410,7 @@ def conditions_problems(rows: list[dict], slots: dict[str, dict], words, moments
 def _row_problems(row: dict) -> list[str]:
     said, shape = (*each(row.get("tells")), *each(row.get("asks"))), each(row.get("shape"))
     return unmet((is_text(row.get("id")), "needs an id"), (is_text(row.get("happened")), "needs what has happened"), _mood(row),
-                  (isinstance(row.get("fallback_only", False), bool), "fallback_only needs yes or no"),
+                  (isinstance(row.get("fallback_only", False), bool), "fallback_only needs yes or no"), ("note" not in row or is_text(row["note"]), "note: words"),
                   (said, "needs something to tell or to ask"),
                   (all(is_text(x.get("tell") or x.get("what")) for x in said), "what they tell or ask needs its words"),
                   (all(is_text(x.get("line")) for x in said), "what they tell or ask needs its line, for when no call says it"),

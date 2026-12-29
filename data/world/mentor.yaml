@@ -166,6 +166,7 @@ day:
       - {tell: "drink it, now", says: "drink", line: "Drink that. Now."}
   - id: floor
     when: {event: round, held: yes, draught: yes}
+    note: &low_note "You are badly hurt. Drink the healing draught."
     shape: words
     happened: "A blow that would have killed you has taken your legs from under you, and {who} has got a hand in your collar and hauled you up. You are on your feet with almost nothing left, and it is not over. There is a healing draught in your pack, unopened."
     around: "{left_things}, your collar, your pack"
@@ -184,6 +185,7 @@ day:
       - {tell: "you are to guard until you have your feet under you", says: "guard", line: "Guard. Just guard, till you've got your feet under you."}
   - id: low
     when: {event: round, low: yes, draught: yes, told: {floor: no}}
+    note: *low_note
     shape: words
     happened: "You are badly hurt, and there is a healing draught in your pack, unopened."
     around: "{left_things}, your pack"
@@ -259,6 +261,7 @@ day:
   # ------------------------------------------------------------ the troll, the one fight she fights in
   - id: troll
     when: {event: fight, fight: troll}
+    note: &troll_note "The troll is {who}'s to fight. Stay behind her."          # (f1093) the game's own words under hers
     shape: act_words
     happened: "A troll has come out of the trees at you. There should be no trolls in the Greywood. {who} is already stepping in front of you, drawing her sword."
     around: "a troll, tree trunks, her greatsword"
@@ -267,6 +270,7 @@ day:
       - {tell: "get behind her", says: "behind", line: "That's a troll. Get behind me."}
   - id: hurt
     when: {event: round, fight: troll, phase: hurt}
+    note: &flask_note "Give {who} the healing draught, or drink it yourself."
     shape: words
     happened: "The troll's blow has landed on {who}, and not on you. She has its arm locked against her sword, and both her hands are full. She is hurt. The strap of her pouch has torn, her healing draught has rolled over to you, and you have it in your hand."
     around: "a troll, her greatsword, a small green flask in your hand"
@@ -276,6 +280,7 @@ day:
       - {tell: "you are to get the draught you have just picked up into her", says: "draught flask", line: "That draught. Get it in me."}
   - id: held
     when: {event: round, fight: troll, phase: held}
+    note: &clear_note "{who} can't swing while you are this close to the troll. Get clear of it, and say that you are."
     shape: [words_act, act_words]
     happened: "{who} has the troll held against the flat of her sword. She will not let go of it to swing until she knows you are out of its reach. One word from you that you are clear, and she will."
     around: "a troll, her greatsword"
@@ -700,14 +705,16 @@ npc:
        asked: ["Can you teach me to fight?", "Will you train me?", "I have never done this before.", "Why the wolves?", "Why not something bigger?"]}
     # beside a fight, how it goes is always told, whatever the line
     - {id: now, when: {fight: [wolves, other]}, text: "The fight is on, {left_things} against you, and you are {hurt}."}
-    - {id: now_low, when: {fight: [wolves, other], low: yes}, text: "You are badly hurt, and there is a healing draught in your pack. This is what it is for. You are to drink it, now."}
+    - {id: now_low, when: {fight: [wolves, other], low: yes}, text: "You are badly hurt, and there is a healing draught in your pack. This is what it is for. You are to drink it, now.", note: *low_note}
     - {id: now_fine, when: {fight: [wolves, other], low: no, open: no, split: no, unused: no}, text: "She has been watching for something to tell you to do better, and so far she has not found it.",
        asked: ["Am I doing this right?", "How am I doing?", "Is this working?"]}
     - {id: now_open, when: {fight: wolves, open: yes}, text: "They have got to you {bites}, and you have not once guarded."}
     - {id: now_split, when: {fight: wolves, split: yes}, text: "You have hit one of them and then another, and all of them are still up."}
     - {id: now_unused, when: {fight: wolves, unused: yes}, text: "You have not once used {unused}, and it is ready."}
-    - {id: her_troll, when: {fight: troll, phase: ["", hurt]}, text: "The troll is hers to fight, and you are {hurt}. You are to stay behind her, and to hit it only when it is looking at her."}
-    - {id: her_troll_held, when: {fight: troll, phase: held}, text: "You are {hurt}, and standing where her sword has to go. You are to get clear of the troll, and to tell her when you are."}
+    - {id: her_troll, when: {fight: troll, phase: ["", hurt]}, text: "The troll is hers to fight, and you are {hurt}. You are to stay behind her, and to leave it to her."}
+    - {id: her_troll_first, when: {fight: troll, phase: ""}, text: "It has not touched anybody yet, and she means to take the first of it herself.", note: *troll_note}
+    - {id: her_troll_flask, when: {fight: troll, phase: hurt, draught: yes, gave_draught: no}, text: "She is hurt, and both her hands are full with the troll. You have her healing draught in your hand, and you are to get it into her.", note: *flask_note}
+    - {id: her_troll_held, when: {fight: troll, phase: held}, text: "You are {hurt}, and standing where her sword has to go. You are to get clear of the troll, and to tell her when you are.", note: *clear_note}
     - {id: did, when: {stage: harvest}, text: "What you did best was this: {best}. What you could do better: {worst}.",
        says: "{best_line} I was so pleased I forgot to be stern about it. Right. {worst_line}",
        asked: ["How did I do?", "Was that any good?", "Did I do that right?", "What did I do wrong?"]}

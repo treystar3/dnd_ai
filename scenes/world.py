@@ -5958,6 +5958,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                   reasons=self.frame_reasons(npc, reply, revealed, check_note), **checked)     # (f347) the engine decides if there is a frame
         else:
             self.show_speech(speaker, reply, npc, keeper_reply=keeper_reply)
+        for line in talk.own.notes if answer_only and self.combat else ():
+            console.note(line)                                               # (f1093) what the game says of it itself
 
         if (not seller_publication and reply.speech and inv.RULES.get("verify_purchase_authority")
                 and not private and not keeper_reply):
@@ -6216,7 +6218,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import truth
         from npc import unasked
         view = truth.scene_of(self).view(truth.viewer_for_npc(npc, self.world), "townsfolk")
-        checks = {**self.speech_checks(npc, who, view), "recent": npc.said[-6:], "last": npc.said[-1] if npc.said else ""}
+        checks = {**self.speech_checks(npc, who, view), "recent": [] if self.combat else npc.said[-6:], "last": npc.said[-1] if npc.said else ""}
         return unasked.passage(npc, self.stood_by(npc, moment), self.voice_of(npc, who, stance, convo), checks)
 
     def letter_of(self, npc, who: str, letter) -> str:
@@ -6282,6 +6284,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.store.save_npc(npc)
         self.__dict__.setdefault("_framed_here", set()).add(npc.id)   # (f850) their first words here this visit are said
         self.show_passage(npc.label(self.acting), types.SimpleNamespace(passage=passage, speech=shown), npc)
+        if moment.note:
+            console.note(moment.note)                                 # (f1093) what the game says of it itself
 
     def unnamed(self, text: str, *extra) -> str:
         """The text with the real name of anyone the player has not been told hidden behind how the player knows them."""

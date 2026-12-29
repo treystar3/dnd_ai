@@ -474,7 +474,8 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
     waits = aloud and beside[:1] == ("waits",)                                                # (f1057) on a word, and this line may be it
     prompt, facts, recent = _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun,
                                      promised, exemplars, face=face, plain=voice is not None, question=question, waits=waits)
-    context = {"known": known, "recent": recent, "last": npc.said[-1] if npc.said else "",      # (f349) last: no opener twice running
+    context = {"known": known, "recent": [] if beside else recent,       # (f1093) in a fight the same warning may be given twice
+               "last": npc.said[-1] if npc.said else "",                 # (f349) no opener twice running
                "given_also": list(given_also),              # (f486) the town's list, for the checks, given or not
                "kit": voices.kit_of(npc.speech), "house": set(house), "worn": list(worn),      # (f350) their kit; how everyone here talks; the worn words
                "uncontracted_ok": _plain_ok(npc)}                                                                   # (f714)
