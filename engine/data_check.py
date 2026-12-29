@@ -1288,6 +1288,22 @@ def check() -> list[str]:
     from llm import launch as _launch
     bad += _launch.problems()                                          # (f526) the load screen's lines, once the owner's are in
     bad += goods_problems()                                            # (f740) a good that carries its own state, one to a slot
+    bad += relic_problems()                                            # (f1080) the towns relics and shelves name each have a dealer
+    return bad
+
+
+def relic_problems(R: list | None = None, shelves: dict | None = None, places: list | None = None) -> list[str]:
+    """(f1080) A relic's home (relics.yaml) and a shelf count (property.yaml relic_shelves) name the town a relic dealer is in, and a relic
+    has a price: named any other way it is on no shelf a player can reach."""
+    R = _load("data/world/relics.yaml") if R is None else R
+    shelves = _load("data/rules/property.yaml").get("relic_shelves", {}) if shelves is None else shelves
+    places = _load("data/world/places.yaml") if places is None else places
+    dealers = {p.get("parent") or p["id"] for p in places if "relic_dealer" in (p.get("residents") or {})}
+    bad = [f"property.yaml relic_shelves.{t}: no relic dealer in that town" for t in shelves if t not in dealers]
+    for r in R:
+        bad += [f"relics.yaml {r['id']}: home '{t}' has no relic dealer" for t in r.get("home", []) if t not in dealers]
+        if not (isinstance(r.get("price"), int) and r["price"] > 0):
+            bad.append(f"relics.yaml {r['id']}: price needs a whole number above 0")
     return bad
 
 
