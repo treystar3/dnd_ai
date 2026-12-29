@@ -382,6 +382,7 @@ class PlayerTurn(BaseModel):
 
 
 class GoddessLine(BaseModel):
+    SPEECH: ClassVar[bool] = True         # (f913)
     speech: str
 
     @model_validator(mode="after")
@@ -912,6 +913,7 @@ class CompanionReply(BaseModel):
 
     _blank = blank_placeholders("speech", "gesture", "remember", "impression", "they_promised")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)] if self.speech else []
 
@@ -1109,7 +1111,7 @@ def _clean_note(note: str) -> str:
 
 
 SPEECH_IS_WORDS = "say something: speech is the words they say aloud; for an answer with no words, put what they do in gesture"
-BRACKETED = "speech is only the words said aloud, with no paragraph wholly in brackets"     # (f848) the page reads one as a deed
+BRACKETED = "speech is only the words said aloud, with no stage direction in brackets at the head or the end of a line"     # (f848, f913) the page reads one as a deed
 
 
 def bracket_reason(contract) -> str:
@@ -1119,12 +1121,19 @@ def bracket_reason(contract) -> str:
     return f"{BRACKETED}: what they do goes in gesture" if "gesture" in fields else BRACKETED
 
 
+def _plain_speech(speech: str) -> None:
+    """(f920) Markdown in words said aloud is refused: an asterisk, or an underscore the gate neither mends nor names
+    (hygiene.loose_underscore). A word joined with one passes, for the gate to mend."""
+    from engine import hygiene
+    if "*" in speech or hygiene.loose_underscore(speech):
+        raise ValueError("plain speech only: no asterisks, underscores or markdown in what is said")
+
+
 def _speech_checks(speech: str, gesture: str, info: ValidationInfo, work=None) -> None:
     """What a townsperson says aloud, checked: for a whole reply (NPCReply) and (f726) for the words alone (NPCSpeech)."""
     if NO_WORDS.fullmatch(speech or "") and not (gesture or "").strip():                      # (f422) "None." was printed under their name
         raise ValueError(SPEECH_IS_WORDS)
-    if "*" in speech or "_" in speech:
-        raise ValueError("plain speech only: no asterisks, underscores or markdown in what is said")
+    _plain_speech(speech)
     context = _ctx(info)
     if "wage_minute" in context:
         from engine import wages
@@ -1192,6 +1201,7 @@ class NPCReply(BaseModel):
     _promise = promise_field()
     _note = note_field()
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
@@ -1223,6 +1233,7 @@ class NPCSpeech(BaseModel):
 
     _blank = blank_placeholders("gesture")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
@@ -1247,6 +1258,7 @@ class NPCRemark(BaseModel):
 
     _blank = blank_placeholders("gesture")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
@@ -1286,6 +1298,7 @@ class Parting(BaseModel):
 
     _blank = blank_placeholders("gesture")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
@@ -1293,8 +1306,7 @@ class Parting(BaseModel):
     def short_and_new(self, info: ValidationInfo):
         if not self.speech.strip():
             raise ValueError("say something, even a word")
-        if "*" in self.speech or "_" in self.speech:
-            raise ValueError("plain speech only: no asterisks, underscores or markdown in what is said")
+        _plain_speech(self.speech)
         _not_said_again(self.speech, info)
         hit = parting_like(self.speech, list(_ctx(info).get("heard") or []))
         if hit:
@@ -1662,7 +1674,8 @@ class PartEvidence(BaseModel):
     holder: str
     points_to: str
     certainty: Literal["sure", "they say", "hearsay"]
-    _blank = blank_placeholders("label", "holder", "points_to", words=PART_PLACEHOLDERS)   # (f545's review) "empty" is no evidence
+    object: str = ""                # (f912) lying at a place: the thing itself, if one a person could pick up; "" for a mark or a track
+    _blank = blank_placeholders("label", "holder", "points_to", "object", words=PART_PLACEHOLDERS)   # (f545's review) "empty" is no evidence
 
 
 class SituationParts(BaseModel):
@@ -1696,6 +1709,9 @@ class PathProposal(BaseModel):
     kind: Literal["kill", "persuade", "clear", "contract", "find"] = "kill"
     target: str = ""                # kill: a creature id from CREATURES. persuade: a person id from PEOPLE.
                                     # clear: a dungeon place id. contract: empty. find: a place id from PLACES (f317)
+    object: str = ""                # (f912) find: the thing found, if one a person could pick up; "" for a sign, a mark or knowledge
+
+    _blank = blank_placeholders("object", words=PART_PLACEHOLDERS)
 
 
 class ClueProposal(BaseModel):
@@ -2186,6 +2202,7 @@ class Exchange(BaseModel):
     SPEAKS: ClassVar[bool] = True        # (f714) people talking: checked for stiff speech, as every REPLY is
     lines: list[ExchangeLine]
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [(l.speaker, l.text) for l in self.lines]
 
@@ -2518,11 +2535,13 @@ class NPCReplyManyBase(BaseModel):
 
     _blank = blank_placeholders("gesture")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
     @model_validator(mode="after")
     def one_each(self, info: ValidationInfo):
+        _plain_speech(self.speech)                                       # (f920) the one check of markdown in what is said, as a single reply's
         ctx = info.context or {}
         want = list(ctx.get("to") or [])
         if not want:

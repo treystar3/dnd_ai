@@ -8,7 +8,7 @@ from pathlib import Path
 import yaml
 from core import yamlio
 
-from engine import clock, combat, events
+from engine import clock, combat, events, roads
 
 CREATURE_RULES = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "creatures.yaml").read_text(encoding="utf-8"))
 E = combat.RULES["encounters"]
@@ -19,6 +19,13 @@ def rest_periods(creature):
     if creature.category in rules["sleepless"]:
         return ()
     return rules["families"].get(creature.family, rules["ordinary"])
+
+
+def owned(world, creature, place_id: str) -> bool:
+    """(f1063) Has this animal an owner? One of a kind people keep has, on a farm or in a town, not at a stop on the road between."""
+    place = world.places[place_id]
+    biome = place.biome or (world.places[place.parent].biome if place.parent in world.places else None)
+    return creature.kept and not roads.is_stop(world, place_id) and biome in CREATURE_RULES["owned_in"]
 
 
 def resting(creature, minutes, disturbed=False):

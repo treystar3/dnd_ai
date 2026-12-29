@@ -149,6 +149,12 @@ def words(text: str | None) -> set[str]:
     return keys
 
 
+def head(text: str | None) -> str:
+    """(f1064) The word of a phrase that says what the thing is: "dispatch" in "the captain's dispatch for Kent"."""
+    said = re.split(r"\s(?:for|from|of|to|with|that|which|in|on)\b", (text or "").strip().lower())[0]
+    return next((w for word in reversed(re.findall(r"[a-z]+", said)) for w in words(word)), "")
+
+
 def item_ref(owner: str, store: str, place: str, it: Item, slot: str = "", *, world=None) -> Ref:
     extra = " ".join(part for part in (it.title, it.good, it.material, it.source, *inventory.origin_terms(it, world),
                                        items.base_of(it).name) if part)

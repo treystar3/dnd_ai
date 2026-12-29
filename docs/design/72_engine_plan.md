@@ -3917,6 +3917,8 @@ that holds one of B1 to B5 also holds stage 4a (0.2). "Recommended" is the autho
 
 D9 through D14 were settled on December 9. Their operative wording is in §11.1 and the tests in §§4.5–4.6.
 
+*(2026-12-10, doc 84 C3, f919)* Ahead of D11, for key items only: `find_key` keeps a key item when every word of the reader's item phrase is a word of its name, then ranks by `holding.resolve`. D11's ruling replaces it.
+
 **Stage 4a.**
 
 | | The question | Option one, and what a player sees | Option two, and what a player sees | Recommended | Blocks |

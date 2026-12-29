@@ -51,6 +51,14 @@ ranks:
 
 # Contract kinds and how often each is posted.
 kinds: {hunt: 4, bounty: 1, gather: 2, materials: 2, deliver: 1, delve: 2, dungeon_boss: 1, missing: 1}
+# (f918) What finishes each kind of posting, told to the model that writes the board's reasons so a reason asks for what the job really is.
+finishes:
+  hunt: "finished when that many of the named creature are beaten"
+  bounty: "finished when the named creature is beaten, killed or taken alive"
+  gather: "finished when that many of the thing are brought and handed in"
+  materials: "finished when that many of the material are brought and handed in"
+  delve: "finished when the named floor of the dungeon is cleared"
+  dungeon_boss: "finished when the dungeon's master is killed"
 hunt_count: {F: [2, 4], E: [3, 5], D: [3, 6], C: [4, 6], B: [4, 7], A: [3, 5], S: [2, 3]}
 gather_count: [4, 8]
 materials_count: [2, 4]

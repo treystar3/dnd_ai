@@ -174,7 +174,7 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "scenes/arc_actions.py": (1, "f657: a blow at a foe who yielded, by the action table's verbs and the acting character's own abilities"),
     "engine/encounters.py": (6, "c104: resolve the subject of a hunt, including unnamed prints and the object after the search verb when the reader left it empty"),
     "engine/phantoms.py": (1, "c104: a real species named in a search narrows a generic request for tracks"),
-    "scenes/party_actions.py": (9, "f674: a sentence of the player's own beside words to a companion (it starts with what they do, or names an ability; "
+    "scenes/party_actions.py": (10, "f1064: a heal asked about (who, how do you) and not for is no heal; f674: a sentence of the player's own beside words to a companion (it starts with what they do, or names an ability; "
                                    "a speech tag is not one); f708: a place walked to, its whole name after to / toward / for, in a line "
                                    "that is no question, is a step and never a reply to a hire (named or the one who spoke last); "
                                    "f841: one more, a tending asked in a line read by f841's forms, taken only where it opens the words to the hire; "
@@ -228,7 +228,7 @@ allowed = {f: CENSUS.get(f, 0) + RAISED.get(f, (0, ""))[0] for f in set(CENSUS) 
 more = {f: (n, allowed.get(f, 0)) for f, n in now.items() if n > allowed.get(f, 0)}
 check("no file searches the whole line more than it did (291 places in 51 files on the reader of f653, which also reads a list or a choice holding the line; re-based on the code before f653, whose repair file fell 25 to 21), but beside a raise named here",
       not more, {f: [f"{s[0]}:{s[1]} {fn} {what} (from {door})" for s, (fn, what, door) in sorted(found.items()) if s[0] == f] for f in more})
-check("...and every raise names its feature and why", all(n > 0 and _re.match(r"[fc]\d{3}: \S", why) for n, why in RAISED.values()), RAISED)
+check("...and every raise names its feature and why", all(n > 0 and _re.match(r"[fc]\d{3,4}: \S", why) for n, why in RAISED.values()), RAISED)
 fewer = {f: (now.get(f, 0), n) for f, n in allowed.items() if now.get(f, 0) < n}
 check("...and where one has gone, the table here is lowered to the count", not fewer, fewer)
 

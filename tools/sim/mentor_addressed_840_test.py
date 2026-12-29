@@ -142,7 +142,7 @@ check("a deed that names her is no word to her", took == "interpret" and partner
 ws.player.party.append({"id": "h1", "name": "Bram Voss", "role": "fighter", "level": 3, "permanent": True, "people": "human", "said": []})
 ws.player.party_mode = "with"
 HIRED = []
-ws.hire_talk = lambda m, t: HIRED.append(m["name"])
+ws.hire_talk = lambda m, t, **k: HIRED.append(m["name"])
 for text in ('"Bram, are you hurt?"', "Bram, what do you make of this town?"):
     stand(ws, "square")
     HIRED.clear()

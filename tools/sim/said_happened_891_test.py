@@ -201,6 +201,8 @@ LISTED = {
         ("builder", "gained"),
     ("scenes/inventory_actions.py", "InventoryActions.to_pack", "ledger.add", "left", "left_lying_fact(leftover, where)"):
         ("builder", "left"),
+    ("scenes/inventory_actions.py", "InventoryActions.on_give", "ledger.add", "given", "reply_rules.R['owed']['delivered'].format(name=npc.label(self.acting), item=key.name)"):
+        ("data", [("data/rules/reply.yaml", "owed", "delivered")]),
     ("scenes/combat_scene.py", "CombatScene.name_finds", "r['say']", "", "fact"):
         ("builder", "renamed"),
     ("scenes/shop_actions.py", "ShopActions.propose_sale", "ledger.add", "not_done", "fact"):

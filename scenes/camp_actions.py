@@ -554,11 +554,11 @@ class CampActions:
         def hearing(close, asleep):
             nonlocal voice
             if not close:
-                return "The listener is too far away to distinguish any words."
+                return "Too far away to distinguish any words."
             voice = self.camp_voice(camp, destination if mode == "shadow" else "", asleep)
             if voice is None:
-                return "No words are audible to the listener."
-            return f"The listener is within hearing of {voice[0]}. Frame the moment; the speaker's own words are told separately."
+                return "No words are audible."
+            return f"Within hearing of {voice[0]}. Frame the moment; the speaker's own words are told separately."
 
         def answered(row, alert=""):
             # (c125) Eligibility to speak is known now; the words become evidence only if the remark is shown.

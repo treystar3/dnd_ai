@@ -159,7 +159,9 @@ h = pools.current(c, "health")
 check("...not again straight away", ws.tend_when_asked(priest_m, "Aldo, heal me again.") and pools.current(c, "health") == h
       and any("rest and time" in n for n in NOTES), NOTES)
 check("a line that asks nothing of the kind is only talk", not ws.tend_when_asked(priest_m, "Aldo, where did you learn your prayers?"))
-check("a fighter asked to heal has no healing to give: it is only talk", not ws.tend_when_asked(hurt_m, "Bryn, heal me."))
+h = pools.current(c, "health")
+check("a fighter asked to heal has no healing to give, and (f911) is told so to answer from",
+      "No treatment took place" in ws.tend_when_asked(hurt_m, "Bryn, heal me.") and pools.current(c, "health") == h)
 store.close()
 shutil.rmtree("saves/hire_kit_test", ignore_errors=True)
 

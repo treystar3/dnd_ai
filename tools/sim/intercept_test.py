@@ -41,7 +41,7 @@ for k in actions.KINDS:
     setattr(ws, f"on_{k}", lambda intent, text, k=k: RAN.append((k, intent)))
 ws.run_checks = lambda intent, text: False
 ws.on_move = lambda intent, text: MOVES.append(intent.destination)
-ws.hire_talk = lambda m, t: HIRE.append((m["name"], t))
+ws.hire_talk = lambda m, t, **k: HIRE.append((m["name"], t))
 PLAN = [A(kind="look")]
 ws.interpret = lambda text, hint="": [a.model_copy(deep=True) for a in PLAN]      # fresh intents: the rewrites change them in place
 

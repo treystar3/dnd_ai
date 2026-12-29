@@ -23,11 +23,15 @@ rest:
   quiet_edge: 10
   long_watch_penalty_cap: 10
 
+# (f1063) The land (a place's biome) where an animal people keep has an owner. Only there is it approached without a roll; elsewhere it is wild.
+owned_in: [farmland, urban]
+
 # (c111) What the observer can still rely on when a passage contradicts the encounter.
 observation:
   tracks: "You can still follow the tracks."
   lost_tracks: "You lose the trail."
-  lost: "You lose sight of them."
+  lost_one: "You lose sight of it."
+  lost_many: "You lose sight of them."
   close: "You see {group} close by."
   distant: "You see {group} at a distance."
   asleep_one: "It is asleep."
