@@ -925,6 +925,11 @@ class CombatScene:
         by = self.bystanders(who).keys() - {n.id for n in self.ws.captives_here()}
         return [n for n in self.ws.present if n.id in by] if len(by) == 1 else []
 
+    def fighting_beside(self) -> list:
+        """(f1090) The people of the world here who are allies in this fight and still in it: each can be spoken to. A hire answers by their own road."""
+        allies = self.fight.allies()
+        return [n for n in getattr(self.ws, "present", None) or [] if any(combat.fighter_for(self.fight, n.id, n.name) is a for a in allies)]
+
     def standing_by(self, person: str, who: str) -> Standing:
         """(f863) What the person `person` (an NPC's id), about to answer the character `who`'s line, is told of the fight
         (data/rules/reply.yaml standing_by): how it stands for that character's own fighter, sides taken from it, allies beside them
@@ -1003,7 +1008,7 @@ class CombatScene:
     def heard_by(self, intent, text: str, who: str) -> bool:
         """(f1057) A line read as words that somebody beside the character answers, free of a turn: a person here to whom it is said (said_to),
         or the one who waits on a word of theirs (Combat.waits_on_word), whomever it is said to, or (f1055) the only one who stands by
-        (only_hearer), when it is read as said to them; True when it was."""
+        (only_hearer) or (f1090) one who fights beside them, when it is read as said to them; True when it was."""
         f, ws = self.fight, self.ws
         if intent.kind not in ("talk", "other") or who != getattr(ws, "acting", ""):
             return False
@@ -1012,7 +1017,7 @@ class CombatScene:
         if ally is not None:                                 # the person here whose fighter it is; a hire is none, and answers by their own road
             one = next((n.id for n in getattr(ws, "present", None) or [] if combat.fighter_for(f, n.id, n.name) is ally), "")
         elif not one and intent.kind == "talk":
-            one = f.mentor_ally.id if f.waits_on_word else next((n.id for n in self.only_hearer(who) if n.id == intent.target), "")
+            one = f.mentor_ally.id if f.waits_on_word else next((n.id for n in [*self.only_hearer(who), *self.fighting_beside()] if n.id == intent.target), "")
         return bool(one) and self.answered_by(one, text)
 
     def stand_clear(self, text: str, who: str) -> None:
