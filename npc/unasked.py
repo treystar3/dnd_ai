@@ -34,6 +34,7 @@ class Asks:
     keeps: str = ""                                  # what an answer to it tells
     line: str = ""
     deeds: dict = field(default_factory=dict)        # (f1103) what answers it with nothing said: a deed, and the words it comes to
+    says: tuple[str, ...] = ()                       # (f1126) any one of these in the sentence that asks shows that it is what was asked; none, any question does
 
 
 @dataclass(frozen=True)
@@ -115,7 +116,7 @@ def moment(row: dict, slots: dict[str, str]) -> Moment:
     return Moment(id=row["id"], happened=put("happened"), around=put("around"), know=tuple(fill(k, slots) for k in each(row.get("know"))),
                   fallback_only=row.get("fallback_only", False), worded=not row.get("fallback_only", False), lets_out=row.get("lets_out", ""), event=(row.get("when") or {}).get("event", ""),
                   tells=tuple(Tell(put("tell", t), tuple(t["says"]) if isinstance(t.get("says"), (list, tuple)) else tuple(voiced.level(put("says", t))), put("line", t)) for t in each(row.get("tells"))),
-                  asks=Asks(asks["id"], put("what", asks), put("keeps", asks), put("line", asks), asks.get("deeds") or {}) if asks else None,
+                  asks=Asks(asks["id"], put("what", asks), put("keeps", asks), put("line", asks), asks.get("deeds") or {}, tuple(asks.get("says") or ())) if asks else None,
                   mood=row.get("mood", ""), shape=each(row.get("shape")), hands=tuple(fill(h, slots) for h in each(row.get("hands"))))
 
 
@@ -147,10 +148,16 @@ def told_so(aloud: set[str], words: str) -> bool:
     return len(own & aloud) >= min(2, len(own))
 
 
+def asked_in(asks: Asks, passage: str) -> str:
+    """(f1126) The sentence said aloud that asks this, the last that does: a question, with one of its `says` where it has any. "" when none is."""
+    said = [s.strip() for s in re.findall(r"[^.!?]+[.!?]*", voiced.words(passage)) if "?" in s]
+    return next((s for s in reversed(said) if not asks.says or holds_it(spoken(s), asks.says)), "")
+
+
 def left_out(moment: Moment, passage: str) -> list[Tell | Asks]:
-    """What the words said aloud leave out: a tell none of whose `says` is among them, and the question when they ask nothing."""
+    """What the words said aloud leave out: a tell none of whose `says` is among them, and the question when they do not ask it."""
     said = spoken(voiced.words(passage))
-    return [t for t in moment.tells if t.says and not holds_it(said, t.says)] + [a for a in each(moment.asks) if "?" not in said]
+    return [t for t in moment.tells if t.says and not holds_it(said, t.says)] + [a for a in each(moment.asks) if not asked_in(a, passage)]
 
 
 # ---------- the request
@@ -357,8 +364,7 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
 def question(moment: Moment, passage: str, minute: int) -> dict:
     """What stands open to the character a moment was said to: the question it had, {} when it had none or the words never asked it."""
     asks = moment.asks
-    aloud = next((s.strip() for s in reversed(re.findall(r"[^.!?]+[.!?]*", voiced.words(passage))) if "?" in s), "")      # (f1116) as they put it
-    return dict(id=asks.id, what=asks.what, keeps=asks.keeps, minute=minute, **({"deeds": asks.deeds, "aloud": aloud} if asks.deeds else {})) if asks and asks not in left_out(moment, passage) else {}
+    return dict(id=asks.id, what=asks.what, keeps=asks.keeps, minute=minute, **({"deeds": asks.deeds, "aloud": asked_in(asks, passage)} if asks.deeds else {})) if asks and asks not in left_out(moment, passage) else {}
 
 
 def open_to(seen, minute: int) -> dict:
@@ -471,7 +477,7 @@ def _row_problems(row: dict) -> list[str]:
                   (not any('"' in str(x.get("line")) for x in said), "a line stands inside a quotation, and holds none"),
                   (all(is_text(k) or isinstance(k, dict) and k.get("when") and is_text(k.get("text")) for k in each(row.get("know"))),
                    "know: a text, or one with the `when` it is true of"),
-                  (all(voiced.level(x["says"] or "") for x in said if "says" in x), "says: words, any one of which shows it was told")
+                  (all(each(x["says"]) and all(is_text(w) and voiced.level(w) for w in each(x["says"])) for x in said if "says" in x), "says: words, any one of which shows it was told or asked")
                   ) + (_shapes_problems(shape) if shape != (ALONE,) else [])
 
 

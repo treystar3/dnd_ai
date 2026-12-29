@@ -328,7 +328,8 @@ day:
     fallback_only: yes
     tells:
       - {tell: "you are to keep the draught: she got by without it", says: "keep yours", line: "You kept the draught. It's yours, then. I got by without. Drink it when you need it, don't be polite about it."}
-    asks: &stop {id: stop, what: "whether the two of you can stop here a while before you walk anywhere, and she does not mind if you say no", keeps: "whether you would stop a while with her", deeds: {wait: "yes, and you stopped there with her a while", move: "you walked on"}}
+    asks: &stop {id: stop, what: "whether the two of you can stop here a while before you walk anywhere, and she does not mind if you say no", keeps: "whether you would stop a while with her", deeds: {wait: "yes, and you stopped there with her a while", move: "you walked on"},
+           says: [stop, stopping, sit, sitting, rest, resting, stay, staying, wait, waiting, breather, "a while", "a minute", "a bit", "didn't yet", "don't yet", "not yet"]}
   - id: trolldead
     when: {event: won, fight: troll, gave_draught: no, draught: no}
     happened: "The troll is dead: {who} killed it, with one stroke. The draught that rolled over to you is gone, and she never had it. Now it is over, and her hands will not keep still."
@@ -385,7 +386,7 @@ day:
       - &paid_at {tell: "the clerk has gone home, and you will be paid from eight in the morning", says: "eight morning", line: "The clerk's gone home. You'll be paid from eight in the morning."}
       - &beds {tell: "there are beds at the Tilted Plough, and you look as if you need one", says: "plough bed beds", line: "There's beds at the Tilted Plough. Go and lie in one, you look terrible."}
   - id: evening
-    when: {event: hall, desk: shut, owed: yes}
+    when: {event: hall, desk: shut, owed: yes, hushed: no}
     happened: "You are both back in Parth, at the guild house, and the clerk has gone home for the night."
     around: "a table, a candle, a letter half written, a pen"
     know: ["Her younger brother keeps accounts in the capital."]
@@ -394,19 +395,32 @@ day:
       - *beds
       - &books {tell: "the letter is to her younger brother, who believes that she keeps the guild's books", says: "brother", line: "This is to my brother. He thinks I keep the guild's books."}
     asks: {id: brother, what: "what she should tell him she did today", keeps: "what she should tell her brother she did", line: "What do I tell him I did today? I'm no good at lying. I just leave things out."}
-  - id: parting
-    when: {event: paid, handed: keepsake}
+  - id: parting                        # (f1127) asked for quiet: it is given, and what it is, and no more
+    when: {event: paid, handed: keepsake, hushed: yes}
     hands: &carved ["{animal}", carving, animal, kindling, wood]
+    happened: "You have handed in the wolf hunt and been paid. You have asked {who} to leave you in peace. {who} has finished the bit of kindling: it is a small wooden {animal}, and she has just put it in your hand, to keep."
+    around: "the clerk's desk, your coins, a small wooden {animal}"
+    tells:
+      - &for_you {tell: "it is what she has been cutting at since you met, and it is for you: {animal_a}", says: "{animal}", line: "I've been cutting at that since we met. It's {animal_a}. It's yours. It was going to be better."}
+  - id: parting
+    when: {event: hall, handed: keepsake, hushed: yes}
+    hands: *carved
+    happened: "You have come into the guild house. You have asked {who} to leave you in peace. {who} has finished the bit of kindling: it is a small wooden {animal}, and she has just put it in your hand, to keep."
+    around: "a table by the door, a small wooden {animal}"
+    tells: [*for_you]
+  - id: parting
+    when: {event: paid, handed: keepsake, hushed: no}
+    hands: *carved
     happened: "You have handed in the wolf hunt and been paid. It is your first contract, done. {who} has finished the bit of kindling: it is a small wooden {animal}, and she has just put it in your hand, to keep."
     around: "the clerk's desk, your coins, a small wooden {animal}"
     know: &told_buy
       - {when: {answered: buy}, text: "You told her the first thing you would buy was this: {buy}."}
     tells: &why
-      - {tell: "it is what she has been cutting at since you met, and it is for you: {animal_a}", says: "{animal}", line: "I've been cutting at that since we met. It's {animal_a}. It's yours. It was going to be better."}
+      - *for_you
       - {tell: "why {animal_a}: {animal_why}", says: "{animal_words}", line: "{animal_line}"}
       - {tell: "she is staying in Parth a while yet, and the table by the door is hers", says: "staying stay table", line: "I'm staying in Parth a while yet. That's my table, by the door. The other chair's for you."}
   - id: parting
-    when: {event: hall, handed: keepsake}
+    when: {event: hall, handed: keepsake, hushed: no}
     hands: *carved
     happened: "You have come into the guild house, and the wolf hunt, your first contract, is done and paid. {who} has finished the bit of kindling: it is a small wooden {animal}, and she has just put it in your hand, to keep."
     around: "a table by the door, a mug, a small wooden {animal}"
@@ -422,7 +436,7 @@ day:
     tells:
       - &leaving {tell: "no cart is going to bring Dov and Linnet, so she is going back along the capital road at first light, to look for them", says: "road looking light", line: "No cart's going to bring them now. Dov's late for everything, but Linnet isn't. So I'm going back along the capital road at first light, to look. I gave them my word as well."}
   - id: going
-    when: {event: hall, stage: done, paid: yes, last_day: yes}
+    when: {event: hall, stage: done, paid: yes, last_day: yes, hushed: no}
     happened: "You have come into the guild house. {who} has her pack on the table, and it is packed. She has poured two mugs, and pushed one of them across to you."
     hands: [mug]
     around: "a packed pack, a table by the door, two hot mugs"

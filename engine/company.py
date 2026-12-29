@@ -9,7 +9,7 @@ from pathlib import Path
 from core import yamlio
 
 R = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "company.yaml").read_text(encoding="utf-8"))
-WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_less", "asks_with", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes", "hushes_alone", "courtesies", "hush_after", "hush_with")
+WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_less", "asks_with", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes", "hushes_alone", "courtesies", "stays_on", "sits_on", "lets", "apart", "warned", "hush_after", "hush_with")
 QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']+[.!?,]'")
 CLAUSE = re.compile(r"[;:,]|\s+(?:and then|then|and|but)\s+")
 SENTENCE = re.compile(r"[^.;!?]+[.;!?]*")
@@ -26,7 +26,7 @@ def _low(text: str) -> str:
 
 
 _OWN = rf"(?:(?:{_alt('opening')})\s+)*(?:(?:i|we)(?:'ll| will| shall| would like to|'d like to| want to)?\s+|let me\s+|let's\s+|to\s+)?(?:(?:{_alt('going')})\s+)*"
-STAYS = re.compile(rf"{_OWN}(?:{_alt('stays')})\b(?:\s+(?:{_alt('between')})\b)*")
+STAYS = re.compile(rf"{_OWN}(?:(?:{_alt('stays_on')})\s+(?:{_alt('sits_on')})|{_alt('stays')})\b(?:\s+(?:{_alt('between')})\b)*")
 BESIDE = re.compile(rf"\s+(?:{_alt('beside')})\s+")
 TELLS = re.compile(rf"(?:(?:{_alt('opening')})\s+)*(?:i|we)\s")          # (f1102) what the character does, told; "I'll" may as well be said to somebody
 JOINS = re.compile(rf"{_OWN}(?:(?:{_alt('joins')})\s+(?P<by>.+)|(?:{_alt('going')}\s+)*keep\s+(?P<kept>.+?)\s+(?:quiet\s+)?company\b(?P<rest>.*))")
@@ -44,6 +44,10 @@ A_MOMENT = re.compile(r"\b(?:an?|one) (?:minute|moment)\b")              # "Okay
 TAIL = re.compile(r"\s+(?:before|while|if|so|since|because|when|unless)\b")   # (f1116) what an asking may go on to: when, or why
 WITH_US = re.compile(r"\b(?:with|by|beside|near) (?:me|us)\b")
 MINDING = re.compile(r"\b(?:do|would|don't) you mind\b|\bmind if\b")
+PERMIT = re.compile(r"\b(?:can|could|may) i\b")            # (f1126) asked for leave, as one is who is asked if they mind
+LETS = re.compile(rf"^(?:(?:no|{_alt('accepts')})[\s,.!]+)*(?:{_alt('lets')})(?![\w'])")
+APART = re.compile(rf"\b(?:{_alt('apart')})\b")
+WARNED = re.compile(rf"(?<![\w'])(?:{_alt('warned')})(?![\w'])")
 OBJECTS = re.compile(r"(?=\w)(?:yes|yeah|yep|aye)?(?:[\s,.!]*(?:actually|i do mind|i do|i would mind|i would|i'd mind))*[\s,.!]*")      # (f1116) asked if they mind
 REFUSES = re.compile(rf"\b(?:{_alt('refuses')})\b")
 
@@ -119,12 +123,34 @@ def rises(line: str) -> bool:
     return any(RISES.match(c.strip()) for c in CLAUSE.split(QUOTED.sub(" ", _low(line)).replace(".", ",")))
 
 
-def hushes(line: str, forms=()) -> bool:
-    """(f1095) Whether the character asks in this line to be left alone, or for no talk: (f1108) in a clause that asks that and nothing else.
-    `forms`: what the people here are called by."""
+def _hushed(line: str, forms) -> tuple[list[str], list[str]]:
+    """The clauses of a line that ask for quiet, and those that do or may only warn ("Be quiet, they'll hear us")."""
     names = "|".join(re.escape(f.lstrip("~")) for f in sorted(forms, key=len, reverse=True)) or "(?!)"
     asks = lambda key: re.compile(rf"(?:(?:{_alt('hush_after')}|{names})\s+)*(?:{'|'.join(R[key])})(?:\s+(?:{'|'.join(R['hush_with'])}|{names}))*")
-    return any(asks("hushes").fullmatch(_plain(c)) for s in SENTENCE.findall(_low(line)) for c in CLAUSE.split(s)) or bool(asks("hushes_alone").fullmatch(_plain(_low(line))))
+    low = _low(line)
+    said = [(s.strip().endswith("?"), _plain(c)) for s in SENTENCE.findall(low) for c in CLAUSE.split(s)]
+    if asks("hushes_alone").fullmatch(_plain(low)):
+        return [_plain(low)], []
+    bare = [c for asking, c in said if asks("hushes_alone").fullmatch(c) and (not asking or re.match(r"(?:can|could|will|would)\b", c))]
+    sure = [c for _, c in said if asks("hushes").fullmatch(c)]
+    return (sure, bare) if WARNED.search(low) else (sure + bare, [])
+
+
+def hushes(line: str, forms=()) -> bool:
+    """(f1095) Whether the character asks in this line to be left alone, or for no talk: (f1108) in a clause that asks that and nothing else, (f1127) and
+    not only so that something out there does not hear. `forms`: what the people here are called by."""
+    return bool(_hushed(line, forms)[0])
+
+
+def warns(line: str, forms=()) -> bool:
+    """(f1127) Whether a line tells somebody to be quiet for a reason that is out there: that asks for no peace, and takes none back."""
+    asks, warned = _hushed(line, forms)
+    return bool(warned) and not asks
+
+
+def parts(line: str, forms=()) -> bool:
+    """(f1126) Whether the character asks in this line to be by themselves, and not only for no talk."""
+    return any(APART.search(c) for c in _hushed(line, forms)[0])
 
 
 def _plain(clause: str) -> str:
@@ -149,9 +175,15 @@ def asked(words: str, answered: bool = False) -> str:
     clauses = [(n, _plain(c)) for n, s in enumerate(sentences) for c in CLAUSE.split(s) if _plain(c)]
     found = [(n, f"{one} {after}" if re.fullmatch(R["asks_length"], after) else one)
              for (n, c), (_, after) in zip(clauses, [*clauses[1:], (0, "")]) if (one := _asking(c))]
-    if not found or answered and any(s.endswith("?") for s in sentences[found[-1][0] + 1:]):
+    if not found or answered and not last_asked(words, sentences[found[-1][0]]):
         return ""
     return next((x for _, x in found if LENGTH.search(x)), found[0][1])
+
+
+def last_asked(words: str, sentence: str) -> bool:
+    """(f1126) Whether a bare yes to these words can be to this sentence of them: nothing is asked after it, and it does not ask which of two."""
+    after = _low(words).rpartition(_low(sentence))[2]
+    return "?" not in after and not re.search(r"\bor\b", _low(sentence))
 
 
 def takes_up(line: str, words: str = "", forms=()) -> bool:
@@ -163,6 +195,8 @@ def takes_up(line: str, words: str = "", forms=()) -> bool:
         if OBJECTS.fullmatch(low):
             return False
         low = "yes" if low.strip(" .!") == "no" else MINDS.sub("yes ", low, count=1)
+    if MINDING.search(asks) or PERMIT.search(asks):         # (f1126) "Of course you can", "No, sit down"
+        low = LETS.sub("yes", low, count=1)
     low = re.sub(rf"\b(?:{'|'.join([_alt('courtesies'), *(re.escape(f.lstrip('~').lower()) for f in sorted(forms, key=len, reverse=True))])})\b", " ", low)
     if REFUSES.search(low) or low.endswith("?"):
         return False

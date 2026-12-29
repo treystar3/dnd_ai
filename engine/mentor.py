@@ -51,6 +51,7 @@ def about_and_free(npc, minutes: int, world) -> bool:
 NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "fresh", "owed", "paid", "days", "last_day", "keepsake", "close", "hushed", "drew", "answered")
 EVENTS = {"approach": (), "signed": (), "taken": (), "arrived": (), "fight": ("fight",), "round": ("fight", "phase", "quiet", "spent", "in_way", "gave_draught", "drank_draught", "had_draught", *noticing.NOTICES),
           "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught", "drank_draught", "had_draught"), "beside": ("stretch", "opened", "several", "gave_draught", "drank_draught", "downs", "touched"), "hall": (), "paid": ()}
+AT_PEACE = ("paid", "hall")                          # (f1127) the events nobody is in danger at: what she says at one is told apart for somebody who asked her for quiet
 WHEN = ("event", "handed", *NOW, *dict.fromkeys(word for brings in EVENTS.values() for word in brings))
 # what her texts may name, and what the `when` must then say, one value or any of several
 SLOTS = {"who": {}, "fee": {}, "weapon": {"armed": True}, "weapon_a": {"armed": True}, "left_things": {"event": ("fight", "round", "refused")},
@@ -517,6 +518,7 @@ def _event_problems(rows: list[dict], gives: list[dict]) -> list[str]:
         asked = [*when, *(w for k in r.get("know") or () if isinstance(k, dict) for w in k["when"])]
         wrong = ([f"there is no event '{event}'"] if event not in EVENTS else
                  [f"'{w}' is no word that {event} brings" for w in asked if w in WHEN and w not in ("event", "handed", *NOW, *EVENTS[event])]
-                 + [f"nothing named '{x}' is handed over at {event}" for x in [when.get("handed")] if x and (event, x) not in handed])
+                 + [f"nothing named '{x}' is handed over at {event}" for x in [when.get("handed")] if x and (event, x) not in handed]
+                 + ["it does not say whether it is for one who has asked her for quiet (hushed)"] * ("happened" in r and event in AT_PEACE and "hushed" not in when))      # (f1127)
         out += [f"{i} ({r.get('id')}): when: {x}" for x in wrong]
     return out

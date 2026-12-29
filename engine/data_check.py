@@ -640,6 +640,9 @@ def check() -> list[str]:
     for key in ("signs", "signs_said", "signs_on"):
         signs = creature_rules.get(key)
         need(isinstance(signs, list) and bool(signs) and all(isinstance(x, str) and x.strip() and x == x.lower() for x in signs), f"creatures.yaml {key}: words in small letters (f1114)")
+    feet = creature_rules.get("signs_feet")
+    need(isinstance(feet, dict) and bool(feet) and all(isinstance(of, list) and of and all(isinstance(x, str) and x == x.lower() for x in of) for of in feet.values()),
+         "creatures.yaml signs_feet: for each foot, words of the names of what has it (f1121)")
     observation = creature_rules.get("observation", {})
     for key in ("tracks", "lost_tracks", "lost_one", "lost_many", "close", "distant", "asleep_one", "asleep_many", "awake_one", "awake_many"):
         template = observation.get(key) if isinstance(observation, dict) else None

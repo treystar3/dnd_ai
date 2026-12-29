@@ -60,9 +60,11 @@ class CompanyActions:
         pid, words = self.spoken_with()
         if pid not in self.company_here(self.acting) or [pid, words] == self.player_of(self.acting).took_up:      # (f1120) taken once, it asks for no more
             return "", ""
+        if pid in self.player_of(self.acting).hushed and self.company_of(self.acting).get("with") != pid:      # (f1126) asked to leave them alone
+            return "", ""
         if (npc := next((n for n in self.present if n.id == pid), None)) and "wait" in (
                 q := unasked.open_to(regard.of(npc, public_identity.face_of(self, self.acting)), self.minutes)).get("deeds", {}) and q.get("aloud") and q["aloud"] in words:
-            return pid, company.asked(q["aloud"]) or q["aloud"]
+            return (pid, company.asked(q["aloud"]) or q["aloud"]) if not answered or company.last_asked(words, q["aloud"]) else ("", "")
         return (pid, one) if pid and (one := company.asked(words, answered)) else ("", "")
 
     def keeping_company(self, text: str, plan: list) -> list | None:
@@ -74,9 +76,11 @@ class CompanyActions:
         waits = next((a for a in plan if a.kind == "wait"), None)
         read = next((a.target for a in ([waits] if waits else plan) if a.target), "")
         pid, how = self.sits_with(self.acting, text, read)
-        if how != company.ONLY and not (not how and company.stays(text) and (pid := self.asked_to_stay()[0] or self.company_of(self.acting).get("with", ""))):      # (f1120) or with whom they sit already
+        apart = company.rises(text) or company.parts(text, self.company_words(self.acting))       # (f1126) they go off by themselves
+        now = "" if how or apart else self.company_of(self.acting).get("with", "")               # (f1120) or with whom they sit already
+        if how != company.ONLY and not (not how and not apart and company.stays(text) and (pid := self.asked_to_stay()[0] or now)):
             called = waits and not how and waits.target in self.company_here(self.acting) and company.beside_somebody(text)      # by a name of the reader's own
-            if waits and (with_ := waits.target if called else pid):
+            if waits and (with_ := waits.target if called else pid or now):
                 waits.target = waits._beside = with_
                 return plan
             return None
@@ -204,7 +208,9 @@ class CompanyActions:
             self.end_company(who)
         if company.hushes(text, self.company_words(who)):
             self.hush(who, self.hush_whom(who, intent.target or ""), True)
-        elif intent.kind == "talk":
+            if company.parts(text, self.company_words(who)):      # (f1126) by themselves, and with nobody
+                self.end_company(who)
+        elif intent.kind == "talk" and not company.warns(text, self.company_words(who)):
             to = self.said_to(intent)
             self.hush(who, to, False)
             if to and (pid := self.company_of(who).get("with")):      # (f1120) a word to anybody is a word said

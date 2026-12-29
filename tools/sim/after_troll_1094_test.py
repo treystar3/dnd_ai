@@ -13,8 +13,9 @@ import simlib                                                                   
 # ---------------------------------------------------------------- 1. the table
 after = [r for r in M["day"] if r["when"].get("fight") == "troll" and r["when"]["event"] == "won"]
 SET = re.compile(r"\b(?:fire|hour|sit|sits|sitting|sat|rest|resting)\b", re.I)
+said_of = lambda row: [x for _, x in voiced.strings({**row, **({"asks": {k: v for k, v in row["asks"].items() if k != "says"}} if row.get("asks") else {})})]      # (f1126) what tells that it was asked is no word of the request
 check("1. nothing she is to say of the dead troll sits anybody down, lights a fire or names an hour",
-      after and not [line_ for r in after for _, line_ in voiced.strings(r) if SET.search(line_)], [x for r in after for _, x in voiced.strings(r) if SET.search(x)])
+      after and not [x for r in after for x in said_of(r) if SET.search(x)], [x for r in after for x in said_of(r) if SET.search(x)])
 check("...and nothing of hers waits for an hour's rest", not [r["id"] for r in M["day"] if r["when"]["event"] == "rested"])
 check("...her old lines are kept from the call that writes her words", all(r.get("fallback_only") for r in after))
 check("...the tables are sound", data_check.check() == [], data_check.check())

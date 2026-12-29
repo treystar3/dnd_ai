@@ -507,12 +507,12 @@ Other findings include a boast read as a paid bet, a narrator placing Maren at t
 shown at a shut desk. Help omits stamina, mana and healing. In an ordinary fight “Here, Maren, take it!” can become an attack
 order when the item is unnamed.
 
-## 8. After the troll, nothing is set (f1090 to f1115)
+## 8. After the troll, nothing is set (f1090 to f1129)
 
 **Status.** The owner said yes to building this on 29 December 2026, on a branch of its own (claude/project-thread-xj5ios). It is not merged, and
 no real model has spoken from it yet. Her words after the troll have still to be read by the owner in whole playthroughs. The goals reviewer and Codex
-each read the first build (f1090 to f1100) and said to hold it; f1101 to f1115 answer what they found
-(meravia-evidence/2026-12-29_maren_one_plan/stage2, CODEX-REVIEW-build1.md and GOALS-REVIEW-build1.md).
+each read the first build (f1090 to f1100) and said to hold it, and said so again of the second (f1101 to f1115); f1116 to f1129 answer what they
+found after that (meravia-evidence/2026-12-29_maren_one_plan/stage2: the reviews, and an answer to each finding).
 
 She is not sat down, no fire is lit and no hour is named. She has been through the troll with you, and Ansa is on her mind. What comes of that
 goes by what you do.
@@ -520,7 +520,7 @@ goes by what you do.
 | You | She |
 |---|---|
 | Ask about the sword, her teacher, the draught | answers then, one thing at a time, whenever it is |
-| Sit with her and say nothing | is quiet too. After a first quiet stretch, now and then (four times in ten) she says one thing out of what you have both been through, once in a sitting. One of her own only if you have asked about her before, and only with nobody else sitting there |
+| Sit with her and say nothing | is quiet too. After a first quiet stretch, now and then (four times in ten) she says one thing out of what you have both been through, once in a sitting. One of her own only if you have asked about her before, and only with nobody else there to hear it |
 | Joke, thank her, say you drank it | answers that, as somebody who was there |
 | Skin the wolves and go home | comes along |
 | Ask to be left alone | leaves you be until you speak to her, wherever you go |
@@ -543,8 +543,16 @@ goes by what you do.
 | f1108 | Quiet asked of one person is kept by that person |
 | f1109 | A body that is not your kill says so |
 | f1112 | While she waits on a word, a question to somebody else in the fight is theirs |
-| f1114 | Where a contract's quarry is still to be found, a look for its signs is the search for it |
+| f1114, f1118, f1121, f1128 | Where a contract's quarry is still to be found, a look for its signs is the search for it, in its time and once. A sign is the quarry's when nothing calls it another's, it is of a foot the quarry has, and it is looked for on the ground of the place (`creatures.yaml` signs) |
 | f1115 | A long talk is kept to the same last lines in play as in the save, so that opening the game again does not change whom "she" is |
+| f1116, f1120 | An invitation is the clause that asks, taken once, by a word or by sitting down. A question of hers that a wait answers is one however she puts it. A line that sits down and does or says more keeps every step of it. A day of your own is refused as any wait of a day is |
+| f1126 | Only the question she was to ask stands open, told by its own words (`asks` says), and a bare yes is to the last thing asked. "Leave me alone" ends the sitting: who sits down after it sits by themselves. "I keep sitting with her" is one more stretch with her |
+| f1127 | "Be quiet, I'm trying to think" asks for quiet; "Keep quiet, there's something in the trees" is a warning, and changes nothing. Every row she has for the guild house says whether it is for somebody who asked her for quiet: to them she gives the carving, says what it is, and no more |
+| f1117, f1125 | "Take it easy" gives nothing, nor does a last drop let fall; and somebody else leaning over the fire does not make a ring held out to you their own |
+| f1119, f1124, f1129 | "Like a mother to you" is nobody else; "a woman at the gate" is. A line asked in the very words of something she knows is about that, and with no helper model every word of it counts |
+| f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
+| f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 
 With no call to answer, a quiet stretch stays quiet. The written lines of the moments after the troll are kept for that case alone and do not reach the
-call that writes her words. The older facts that carry her own words for them (`says`) still do: those are said much as written, once.
+call that writes her words. On the last day she stays, whatever a character she is fond of says to her brings her goodbye, as since f1055: that is for
+the owner to read and rule on. The older facts that carry her own words for them (`says`) still do: those are said much as written, once.

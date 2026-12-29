@@ -83,12 +83,14 @@ def named(block: dict, text: str) -> list[str]:
 @functools.cache
 def _somebody_else() -> re.Pattern:
     """Somebody a line speaks of by what they are, and not by a name: "my mother", "the clerk", "that old man". (f1119) Not what somebody is likened to
-    or said to be ("like a good friend", "a mother to you"), nor "the woman who taught you", who may be the very one."""
+    or said to be ("like a good friend", "a mother to you"), nor "the woman who taught you", who may be the very one. (f1129) "There's a woman at the gate" and "the girl by the fire" are somebody else."""
     from npc import unasked
     from world.loader import authored
     alt = lambda words: "|".join(sorted(words, key=len, reverse=True))
     roles, others = {r.replace("_", " ").split()[-1] for r in authored().roles}, {*unasked.U["others"]}
-    return re.compile(rf"\b(?:my (?:\w+ )?(?:{alt(roles | others | {*unasked.U['kin_kept']})})|the (?:\w+ )?(?:{alt(roles)})|(?:that|this) (?:\w+ )?(?:{alt(roles | others)}))s?\b(?!'| (?:who|that|whose)\b)", re.I)
+    likened = "".join(rf"(?<!\b{w} )" for w in ("like", "as", "she", "he", "she's", "he's", "she is", "he is", "she was", "he was", "be", "been", "such", "i'm", "i am", "you're", "you are", "we were"))
+    apart = rf"{likened}an? (?:\w+ )?(?:{alt(roles | others)})(?! (?:to|for) (?:you|me|us)\b)|the (?:\w+ )?(?:{alt(others)})(?= (?:by|at|near|in|on|over|outside|behind|beside|there|looks|seems|sits|stands|is|was)\b)"
+    return re.compile(rf"\b(?:{apart}|my (?:\w+ )?(?:{alt(roles | others | {*unasked.U['kin_kept']})})|the (?:\w+ )?(?:{alt(roles)})|(?:that|this) (?:\w+ )?(?:{alt(roles | others)}))s?\b(?!'| (?:who|that|whose)\b)", re.I)
 
 
 def meant(block: dict, line: str, talk=(), heard=(), here=()) -> tuple[bool, str]:

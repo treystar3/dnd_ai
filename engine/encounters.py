@@ -71,12 +71,15 @@ def ensure_roster(store, world, place_id: str) -> list[str]:
     return roster
 
 
+# What a word of several ends in, and of one, the first that fits. (f1128) "branches", "foxes"
+_MANY = (("ves", "f"), ("ies", "y"), ("ches", "ch"), ("shes", "sh"), ("sses", "ss"), ("xes", "x"), ("ss", "ss"), ("s", ""))
+
+
 def singular(w: str) -> str:
-    if w.endswith("ves"):
-        return w[:-3] + "f"
-    if w.endswith("ies"):
-        return w[:-3] + "y"
-    return w[:-1] if w.endswith("s") and not w.endswith("ss") else w
+    for many, one in _MANY:
+        if w.endswith(many):
+            return w[:-len(many)] + one
+    return w
 
 
 def matching(world, roster: list[str], seek: str, *, whole_words: bool = False) -> list[str]:
@@ -98,7 +101,7 @@ _PRINTS = re.compile(r"(?:^|\b(?:follow|following|read|find|for)\s+)(?:(?:the|an
                      r"(?:tracks?|prints?|signs|trail)\b(?:\s+(?:in|on|across|through|here|nearby)\b.*)?[.!? ]*$", re.I)
 
 
-_SIGNS = re.compile(rf"(?P<kind>(?:[\w'-]+ ){{0,4}})(?:{'|'.join(map(re.escape, CREATURE_RULES['signs']))})s?(?: (?:of|from|left by) (?P<whose>.+)| (?:on|in|along|by|near|around|under|across|among) (?P<where>.+)| (?:as|here|around|nearby|left|that|which)\b(?P<how>.*))?", re.I)
+_SIGNS = re.compile(rf"(?P<kind>(?:[\w'-]+ ){{0,4}})(?:{'|'.join(map(re.escape, CREATURE_RULES['signs']))})s?(?: (?:of|from|left by) (?P<whose>.+)| (?:(?:caught|snagged|stuck|left|pressed|dropped) )?(?:on|in|along|by|near|around|under|across|among|over|between|against|where) (?P<where>.+)| (?:as|here|around|nearby|left|that|which)\b(?P<how>.*))?", re.I)
 _ANY_OF = re.compile(r"(?:it|them|those|(?:the|an?|any) (?:pack|quarry|beasts?|animals?|creatures?))", re.I)
 
 
@@ -111,7 +114,7 @@ def signs_of(world, thing: str, quarry: str) -> bool:
         return False
     if said["where"] and (re.search(r"\w's\b|\b(?:my|your|our|his|her)\b", said["where"]) or not {singular(w) for w in re.findall(r"[a-z]+", said["where"])} & {*CREATURE_RULES["signs_on"]}):
         return False
-    of = [w for w in (said["kind"].lower().split() if not said["whose"] or _ANY_OF.fullmatch(said["whose"]) else said["whose"].lower().split()) if w not in CREATURE_RULES["signs_said"]]
+    of = [w for w in (said["kind"].lower().split() if not said["whose"] or _ANY_OF.fullmatch(said["whose"]) else said["whose"].lower().split()) if w not in CREATURE_RULES["signs_said"] and singular(w) not in CREATURE_RULES["signs"]]
     feet = CREATURE_RULES["signs_feet"]
     if any(w in feet and not matching(world, [quarry], " ".join(feet[w]), whole_words=True) for w in of):
         return False
