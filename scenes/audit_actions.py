@@ -22,6 +22,7 @@ matches = false only if the plan does something else, adds an action they did no
 Money paid for a service (a fee, a registration, a bribe, a tip) is not the same as buying goods from a shop.
 Give a short reason."""
 
+PEOPLE = ("hostile people", "person template")          # (f1087) the bestiary's kinds that are a trade of people, not game
 UNSURE_WHY = "the line looked like it might mean something else, and it could not be checked"   # (f843) one home: audit_unsure's and a lost deed's
 
 
@@ -35,7 +36,7 @@ class AuditActions:
             place=self.place.name, wildlife=bool(self.wildlife),
             partner=self.partner.label(self.acting) if self.partner else "",
             workers={n.id for n in self.present if obligations.addressed(self, "work", n)}, people_at=self.people_at,
-            hunts=self.hunted_here, resolve=self.taken_thing,
+            hunts=self.hunted_here, game=self.seeks_game, calls=self.calls_someone, resolve=self.taken_thing,
             option_line=self.audit_road_option_line)
         for perk in self.quarry_perks():
             sit.abilities[perk.mechanic] = perk.name
@@ -82,6 +83,21 @@ class AuditActions:
         from engine import encounters
         roster = encounters.roster_of(self.store, self.world, self.player_of(self.acting).location)
         return bool(roster and self.creature_named(roster, target))
+
+    def seeks_game(self, step, text: str) -> bool:
+        """(f1087) Would this search be a hunt: is there danger in this place, and is it for tracks, for a kind of creature, or for one the
+        place holds? A kind of people ("the captain") is one only where they are."""
+        from engine import encounters
+        if not self.place.danger:
+            return False
+        seek = encounters.search_subject(step.seek or "", text)
+        beasts = [i for i, c in self.world.bestiary.items() if c.category not in PEOPLE]
+        return bool(encounters.hunt_scope(self.world, seek) or self.creature_named(beasts, seek) or self.hunted_here(seek))
+
+    def calls_someone(self, text: str) -> bool:
+        """(f1087) Is the line put to someone here, called by their name or trade?"""
+        from engine import addressing
+        return bool(addressing.addressed(text, self.addressees_here()))
 
     def people_at(self, place: str) -> set[str]:
         """(f384) Who is found at a place, by id, name, label and work, lower case: what a talk after a walk may be aimed at."""
