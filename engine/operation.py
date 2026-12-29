@@ -66,8 +66,6 @@ class Operation:
     deed_effect: str = ""
     deed_plan: list = field(default_factory=list)
     deed_outcomes: list = field(default_factory=list)
-    purchase: dict | None = None
-    purchase_authority: dict | None = None
     relief: dict = field(default_factory=dict, repr=False)  # (c210) relief checks given to this attempt, (actor, condition, words) -> verdict; not saved
     earlier: list = field(default_factory=list)     # (f875) ids of carried facts the passage it showed told; not saved
     first_next: bool = False                       # (c268) only a declared ledger receipt precedes a pending passage
@@ -84,8 +82,6 @@ class Operation:
         from engine import deed_history
         return {"id": self.id, "kind": self.kind, "steps": self.steps, "index": self.index, "text": self.text, "rows": list(self.rows),
                 **({"deed": deed_history.receipt(self)} if self.deed else {}),
-                **({"purchase": self.purchase} if self.purchase else {}),
-                **({"purchase_authority": self.purchase_authority} if self.purchase_authority else {}),
                 **({"deed_plan": self.deed_plan} if self.deed_plan else {}),
                 **({"deed_outcomes": self.deed_outcomes} if self.deed_outcomes else {}),
                 "actor": self.actor, **({"inspection_ref": self.inspection_ref} if self.inspection_ref else {})}

@@ -2298,9 +2298,9 @@ refused ("Nothing of that kind is within your reach here.") `[run: s4a_1, part 6
 stage 4a has no position and counts as lying in the open place.
 
 **The same holds for a thing left on the ground for a character by code that is not the mover** `[run: s4a_1,
-part 12]`. Three ordinary paths do that today (8.14): what a full pack leaves (`to_pack`,
-`scenes/inventory_actions.py`), what a purchase could not hold (`engine/purchase_writes.py`), and a find at a
-road stop (`scenes/road_actions.py`). Each passes a position to `leave_on_ground`:
+part 12]`. Two ordinary paths do that today (8.14): what a full pack leaves (`to_pack`,
+`scenes/inventory_actions.py`, a purchase's too) and a find at a road stop (`scenes/road_actions.py`); a third,
+`engine/purchase_writes.py`, went with f1086. Each passes a position to `leave_on_ground`:
 
 ```
 # engine/holding.py  (NEW). They read only, and draw no number: a thing left this way keeps no state.
@@ -2310,7 +2310,7 @@ spot_pos(store, player) -> {part, face}
     return {part: "", face: ""}
 where(ws, actor_id) = spot_pos(ws.store, ws.player_of(actor_id))
 
-# the three callers: one argument more; to_pack also lays what did not fit under a fresh id when its own lies there
+# the two callers: one argument more; to_pack also lays what did not fit under a fresh id when its own lies there
 to_pack:            inv.leave_on_ground(state, leftover, self.minutes, holding.where(self, self.acting))
                     # and before it: when an entry on that ground already has leftover's id, leftover gets a fresh
                     # one (streams.new_id(10), drawn again until no entry there holds it), so its row, its returned
@@ -2318,7 +2318,6 @@ to_pack:            inv.leave_on_ground(state, leftover, self.minutes, holding.w
                     # item box's lot leaves, taken twice into a full pack, lay as two piles under the lot's id
                     # [run: s4a_5, R2, the mended build; the branch as it is was measured by a probe not kept here]
 the road stop:      inv.leave_on_ground(state, prize, self.minutes, holding.where(self, self.acting))
-purchase_writes:    inventory.leave_on_ground(at, overflow, self.minute, holding.spot_pos(store, buyer))
 ```
 
 A loot event of the world (`engine/pulse.py`) has no character, and its drop is left with no position: the open
@@ -2892,7 +2891,7 @@ to agree with a part's name. Today's line for an act does not manage that: "The 
 | `engine/magic_sense.py`, `scenes/field_actions.py` | New `apart`; `field_detect_magic` adds one sentence to what the narrator is given for a magic thing sensed across a bar (8.15). `sources` is not changed |
 | `scenes/world_prompts.py` | `narration_request` gains `parts_shut` and the header it chooses (8.9) |
 | `scenes/inventory_actions.py`, `scenes/world.py` | `on_pick_up` on the mover, with its question on a tie and its note for a loose good (8.7); `world.py` passes `parts_shut`; `ground_here` and the new `ground_lines`; the two requests that list the ground call it; `to_pack` passes where the character stands for what did not fit, under a fresh id when its own already lies there (8.5) |
-| `scenes/road_actions.py`, `engine/purchase_writes.py` | One argument each: the position of what is left on the ground for a character (8.5) |
+| `scenes/road_actions.py` | One argument: the position of what is left on the ground for a character (8.5) |
 | `engine/battlefield_builder.py`, `engine/road_rescue.py` | One argument each: the store, to `now_of` |
 | `data/rules/features.yaml`, `data/rules/moves.yaml` | As in 8.2 (with `kept_by` and the block `keepers`), and the line `held.sensed` (8.15). The data key moves, so the recordings and fight fixtures are re-stamped last |
 
@@ -3150,7 +3149,7 @@ own analysis is a reading of code, and nothing in it was run but what is marked 
 
 | What the survey found | What 4a now does | Where | Run |
 |---|---|---|---|
-| Three ordinary paths leave an item on the ground for a character without going through the mover: what a full pack leaves (`to_pack`, about thirty callers), what a purchase could not hold (`engine/purchase_writes.py`), and a find at a road stop (`scenes/road_actions.py`). With no position such a thing counted as lying in the open place, so a character inside a barred way could not see what their own pack had just left | Each passes the position of where that character stands. A loot event of the world has no character, and its drop lies in the open place | 8.5 | s4a_1 part 12 |
+| Two ordinary paths leave an item on the ground for a character without going through the mover (a third, `engine/purchase_writes.py`, went with f1086): what a full pack leaves (`to_pack`, about thirty callers), and a find at a road stop (`scenes/road_actions.py`). With no position such a thing counted as lying in the open place, so a character inside a barred way could not see what their own pack had just left | Each passes the position of where that character stands. A loot event of the world has no character, and its drop lies in the open place | 8.5 | s4a_1 part 12 |
 | `now_of` with no store fell back to the current actor's store, and the text said it could not fail. It raises when no actor is bound | The two callers in play that passed no store pass it: `engine/battlefield_builder.py` and `engine/road_rescue.py` | 8.4, 8.11 | The suite |
 | A part is saved whole, from whatever copy the code holds. `place` read the part, then moved the thing, then attached the cause to its first copy. If the move itself took a cause off that same part (a staff that already bars the doors is slid again), the first copy wrote the dead record back | `place` reads the part again after the move and before it attaches the cause. The rule for every writer: read a part afresh after any call that may have changed it (the mover, `released`) | 8.8 | s4a_1 part 13 |
 

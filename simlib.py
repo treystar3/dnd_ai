@@ -284,9 +284,6 @@ class Stub:
             out["mishap"] = "A mug goes past the player's ear as they come in."
         return out
 
-    def a_TradePassage(self, u, k):
-        return {**self.a_Narration(u, k), "gesture": None}
-
     def a_Narration(self, u, k):
         NARR_COUNTER[0] += 1
         return {"text": f"[scene {NARR_COUNTER[0]}]"}

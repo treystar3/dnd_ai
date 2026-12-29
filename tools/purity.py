@@ -27,7 +27,6 @@ THING_EXEMPT = {
     ("engine/markers.py", "place_marker"): 2,
     ("engine/pulse.py", "apply_one"): 1,
     ("engine/pulse.py", "remove_npc"): 1,
-    ("engine/purchase_writes.py", "Purchase.__init__"): 3,
     ("engine/ruling.py", "make_room"): 1,
     ("scenes/custody_return.py", "execute"): 1,
     ("scenes/field_actions.py", "FieldActionsBase.ensure_light"): 1,

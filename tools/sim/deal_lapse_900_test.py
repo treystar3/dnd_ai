@@ -45,7 +45,7 @@ HEADER = ("EARLIER, ALREADY SETTLED (true. It happened before this moment. Never
 HEARD = "SETTLED EARLIER (true. Say nothing against it): "
 DID = "WHAT THE GAME DID THIS TURN"
 DECIDED = "WHAT THE GAME HAS DECIDED THIS TURN"
-NARRATOR = ("Narration", "TradePassage")
+NARRATOR = ("Narration",)
 PEOPLE = ("NPCReply", "NPCDecision", "NPCSpeech", "NPCVoice", "NPCReplyMany")
 LOOK = [{"kind": "look"}]
 

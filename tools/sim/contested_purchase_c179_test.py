@@ -1,10 +1,9 @@
 """All admitted customers can see one finite lot. One request can acquire it."""
 import sys
-from unittest.mock import patch
 
 sys.path.insert(0, ".")
 import simlib
-from engine import clock, crafting, inventory, regard
+from engine import clock, crafting, regard
 from ui import console
 from ui.gui.handoff import AcceptedInput
 
@@ -62,9 +61,8 @@ def select(page, wanted=None):
                 if item["kind"] == "stock" and (wanted is None or item["key"] == wanted))
 
 
-def contest(bound, guests, guest_wins):
-    game = simlib.campaign("contested_purchase_c179_" + str(bound), seed=7, minutes=0, location="parth")
-    inventory.RULES["bind_shop_clicks"] = bound
+def contest(guests, guest_wins):
+    game = simlib.campaign("contested_purchase_c179", seed=7, minutes=0, location="parth")
     scenes, pages, notes = open_shops(game, guests)
     store, host = game.store, game.scene
     seller, item = select(pages[host.acting])
@@ -74,7 +72,7 @@ def contest(bound, guests, guest_wins):
     for who, page in pages.items():
         other_seller, row = select(page, key)
         assert (other_seller, row["price"]) == (seller, price)
-        commands[who] = row.get("buy_command", f"#shopbuy stock {seller} {key} {row['price']}")
+        commands[who] = f"#shopbuy stock {seller} {key} {row['price']}"
         assert receipts.reserve(who, "purchase-1", commands[who]) == "accepted"
     assert len(commands) == len(guests) + 1
 
@@ -90,8 +88,6 @@ def contest(bound, guests, guest_wins):
     paid = own(outcomes[winner])
     assert outcomes[winner]["state"] == "complete" and paid["stood"]
     assert paid["result_facts"]["bought"] == key and paid["result_facts"]["paid"] == price
-    if inventory.RULES.get("verify_purchase_authority"):
-        assert paid["purchase"]["terms"]["buyer"] == winner and paid["purchase"]["observed"]["debit"] == price
     assert paid["result"] in notes[winner]
     with host.operation("test:merchant", "an independent change to the merchant"):
         stale_merchant.looks_away_until += 3
@@ -143,14 +139,10 @@ def contest(bound, guests, guest_wins):
 
 simlib.install(simlib.Stub("warrior", 3))
 simlib.quiet_console()
-contest(False, ["daria"], guest_wins=False)
-print("PASS default shop, two customers, host receives the lot", file=sys.__stdout__)
-contest(False, ["daria", "fenn", "ysel", "bram"], guest_wins=True)
-contest(True, ["daria", "fenn", "ysel", "bram"], guest_wins=True)
-print("PASS both shop controls: fifth customer receives the lot, four private refusals, one charge after reopen and retry", file=sys.__stdout__)
-with patch.dict(inventory.RULES, verify_purchase_authority=True):
-    contest(False, ["daria", "fenn", "ysel", "bram"], guest_wins=True)
-print("PASS verified checkout binds the last lot and debit to the fifth customer", file=sys.__stdout__)
+contest(["daria"], guest_wins=False)
+print("PASS two customers, host receives the lot", file=sys.__stdout__)
+contest(["daria", "fenn", "ysel", "bram"], guest_wins=True)
+print("PASS fifth customer receives the lot, four private refusals, one charge after reopen and retry", file=sys.__stdout__)
 
 
 def abandoned_restock():

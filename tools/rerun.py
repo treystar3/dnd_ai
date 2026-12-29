@@ -434,8 +434,6 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     store = session.store
     from tools.turn_state import TurnStateError, check_world
     store.turn_check = partial(check_world, strict=True)
-    if "shop_scope" in rec["meta"]:
-        store.shop_scope = rec["meta"]["shop_scope"]        # (c131) the scratch save stands in for the recorded shop
     ws = session.scene(load_traits(), store.load_player())
 
     def check_input() -> None:
@@ -527,15 +525,8 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     def save_gone() -> None:
         saves.drop(name)                                    # (f743) last: a save that could not be cleared stops the run, all else put back
 
-    from engine import inventory
-    typed_before = inventory.RULES["bind_typed_trades"]
-    shop_before = inventory.RULES["bind_shop_clicks"]
-    authority_before = inventory.RULES["verify_purchase_authority"]
     console.put("ask", ask)
     try:
-        inventory.RULES["bind_typed_trades"] = rec["meta"].get("typed_trades", False)
-        inventory.RULES["bind_shop_clicks"] = rec["meta"].get("bind_shop_clicks", "shop_scope" in rec["meta"])
-        inventory.RULES["verify_purchase_authority"] = rec["meta"].get("verify_purchase_authority", False)
         with ruling_protocol(rec["meta"]):
             ws.run()
         if state["input"]:
@@ -544,9 +535,6 @@ def replay(folder: Path, loose: bool = False, quiet: bool = True, on_call=None, 
     except (Parted, TurnStateError) as e:
         state["parted"] = {"input": state["input"], "why": str(e)}
     finally:                                                # (f783) each whatever the one before did: one process replays many
-        inventory.RULES["bind_typed_trades"] = typed_before
-        inventory.RULES["bind_shop_clicks"] = shop_before
-        inventory.RULES["verify_purchase_authority"] = authority_before
         crashlog.run_every("ending a replay", ("its session", session.close), ("its source", undo_source),
                            ("the server guard", no_server.__exit__), ("the embedder", embed.reset), ("the strict session", strict_off),
                            ("the budget", budget_back), ("the settings", settings_back), ("its save", save_gone))

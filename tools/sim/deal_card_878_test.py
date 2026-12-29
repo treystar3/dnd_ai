@@ -75,7 +75,7 @@ HINT = ["Type deal to settle, or no deal to walk away.", "Say deal to agree, or 
         "Deal settles it. No deal keeps the goods."]
 FACT = "{Buyer} has been offered {goods} for {amount}. Nothing has changed hands. The player has not agreed yet."
 EVENT = "The player offers {goods} to {buyer}, who would pay {amount}. Nothing changes hands yet."
-NARRATOR = ("Narration", "TradePassage")
+NARRATOR = ("Narration",)
 PEOPLE = ("NPCReply", "NPCDecision", "NPCSpeech", "NPCVoice", "NPCReplyMany")
 SENT_BACK = "CONTRADICTED THE GAME RESULT"
 
@@ -914,22 +914,6 @@ def uncertain():
                       ([(e.links, lots_of(e)) for e in d], snap(sc) == before))
         finally:
             sc.g.close()
-    sc = scene("uncertain_c132", "guild_house", (hide(1, "hide000001"),))
-    try:
-        name = items.display_name(sc.w.pack[0])
-        line(sc, f"I sell the {name} for 10 silver.", [sell(name)])
-        asked = sc.g.store.load_question(sc.w.acting)
-        was, before, k = R["bind_typed_trades"], snap(sc), len(sc.shown)
-        R["bind_typed_trades"] = True
-        try:
-            got = sc.w.on_answer_sale_buyer(asked, "the butcher")
-        finally:
-            R["bind_typed_trades"] = was
-        check("[pinned] with c132's switch on the answer is declined as today: nothing moved, no card", got is True and snap(sc) == before
-              and not deals(sc) and [t for _, t in sc.shown[k:]] and [t for _, t in sc.shown[k:]][-1] in inv_told("sale_declined"),
-              (got, sc.shown[k:]))
-    finally:
-        sc.g.close()
 
 
 case("the buyer uncertain", uncertain)
@@ -1117,9 +1101,8 @@ def source():
         tuples = [n for n in ast.walk(fn) if isinstance(n, ast.Tuple) and any(isinstance(e, ast.Constant) and e.value == "shopsell" for e in n.elts)]
         return bool(tuples) and all(any(isinstance(e, ast.Constant) and e.value == "deal" for e in t.elts) for t in tuples)
     lists = {"bridge HIDDEN": "#deal" in bridge.HIDDEN, "typed PANE_ACTIONS": "deal" in typed.PANE_ACTIONS,
-             "FIGHT_LOCKED": "deal" in WorldScene.FIGHT_LOCKED, "the dispatch": beside_shopsell(fns["command"]),
-             "customer_rows": beside_shopsell(fns["customer_rows"])}
-    check("[red] 'deal' in all five command lists", all(lists.values()), lists)
+             "FIGHT_LOCKED": "deal" in WorldScene.FIGHT_LOCKED, "the dispatch": beside_shopsell(fns["command"])}
+    check("[red] 'deal' in all four command lists", all(lists.values()), lists)
 
 
 case("the source", source)
@@ -1688,8 +1671,7 @@ def answer_claims():
 case("the answer and the line's claims", answer_claims)
 
 
-# ---- 38. [red] ordinary_sale: a sale step carrying any mark the step's way to on_sell reads, or with either trade trial on (c132,
-# c182), or with a social check, is not one the look ahead takes in; AHEAD_GATES is pinned to the marks run_step, prepare_step,
+# ---- 38. [red] ordinary_sale: a sale step carrying any mark the step's way to on_sell reads, or with a social check, is not one the look ahead takes in; AHEAD_GATES is pinned to the marks run_step, prepare_step,
 # material_declaration.blocked and execute_deed read, less those named here as no gate, so a mark added there fails here
 NOT_GATES = {"_deed_key": "the deed's key (execute_deed), on every step of a deed's plan",
              "_stock_gift": "a give has already handled its stock before the final contract check (c273)",
@@ -1731,7 +1713,7 @@ def ordinary():
     check("[red] AHEAD_GATES is the marks the step's way to on_sell reads, less those named as no gate (a hand-kept list drifts)",
           gates is not None and set(gates) == marks - set(NOT_GATES) and len(set(gates)) == len(gates),
           (sorted(marks - set(NOT_GATES) - set(gates or ())), sorted(set(gates or ()) - marks)))
-    check("(the scan can tell: it finds marks, every one named as no gate among them)", len(marks) > 20 and set(NOT_GATES) <= marks,
+    check("(the scan can tell: it finds marks, every one named as no gate among them)", len(marks) > 10 and set(NOT_GATES) <= marks,
           sorted(set(NOT_GATES) - marks))
     sc = scene("ordinary", goods=(BANDAGES(),))
     try:
@@ -1749,17 +1731,6 @@ def ordinary():
             check(f"[red] ...one carrying {g} is not", has and not w.ordinary_sale(step))
         check("[red] ...nor one with a social check (it is made a talk)", has and not w.ordinary_sale(plain(checks=["persuasion"])))
         check("[red] ...nor a step of another kind", has and not w.ordinary_sale(ActionIntent(kind="give", item="bandage", target=herb.id)))
-        for switch, trial in (("bind_typed_trades", "c132"), ("verify_purchase_authority", "c182")):
-            was = R.get(switch)
-            R[switch] = True
-            try:
-                check(f"[red] ...nor any sale step with {trial}'s switch on ({switch}): its trial reads the step again at its turn",
-                      has and not w.ordinary_sale(plain()))
-            finally:
-                if was is None:
-                    R.pop(switch, None)
-                else:
-                    R[switch] = was
     finally:
         sc.g.close()
 

@@ -148,16 +148,6 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                   "c162: inspect address frames and references to an ongoing partner without treating quoted names as listeners"),
     "scenes/part_actions.py": (2, "c164: verify a proposed object reference or quoted question against the original submission; "
                                  "c189: tokenize the observer's words to bind only facts in the public setting"),
-    "engine/typed_trade.py": (16, "c132: bind the gift or listed purchase; c129: distinguish a separate deed from a condition on the exchange; "
-                              "c182: reuse the nine existing whole-order form checks on the original submission before a listed buy can settle"),
-    "scenes/purchase_declaration.py": (5, "c182: ground the lot and trailing total, verify the quoted question and order, "
-                                         "and keep an unbound priced tender from purchasing an unrelated listing"),
-    "scenes/purchase_terms.py": (1, "c182: reject literal role markers so a customer cannot type an engine-grounded payer, seller or lot"),
-    "scenes/trade_narration.py": (1, "c182: reuse the full coin-amount check on the player's cited terms before comparing the total; "
-                                    "an amount alone cannot authorize a purchase"),
-    "scenes/work_barter.py": (8, "c130: check who the worker addresses and distinguish acceptance, questions and independent labor before settling a wage"),
-    "scenes/typed_market.py": (3, "c132: disambiguate an explicitly named seller; c148: the whole question must concern the current booking's expiry; "
-                                  "c182: an amount in the customer's words identifies a price-sensitive reply even when the seller omits the coin unit"),
     "engine/arrival_people.py": (1, "c150: the addressee's observed activity can supply the referent of a question about it"),
     "engine/markers.py": (17, "c151: distinguish commitment from a proposed placement, and qualify marker inspection by name and ownership"),
     "engine/wages.py": (1, "c101: the words of the offered task matched against what the character undertakes"),
@@ -208,9 +198,11 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "engine/candidates.py": (1, "f713: whether a line after a question points back at it ('I go there', 'the far one'), read once to keep an answer with its question"),
     "scenes/road_actions.py": (2, "f709: read where a road leads; c201: bind help to the named beneficiary and their stated need before paying"),
     "scenes/guild_actions.py": (1, "f691: the listener a hand-in's line names by name, kept as the one handed to (else the one who pays)"),
-    "scenes/combat_scene.py": (7, "f659: the player's acts in a fight line beyond a draught (its parts, the consumable named) and the one foe "
+    "scenes/combat_scene.py": (13, "f659: the player's acts in a fight line beyond a draught (its parts, the consumable named) and the one foe "
                                   "the player's words name, kept as the target; f1112: the ally a question ends by calling to ('Are you hurt Odly?'), "
-                                  "read once while another ally waits on a word, so that it is not taken for that word"),
+                                  "read once while another ally waits on a word, so that it is not taken for that word; f1130: whether a line only says that "
+                                  "its speaker is out of the way, clause by clause, for one who waits on it; f1131: whether a line only asks, or speaks of a "
+                                  "foe and not to it, which is for whoever is beside them and no act of the fight"),
     "engine/combat.py": (1, "f854: a foe an order names by its kind ('Bram, attack the wolf'), read once in the words said to the ally, "
                             "after the foe's own name and before the focus, so the kind the first-time note names is the foe the order goes to"),
     "engine/inventory.py": (7, "c270: whole saved names and provenance in the shared item finder; the explicit qualifier, "

@@ -215,7 +215,6 @@ OPENING: dict[str, Opening] = {
     **_opens(FORGOTTEN, "queued_buffs", "the line's own: every line sets it afresh", list),
     **_opens(FORGOTTEN, "fight_text", "the line's own: every line sets it afresh", str),
     **_opens(FORGOTTEN, "last_text", "the line last typed: every line sets it", str),
-    **_opens(FORGOTTEN, "_shop_offers _shop_generation", "the open shop pane: a fresh pane issues its own offers"),
     **_opens(FORGOTTEN, "pending_check pending_beats", "the step's own: every step sets it afresh"),
     **_opens(FORGOTTEN, "line_text line_read_steps dropped_steps last_interpret _asked_place _question_let_go repairs",
              "the reading of the line: written as each line is read"),

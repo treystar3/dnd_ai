@@ -1073,10 +1073,6 @@ class GiftProposal(BaseModel):
     _blank = blank_placeholders("name", "description", "for_whom")
 
 
-class BarterWorkDecision(BaseModel):
-    willing: bool
-
-
 class WorkOffer(BaseModel):
     task: str
     pay: int = 0            # copper
@@ -1365,28 +1361,6 @@ class NPCLetter(BaseModel):
 class Narration(BaseModel):
     PLAIN: ClassVar[str] = "text"                   # (f793) its one prose field, for a plain answer (data/rules/prose.yaml)
     text: str
-
-
-class TradeGesture(BaseModel):
-    verb: str
-    continuation: str = Field(description="Only the words after that verb. Use an empty string if the verb stands alone.")
-
-    def phrase(self):
-        return (self.verb + " " + self.continuation).strip()
-
-
-class TradePassage(BaseModel):
-    """Two independently publishable pieces of a narration about public trade terms."""
-    text: str
-    gesture: TradeGesture | None = None
-
-
-class OutcomeReading(BaseModel):
-    """What another reading of the proposed page establishes before publication."""
-    sequence: list[Literal["purchase", "bid", "quote", "unsettled", "work_offer", "work_done", "unknown"]]
-    covers_every_fact: bool
-    invented_or_reversed: bool
-    gesture_safe: bool
 
 
 class StartingKit(BaseModel):

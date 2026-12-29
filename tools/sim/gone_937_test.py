@@ -92,6 +92,35 @@ GONE_FILES: list[str] = [      # (f962) the action-contract pilot (c208, c209)
     "tools/sim/displayed_evidence_c203_test.py", "tools/sim/page_helper_c165_test.py", "tools/sim/reader_artifacts_c193_test.py",
     "tools/sim/reader_eval_c192_test.py", "tools/sim/reader_run_c192_test.py", "tools/sim/reader_targets_c193_test.py",
     "tools/sim/reader_train_c192_test.py", "tools/sim/transfer_shadow_c166_test.py", "tools/sim/fixtures/reader_cases_c192.json",
+    # (f1086) the market trials (c128 to c132, c148, c176, c182, c185, c186, c188, c194 to c197) and the readers only they called
+    "engine/purchase_writes.py", "engine/typed_trade.py", "llm/choice_reader.py", "llm/contrast_reader.py",
+    "llm/invoice_reader.py", "llm/outcome_reader.py", "llm/preview_reader.py", "llm/route_policy_reader.py",
+    "scenes/checkout_choice.py", "scenes/checkout_tender.py", "scenes/counter_occurrence.py", "scenes/inference_frame.py",
+    "scenes/inference_trial.py", "scenes/journey_motion.py", "scenes/purchase_declaration.py", "scenes/purchase_proposal.py",
+    "scenes/purchase_reference.py", "scenes/purchase_terms.py", "scenes/seller_product.py", "scenes/trade_narration.py",
+    "scenes/typed_market.py", "scenes/work_barter.py", "tools/action_inference.py", "tools/checkout_recovery.py",
+    "tools/outcome_adapter.py", "tools/posted_checkout.py", "tools/turn_evidence_pack.py",
+    "tools/sim/action_inference_c185_test.py", "tools/sim/checkout_choice_c182_test.py",
+    "tools/sim/checkout_recovery_c186_test.py", "tools/sim/checkout_tender_c182_test.py", "tools/sim/choice_reader_c186_test.py",
+    "tools/sim/contrast_reader_c186_test.py", "tools/sim/counter_occurrence_c182_test.py", "tools/sim/custody_topic_c182_test.py",
+    "tools/sim/displayed_price_c195_test.py", "tools/sim/fallback_wait_c196_test.py", "tools/sim/inference_evidence_c185_test.py",
+    "tools/sim/inference_frame_c186_test.py", "tools/sim/inference_isolation_c186_test.py",
+    "tools/sim/inference_objects_c186_test.py", "tools/sim/invoice_concession_c186_test.py",
+    "tools/sim/invoice_reader_c186_test.py", "tools/sim/journey_motion_c183_test.py", "tools/sim/listed_price_c194_test.py",
+    "tools/sim/market_click_c131_test.py", "tools/sim/market_deeds_c176_test.py", "tools/sim/market_language_c129_test.py",
+    "tools/sim/market_outgoing_c132_test.py", "tools/sim/market_refresh_c131_test.py", "tools/sim/market_selection_c182_test.py",
+    "tools/sim/market_telling_c182_test.py", "tools/sim/market_turn_c132_test.py", "tools/sim/outcome_adapter_c186_test.py",
+    "tools/sim/outcome_passage_c132_test.py", "tools/sim/outcome_reader_c186_test.py", "tools/sim/payment_purpose_c182_test.py",
+    "tools/sim/payment_routing_c182_test.py", "tools/sim/posted_checkout_c186_test.py", "tools/sim/preview_reader_c186_test.py",
+    "tools/sim/purchase_authority_c182_test.py", "tools/sim/purchase_dispatch_c182_test.py",
+    "tools/sim/purchase_handoff_c197_test.py", "tools/sim/purchase_pane_c182_test.py", "tools/sim/purchase_quote_c182_test.py",
+    "tools/sim/purchase_writes_c182_test.py", "tools/sim/reopened_checkout_c185_test.py",
+    "tools/sim/seller_arithmetic_c182_test.py", "tools/sim/seller_knowledge_c188_test.py",
+    "tools/sim/seller_product_fact_c188_test.py", "tools/sim/seller_publication_c182_test.py",
+    "tools/sim/seller_purpose_c182_test.py", "tools/sim/stay_outcome_c148_test.py", "tools/sim/trade_funds_c128_test.py",
+    "tools/sim/trade_narration_c132_test.py", "tools/sim/trade_publication_c128_test.py",
+    "tools/sim/turn_evidence_pack_c153_test.py", "tools/sim/typed_trade_c132_test.py", "tools/sim/work_barter_c130_test.py",
+    "tools/sim/work_consent_c147_test.py",
     # (f1059) what filled the slots of Maren's old lines, and the tests of her old script
     "engine/slots.py", "data/rules/slots.yaml", "tools/sim/slots_836_test.py", "tools/sim/mentor_voice_test.py",
     "tools/sim/mercy_first_hunt_c114_test.py",
@@ -106,7 +135,9 @@ GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY"
                             "FREE_MENTOR",      # (f1059)
                             "SHARED_CONSEQUENCES",      # (f1050)
                             "LOCAL_JOURNEY_AUTHORITY", "SCOPED_JOURNEYS", "SPOKEN_DESTINATIONS", "RESOLVED_JOURNEY_SEQUENCE",
-                            "REGISTERED_OPENING"]      # (f1085)
+                            "REGISTERED_OPENING",      # (f1085)
+                            "BIND_TYPED_TRADES", "BIND_SHOP_CLICKS", "VERIFY_PURCHASE_AUTHORITY", "SELLER_PRODUCT_FACTS",
+                            "CHECKOUT_CHOICE_SHADOW"]      # (f1086)
 # a cut appends each saved key (kv key, record field) the removed code wrote
 GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the refusal reads it
     "action_contract", "action_program", "action_steps", "contract_pages", "contract_status", "contract_pilot",
@@ -133,6 +164,12 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
     # (f1085) the journeys' step marks, what a finished wait and a choice to stay kept, and an opened passage's old words
     "_route_guard", "_settle_alternative", "_sequence_interval", "_route_question", "_local_route_authority", "_local_route_source",
     "_local_route_blocked", "waited_minutes", "route_decision", "initial_description",
+    # (f1086) the market trials' saved question, quote, bargain and proof of a payment, and their step marks
+    "shop_scope", "purchase_choice", "payment_focus", "purchase_authority", "speech_hash", "payment_reference", "quote_ref", "offer_ref",
+    "buy_command", "declined_work", "saved_payment", "purchase_expected", "purchase_route", "last_price_answer",
+    "seller_publication", "read_trade_passage", "barter_receipts", "_shop_offers", "_material_guard", "_work_bargain",
+    "_counter_occurrence", "_confirmed_purchase", "_confirmed_offer_ref", "_confirmed_fee", "_purchase_declaration",
+    "_market_deed", "_market_question",
     # (f1059) Maren's own model tasks and her contracts; mentor_in, mentor_line and mentor_saved are left out: an older fight's row is read
     "mentor_chat", "mentor_speech", "mentor_voice", "MentorReply", "MentorLines", "MentorSpeech",
 ]
@@ -140,7 +177,7 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
 ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py", "tools/sim/placement_save_984_test.py",
                                     "tools/sim/deed_save_985_test.py", "tools/sim/agreement_save_1030_test.py",
                                     "tools/sim/declaration_save_1049_test.py", "tools/sim/road_save_1050_test.py",
-                                    "tools/sim/journey_save_1085_test.py"]
+                                    "tools/sim/journey_save_1085_test.py", "tools/sim/market_save_1086_test.py"]
 
 # (f937) The one place of exclusions, from every scan below (the test itself is excluded too); each is history, not live code.
 EXCLUDED_PREFIXES = {

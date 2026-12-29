@@ -18,7 +18,6 @@ The rest of the game only talks to CampaignStore."""
 from __future__ import annotations
 
 import contextvars
-import hashlib
 import json
 import os
 import random
@@ -320,7 +319,6 @@ class CampaignStore:
             from tools.turn_state import check_world
             self.turn_check = check_world
             self._purse_check = begin_transaction
-        self.shop_scope = hashlib.sha256(os.fsencode(os.path.normcase(root.resolve()))).hexdigest()  # (c131) a copied slot issues its own buttons
         self.meta = meta
         self._db = _Guarded(db, self)
         self._lock = threading.RLock()
@@ -1306,11 +1304,6 @@ class CampaignStore:
             extra, identity = "", ()
             if m.subject:                                    # (f926) a memory counts up only on a row about the same one
                 extra, identity = " AND subject = ?", (m.subject,)
-            if m.about.startswith("deed:trade:"):
-                from engine import inventory
-                if inventory.RULES.get("verify_purchase_authority"):
-                    # (c182) Only the same buyer's purchase on the same terms repeats a trade memory.
-                    extra, identity = " AND subject = ? AND text = ?", (m.subject, m.text)
             got = self._db.execute(f"SELECT id FROM npc_memory WHERE npc_id = ? AND kind = ? AND about = ? "
                                    f"AND forgotten = 0{extra} ORDER BY id DESC LIMIT 1",
                                    (npc_id, m.kind, m.about, *identity)).fetchone()

@@ -24,7 +24,6 @@ ALLOWED = {
     ("scenes/custody_return.py", "The listener can still say no"): "the person asked to give something back",
     ("scenes/material_declaration.py", "referring to the listener"): "the addressee of a spoken line",
     ("ui/console.py", "the hunter"): "the help text for the player, naming a real person who is a hunter",
-    ("llm/preview_reader.py", "the listener handle"): "the addressee of a spoken line",
 }
 
 
