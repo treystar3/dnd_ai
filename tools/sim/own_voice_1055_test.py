@@ -290,7 +290,8 @@ ASIDE = {"speech": "Is that so?"}
 HATS, SWIM = (r["text"] for r in OWN["knows"][3:])
 OPENS = f'{U["answer"]} {entities.gendered(U["brings"], "he")}'
 seat(teller := ferryman())
-said = [say(teller, line, draft, '"Just so." Joss dips the brush.', kind=kind) for line, draft, kind in (
+HOLDS = {"hat": '"Nine hats, and one head." Joss dips the brush.', "swim": '"I never learned to swim." Joss wrings out his sleeve.'}      # (f1104) told once his words hold it
+said = [say(teller, line, draft, next((p for w, p in HOLDS.items() if w in line), '"Just so." Joss dips the brush.'), kind=kind) for line, draft, kind in (
     ("I lost my only hat on the way here.", ASIDE, "other"), ("Is there a bench by that oven?", ASIDE, "asks_place"), ("I heard the crossing is safe.", {**ASIDE, "reveals": ["dry"]}, "other"),
     ("The river is cold for a swim.", ASIDE, "good_news"), ("The river is cold for a swim.", ASIDE, "other"),
     ("I saw a crow on the mill.", ASIDE, "other"))]
@@ -301,7 +302,7 @@ check("...not to one that asks, nor where something of his was picked", not any(
 check("...once: the next time it is another, and then there is none left", know(said[3].voices[0]) == [SWIM] and know(said[4].voices[0]) == [V["nothing"]]
       and said[4].seen.told.count("hats") == said[4].seen.told.count("swim") == 1, ([know(r.voices[0]) for r in said[3:]], said[4].seen.told))
 seat(teller := ferryman())
-r = say(teller, "Is that your only hat?", {**ASIDE, "reveals": ["swim", "hats"]}, '"Just so." Joss dips the brush.')
+r = say(teller, "Is that your only hat?", {**ASIDE, "reveals": ["swim", "hats"]}, '"Nine hats, and one head." Joss dips the brush.')
 check("...of two that were picked, where the nearest has words of its own, he tells that one, and the other keeps",
       know(r.voices[0]) == [HATS_SAID] and r.seen.told.count("hats") == 1 and "swim" not in r.seen.told, (know(r.voices[0]), r.seen.told))
 seat(teller := ferryman())
@@ -311,13 +312,15 @@ seat(teller := ferryman())
 FAIL[:] = [True] * 4
 said = [say(teller, "Is that your only hat?", {**ASIDE, "reveals": ["hats"]})]
 FAIL.clear()
-said.append(say(teller, "Is that your only hat?", {**ASIDE, "reveals": ["hats"]}, '"Just so." Joss dips the brush.'))
+said.append(say(teller, "Is that your only hat?", {**ASIDE, "reveals": ["hats"]}, '"Nine hats, and one head." Joss dips the brush.'))
 check("...and what no call found the words for is not told: he has them still", said[0].seen.told == [] and know(said[1].voices[0]) == [HATS_SAID] and said[1].seen.told == ["hats"],
       (said[0].seen.told, know(said[1].voices[0]), said[1].seen.told))
 seat(teller := ferryman())
-said = [say(teller, "Is that your only hat?", {**ASIDE, "reveals": ["hats"]}, '"Just so." Joss dips the brush.') for _ in range(2)]
+said = [say(teller, "Is that your only hat?", {**ASIDE, "reveals": ["hats"]}, '"Nine hats, and one head." Joss dips the brush.') for _ in range(2)]
+seat(teller := ferryman())
+check("...and has not told it with words that hold none of it (f1104)", say(teller, "Is that your only hat?", {**ASIDE, "reveals": ["hats"]}, '"Just so." Joss dips the brush.').seen.told == [], teller)
 check("...he is given his own words for what he knows until he has told it, then that he has (f1094), and the first writer never is", [know(r.voices[0]) for r in said] == [[HATS_SAID], [f"{HATS} He has told you this already."]]
-      and not any("one head" in whole(r.replies[0]) for r in said), [know(r.voices[0]) for r in said])
+      and "one head" not in whole(said[0].replies[0]), [know(r.voices[0]) for r in said])
 RIVER["flood"] = True
 seat(teller := ferryman())
 r = say(teller, "I lost my hat on the way here.", ASIDE, '"Just so." Joss dips the brush.', kind="other")

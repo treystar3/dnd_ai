@@ -940,6 +940,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         same_place = place_id == self.player.location
         if not same_place:
             self._hire_last = None
+            self.end_company(self.acting)                                # (f1103) however they went: nobody is left sitting there
+            self.answered_by_deed(self.acting, "move", *self.present)
             if inv.RULES["bind_typed_trades"]:
                 from scenes import typed_market
                 typed_market.close_quotes(self, self.acting, "left_place")
@@ -6482,6 +6484,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.show_speech(speaker, types.SimpleNamespace(speech=speech, gesture=gesture), npc)
         console.narrate(f"You step away from {speaker}.")
         self.end_conversation()
+        self.end_company(self.acting)                      # (f1103)
 
     def on_leave_conversation(self, intent: ActionIntent, text: str) -> None:
         if self.partner and intent.speech.strip() and self.parts_in_a_word(self.partner, intent.speech):
@@ -7044,13 +7047,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import world_improv
         if length is None:
             length = getattr(intent, "_repeat_minutes", None)
-        beside = intent.target if intent.target in self.company_here(self.acting) else ""        # (f1092) time kept with somebody
+        beside = intent._beside if intent._beside in self.company_here(self.acting) else ""        # (f1092) time kept with somebody
         if length is None and beside and not clock.backs(text):
-            length = company.R["minutes"]
+            length = self.company_minutes(beside)
         minutes = self.wait_length(intent, text) if length is None else length
         turn = self.store.meta.turn
         if minutes is None:                                # (f844) a length the game could not read: asked, nothing happens yet
-            self.ask_next("wait_hours", questions.wait_line("how_long", turn), actor=self.acting, text=text)
+            self.ask_next("wait_hours", questions.wait_line("how_long", turn), actor=self.acting, text=text, beside=beside)
             return
         if minutes > clock.wait_rule("longest_minutes"):   # (f844) never cut to fit: refused, and no time passes
             self.refuse(questions.wait_line("too_long", turn, max=clock.wait_rule("longest_minutes") // 60))
@@ -7059,7 +7062,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         asks = int(needs.N["sleep_after_minutes"])
         if not how and minutes >= asks and not world_improv.is_rest(text):   # (f844) a long wait is a sleep only when the player says so
             self.ask_next("wait_long", questions.wait_line("asks", turn, hours=round(minutes / 60)), actor=self.acting, minutes=minutes,
-                          text=text)
+                          text=text, beside=beside)
             return
         if self.camp_asked(text):
             self.make_plain_camp()                                 # (f716) the camp the line asks for, anyone's to make; the wait is measured after it
@@ -7190,6 +7193,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.habits("rest")                                    # (f412) told in the rest's passage, not after it
         if beside:                                             # (f1092)
             self.keep_company(self.acting, beside, quiet=True)
+            self.answered_by_deed(self.acting, "wait", *(n for n in self.present if n.id == beside))
             self.refresh_present()                             # what they are at, now that the character is with them
             at = next((n.activity.rstrip(".") for n in self.present if n.id == beside), "")
             self.narrate(f"{elapsed}{feel} Tell the quiet the two of them share: where they are, and what {self.company_label(self.acting, beside)} does "
@@ -7200,7 +7204,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if sleeping:
             self.after_sleep()
         self.rest_quirks(sleeping)
-        if self.player_of(self.acting).party:
+        if self.player_of(self.acting).party and not beside:       # (f1108) a quiet kept with somebody is not talked through by the rest
             self._banter_due = "rest"
         if beside:
             self.company_quiet(self.acting, text)
@@ -7255,7 +7259,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     def answered_wait(self, asked: dict, length: int, how: str = "") -> bool:
         """(f844) The wait the question was about, run once answered, as a step of its own (what a refusal names)."""
-        step = ActionIntent(kind="wait", summary="wait")
+        step = ActionIntent(kind="wait", summary="wait", target=asked["data"].get("beside") or "")
+        step._beside = step.target                         # (f1103) the person it was to be spent with
         self.step, self.plan_now = step, [step]
         try:
             self.on_wait(step, asked["data"].get("text") or "", length=length, how=how)

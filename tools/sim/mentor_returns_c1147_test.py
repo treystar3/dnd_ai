@@ -39,7 +39,7 @@ check("her last visit still moves forward", "hot" in by_her(visit(ws, hers(ws).s
 g.close()
 
 # The same night at the hall, different listeners have heard different things.
-day = dict(event="hall", stage="done", paid=True, days=4, last_day=True, desk="shut")
+day = dict(event="hall", stage="done", paid=True, days=4, last_day=True, desk="shut", hushed=False)
 def next_id(heard):
     return (unasked.pick(M["day"], day, heard) or {}).get("id")
 

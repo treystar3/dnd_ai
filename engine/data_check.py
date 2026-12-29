@@ -1471,7 +1471,7 @@ def authored_problems(N: dict | None = None) -> list[str]:
         out.append(f"{at} knows: a row's `asked` is a list of lines that ask for it, each in words")   # (f861)
     out += [f"{at} knows {r_.get('id')}: `says` is their own words for it" for r_ in held if "says" in r_ and not (isinstance(r_["says"], str) and r_["says"].strip())]
     out += [f"{at} knows {r_.get('id')}: `shown` is the words that show it was told, of a row that is asked for" for r_ in held
-            if "shown" in r_ and not (isinstance(r_["shown"], str) and r_["shown"].strip() and r_.get("asked"))]   # (f1094)
+            if "shown" in r_ and not (r_.get("asked") and unasked.shows(r_["shown"]))]   # (f1094)
     out += [f"{at} knows {r_.get('id')}: `brings` is yes, and needs its `asked`" for r_ in held if "brings" in r_ and not (r_["brings"] is True and r_.get("asked"))]   # (f1055)
     if len({str(r_.get("id")) for r_ in held}) < len(held):
         out.append(f"{at} knows: each row's id is its own")

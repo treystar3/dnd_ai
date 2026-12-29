@@ -48,9 +48,9 @@ def about_and_free(npc, minutes: int, world) -> bool:
 
 
 # (f1055) what a row's `when` may ask for: the words of now(), and (f1056) those that an event brings with it, by event
-NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "fresh", "owed", "paid", "days", "last_day", "keepsake", "close", "answered")
+NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "fresh", "owed", "paid", "days", "last_day", "keepsake", "close", "hushed", "answered")
 EVENTS = {"approach": (), "signed": (), "taken": (), "arrived": (), "fight": ("fight",), "round": ("fight", "phase", "quiet", "gave_draught", "drank_draught", *noticing.NOTICES),
-          "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught", "drank_draught"), "beside": ("stretch", "gave_draught", "drank_draught", "downs", "touched"), "hall": (), "paid": ()}
+          "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught", "drank_draught"), "beside": ("stretch", "opened", "several", "gave_draught", "drank_draught", "downs", "touched"), "hall": (), "paid": ()}
 WHEN = ("event", "handed", *NOW, *dict.fromkeys(word for brings in EVENTS.values() for word in brings))
 # what her texts may name, and what the `when` must then say, one value or any of several
 SLOTS = {"who": {}, "fee": {}, "weapon": {"armed": True}, "weapon_a": {"armed": True}, "left_things": {"event": ("fight", "round", "refused")},
@@ -83,7 +83,7 @@ def now(player, seen, npc, world, minute: int) -> dict:
             "troll": bool(m.get("troll_done")), "fresh": 0 <= minute - m.get("troll_at", minute + 1) <= M["fresh"], "owed": st == "harvest" and has_contract(player),
             "paid": paid is not None, "days": 0 if paid is None else clock.day(minute) - clock.day(paid),
             "last_day": 0 < npc.stays_until - minute <= clock.MINUTES_PER_DAY, "keepsake": bool(m.get("keepsake")),
-            "close": seen.trust >= M["close"], "answered": {i: clock.day(minute) - clock.day(a["minute"]) for i, a in seen.answers.items()}}
+            "close": seen.trust >= M["close"], "hushed": ID in player.hushed, "answered": {i: clock.day(minute) - clock.day(a["minute"]) for i, a in seen.answers.items()}}
 
 
 def true_of(event: str, seen, npc, world, minute: int, *players, **brought) -> dict:
@@ -96,19 +96,20 @@ def moment_of(true: dict, who: str, seen, player):
     """(f1054) What she says unasked when this is `true` (true_of) to a character who knows her as `who`: the first row of mentor.yaml `day`
     that holds and that she has not said to them yet, as a moment (npc/unasked.py), or None. `seen`: her regard for them."""
     row = unasked.pick(M["day"], true, seen.told)
+    if row and "often" in row and streams.keyed("often", ID, player.character.id).randrange(100) >= row["often"]:
+        return None                                       # (f1111) left alone this time: what she may say at a quiet moment is no appointment
     if row and "lets_out" in row and not (row := lets_out(row, true, seen, player)):
         return None
     return row and unasked.moment(row, slots_of(true, who, seen, player))
 
 
 def lets_out(row: dict, true: dict, seen, player) -> dict | None:
-    """(f1095) The row with one thing in it that she knows and this character has not heard, of those it may let out; None when she leaves it, or
-    has none left. Which, and whether, is drawn: nothing about sitting with her brings on the same thing for everybody."""
-    may, dice = row["lets_out"], streams.keyed("lets_out", ID, player.character.id, true["stretch"])
-    has = [k for k in M["npc"]["knows"] if k["id"] in may["of"] and k["id"] not in seen.told and unasked.holds(k, true, seen.told)]
-    if not has or dice.randrange(100) >= may["often"]:
+    """(f1095) The row with one thing in it that she knows and this character has not heard, of those it may let out, drawn; None when she has
+    none left."""
+    has = [k for k in M["npc"]["knows"] if k["id"] in row["lets_out"] and k["id"] not in seen.told and unasked.holds(k, true, seen.told)]
+    if not has:
         return None
-    fact = dice.choice(has)
+    fact = streams.keyed("lets_out", ID, player.character.id).choice(has)
     return {**row, "know": [*row["know"], fact["text"]], "tells": [{**row["tells"][0], "says": fact["shown"]}], "lets_out": fact["id"]}
 
 
@@ -477,9 +478,10 @@ def problems(D: dict) -> list[str]:
     day, gives, knows, out = D["day"], D["gives"], D["npc"]["knows"], []
     out += [f"day {x}" for x in unasked.table_problems(day, SLOTS, WHEN, knows) + _event_problems(day or [], gives)]
     hers = {k.get("id") for k in knows if k.get("shown")}
-    out += [f"day {i} ({r.get('id')}): lets_out: `of` some of what she knows that has its `shown`, `often` in a hundred, and one thing to tell" for i, r in enumerate(day or (), 1)
-            if "lets_out" in r and not (hers >= {*unasked.each(r["lets_out"].get("of"))} != set() and type(r["lets_out"].get("often")) is int and 0 < r["lets_out"]["often"] <= 100
-                                        and len(unasked.each(r.get("tells"))) == 1)]
+    out += [f"day {i} ({r.get('id')}): lets_out: some of what she knows that has its `shown`, and one thing to tell" for i, r in enumerate(day or (), 1)
+            if "lets_out" in r and not (hers >= {*unasked.each(r["lets_out"])} != set() and len(unasked.each(r.get("tells"))) == 1)]
+    out += [f"day {i} ({r.get('id')}): often: a whole number of times in a hundred" for i, r in enumerate(day or (), 1)
+            if "often" in r and not (type(r["often"]) is int and 0 < r["often"] <= 100)]
     out += [f"npc knows {x}" for x in unasked.conditions_problems(knows, KNOWS_SLOTS, KNOWS_WHEN, [*(day or ()), *knows])]
     out += [f"lately {x}" for x in unasked.conditions_problems(D["lately"], LATELY_SLOTS, LATELY_WHEN)]
     out += [f"lately {i}: needs its text" for i, r in enumerate(D["lately"], 1) if not unasked.is_text(r.get("text"))]

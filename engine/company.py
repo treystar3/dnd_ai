@@ -9,7 +9,7 @@ from pathlib import Path
 from core import yamlio
 
 R = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "company.yaml").read_text(encoding="utf-8"))
-WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_less", "asks_with", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes")
+WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_less", "asks_with", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes", "hush_after", "hush_with")
 QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']+[.!?,]'")
 CLAUSE = re.compile(r"[;:,]|\s+(?:and then|then|and|but)\s+")
 SENTENCE = re.compile(r"[^.;!?]+[.;!?]*")
@@ -39,7 +39,8 @@ ASKS = re.compile(rf"{_AFTER}(?:{_alt('asks')})(?![\w']){_WITH}*|{_NEEDS}{_AFTER
 RISES = re.compile(rf"{_OWN}(?:{_alt('rises')})\b")
 ACCEPTS = re.compile(rf"\b(?:{_alt('accepts')})\b")
 MINDS = re.compile(rf"^(?:(?:{_alt('minds')})\b[\s,.!]*)+")
-HUSHES = re.compile(rf"\b(?:{'|'.join(R['hushes'])})\b")
+LENGTH = re.compile(rf"\b(?:just |only )?{R['asks_length']}\b")
+A_MOMENT = re.compile(r"\b(?:an?|one) (?:minute|moment)\b")              # "Okay, one minute" asks them to wait
 REFUSES = re.compile(rf"\b(?:{_alt('refuses')})\b")
 
 
@@ -99,14 +100,22 @@ def _read(line: str, them: re.Pattern | None) -> str:
     return "" if not there else ALSO if else_ else ONLY
 
 
+def beside_somebody(line: str) -> bool:
+    """(f1103) Whether the character sits, rests or stays beside something or somebody in this line, whatever it calls them: whom, the reader says."""
+    return any((m := STAYS.match(c.strip())) and BESIDE.search(c.strip(), m.end()) for s in SENTENCE.findall(QUOTED.sub(" ", _low(line))) for c in CLAUSE.split(s))
+
+
 def rises(line: str) -> bool:
     """Whether the character gets up in this line."""
     return any(RISES.match(c.strip()) for c in CLAUSE.split(QUOTED.sub(" ", _low(line)).replace(".", ",")))
 
 
-def hushes(line: str) -> bool:
-    """(f1095) Whether the character asks in this line to be left alone, or for no talk."""
-    return bool(HUSHES.search(_low(line)))
+def hushes(line: str, forms=()) -> bool:
+    """(f1095) Whether the character asks in this line to be left alone, or for no talk: (f1108) in a clause that asks that and nothing else.
+    `forms`: what the people here are called by."""
+    names = "|".join(re.escape(f.lstrip("~")) for f in sorted(forms, key=len, reverse=True)) or "(?!)"
+    ask = re.compile(rf"(?:(?:{_alt('hush_after')}|{names})\s+)*(?:{'|'.join(R['hushes'])})(?:\s+(?:{'|'.join(R['hush_with'])}|{names}))*")
+    return any(ask.fullmatch(" ".join(re.sub(r"[^\w' ]+", " ", c).split())) for s in SENTENCE.findall(_low(line)) for c in CLAUSE.split(s))
 
 
 def asked(words: str) -> str:
@@ -129,6 +138,8 @@ def takes_up(line: str, words: str = "") -> bool:
             return False
     if REFUSES.search(low) or low.endswith("?"):
         return False
+    if not A_MOMENT.search(low):                            # (f1103) "Yes, five minutes": the length is theirs to say
+        low = LENGTH.sub(" ", low)
     rest = set(re.findall(r"[a-z']+", ACCEPTS.sub(" ", low))) - {*R["small"], *R["names"]}
     return stays(line) or bool(ACCEPTS.search(low)) and not rest
 
@@ -136,7 +147,7 @@ def takes_up(line: str, words: str = "") -> bool:
 def problems(rules: dict) -> list[str]:
     """What is wrong with company.yaml."""
     out = [f"company.yaml {k}: needs its words" for k in WORDS if not (isinstance(rules.get(k), list) and rules[k] and all(isinstance(w, str) and w.strip() for w in rules[k]))]
-    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes") for p in rules.get(k) or ()), ("asks_length", rules.get("asks_length") or "(")]:
+    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hush_with") for p in rules.get(k) or ()), ("asks_length", rules.get("asks_length") or "(")]:
         try:
             re.compile(str(pattern))
         except re.error as e:

@@ -542,6 +542,7 @@ unasked:
   first: "Nobody has spoken to them just now, and they speak."
   plainly: "Put plainly, the answer has this in it: {answer}"
   had: "They have told you this already."
+  others: [mother, father, mum, mom, dad, parents, sister, brother, wife, husband, daughter, son, child, aunt, uncle, cousin, niece, nephew, grandmother, grandfather, gran, friend, woman, man, girl, boy, lady, lord, lad, lass, fellow, stranger, king, queen, prince, princess, master, mistress, teacher]     # (f1105) with every trade there is, who a line may speak of that is nobody of theirs: "My mother", "the clerk"
   plain_for: [asks_place]
   said_back: [greeting, leaving]
   open_minutes: 60

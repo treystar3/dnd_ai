@@ -332,7 +332,7 @@ day:
     fallback_only: yes
     tells:
       - {tell: "you are to keep the draught: she got by without it", says: "keep yours", line: "You kept the draught. It's yours, then. I got by without. Drink it when you need it, don't be polite about it."}
-    asks: &stop {id: stop, what: "whether the two of you can stop here a while before you walk anywhere, and she does not mind if you say no", keeps: "whether you would stop a while with her"}
+    asks: &stop {id: stop, what: "whether the two of you can stop here a while before you walk anywhere, and she does not mind if you say no", keeps: "whether you would stop a while with her", deeds: {wait: "yes, and you stopped there with her a while", move: "you walked on"}}
   - id: trolldead
     when: {event: won, fight: troll, gave_draught: no, draught: no}
     happened: "The troll is dead: {who} killed it, with one stroke. The draught that rolled over to you is gone, and she never had it. Now it is over, and her hands will not keep still."
@@ -344,39 +344,58 @@ day:
     asks: *stop
 
   # ------------------------------------------------------------ sitting with her, and nothing said (f1095)
-  # `stretch`: how many quiet stretches this sitting has held. The first is only quiet. lets_out: of what she knows (npc.knows), one thing this
-  # character has not heard, so many times in a hundred (`often`); else she leaves it. None of these has a line: with no call nothing is said.
+  # `stretch`: how many quiet stretches since a word was last said. The first is only quiet. (f1111) After that nothing is due: she may say one
+  # thing in a sitting, so many times in a hundred (`often`), and as likely says none. What they have been through together she may say to anyone
+  # who was in it. A thing of her own (lets_out, of what she knows and this character has not heard) is only for one who has asked about her
+  # before, and nobody else by. None of these has a line: with no call nothing is said.
   - id: beside
-    when: {event: beside, stretch: [2, 4], fresh: yes}
-    happened: "You have been sitting with {who} a good while, and neither of you has said a word. The troll is dead, and the wolves are."
+    when: {event: beside, stretch: 2, opened: no, fresh: yes, place: wood}
+    often: 40
+    happened: "You are sitting with {who}, and it is a good while since either of you said a word. The troll is dead, and the wolves are."
     around: *shaking
-    know:
+    know: &out_of_today
       - {when: {gave_draught: yes}, text: "You got a healing draught into her while both her hands were full of troll."}
       - {when: {drank_draught: yes}, text: "You stopped and drank a healing draught with a troll standing there, and she saw it."}
       - {when: {downs: yes}, text: "The wolves had you down, and you went back in."}
       - {when: {touched: hardly}, text: "The wolves hardly touched you."}
       - "Her hands always shake after a fight. They stop when there is wood in them."
     fallback_only: yes
-    tells:
+    tells: &turned_over
       - {tell: "one thing out of today that she has been turning over, something you did or something she did, and she leaves it there"}
-  - id: own
-    when: {event: beside, stretch: [2, 4]}
-    happened: "You have been sitting with {who} a good while, and neither of you has said a word."
-    around: "her gloves, a small knife, a bit of kindling"
+  - id: beside
+    when: {event: beside, stretch: 2, opened: no, fresh: yes}
+    often: 40
+    happened: "You are sitting with {who}, and it is a good while since either of you said a word. The troll is dead, and the wolves are."
+    around: &by_her "her gloves, a small knife, a bit of kindling"
+    know: *out_of_today
     fallback_only: yes
-    lets_out: {of: [sword, party, home, scar, carts, misses, fear_true], often: 60}
+    tells: *turned_over
+  - id: own
+    when: {event: beside, stretch: 2, opened: no, several: no, heard: [sword, sword_hers, taught, ansa_died, why_drink, misses, party, home, scar, carts, fear_true, wood]}
+    often: 40
+    happened: "You are sitting with {who}, and it is a good while since either of you said a word."
+    around: *by_her
+    fallback_only: yes
+    lets_out: [sword, party, home, scar, carts, misses, fear_true]
     tells:
       - {tell: "a little of what KNOW says of her, because it has just come to her, and she leaves it there"}
 
   # ------------------------------------------------------------ after
+  - id: evening                        # (f1108) asked for quiet, she says what they need to know, and nothing of herself
+    when: {event: hall, desk: shut, owed: yes, hushed: yes}
+    happened: "You are both back in Parth, at the guild house, and the clerk has gone home for the night. You have asked her to leave you in peace."
+    around: "a table, a candle"
+    tells:
+      - &paid_at {tell: "the clerk has gone home, and you will be paid from eight in the morning", says: "eight morning", line: "The clerk's gone home. You'll be paid from eight in the morning."}
+      - &beds {tell: "there are beds at the Tilted Plough, and you look as if you need one", says: "plough bed beds", line: "There's beds at the Tilted Plough. Go and lie in one, you look terrible."}
   - id: evening
     when: {event: hall, desk: shut, owed: yes}
     happened: "You are both back in Parth, at the guild house, and the clerk has gone home for the night."
     around: "a table, a candle, a letter half written, a pen"
     know: ["Her younger brother keeps accounts in the capital."]
     tells:
-      - {tell: "the clerk has gone home, and you will be paid from eight in the morning", says: "eight morning", line: "The clerk's gone home. You'll be paid from eight in the morning."}
-      - {tell: "there are beds at the Tilted Plough, and you look as if you need one", says: "plough bed beds", line: "There's beds at the Tilted Plough. Go and lie in one, you look terrible."}
+      - *paid_at
+      - *beds
       - &books {tell: "the letter is to her younger brother, who believes that she keeps the guild's books", says: "brother", line: "This is to my brother. He thinks I keep the guild's books."}
     asks: {id: brother, what: "what she should tell him she did today", keeps: "what she should tell her brother she did", line: "What do I tell him I did today? I'm no good at lying. I just leave things out."}
   - id: parting
@@ -409,20 +428,20 @@ day:
       - {tell: "no cart is going to bring Dov and Linnet, so she is going back along the capital road at first light, to look for them", says: "road looking light", line: "No cart's going to bring them now. Dov's late for everything, but Linnet isn't. So I'm going back along the capital road at first light, to look. I gave them my word as well."}
       - {tell: "she has poured the second mug for Dov every night, and today it is yours, and it is hot", says: "mug hot yours", line: "That mug was always Dov's. I've poured it every night, like an idiot. It's yours today. Drink it while it's hot."}
   - id: answered
-    when: {event: hall, stage: done, paid: yes, answered: {brother: 3}}
+    when: {event: hall, stage: done, paid: yes, hushed: no, answered: {brother: 3}}
     happened: "You have come into the guild house. {who} has a letter from her brother open on the table."
     around: "a table by the door, a mug, a letter"
     know: ["Her younger brother, Wilf, keeps accounts in the capital and believes she keeps the guild's books. You told her to tell him this: {brother}."]
     tells:
       - {tell: "her brother has written back. He does not believe a word of it, and he wants to know who you are", says: "brother wilf believe believes", line: "My brother's written back. He doesn't believe a word of it. He wants to know who you are. I'm on the third page."}
   - id: bought
-    when: {event: hall, stage: done, paid: yes, days: 1, answered: buy}
+    when: {event: hall, stage: done, paid: yes, hushed: no, days: 1, answered: buy}
     happened: "You have come into the guild house, and {who} looks up from the table by the door."
     around: "a table by the door, a mug, the road outside"
     know: ["You told her the first thing you would buy was this: {buy}."]
     asks: {id: bought, what: "whether you ever bought the first thing you said you would: {buy}", keeps: "whether they bought what they said they would", line: "You told me the first thing you'd buy: {buy}. Did you? Tell me you did."}
   - id: mug
-    when: {event: hall, stage: done, paid: yes, days: 1, told: {going: no}}  # (c1147) She has already poured this listener a fresh mug at goodbye.
+    when: {event: hall, stage: done, paid: yes, hushed: no, days: 1, told: {going: no}}  # (c1147) She has already poured this listener a fresh mug at goodbye.
     happened: "You have come into the guild house. {who} is at the table by the door, with two mugs on it, and nobody has drunk out of the second."
     around: "a table by the door, two mugs, an empty chair, the road outside"
     hands: [mug]
@@ -430,7 +449,7 @@ day:
     tells:
       - {tell: "the second mug was for Dov, and it has gone cold, so you may as well have it", says: "mug cold drink have", line: "That mug was for Dov. It's gone cold. Have it, somebody should."}
   - id: writing
-    when: {event: hall, stage: done, paid: yes, days: 1, desk: shut, told: {evening: no}}
+    when: {event: hall, stage: done, paid: yes, hushed: no, days: 1, desk: shut, told: {evening: no}}
     happened: "You have come into the guild house in the evening. {who} is at the table by the door with a letter half written."
     around: "a table, a candle, a letter half written, a pen"
     know: ["Her younger brother keeps accounts in the capital."]
@@ -486,7 +505,7 @@ activities:
   harvest: "standing upwind of the dead wolves"
   after: "cutting at a bit of kindling, to give her hands something to do"
   after_draught: "cutting at a bit of kindling, to give her hands something to do, an empty flask stuck in her belt"
-  beside: "sitting with you, cutting at a bit of kindling"
+  beside: "close by you, cutting at a bit of kindling"
 
 # ---------------------------------------------------------------- what she keeps of it, in her own words: {them} is the character
 remembers:
@@ -533,10 +552,10 @@ npc:
     - {id: if_they_come, when: {last_day: no, stage: [met, board, hunt, harvest]}, text: "The clerk knows where she will be. If Dov and Linnet come in while she is out, they can sit down and wait for her, for once.",
        says: "Then they can sit down and wait for me, for once. I've told the clerk where I'll be.",
        asked: ["What if they come while we're at the wolves?", "What if they come while you're out?", "Shouldn't you stay here in case they come?"]}
-    - {id: carts, shown: "turnip turnips", when: {last_day: no}, text: "She looks up at every cart that comes in. So far it has been turnips.",
+    - {id: carts, shown: [turnip, turnips], when: {last_day: no}, text: "She looks up at every cart that comes in. So far it has been turnips.",
        says: "Carts. I look in all of them. So far it's been turnips. I know more about turnips than I ever wanted to.",
        asked: ["Why do you keep looking at the road?", "What are you looking for out there?", "What is it with the turnips?", "You look sad."]}
-    - {id: party, shown: "map", text: "Dov has the map, and he cannot read it. Linnet can, and she has never told him so.",
+    - {id: party, shown: [dov map, linnet map, read map, dov read], text: "Dov has the map, and he cannot read it. Linnet can, and she has never told him so.",
        says: "Dov has the map. He can't read it. Linnet can, and she's never told him. She says he'd be hurt.",
        asked: ["Tell me about Dov and Linnet.", "What are your friends like?", "Who do you travel with?"]}
     - {id: what_happened, text: "She does not know. Dov is late for everything, so she tells people that he has the map the wrong way up. Linnet has never been late in her life, and that is the part she does not joke about.",
@@ -545,8 +564,8 @@ npc:
     - {id: K2, when: {troll: no, fight: ["", wolves, other]}, text: "Trolls keep to the hills and the old deep woods, far to the north.",
        says: "They keep to the hills and the old deep woods. A long way north.",
        asked: &trolls ["Do trolls come this far south?", "What was that thing doing here?", "Where do trolls live?", "What does a troll here mean?"]}
-    - {id: K2_seen, shown: "hills north woods", when: {troll: yes}, text: "Trolls keep to the hills and the old deep woods, far to the north. One in the Greywood is wrong, and she does not know why it was there.", asked: *trolls}
-    - {id: that_troll, shown: "troll north killed", when: {troll: yes}, text: "The thing that came out of the trees was a troll, and it is dead: her sword saw to that. She has killed a few of them, up north, and never one this near a town. Whether there are more she does not know. One was already wrong.",
+    - {id: K2_seen, shown: [hills, north], when: {troll: yes}, text: "Trolls keep to the hills and the old deep woods, far to the north. One in the Greywood is wrong, and she does not know why it was there.", asked: *trolls}
+    - {id: that_troll, shown: [killed few, killed north, troll north], when: {troll: yes}, text: "The thing that came out of the trees was a troll, and it is dead: her sword saw to that. She has killed a few of them, up north, and never one this near a town. Whether there are more she does not know. One was already wrong.",
        asked: ["What was that thing?", "What was that?", "Is it dead?", "Are there more of them?", "Have you fought one before?"]}
     - {id: K3, text: "She has seen more go wrong on the roads these last seasons than she used to, and it is part of why the capital sent her south.",
        says: "The roads are bad. Worse than they used to be, and nobody can say why. It's half the reason I got sent down here.",
@@ -563,7 +582,7 @@ npc:
     - {id: thanks, when: {gave_draught: no}, text: "She is hopeless at being thanked. She goes red, and gets very busy with a strap or a buckle until it is over.",
        says: "I said I would.",
        asked: &thanked ["Thank you for everything.", "I owe you one.", "You saved my life.", "You're a good friend."]}
-    - {id: thanks_even, shown: "draught bottle flask", when: {gave_draught: yes}, text: "She is hopeless at being thanked, and she is the one who ought to be thanking: you got the draught into her when both her hands were full.",
+    - {id: thanks_even, shown: [hands full, got draught, got flask, thanking you], when: {gave_draught: yes}, text: "She is hopeless at being thanked, and she is the one who ought to be thanking: you got the draught into her when both her hands were full.",
        asked: *thanked}
     - {id: again, when: {last_day: yes}, text: "She goes at first light, and does not know when she will be back this way. She thinks she will be. She says so once, and talks about something else.",
        says: "I think so. I won't give you my word on it, because I don't know, and then I'd have to keep it. But I want to.",
@@ -639,7 +658,7 @@ npc:
     - {id: rank, brings: yes, text: "The A on her shoulder is her rank in the guild, and only S is above it. It took her years longer than most, and she failed the test for D twice on the way.",
        says: "It's an A. There's only S above it. I failed the test for D. Twice. I'm not quick, I just don't stop.",
        asked: ["How good are you?", "What is an A rank?", "How did you get that badge?", "What does the letter on your crest mean?", "Who are you, anyway?"]}
-    - {id: home, shown: "hides scraped tanners nineteen", brings: yes, text: "She grew up on the tanners' street in the capital, and scraped hides until she was nineteen. She cannot stand the smell of wet hide. Then a woman came through who wanted two packs carried, and she went, because the woman was going somewhere else.",
+    - {id: home, shown: [hides, scraped, tanners], brings: yes, text: "She grew up on the tanners' street in the capital, and scraped hides until she was nineteen. She cannot stand the smell of wet hide. Then a woman came through who wanted two packs carried, and she went, because the woman was going somewhere else.",
        says: "Scraped hides, till I was nineteen. The whole street did. Then a woman came down it wanting two packs carried, and she looked at the size of me and said, you. Nobody had ever picked me for anything.",
        asked: ["Where did you grow up?", "What did you do before this?", "How did you become an adventurer?", "Tell me about the capital.", "What is your story?"]}
     - {id: stories, brings: yes, text: "Her stories are all against herself. She guarded a bridge all night once, for good money, and it was the wrong bridge. She followed a thief's tracks through the snow for two days, and they were her own. She hid from a bear in a barrel, and the bear sat down on it.",
@@ -651,7 +670,7 @@ npc:
     - {id: fear, when: {close: no}, text: "Asked what frightens her, she says ladders, and means it: she has fallen off three.",
        says: "Ladders. I mean it. I've fallen off three.",
        asked: &afraid ["Are you ever scared?", "What are you afraid of?", "What is the scariest thing you ever fought?"]}
-    - {id: fear_true, shown: "cart", when: {close: yes}, text: "What frightens her is a cart coming in with one of her party on it, and not the other.",
+    - {id: fear_true, shown: [cart one other, cart only one, cart without], when: {close: yes}, text: "What frightens her is a cart coming in with one of her party on it, and not the other.",
        says: "A cart coming in with one of them on it, and not the other.",
        asked: ["Are you ever scared?", "What are you afraid of?", "What is the scariest thing you ever fought?", "You look sad.", "Are you worried about them?"]}
     - {id: age, text: "She has been at this since she was nineteen, and her knees say longer.",
@@ -661,7 +680,7 @@ npc:
        asked: ["Nice armor.", "Where did you get that armor?", "Is that armor heavy?", "Are you rich?"]}
     - {id: eat, brings: yes, text: "She never says no to food. She has eaten worse than anything you could offer her, and asked for more. She takes her tea black, and too strong.",
        says: "I could eat. I can always eat. Whatever it is.", asked: ["Are you hungry?", "Can I buy you a drink?", "What do you like to eat?"]}
-    - {id: scar, shown: "rope mule", brings: yes, text: "The pale seam down her left forearm is from a rope, at a river crossing. There was a mule on the other end of it, and the mule had changed its mind.",
+    - {id: scar, shown: [mule, rope river, rope arm], brings: yes, text: "The pale seam down her left forearm is from a rope, at a river crossing. There was a mule on the other end of it, and the mule had changed its mind.",
        says: "That's a rope. There was a mule on the other end, and it changed its mind in the middle of a river. I'd said I wouldn't let go, so I didn't.",
        asked: ["How did you get that scar?", "Do you have any scars?", "What is the worst wound you ever had?"]}
     - {id: brother, text: "Her younger brother, Wilf, keeps accounts in the capital. She told him once what adventurers do, and he did not sleep for a week, so now she lets him believe that she keeps the guild's books. She writes to him every month, and it is mostly true. He takes his time writing back.",
@@ -674,26 +693,26 @@ npc:
        says: "I watch carts. In the evening I sit in the guild house and pour Dov a mug, and I look up every time the door opens. I've read that board so often I could sing it.",
        asked: ["What do you do all day?", "Aren't you bored here?", "Where will you be tonight?", "Do you like it in Parth?"]}
     # (f1094) Ansa Pike, who taught her this work: a fact to a row, had whenever it is asked for, and this character has heard it once the words
-    # said to them hold one of `shown`
-    - {id: sword, shown: "plank belonged ansa's pike's teacher's", text: "The sword was not made for her. It was Ansa Pike's, who taught her this work and only came up to her shoulder. It has no name: Ansa called it the plank.",
+    # said to them hold one of `shown` (f1104): each of those is words that are all said, and an everyday word never stands alone
+    - {id: sword, shown: [plank, "pike's", "teacher's", belonged ansa, belong ansa, "was ansa's", "it's ansa's", "ansa's sword", belonged teacher], text: "The sword was not made for her. It was Ansa Pike's, who taught her this work and only came up to her shoulder. It has no name: Ansa called it the plank.",
        asked: ["That's a big sword.", "Where did you get your sword?", "Does your sword have a name?", "Whose sword was that?"]}
-    - {id: sword_hers, shown: "brought carry carried", text: "The people who found Ansa Pike dead brought her sword back, and nobody else would carry it. Maren would give it back to her tomorrow if she could.",
+    - {id: sword_hers, shown: [brought back, nobody carry, nobody carried, else carry], text: "The people who found Ansa Pike dead brought her sword back, and nobody else would carry it. Maren would give it back to her tomorrow if she could.",
        asked: ["How did you come to have her sword?", "Did she give you the sword?", "Why do you carry her sword?", "Why do you use a dead woman's sword?"]}
-    - {id: taught, shown: "taught teacher packs", text: "Ansa Pike taught her this work. Ansa came up to Maren's shoulder, made her carry both their packs for a year before she could touch the sword, and sang on the road all day, badly.",
+    - {id: taught, shown: [ansa taught, pike taught, she taught, ansa teacher, pike teacher, my teacher, both packs], text: "Ansa Pike taught her this work. Ansa came up to Maren's shoulder, made her carry both their packs for a year before she could touch the sword, and sang on the road all day, badly.",
        asked: ["Who taught you to fight?", "How did you learn this?", "Did you have a teacher?", "What was Ansa like?", "Who was Ansa Pike?", "Who was Ansa?", "Can I hold your sword?"]}
-    - {id: ansa_died, shown: "found died dead belt saving", text: "Ansa Pike is dead. Maren was not there when it happened. Others found Ansa, with a full healing draught still on her belt: she had been saving it.",
+    - {id: ansa_died, shown: [ansa died, ansa dead, she died, she dead, teacher died, teacher dead, belt], text: "Ansa Pike is dead. Maren was not there when it happened. Others found Ansa, with a full healing draught still on her belt: she had been saving it.",
        asked: ["What happened to Ansa?", "What happened to your teacher?", "How did she die?", "Where is your teacher now?", "Is Ansa dead?"]}
-    - {id: why_drink, shown: "why reason yours", text: "Ansa Pike, who taught her this work, was found dead with a full healing draught on her belt, saved for something worse. That is why Maren told you that yours was for drinking, and why she does not save things for later.",
+    - {id: why_drink, shown: [belt, ansa died, ansa dead, she died, teacher died, teacher dead], text: "Ansa Pike, who taught her this work, was found dead with a full healing draught on her belt, saved for something worse. That is why Maren told you that yours was for drinking, and why she does not save things for later.",
        asked: ["Why did you give me the draught?", "Why do you tell me to drink it?", "Why do you care so much if I drink it?", "Why shouldn't I save the draught?", "Why don't you save things for later?"]}
-    - {id: misses, when: {heard: [sword, sword_hers, taught, ansa_died, why_drink]}, shown: "road sings sang singing", text: "She misses Ansa most on a long road, because nobody sings.",
+    - {id: misses, when: {heard: [sword, sword_hers, taught, ansa_died, why_drink]}, shown: [sings, sang, singing, miss her, miss ansa, nobody sing], text: "She misses Ansa most on a long road, because nobody sings.",
        asked: ["Do you miss her?", "I'm sorry about Ansa.", "Were the two of you close?", "I'm sorry about your teacher."]}
-    - {id: sorry_draught, shown: "counting counted managed", when: {troll: yes, gave_draught: no}, text: "She got by without the draught, and is not counting.",
+    - {id: sorry_draught, shown: [counting, counted, managed, got by, did without], when: {troll: yes, gave_draught: no}, text: "She got by without the draught, and is not counting.",
        asked: ["I'm sorry.", "I'm sorry I kept the draught.", "I should have given you the draught.", "Are you angry with me?", "Are you angry?"]}
-    - {id: wood, shown: "animal yet nearly", when: {keepsake: no}, text: "She cuts small animals out of kindling as she walks, and never knows which one it is until it is nearly done. This one is not nearly done.",
+    - {id: wood, shown: [animal, which yet, nearly done, "don't know yet"], when: {keepsake: no}, text: "She cuts small animals out of kindling as she walks, and never knows which one it is until it is nearly done. This one is not nearly done.",
        asked: &carving ["What are you making?", "What are you carving?", "What will it be when it's done?", "What's with the knife and the wood?"]}
     - {id: wood_next, when: {keepsake: yes}, text: "She has started on another bit of kindling. So far it is a turnip.",
        says: "I don't know yet. It was going to be a horse. So far it's a turnip.", asked: *carving}
-    - {id: hands, shown: "hands cut wood", text: "Her hands shake after a fight, every time. They stop when there is wood in them.",
+    - {id: hands, shown: [shake, stops cut, stop cut, stops wood, stop wood, give wood], text: "Her hands shake after a fight, every time. They stop when there is wood in them.",
        asked: ["Why do your hands shake?", "Do you ever get afraid?", "Were you frightened?", "Are you all right?"]}
     - {id: draught, when: {draught: yes, fight: no}, text: "A healing draught closes a wound at once. It is for the first time you are badly hurt, and it is no use to anybody in the pack.",
        says: "It closes you up, right there. Drink it the first time you're badly hurt. It's no use to anybody in the pack.",

@@ -55,16 +55,16 @@ check("...and after the sword it is Ansa", "Ansa" in then and "Linnet" not in th
 
 # ---------------------------------------------------------------- 3. left alone before anybody sat down
 line(ws, '"Leave me alone for a bit."', kind="talk", target=HER, speech="Leave me alone for a bit.")
-check("3. asked for with nobody sitting, it is kept, and is no company", ws.player.company.get("hush") and not ws.company_of(ws.acting), ws.player.company)
+check("3. asked for with nobody sitting, it is kept, and is no company", HER in ws.player.hushed and not ws.company_of(ws.acting), ws.player.hushed)
 n = len(maren_day.ASKED)
 for _ in range(3):
     line(ws, "I sit quietly beside Maren.", kind="wait", target=HER)
-check("...it holds when they sit down with her after", ws.company_of(ws.acting).get("hush") and ws.company_of(ws.acting)["quiet"] == 3 and not [a for a in maren_day.ASKED[n:] if a.title == "NPCVoice"], ws.company_of(ws.acting))
+check("...it holds when they sit down with her after", HER in ws.player.hushed and ws.company_of(ws.acting)["quiet"] == 3 and not [a for a in maren_day.ASKED[n:] if a.title == "NPCVoice"], ws.company_of(ws.acting))
 says("Do you miss her?")
-check("...until they speak to her", not ws.company_of(ws.acting).get("hush"), ws.company_of(ws.acting))
+check("...until they speak to her", not ws.player.hushed, ws.player.hushed)
 line(ws, "I stand up.", kind="other")
 says("Leave me alone.")
 says("I'm sorry.")
-check("...and spoken to with nobody sitting, nothing is left of it", ws.player.company == {}, ws.player.company)
+check("...and spoken to with nobody sitting, nothing is left of it", ws.player.company == {} and not ws.player.hushed, (ws.player.company, ws.player.hushed))
 g.close()
 finish()

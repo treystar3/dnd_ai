@@ -54,7 +54,8 @@ def asked_for(line: str, asks: dict[str, list[str]], k: int = 8, floor: float | 
     sims, floor = embed.whole(line, [x for _, x in pairs]), config.SIM_ASKS if floor is None else floor
     if sims is None:                                                        # half the words of the shorter of the two are in both
         said = _words(line)
-        sims, floor = [len(said & (w := _words(x))) / (min(len(said), len(w)) or 1) for _, x in pairs], min(floor, 0.5)
+        near = lambda w: len(said & w) / (min(len(said), len(w)) or 1) + 0.01 * len(said & w) / (len(said | w) or 1)      # (f1105) of two as near, the one with less else in it
+        sims, floor = [near(_words(x)) for _, x in pairs], min(floor, 0.5)
     best = {key: max(v for v, (other, _) in zip(sims, pairs) if other == key) for key in asks if asks[key]}
     return {key: best[key] for key in sorted((key for key, v in best.items() if v >= floor), key=lambda key: -best[key])[:k]}
 

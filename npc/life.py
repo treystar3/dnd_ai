@@ -590,12 +590,7 @@ def converse(
 
     step, seen = apply_answer(npc, store, reply.answers(who)[0], who, player_text, reply.intent, reply.told_own_name, reply.speech, said, face=face,
                               earlier=[words for h, words in convo if h == "Stranger"])
-    if voice and reply.passage:                             # (f1055) what they bring up, or have their own words for, they tell once
-        seen.told = list(dict.fromkeys([*seen.told, *(i for i in reply.reveals if i in voice.says or i == voice.brings[0])]))
-    if voice and voice.marks:                               # (f1094) and what their words hold of what they know, whoever picked it
-        from npc import unasked
-        aloud = unasked.spoken(reply.speech)
-        seen.told = list(dict.fromkeys([*seen.told, *(i for i, words in voice.marks.items() if aloud & {*words})]))
+    seen.told = list(dict.fromkeys([*seen.told, *told_in(voice, reply)]))
     store.save_npc(npc)
 
     console.debug(
@@ -740,6 +735,17 @@ def apply_answer(npc: NPC, store: CampaignStore, ans, who: str, words: str, inte
     if (question := unasked.open_to(seen, store.meta.minutes)) and (kept := unasked.answered(ans.they_answered, heard, *earlier)):
         seen.answers, seen.asked = {**seen.answers, question["id"]: {"words": kept, "minute": store.meta.minutes}}, {}
     return step, seen
+
+
+def told_in(voice, reply) -> list[str]:
+    """(f1094) What they know of their own that a reply told, by id: what its words hold, whoever picked it. (f1104) What they have words of their
+    own for, or brought up, is told when it is those words that were said."""
+    from npc import unasked
+    if not voice:
+        return []
+    aloud, brought = unasked.spoken(reply.speech), dict([voice.brings])
+    own = [i for i in reply.reveals if reply.passage and i not in voice.marks and (i in voice.says or i in brought)]
+    return [*(i for i in own if unasked.told_so(aloud, voice.says.get(i) or brought[i])), *(i for i, ways in voice.marks.items() if unasked.holds_it(aloud, ways))]
 
 
 def converse_many(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, convo: list[tuple[str, str]], speakers: list,

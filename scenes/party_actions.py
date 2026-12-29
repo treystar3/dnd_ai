@@ -530,7 +530,11 @@ class PartyActions:
         self.advance(clock.TALK_MINUTES)
         tended = self.tend_when_asked(m, text)             # (f396) "Aldo, see to my wounds": done, then answered in their own voice; (f911) from what happened
         self.said_aloud(None, text)                        # (f825) what was said, decided once, for what they keep of it
+        said = ActionIntent(kind="talk", target=f"hire:{m['id']}", speech=text)
+        asked = self.asked_to_stay()
+        self.company_step(said, text)
         self.hire_talk(m, text, tended=tended)
+        self.company_said(said, text, asked)               # (f1103) one who asked them to sit down, and was told yes
         return True
 
     def hire_wants_talk(self, text: str, forms: bool = True) -> dict | None:

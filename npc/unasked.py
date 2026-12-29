@@ -10,7 +10,7 @@ A moment may come of a table's row (pick, moment): the start-up check holds each
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import config
 from npc import voiced
@@ -23,7 +23,7 @@ SLOT = re.compile(r"(^|[.!?] )?\{(\w+)\}")           # and whether it opens a se
 @dataclass(frozen=True)
 class Tell:
     tell: str                                        # what they are to tell, as the request puts it
-    says: tuple[str, ...] = ()                       # any one of these said aloud shows that it was told; none, it is not checked
+    says: tuple[str, ...] = ()                       # any one of these said aloud, each a word or several, shows that it was told (holds_it); none, it is not checked
     line: str = ""                                   # how they say it when no call has
 
 
@@ -33,6 +33,7 @@ class Asks:
     what: str
     keeps: str = ""                                  # what an answer to it tells
     line: str = ""
+    deeds: dict = field(default_factory=dict)        # (f1103) what answers it with nothing said: a deed, and the words it comes to
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,7 @@ class Moment:
     fallback_only: bool = False                      # (c1146) Give the speaker the facts without the fallback wording. (f1094) What has none is left unsaid with no call.
     lets_out: str = ""                               # (f1095) the one thing of what they know that it lets out, by its id: told once the words hold it
     worded: bool = False                             # (f1096) their words for it are given them: one draft is as good as three
+    event: str = ""                                  # (f1111) what it was handed over at
     note: str = ""                                   # (f1093) what the game itself says under it: what getting it wrong could cost the character dear
 
     def __post_init__(self):
@@ -110,9 +112,9 @@ def moment(row: dict, slots: dict[str, str]) -> Moment:
     put = lambda key, of=row: fill(of.get(key) or "", slots)
     asks = row.get("asks")
     return Moment(id=row["id"], happened=put("happened"), around=put("around"), know=tuple(fill(k, slots) for k in each(row.get("know"))),
-                  fallback_only=row.get("fallback_only", False), worded=not row.get("fallback_only", False), note=put("note"), lets_out=row.get("lets_out", ""),
-                  tells=tuple(Tell(put("tell", t), tuple(voiced.level(put("says", t))), put("line", t)) for t in each(row.get("tells"))),
-                  asks=Asks(asks["id"], put("what", asks), put("keeps", asks), put("line", asks)) if asks else None,
+                  fallback_only=row.get("fallback_only", False), worded=not row.get("fallback_only", False), note=put("note"), lets_out=row.get("lets_out", ""), event=(row.get("when") or {}).get("event", ""),
+                  tells=tuple(Tell(put("tell", t), tuple(t["says"]) if isinstance(t.get("says"), (list, tuple)) else tuple(voiced.level(put("says", t))), put("line", t)) for t in each(row.get("tells"))),
+                  asks=Asks(asks["id"], put("what", asks), put("keeps", asks), put("line", asks), asks.get("deeds") or {}) if asks else None,
                   mood=row.get("mood", ""), shape=each(row.get("shape")), hands=tuple(fill(h, slots) for h in each(row.get("hands"))))
 
 
@@ -126,10 +128,28 @@ def spoken(words: str) -> set[str]:
     return {x for w in voiced.level(words) for x in (w, w.partition("'")[0])}
 
 
+def holds_it(aloud: set[str], ways) -> bool:
+    """(f1104) Whether what is said aloud (spoken) holds a thing, in one of these `ways` of it: words that are all said."""
+    return any(aloud >= {*voiced.level(way)} for way in ways)
+
+
+def shows(ways) -> bool:
+    """(f1104) Whether these are ways a thing is told: a list, each of words, and none of them one everyday word by itself."""
+    common = {*voiced.V["plain"]["words"]}
+    return isinstance(ways, list) and bool(ways) and all(isinstance(w, str) and voiced.level(w) and not (len(voiced.level(w)) == 1 and w.strip().lower() in common) for w in ways)
+
+
+def told_so(aloud: set[str], words: str) -> bool:
+    """(f1104) Whether what is said aloud says a thing that is written in these `words`: at least two of those that are not everyday ones, or the
+    only one there is."""
+    own = {*voiced.level(words)} - {*voiced.V["plain"]["words"]}
+    return len(own & aloud) >= min(2, len(own))
+
+
 def left_out(moment: Moment, passage: str) -> list[Tell | Asks]:
     """What the words said aloud leave out: a tell none of whose `says` is among them, and the question when they ask nothing."""
     said = spoken(voiced.words(passage))
-    return [t for t in moment.tells if t.says and not said & set(t.says)] + [a for a in each(moment.asks) if "?" not in said]
+    return [t for t in moment.tells if t.says and not holds_it(said, t.says)] + [a for a in each(moment.asks) if "?" not in said]
 
 
 # ---------- the request
@@ -333,7 +353,7 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
 def question(moment: Moment, passage: str, minute: int) -> dict:
     """What stands open to the character a moment was said to: the question it had, {} when it had none or the words never asked it."""
     asks = moment.asks
-    return dict(id=asks.id, what=asks.what, keeps=asks.keeps, minute=minute) if asks and asks not in left_out(moment, passage) else {}
+    return dict(id=asks.id, what=asks.what, keeps=asks.keeps, minute=minute, **({"deeds": asks.deeds} if asks.deeds else {})) if asks and asks not in left_out(moment, passage) else {}
 
 
 def open_to(seen, minute: int) -> dict:

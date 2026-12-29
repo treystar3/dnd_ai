@@ -3,6 +3,7 @@ every such person, by a maker that knows nothing of any one of them. The record 
 what happens to them later is written by what happens."""
 from __future__ import annotations
 
+import functools
 import re
 from typing import NamedTuple
 
@@ -19,7 +20,7 @@ class Own(NamedTuple):
     stands: tuple[str, ...] = ()                 # where they stand with the one who said it
     brings: tuple[str, str] = ("", "")           # what they bring up of their own when the line asks for nothing, its id and its text
     says: dict[str, str] = {}                    # their own words for what they know, by its id, while this character has not heard it
-    marks: dict[str, tuple[str, ...]] = {}       # (f1094) the words any one of which, said, shows that it was told, by its id
+    marks: dict[str, tuple[str, ...]] = {}       # (f1094) the words that, said, show that it was told, by its id: any one of these ways of it (f1104)
     notes: tuple[str, ...] = ()                  # (f1093) what the game itself says under an answer, in a fight, of what they know
 
 
@@ -74,17 +75,34 @@ def named(block: dict, text: str) -> list[str]:
     return [called[w.removesuffix("'s")] for w in said if w.removesuffix("'s") in called]
 
 
+@functools.cache
+def _somebody_else() -> re.Pattern:
+    """Somebody a line speaks of by what they are, and not by a name: "my mother", "the clerk", "that old man"."""
+    from npc import unasked
+    from world.loader import authored
+    who = sorted({*unasked.U["others"], *(r.replace("_", " ").split()[-1] for r in authored().roles)}, key=len, reverse=True)
+    return re.compile(rf"\b(?:my (?:\w+ )?|(?:the|that|this|an?) (?:\w+ )?)(?:{'|'.join(who)})s?\b(?!')", re.I)
+
+
 def meant(block: dict, line: str, talk=(), heard=()) -> tuple[bool, str]:
     """(f1097) (whether a line asks after somebody by "she" or "he" alone, who that is): the one of that pronoun last named in the `talk`, else
-    the only one that what they have told this character (`heard`, its texts) names; "" when nobody can be meant yet."""
+    the only one that what they have told this character (`heard`, its texts) names; "" when nobody can be meant yet, or (f1105) when the line
+    itself speaks of somebody else first ("The clerk was rude to me. What is wrong with her?")."""
     from npc import voiced
     by = {PRONOUNS[w] for w in voiced.level(line) if w in PRONOUNS}
-    if not by or named(block, line):
+    if not by or named(block, _somebody_else().sub(" ", line)):
         return False, ""
+    if (other := _somebody_else().search(line)) and re.search(rf"\b(?:{'|'.join(PRONOUNS)})\b", line[other.end():], re.I):
+        return True, ""
     could = lambda text: [k for k in named(block, text) if block["people_of"][k]["is"] in by]
     last = next((who[-1] for t in reversed(list(talk)) if (who := could(t))), "")
     of = {k for t in heard for k in could(t)}
     return True, last or (next(iter(of)) if len(of) == 1 else "")
+
+
+def _unheard(row: dict) -> dict:
+    """The row as it is known when it need not have been heard of before."""
+    return {**row, "when": {k: v for k, v in (row.get("when") or {}).items() if k != "heard"}}
 
 
 def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots: dict[str, str] | None = None, talk=()) -> Own:
@@ -97,27 +115,33 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     (config.SIM_BRINGS), and before it, however far, one that is true only now (it has a `when`); (f1098) a line nearer to any other row is about that, and brings
     nothing. What a row `says` is their own words for
     it, had until they have told it. (f1097) A "she" or a "he" is somebody (meant, by the `talk` so far): a row that names others and not that
-    one is not near, and while nobody can be meant, none that names somebody is asked for outright. (f1094) One they have told this character says so of itself, and `shown` tells when one has been. (f1093) In a fight (`now`'s), a row that is not of one is there only when it is asked for outright."""
+    one is not near, and while nobody can be meant, none that names somebody is asked for outright. (f1105) What is known of that one comes before
+    what is known of nobody; a row that asks for its own "she" in the very words of the line stays near, and with somebody else meant by the talk
+    neither is asked for outright: whom the line is after is then the reply's to read. One named outright is known of, told of before or not. (f1094) One they have told this character says so of itself, and `shown` tells when one has been. (f1093) In a fight (`now`'s), a row that is not of one is there only when it is asked for outright."""
     from engine import relevance
     from engine.entities import GENDER, gendered
     from npc import unasked, voiced
-    rows = {r["id"]: r for r in block.get("knows") or () if unasked.holds(r, now or {}, told)}
+    spoken_of = {*named(block, line)}
+    rows = {r["id"]: r for r in block.get("knows") or () if unasked.holds(r, now or {}, told) or spoken_of & {*named(block, r["text"])} and unasked.holds(_unheard(r), now or {}, told)}
     says = {i: unasked.fill(r["text"], slots or {}) for i, r in rows.items()}
     after, whom = meant(block, line, talk, [says[i] for i in rows if i in told])
     asks = {i: [says[i], *r["asked"]] for i, r in rows.items() if "asked" in r}
     near = relevance.asked_for(line, asks)
     about = {i: {*named(block, f"{rows[i]['text']} {rows[i].get('says', '')}")} for i in asks} if after else {}
-    theirs = lambda of: {i: v for i, v in of.items() if not (whom and about[i]) or whom in about[i]}
-    near = theirs(near)
     outright = max(config.SIM_ASKED, max(near.values(), default=0) - config.SIM_NEARLY)
-    if whom and max(near.values(), default=0) < outright:                    # "Who was she?" is asked as "Who was Ansa?" is, the nearest of it alone
+    asked = {i for i, v in near.items() if v >= outright and not (after and about[i])}
+    if whom:                                                                 # "Who was she?" is asked as "Who was Ansa?" is, the nearest of it alone
+        asks_so = [voiced.level(s) for s in re.findall(r"[^.!?]+\??", line)]
+        same = [i for i in asks if about[i] and whom not in about[i] and any(voiced.level(x) in asks_so for x in rows[i]["asked"])]
         line = re.sub(rf"\b(?:{'|'.join(w for w, p in PRONOUNS.items() if p == block['people_of'][whom]['is'])})\b", block["people_of"][whom]["called"][0].capitalize(), line, flags=re.I)
-        near = theirs(relevance.asked_for(line, asks))
-        outright = max(config.SIM_ASKED, max(near.values(), default=0))
+        of_them = {i: v for i, v in relevance.asked_for(line, asks).items() if whom in about[i]}
+        near = {**dict.fromkeys(same, 1.0), **of_them} or {i: v for i, v in near.items() if not about[i]}
+        nearest = next(iter(of_them), "")
+        asked = {nearest} if nearest and not same and of_them[nearest] >= config.SIM_ASKED else asked if not (of_them or same) else set()
     mine = {i: r["asked"] for i, r in rows.items() if r.get("brings") and i not in told}
     today = {i: x for i, x in mine.items() if "when" in rows[i]}
     if (now or {}).get("fight"):
-        near = {i: v for i, v in near.items() if v >= outright or "fight" in (rows[i].get("when") or {})}
+        near = {i: v for i, v in near.items() if i in asked or "fight" in (rows[i].get("when") or {})}
     own = next(iter(relevance.asked_for(line, today or mine, 1, 0 if today else config.SIM_BRINGS)), "")
     if own and not today and own != next(iter(near), ""):                    # (f1098) the line is nearer to something else they know: it is about that
         own = ""
@@ -125,8 +149,8 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     had = gendered(unasked.U["had"], GENDER.get(block.get("gender"), "they"))
     says |= {i: f"{says[i]} {had}" for i, r in rows.items() if "asked" in r and i in told}
     return Own((*(("", says[i]) for i, r in rows.items() if "asked" not in r), *((i, says[i]) for i in near)),
-               frozenset(i for i, v in near.items() if v >= outright and not (after and not whom and about[i])), brings=(own, says.get(own, "")), says=words,
-               marks={i: tuple(voiced.level(rows[i]["shown"])) for i in near if "shown" in rows[i]},
+               frozenset(i for i in near if i in asked), brings=(own, says.get(own, "")), says=words,
+               marks={i: tuple(rows[i]["shown"]) for i in near if "shown" in rows[i]},
                notes=tuple(unasked.fill(r["note"], slots or {}) for r in rows.values() if r.get("note")))
 
 

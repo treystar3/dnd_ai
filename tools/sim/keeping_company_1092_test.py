@@ -54,7 +54,7 @@ got, went = spent(ws, f"I sit quietly beside {trade} for five minutes and listen
 check("...as long as the line says, and one more quiet stretch of the same company", went == 5 and ws.company_of(ws.acting)["quiet"] == 2, (went, ws.company_of(ws.acting)))
 since = ws.company_of(ws.acting)["since"]
 line(ws, "How long have you kept this desk?", kind="talk", target=clerk.id, speech="How long have you kept this desk?")
-check("...talk goes on beside them, and it is the same company", ws.company_of(ws.acting).get("since") == since and ws.company_of(ws.acting)["quiet"] == 2, ws.company_of(ws.acting))
+check("...talk goes on beside them, and it is the same company, (f1111) its quiet begun again", ws.company_of(ws.acting).get("since") == since and ws.company_of(ws.acting)["quiet"] == 0, ws.company_of(ws.acting))
 g.close()
 g, ws = opened("company_1092")
 check("...and it is there when the save is opened again", ws.company_of(ws.acting).get("with") == clerk.id, ws.player.company)
