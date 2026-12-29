@@ -601,7 +601,7 @@ def problems(D: dict | None = None) -> list[str]:
         intents = set(get_args(NPCReply.model_fields["intent"].annotation))
         need({"withhold", "lie"} <= set(D["keeps_back"]) <= set(D["decides"]) <= intents, f"keeps_back: withhold and lie at least, each in decides, those some of {', '.join(sorted(intents))}")
         need(number(D["trust"]["high"].get("from")) and number(D["trust"]["low"].get("below")), "trust: high.from and low.below, numbers")
-        for k in ("on_the_spot", "measures", "idle", "aims", "stays", "touches", "shows", "lifts", "looks", "gets", "slides", "goes", "boards", "not_with", "packed", "bags"):
+        for k in ("on_the_spot", "measures", "idle", "aims", "stays", "touches", "shows", "lifts", "looks", "gets", "slides", "goes", "boards", "not_with", "packed", "bags", "held_by"):
             need(D["passing"][k] and all(map(text, D["passing"][k])), f"passing.{k}: words (one that reads as yes, no, on or off in quotation marks)")
         for k in ("to", "sent_words", "words", "known_as"):
             need(D["plain"][k] and all(map(text, D["plain"][k])), f"plain.{k}: words (one that reads as yes, no, on or off in quotation marks)")
@@ -613,7 +613,7 @@ def problems(D: dict | None = None) -> list[str]:
         need(number(D["style"]["repeats"]) and 0 < D["style"]["repeats"] <= 1, "style.repeats: a share, above 0 and at most 1")
         need(type(D["style"]["within"]) is int and D["style"]["within"] > 0, "style.within: a whole number, above 0")
         for where, pattern in [("plain", p) for p in (*D["plain"]["whole"], *(D["plain"][k].replace("{spot}", "x") for k in ("clause", "asked", "sent")), D["plain"]["no_question"].replace("{clause}", D["plain"]["clause"]), *(p for k in kinds.values() for p in k.get("says", ())))] \
-                + [("retells", D["retells"]), ("style.stock", D["style"]["stock"])] + [("plain.new", D["plain"]["new"]), ("tag", D["tag"]), ("shown", D["shown"]), ("plain.asserts", D["plain"]["asserts"]), ("plain.open", D["plain"]["open"].replace("{spot}", "x")), ("side_told", D["side_told"].replace("{side}", "left")), ("plain.never_asked", D["plain"]["never_asked"])] + [(t, p) for t in ("loosen", "swaps", "unslur") for p, _ in D[t]]:
+                + [("retells", D["retells"]), ("style.stock", D["style"]["stock"])] + [("plain.new", D["plain"]["new"]), ("tag", D["tag"]), ("shown", D["shown"]), ("passing.own_place", D["passing"]["own_place"]), ("plain.asserts", D["plain"]["asserts"]), ("plain.open", D["plain"]["open"].replace("{spot}", "x")), ("side_told", D["side_told"].replace("{side}", "left")), ("plain.never_asked", D["plain"]["never_asked"])] + [(t, p) for t in ("loosen", "swaps", "unslur") for p, _ in D[t]]:
             try:
                 re.compile(pattern)
             except re.error as e:

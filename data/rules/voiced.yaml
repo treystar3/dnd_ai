@@ -150,6 +150,9 @@ passing:
   shows: [turns, turning, tilts, tilting, angles, opens, opening, shows, showing, spreads]      # a thing turned to you is shown
   lifts: [holds, holding, lifts, lifting, raises, raising]                                     # and one held up is, when it is for you to look at
   looks: [see, look, read, smell, hear, feel, judge]
+  held_by: [over, above, against, beside, near]      # (f1100) a thing held so is in their hand still
+  # (f1100) and one held out here is held out for themselves
+  own_place: "\\b(?:level with|against|beside|next to) (?:his|her|their) own\\b|\\bat arm's length\\b|\\b(?:in front of|before) (?:him|her|them)\\b|\\bover the (?:fire|flames?|coals|water|edge)\\b|\\baway from you\\b"
   gets: [take, pocket, catch, accept, get, keep, receive, find, pick, carry]
   slides: [slides, sliding, pushes, pushing, hands, handing, passes, passing, reaches, reaching, shoves, shoving]
   goes: [goes, go, ends, falls, fall, drops, drop, slips, slip, lies, lie, lands, rests, rolls, roll, waits]                          # a thing does these as well as a person

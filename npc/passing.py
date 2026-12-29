@@ -102,6 +102,7 @@ def _with_you(clause: str, sentence: str) -> list[str]:
     out, aims = [], bool(set(w) & set(T["aims"]))
     looks = bool(re.search(rf"\byou (?:to|can|could|may) (?:{'|'.join(T['looks'])})\b", sentence, re.I))
     showing = bool(set(w) & set(T["shows"])) or looks and bool(set(w) & set(T["lifts"]))
+    holds = bool({"hold", "holds", "holding"} & set(w)) and "out" not in w
     if "you" in w and set(w[w.index("you") + 1:]) & set(T["gets"]):
         at = next(i for i, x in enumerate(w) if i > w.index("you") and x in T["gets"])
         out += _things(w[at:])[0]
@@ -114,6 +115,8 @@ def _with_you(clause: str, sentence: str) -> list[str]:
         elif x == "your" and before not in WITH_YOU | PLACES and not aims and (run := _things(w[i:])[0]):     # "takes your purse"
             out.append(run[0])
         elif x in ("you", "yours", "your") and before in WITH_YOU:
+            if holds and before in T["held_by"]:
+                continue                                        # (f1100) "holds it upside down over your hand"
             if x == "your" and after and after[0] in T["not_with"] or before == "at" and x == "you" and aims:
                 continue                                        # "out of your way"; "points the knife at you"
             if showing and before in ("to", "toward", "towards", "for") and (i < 2 or w[i - 2] != "over"):
@@ -122,7 +125,7 @@ def _with_you(clause: str, sentence: str) -> list[str]:
             out += [t for t in _things(w[:i - 1])[0] if t != part] or (["it"] if i > 1 and set(w[:i - 1]) <= {"is", "are", "which", "that"} else [])      # "..., which is for you"
         elif x == "yours":                                      # "the key is yours"
             out += _things(w[:i])[0]
-    if not showing and not out and ({"hold", "holds", "holding"} & set(w) and re.search(r"\bout\b(?! of)", clause)
+    if not showing and not out and ({"hold", "holds", "holding"} & set(w) and re.search(r"\bout\b(?! of)", clause) and not re.search(T["own_place"], sentence, re.I)
                                     or re.search(rf"\b(?:{'|'.join(T['slides'])})\b(?:\s+(?:across|over)\b|.*\b(?:across|over)(?:\W*$|\s+(?:the|his|her|their) (?:\w+ )?(?:{'|'.join(T['boards'])})\b))", clause.lower())):
         out += _things(w)[0][:1]                                # over the counter is to whoever stands there
     return out
