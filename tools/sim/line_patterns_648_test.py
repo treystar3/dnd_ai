@@ -198,11 +198,12 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "engine/candidates.py": (1, "f713: whether a line after a question points back at it ('I go there', 'the far one'), read once to keep an answer with its question"),
     "scenes/road_actions.py": (2, "f709: read where a road leads; c201: bind help to the named beneficiary and their stated need before paying"),
     "scenes/guild_actions.py": (1, "f691: the listener a hand-in's line names by name, kept as the one handed to (else the one who pays)"),
-    "scenes/combat_scene.py": (13, "f659: the player's acts in a fight line beyond a draught (its parts, the consumable named) and the one foe "
+    "scenes/combat_scene.py": (16, "f659: the player's acts in a fight line beyond a draught (its parts, the consumable named) and the one foe "
                                   "the player's words name, kept as the target; f1112: the ally a question ends by calling to ('Are you hurt Odly?'), "
                                   "read once while another ally waits on a word, so that it is not taken for that word; f1130: whether a line only says that "
                                   "its speaker is out of the way, clause by clause, for one who waits on it; f1131: whether a line only asks, or speaks of a "
-                                  "foe and not to it, which is for whoever is beside them and no act of the fight"),
+                                  "foe and not to it, which is for whoever is beside them and no act of the fight; f1142: whether they say that they are clear in one breath with "
+                                  "the rest, and whether a line only asks for a hand"),
     "engine/combat.py": (1, "f854: a foe an order names by its kind ('Bram, attack the wolf'), read once in the words said to the ally, "
                             "after the foe's own name and before the focus, so the kind the first-time note names is the foe the order goes to"),
     "engine/inventory.py": (7, "c270: whole saved names and provenance in the shared item finder; the explicit qualifier, "

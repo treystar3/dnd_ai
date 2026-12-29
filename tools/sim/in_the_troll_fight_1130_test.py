@@ -1,4 +1,4 @@
-"""(f1130 to f1132) What a line is when somebody stands in the fight beside the character. Six test players, 2026-12-29: "I'm clear", said before the
+"""(f1130 to f1132, f1142) What a line is when somebody stands in the fight beside the character. Six test players, 2026-12-29: "I'm clear", said before the
 mentor had the troll in hand, was read as running away and refused, and no round ever passed again; "what do I do??" was a blow at the troll; and a
 healing draught went into somebody who was not hurt. Played on the mentor's troll, on her standing by the wolves, and on a guard with no mentor in it.
 Run: python tools/sim/in_the_troll_fight_1130_test.py"""
@@ -59,8 +59,28 @@ check("...and in a round or two she waits on the word", ws.combat.fight.waits_on
 for text, read in (("all clear, hit him!", {"kind": "attack", "target": foe}), ("clear", {"kind": "other"}), ("I'm clear Maren", {"kind": "flee"}), ("ok im out of the way now", {"kind": "move", "move": "back"})):
     who, went, got = said(ws, text, **read)
     check(f"3. once she does, '{text}' is the word to her, however it was read", who == [HER], (who, went, got))
+who, went, got = said(ws, "maren love im clear you can hit it now", kind="attack", target=foe)
+check("...and so it is run together with what she is to do", who == [HER], (who, went, got))
 who, went, got = said(ws, "I swing at its leg and get clear", kind="attack", target=foe)
 check("...and a blow struck is a blow", who == [], (who, got))
+g.close()
+
+g, ws = by_the_troll("run_on1142")
+foe = ws.combat.fight.enemies()[0].id
+who, went, got = said(ws, "Maren, kill it!", kind="attack", target=foe)
+check("4. (f1142) told to do what she is at, it is a word to her: no blow of theirs, and no order", (who, went) == ([HER], 0) and "You tell" not in m.words(got), (who, went, got))
+who, went, got = said(ws, "do your job", kind="talk", target=foe)
+check("...asking for a hand is for her, whomever the reading has it said to", who == [HER] and "talked out of" not in m.words(got), (who, went, got))
+for n in range(4):
+    who, went, got = said(ws, "maren love im clear you can hit it now", kind="attack", target=foe)
+    if ws.combat is None or ws.combat.fight.waits_on_word:
+        break
+check("...and that they are clear, run together with the rest, is getting clear: rounds go by, till she waits on it", went > 0 and (ws.combat is None or ws.combat.fight.waits_on_word), (n, who, went, got))
+scene = ws.combat
+for text in ("im clear maren hit it", "I'm out of your way maren go on", "im out of the way maren im clear", "you can hit it now, im clear", "you can hit it now im clear", "ok love I'm clear"):
+    check(f"5. says that they are clear: {text}", scene.says_clear(text))
+for text in ("hit it when im clear", "am I clear", "do you think im clear", "im not clear you fool", "clear the brush away", "I'm clear about what you said", "you clear the way", "is it clear", "take care im out of draughts"):
+    check(f"...does not: {text}", not scene.says_clear(text))
 g.close()
 
 g, ws = m.game("wolves1130")
@@ -69,7 +89,7 @@ m.find(ws)
 listening(ws)
 foe = ws.combat.fight.enemies()[0].id
 who, went, got = said(ws, "where do I hit it", kind="attack", target=foe)
-check("4. by the wolves, she who only stands by is asked as well", (who, went) == ([HER], 0), (who, went, got))
+check("6. by the wolves, she who only stands by is asked as well", (who, went) == ([HER], 0), (who, went, got))
 who, went, got = said(ws, "I hit it where it hurts", kind="attack", target=foe)
 check("...and a blow that has a question's word in it is a blow", who == [] and went == 1, (who, went))
 g.close()
@@ -77,7 +97,7 @@ g.close()
 g, ws = by_the_troll("draught1130")
 had = m.draughts(ws)
 who, went, got = said(ws, "I give Maren the healing draught.", kind="item", item="healing draught", buff_for=HER)
-check("5. a draught that only heals is not spent on her before she is hurt: it stays in the pack, and the line says why", m.draughts(ws) == had and went == 0 and "is not hurt" in m.words(got), (had, m.draughts(ws), got))
+check("7. a draught that only heals is not spent on her before she is hurt: it stays in the pack, and the line says why", m.draughts(ws) == had and went == 0 and "is not hurt" in m.words(got), (had, m.draughts(ws), got))
 said(ws, "I set my guard.", kind="defend")
 hurt = ws.combat.fight.mentor_ally.hp
 who, went, got = said(ws, "I give Maren the healing draught.", kind="item", item="healing draught", buff_for=HER)

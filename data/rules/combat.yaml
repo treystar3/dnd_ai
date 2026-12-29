@@ -13,10 +13,13 @@ move_ways:               # (f828) how a place offered to the reading is reached,
   step: "a step"
   hard: "a climb or hard going"
 said_in_a_fight:         # (f1130, f1131) lines that are words to whoever fights beside the character, however a fight's reading takes them
-  before: [ok, okay, "all right", alright, right, now, fine, there, "yes", wait, um, uh, er, hey, so, and, but]        # what may come first
+  before: [ok, okay, "all right", alright, right, now, fine, there, "yes", wait, um, uh, er, hey, so, and, but, love, mate, friend, dear, lass, please, quick, quickly, hurry, look, see]        # what may come first
   clear: [clear, "all clear", "i'm clear", "i am clear", "im clear", "i'm out", "im out", "i'm away", "im away", "i'm out of the way", "i am out of the way",
           "im out of the way", "out of the way", "out of your way", "i'm out of your way", "im out of your way", "away from it", "i'm away from it", "i'm clear of it", "clear of it", "we're clear", "were clear"]
   after: [now, here]                                     # ...and last
+  goes_on: [you, go, do, hit, kill, strike, swing, finish, get, take, have, "so", "it's", its, "he's", hes]      # (f1142) what a line typed without a stop runs on with, or comes from
+  unsure: [if, when, once, until, till, before, unless, not, "isn't", isnt, think, am]                           # ...but not with one of these in it
+  hand: ["do your job", "do something", "help", "help me", "save me", "hurry up", "what are you waiting for", "get on with it", "your turn", "it's all yours", "its all yours"]      # (f1142) asks for a hand, which no foe is asked for
   asks: [what, whats, "what's", who, whos, "who's", where, wheres, "where's", why, "how do", "how did", "how are", "how can", "is it", "is that", "are you", "should i", "should we", "do i", "do we", "did you"]      # a question opens on
 
 # (f412) Where the passage after a fight begins (scenes/combat_scene.py aftermath_opening): the engine picks one, never one of the last

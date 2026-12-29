@@ -368,6 +368,8 @@ try:
     first.scene.player.character.inventory.append(inventory.make_good("healing_draught", 1))
     stub.bot = types.SimpleNamespace(combat_choice=lambda: {"kind": "item", "item": "healing draught", "buff_for": grey.id})
     first.scene.combat.turn("I feed Grey the draught.")
+    grey.ally_role = "hire"                                          # (f1132) with hands, and not hurt
+    first.scene.combat.turn("I feed Grey the draught.")
     stub.bot = types.SimpleNamespace(combat_choice=lambda: {"kind": "item", "item": "healing draught", "buff_for": "nobody's name"})
     first.scene.combat.turn("I hand them the draught.")
     cs.console = ma.console = shown
