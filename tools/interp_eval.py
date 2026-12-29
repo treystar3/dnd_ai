@@ -215,7 +215,7 @@ class Bench:
         ws.on_move = lambda intent, text: (self.moves.append(intent.destination), self.ran.append(("move", intent)))
         ws.leave_by = lambda gp, text, member=None: self.moves.append((member or gp["members"][0])["to"])       # a way out is recorded as where it leads, not travelled
         uc.put("ask", lambda *a, **k: "")                                                     # nothing in a case may stop to ask the player
-        ws.hire_talk = lambda m, t: self.hire.append((m["name"], t))
+        ws.hire_talk = lambda m, t, **k: self.hire.append((m["name"], t))
         quirk_actions.quirks.errand_text = lambda *a, **k: "x"
         quirk_actions.rules.remember = lambda *a, **k: None
         self.plan: list = []

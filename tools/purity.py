@@ -58,6 +58,7 @@ THING_EXEMPT = {
     ("scenes/inventory_actions.py", "InventoryActions.to_keys"): 1,
     ("scenes/inventory_actions.py", "InventoryActions.to_pack"): 2,
     ("scenes/orenna_actions.py", "OrennaActions.give_order_coin"): 1,
+    ("engine/matters.py", "found_here"): 1,
     ("scenes/road_actions.py", "RoadActions.loot_camp"): 1,
     ("scenes/road_actions.py", "RoadActions.stop_waits"): 1,
     ("scenes/shop_actions.py", "ShopActions.settle_sale"): 2,

@@ -40,11 +40,11 @@ def say(*texts):
     return chat, sent
 
 
-def ask(task, schema, *texts, user="The road north.", system="You narrate.", context=None):
+def ask(task, schema, *texts, user="The road north.", system="You narrate.", context=None, turns=None):
     chat, sent = say(*texts)
     held = simlib.stand_in(chat=chat, embed=None, name="gate_mends_920")
     try:
-        return gw.generate(task, system, user, schema, validation_context=context), sent, None
+        return gw.generate(task, system, user, schema, validation_context=context, **({"turns": turns} if turns else {})), sent, None
     except Exception as e:
         return None, sent, e
     finally:
@@ -329,6 +329,13 @@ check("joined words the request writes as a name take its capitals", got is not 
 got, sent, err = ask("narrate", Narration, raw(text="Kenmund_Penn nods to you from the stall."), user="PEOPLE HERE: kenmund_penn (Kenmund Penn).")
 check("...a name the model capitalised itself is the same name", got is not None and len(sent) == 1
       and got.text == "Kenmund Penn nods to you from the stall.", (got, len(sent), err))
+# (f1064) with earlier exchanges before it (f1033) the request is still the last message: its names are known, and written as it writes them
+from llm.contracts import NPCVoice
+spoke = 'He points with his spear_butt. "Go and see osnard_vell at Harrowgate."'
+got, sent, err = ask("npc_voice", NPCVoice, raw(passage=spoke), user="PEOPLE: Osnard Vell, a ferryman, at Harrowgate.\nThey asked who runs the ferry.",
+                     turns=(("They asked for bread.", json.dumps({"passage": '"Two coppers." He wraps it.'})),))
+check("a passage asked for after sample exchanges is mended from its own request, in one call", got is not None and len(sent) == 1
+      and got.passage == 'He points with his spear butt. "Go and see Osnard Vell at Harrowgate."', (got, len(sent), err))
 got, sent, err = ask("narrate", Narration, raw(text="You cross the old_stone bridge to the high_ground beyond."),
                      user="Old stone bridges cross the river here.\nZONES: HIGH GROUND (high_ground), the ford.")
 check("...but never a run capitalised only by a sentence's start, or a heading's capitals", got is not None and len(sent) == 1

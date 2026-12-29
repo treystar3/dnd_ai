@@ -105,7 +105,7 @@ shutil.rmtree("saves/brief_486", ignore_errors=True)
 from engine import recording
 calls = recording.read_calls("data/replay/sessions/stub_short")
 sizes = [len(c["request"]["messages"][0]["content"]) + len(c["request"]["messages"][1]["content"]) for c in calls if c.get("title") == "NPCReply"]
-check("the largest golden townsfolk reply is under its ceiling (17,000 chars; 24,954 before)", sizes and max(sizes) <= 17000, sizes)
+check("the largest golden townsfolk reply is under its ceiling (17,100 chars, (f910) 17,000 and the one line of what was not handed over; 24,954 before)", sizes and max(sizes) <= 17100, sizes)
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)
 sys.exit(1 if bad else 0)

@@ -2,7 +2,7 @@
 
 The phone trial of 2026-12-10: with the dispatch gone, "give the sealed guild dispatch" found the guild badge on the one word "guild",
 because find_key took any key item sharing a word. Now find_key (scenes/inventory_actions.py) takes the acting character's key item
-whose name holds every word the reader's item phrase says, the words reduced as doc 72 B1 reduces them (holding.words: small words
+whose name holds every word the reader's item phrase says, (f1064) or failing that the one whose name holds the thing said, the words reduced as doc 72 B1 reduces them (holding.words: small words
 aside, plurals to their singular), and ranks several as holding.resolve ranks (a name said in full first, then the earlier listed). A
 miss is a miss: each caller says what it said when nothing is held. When the reader gives no item, the whole typed line is matched as
 before, on any shared word: how a line is matched is the owner's open D9 (docs/design/72), so that path is pinned as today, not
@@ -92,6 +92,14 @@ check("...nor 'the sealed guild dispatch' with only a guild badge held (the tria
       found("the sealed guild dispatch"))
 for phrase in ("the badge", "my guild badge", "guild badge (rank F)", "the rank F badge", "badges"):
     check(f"every word a word of the name is a match: {phrase!r} finds the badge", found(phrase) == "guild_badge", found(phrase))
+# (f1064) no name holds every word: the one key item whose name holds the thing said, the last word before "for", "from" or the like
+DISPATCH = KeyItem(id="dispatch", name="sealed guild dispatch", description="a letter under wax")
+hold(BADGE, DISPATCH)
+for phrase in ("the captain's dispatch", "the dispatch for the farmer", "that folded dispatch"):
+    check(f"...{phrase!r} finds the dispatch, never the badge", found(phrase) == "dispatch", found(phrase))
+check("...but not a word that is not the thing: 'the sealed jar', 'the guild lantern'", found("the sealed jar") is None and found("the guild lantern") is None)
+hold(IRON, IRON.model_copy(update={"id": "brass_key", "name": "brass key"}))
+check("...nor one of two alike: 'the rusty key' with an iron key and a brass key held", found("the rusty key") is None, found("the rusty key"))
 hold(SEAL)
 for phrase in ("the seal", "seals", "the market seal"):
     check(f"...{phrase!r} finds the market seal", found(phrase) == "market_seal", found(phrase))
@@ -128,6 +136,11 @@ hold(LETTER_KEY)
 out = run("on_give", "give", "iron key", "I give the iron key.")
 check("give 'the iron key', no one named: the key named in full is delivered to the one it is meant for",
       held() == [] and "Delivered: iron key." in out and any(t == farmer.id for t, _ in TALKED), (held(), out, TALKED))
+
+hold(BADGE, DISPATCH.model_copy(update={"kind": "quest", "source": "the captain", "for_whom": farmer.name}))
+out = run("on_give", "give", "captain's dispatch", "I give the farmer the captain's dispatch.", farmer.id)
+check("(f1064) give 'the captain's dispatch' to the one it is meant for: delivered, the badge kept", held() == ["guild_badge"]
+      and "Delivered: sealed guild dispatch." in out, (held(), out))
 
 # ---------------------------------------------------------------- show
 hold(BADGE)

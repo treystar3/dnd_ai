@@ -81,6 +81,8 @@ def told_deed(line: str) -> str:
     head, quote, rest = re.match(r"([^\"“]*)([\"“]?)(.*)", low, re.S).groups()
     told = re.sub(r"\b(?:i'(?:m|ve|ll)|i|me|my|mine|myself)\b", lambda m: own[m[0].lower()], head, flags=re.I)
     return told[:1].upper() + told[1:] + quote + rest
+
+
 def _words(s: str) -> str:
     return " ".join(re.findall(r"[\w']+", (s or "").lower()))
 

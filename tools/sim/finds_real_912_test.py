@@ -59,7 +59,7 @@ def search(place, text):
 
 def lies_told(words):
     """How often the narrator is told that a thing of these words lies here: in the find's event and the turn's rows."""
-    return sum("lies here" in s and words in s.lower() for s in [told[-1] if told else ""] + ledger.untold())
+    return sum("found lying at" in s and words in s.lower() for s in [told[-1] if told else ""] + ledger.untold())
 
 
 # ---- the board's one stakes call: the find path's object, with and without one
@@ -115,7 +115,7 @@ page = lying("watch_tower", "torn page")
 check("a find path with an object lays the thing on the ground where it was found", found and len(page) == 1, [e.name for e in objects.here(store, "watch_tower")])
 check("...the narrator's event names it and gives the path's how", "The torn page of the harbour ledger. Search the watch tower's store room." in event, event)
 check("...and is told once that it lies here, by the turn's record", lies_told("torn page") == 1
-      and "The torn page of the harbour ledger lies here." in ledger.untold(), (event, ledger.untold()))
+      and f"The torn page of the harbour ledger was found lying at {ws.world.places[ws.player.location].name}." in ledger.untold(), (event, ledger.untold()))
 check("...and nothing of it being taken or handled", not TAKEN.search(event) and NONE not in event, event)
 row = next((x for x in ledger.this_turn() if x["kind"] == "made" and page and x.get("ref") == page[0].ref), None)
 check("...the turn's record holds it as made, for the character who found it", row is not None and row.get("of") == ws.acting, row)
@@ -139,7 +139,7 @@ event = told[-1] if told else ""
 check("a find path with no object makes nothing", found and [e.ref for e in objects.here(store, "tilted_plough")] == before
       and len([x for x in ledger.this_turn() if x["kind"] == "made"]) == rows0, [e.name for e in objects.here(store, "tilted_plough")])
 check("...and the narrator is told it is no thing to carry away", "Look along the inn's back wall for the sign. " + NONE in event
-      and "lies here" not in event and "handled" not in event, event)
+      and "found lying at" not in event and "handled" not in event, event)
 st = store.load_world_state()
 cart = {"id": "th_cart", "title": "The lost cart", "tier": "uncommon", "place": "parth_temple", "pressure": "", "stage": 0, "status": "active",
         "made": ws.minutes, "stages": [{"description": "A cart due at the temple never came.", "effects": []}],
@@ -214,7 +214,7 @@ row = next((x for x in ledger.this_turn() if purse and x.get("ref") == purse[0].
 clue = th["clues"][th["parts"][k]["clue"]]
 check("a ruling that finds a piece lying where the character stands lays the thing there, as a search does",
       clue["found"] and len(purse) == 1 and row is not None and row.get("of") == ws.acting
-      and row.get("say") == "The oilskin purse lies here.", (clue, [e.name for e in objects.here(store, "watch_tower")], row))
+      and row.get("say") == f"The oilskin purse was found lying at {ws.world.places[ws.player.location].name}.", (clue, [e.name for e in objects.here(store, "watch_tower")], row))
 
 # ---- (rule 8) the one write, run for a second character: the thing lies where that one stands, on their record
 lay = getattr(matters, "found_here", None)

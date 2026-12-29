@@ -336,7 +336,7 @@ def through_turn(n, line, hire=False, hunt=False):
     if hire:
         w.player.party = [{"id": "h0", "name": "Bram Voss", "role": "fighter", "level": 3, "permanent": True, "people": "human", "said": []}]
         w.player.party_mode = "with"
-        w.hire_talk = lambda m, t: None
+        w.hire_talk = lambda m, t, **k: None
     w._hire_last = None
     took = []
     real = w.took

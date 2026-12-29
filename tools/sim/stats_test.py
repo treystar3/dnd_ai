@@ -66,7 +66,7 @@ from engine import truth as _truth
 check("a hire travelling with you is one of the people here for the interpreter, and not scenery for the narrator",
       any(p.name == "Test Hire" and p.kind == "hire" and "hired" in p.desc for p in _truth._present_people(ws)) and not any(v[0] == "Test Hire" for v in ws.people_view()), ws.people_view())
 TALK = []
-ws.hire_talk = lambda mm, t: TALK.append((mm["name"], t))
+ws.hire_talk = lambda mm, t, **k: TALK.append((mm["name"], t))
 from llm.contracts import ActionIntent
 ws.on_talk(ActionIntent(kind="talk", target="hire:" + m["id"], speech="how are you holding up?"), "how are you holding up?")
 check("talk the reader aims at a hire goes to them, by id and without their name", TALK == [("Test Hire", "how are you holding up?")], TALK)

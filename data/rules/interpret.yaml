@@ -60,6 +60,8 @@ tag_who: [him, her, them, you, me, us, everyone, everybody, all, aloud, again, b
 speech_opens: [you, you're, you'll, you've, he, he's, she, she's, it, it's, we, we're, we'll, they, they're, this, that, that's, these,
                those, there, there's, here, here's, the, a, an, my, your, our, his, her, their, its, "no", not, don't, can't, won't, is,
                are, was, were, do, does, did, can, could, should, would, will, shall, may, might, must, maybe, perhaps, never, let's]
+# (f1064) A last word after a comma that is who is spoken to, beside a hire's own name ("We press on, friend")
+called: [friend, friends, mate, partner, everyone, everybody, all, lad, lass, "yes", "no", please, thanks, then, though]
 # (f914) What joins one verb of the player's to the next in a clause ("I nod, then pick up the wire")
 tag_joins: [and, then, but, before, while]
 function_words: [with, from, into, onto, down, over, back, toward, towards, there, where, here, under, along, upon, about, above, below,

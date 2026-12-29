@@ -94,7 +94,13 @@ check("talk step: tended once, its fact reaches the line",
       (scene.minutes - clock, reader.prompts[:1]))
 
 healer.pop("tended_at", None)
-for words in ("Mara, look at my map.", "Mara, can you see to the horses?", "Mara, where did you learn your prayers?"):
+for words in ("Mara, fix me up.", "Mara, could you see to me?", "When you have a moment, heal me, Mara."):       # (f1064) asked of the player whole
+    healer.pop("tended_at", None)
+    before, _, _ = run(words, top / 2)
+    check(f"a heal ask: {words!r} is tended, and she is told", now() > before and "restored" in reader.prompts[0], reader.prompts[:1])
+healer.pop("tended_at", None)
+for words in ("Mara, look at my map.", "Mara, can you see to the horses?", "Mara, where did you learn your prayers?",
+              "Mara, who taught you to treat burns?", "Mara, how do you mend a broken leg?"):                       # (f1064) asked about healing, not for it
     before, _, _ = run(words, top / 2)
     check(f"not a heal ask: {words!r} tends nothing", now() == before and not healer.get("tended_at")
           and "treatment took place" not in " ".join(reader.prompts), reader.prompts)

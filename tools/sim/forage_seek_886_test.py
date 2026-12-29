@@ -48,7 +48,7 @@ ON_LINE = TODAY_LINE + ". Put what they gather in seek."
 TODAY_SEEK = "seek: for search, the creature kind named (e.g. wolves), otherwise empty."
 ON_SEEK = "seek: for search, the creature kind named (e.g. wolves); for forage, what they gather; otherwise empty."
 DASHES = ("-", "\u2013", "\u2014")
-TODAY = {"interpret": "2f5c3069d4210c8c", "encounter": "4cc263c2a7b058ad"}   # sha256 (16) of the two texts as the code before f886 wrote them
+TODAY = {"interpret": "2f5c3069d4210c8c", "encounter": "1fea3c22231411a1"}   # sha256 (16) of the two texts as the code before f886 wrote them, (f909) the hunter named the player
 digest = lambda s: hashlib.sha256(s.encode("utf-8")).hexdigest()[:16]
 check("the key ships off, in the data file", SHIPPED is False
       and "\nforage_seek_told: false" in Path("data/rules/interpret.yaml").read_text(encoding="utf-8"), SHIPPED)

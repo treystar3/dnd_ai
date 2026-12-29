@@ -83,6 +83,7 @@ FOLLOW = [("Right. I draw my sword", READER), ("I agree. I add the rope to my pa
           ("I whisper to her and slip into the alley.", READER), ("I nod, then pick up the wire.", READER),
           ("I say a quick prayer and light the torch", READER),
           ("I nod, and climb.", READER), ("I smile, and leave.", READER),           # (f1062) one word after ", and" is a deed, not "friend"
+          ("I nod, climb.", READER), ("I smile, sit.", READER), ("I nod, friend.", "Mira"), ("I nod, Mira.", "Mira"),                     # (f1064) nor after a comma alone
           ("I agree.", "Mira"), ("I think so.", "Mira"), ("What do you make of it?", "Mira"), ("I add, it was a long night.", "Mira"),
           ('Yes. "I\'ll take it," I say.', "Mira"), ("I nod.", "Mira"), ("I smile and nod.", "Mira"), ("I laugh with her", "Mira")]
 # (the third round) after a question asked or told, or a thought, the reading goes on; a word in -ing after a tag, and a greeting, are words

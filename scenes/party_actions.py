@@ -570,6 +570,7 @@ class PartyActions:
                         "laugh", "sigh", "grin", "smile", "nod"))      # (f674) the verbs that tag speech: the one list
     TAG_WHO = frozenset(candidates.I["tag_who"])            # (f914) interpret.yaml's small words, read once
     SPEECH_OPENS = frozenset(candidates.I["speech_opens"])
+    CALLED = frozenset(candidates.I["called"])
     TAG_JOINS = tuple(candidates.I["tag_joins"])
     SUBJECT = re.compile(r"(?:i|we)(?:'(?:m|ll|d|ve|re))?|let's")
 
@@ -578,7 +579,7 @@ class PartyActions:
         TAG_JOINS)? A part is words when it is a speech tag (SAYING) with nothing after it but who it is said to and how (TAG_WHO, a word
         in -ly, a greeting of before_a_called_name, questions.yaml's preps and what follows one) or what is asked or told (addressing.
         ASKED_OF and what follows); after a comma, the words said (SPEECH_OPENS, a greeting, ", I think"), how it is said (a word in -ing
-        and its who and how) or a last word alone ("friend"); with answers, a verb of thinking or being (first_person_action reads no
+        and its who and how) or a last word they are called by ("friend"); with answers, a verb of thinking or being (first_person_action reads no
         deed in it) and what it thinks. Any other part is a deed, so when in doubt the line goes to the reader."""
         from engine import addressing
         w = re.findall(r"[a-z']+|[,:;]", (clause or "").lower().replace("\u2019", "'"))
@@ -588,6 +589,9 @@ class PartyActions:
 
         def greeting(part: list, j: int) -> int:
             return max((len(b) for b in greets if part[j:j + len(b)] == b), default=0)
+
+        def called(part: list) -> bool:                    # (f1064) "friend" or a hire's name, never a last word that is a deed ("climb")
+            return len(part) == 1 and (part[0] in self.CALLED or self.hire_named(part[0]) is not None)
 
         def tail(part: list) -> bool:
             j = 0
@@ -609,7 +613,7 @@ class PartyActions:
             if crossed:
                 if subj and not re.match(addressing.FIRST, " ".join(part)):
                     return True
-                if not subj and (part[0] in self.SPEECH_OPENS or part[0] in asked or greeting(part, 0) or (last and len(part) == 1)
+                if not subj and (part[0] in self.SPEECH_OPENS or part[0] in asked or greeting(part, 0) or (last and called(part))
                                  or (part[0].endswith("ing") and len(part[0]) > 4 and tail(part[1:]))):
                     return True
             v = 1 if part[0] == "i" else 0
@@ -1189,12 +1193,14 @@ class PartyActions:
         return True
 
     WOUND = r"wounds?|cuts?|injur(?:y|ies)|arms?|legs?|sides?|burns?|bites?|bleeding"   # (f911) "look at my map" is not a wound
-    HEAL_ASK = re.compile(rf"\b(?:(?:heal|mend|tend|patch|bandage|treat)\b[^.?!]*\b(?:me|us|{WOUND})|(?:look at|see to|fix)\b[^.?!]*\b(?:{WOUND}))\b", re.I)
+    HEAL_ASK = re.compile(rf"\b(?:(?:heal|mend|tend|patch|bandage|treat)\b[^.?!]*\b(?:me|us|{WOUND})|(?:look at|see to|fix)\b[^.?!]*\b(?:{WOUND})"
+                          rf"|see to (?:me|us)|fix (?:me|us) up)\b", re.I)
+    HEAL_TOLD = re.compile(r"\b(?:who|(?:how|when|where|why|what|which)\s+(?:do|does|did|is|are|was|were|would|to))\b[^.?!]*$", re.I)   # (f1064) asked about, not for
 
     def tend_when_asked(self, m: dict, text: str) -> str:
         """(f396) A hire who can heal, asked to see to the player's wounds outside a fight: they do, once in a while, and it takes a little
         time. Their answer in their own voice follows (hire_talk), (f911) from what came of it, returned here; "" for any other line."""
-        if not self.HEAL_ASK.search(text or ""):
+        if not any(not self.HEAL_TOLD.search(text[:ask.start()]) for ask in self.HEAL_ASK.finditer(text or "")):
             return ""
         return self.tend_member(m) or "You could not provide this treatment. No treatment took place."
 

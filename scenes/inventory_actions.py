@@ -526,9 +526,9 @@ class InventoryActions:
         return gift if gift != c.gift else {}
 
     def named_key(self, name: str) -> KeyItem | None:
-        """(f1058) The kept thing of exactly this name. Asked before the pack, whose search takes a badge of rank F for meat of rank F."""
-        asked = (name or "").strip().lower()
-        return next((k for k in self.player_of(self.acting).character.key_items if k.name.lower() == asked), None)
+        """(f1058) The kept thing of exactly this name, an article aside. Asked before the pack, whose search takes a badge of rank F for meat of rank F."""
+        bare = lambda said: re.sub(r"^(?:the|my|a|an)\s+", "", (said or "").strip().lower())
+        return next((k for k in self.player_of(self.acting).character.key_items if bare(k.name) == bare(name)), None)
 
     def find_key(self, item: str, line: str = "") -> KeyItem | None:
         """The acting character's key item the reader's item phrase names, its own name first (f1058), then ranked as doc 72 B1 ranks
@@ -538,7 +538,7 @@ class InventoryActions:
             return key
         keys = holding.reach(self, self.acting, ("key",))
         if not item:
-            # (f919) a whole line keeps any shared word until doc 72's D9 rules how a line is matched
+            # (f919) a whole line keeps any shared word until doc 72's B4 builds the owner's D9
             words = [w.rstrip("s") for w in line.lower().split() if w not in ("the", "my", "a", "an", "of")]
             best, score = None, 0
             for k in (r.thing for r in keys):
@@ -549,6 +549,10 @@ class InventoryActions:
         asked = holding.words(item)
         # (f919) every word said is a word of the name: one shared word ("guild") gave the badge for the dispatch
         named = [r for r in keys if asked and asked <= holding.words(r.name)]
+        if not named:                                      # (f1064) else the one whose name holds the thing said: "the captain's dispatch"
+            thing = holding.head(item)
+            named = [r for r in keys if thing and thing in holding.words(r.name)]
+            return named[0].thing if len(named) == 1 else None
         found = holding.resolve(named, item)
         return found.ref.thing if found.ref else None
 

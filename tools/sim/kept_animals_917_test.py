@@ -55,6 +55,9 @@ assert where == {"south_fields": True, "parth": True, "greywood": False}, where
 indoors = next(p for p in w.world.places.values() if p.parent == "parth" and not p.biome)
 assert encounters.owned(w.world, w.world.bestiary["cat"], indoors.id), "a room in a town is in the town"
 assert not encounters.owned(w.world, w.world.bestiary["deer"], "south_fields"), "a deer on a farm is nobody's"
+from world.loader import Place
+w.world.add_place(Place(id="stop_917", name="a stop on the road", type="road", region=w.world.places["parth"].region, biome="urban"))
+assert not encounters.owned(w.world, w.world.bestiary["goat"], "stop_917"), "(f1064) a stop on the road takes its land from the nearer town, and is not in it"
 w.player.location = "greywood"
 for cid in ("goat", "mastiff"):
     sight(w, cid)

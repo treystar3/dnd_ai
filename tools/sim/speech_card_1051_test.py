@@ -5,7 +5,7 @@ that for everyone"). Held:
 - a piece that goes on with the sentence before it stays on its line; a passage with no speaker is the narrator's, as before;
 - the turn's record, and so what the next request is told, holds the passage as it was written: only the look changed;
 - a save opened on such a passage shows the card, one kept before this feature too;
-- a hire's line with a gesture has the same card.
+- a hire's line with a gesture has the same card, (f913) its words in quotation marks as a townsperson's are.
 Run: python tools/sim/speech_card_1051_test.py"""
 import re
 import sys
@@ -92,9 +92,9 @@ got = shown(lambda: console.narrate('Rain. A boy calls "Fish!" twice.'))
 check("a passage with no speaker is the narrator's", [k for k, _ in got] == ["narration"], got)
 
 got = shown(lambda: console.say("Mind the step.", "Bram Voss", gesture="drops his pack", named=True))
-check("a hire's gesture and words: the same card", got == [("speech", "(Bram drops his pack.)"), ("speech", "Bram Voss:"), ("speech", "Mind the step.")], got)
+check("a hire's gesture and words: the same card", got == [("speech", "(Bram drops his pack.)"), ("speech", "Bram Voss:"), ("speech", '"Mind the step."')], got)
 got = shown(lambda: console.say("One.", "Bram Voss", gesture="sits", more=(("stands", "Two."),), named=True))
-check("...several of each, in order", [t for _, t in got] == ["(Bram sits.)", "Bram Voss:", "One.", "(Bram stands.)", "Two."] and {k for k, _ in got} == {"speech"}, got)
+check("...several of each, in order", [t for _, t in got] == ["(Bram sits.)", "Bram Voss:", '"One."', "(Bram stands.)", '"Two."'] and {k for k, _ in got} == {"speech"}, got)
 
 P = CASES["several of each"][0]
 check("the turn's record keeps the passage as written", turnlog._shown_text("narrate", (P,), {"speaker": NAME}) == P)

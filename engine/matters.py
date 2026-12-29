@@ -379,13 +379,12 @@ def _send_someone(ws, state: dict, th: dict) -> bool:
 
 # ---------- looking for the thing that settles it (a find path)
 
-FOUND_LIES = "{thing} lies here."                         # (f912) a find made real, told once by its row: where it lies, never taken
 FOUND_NONE = "Nothing of it is a thing to carry away."     # (f912) a find with no thing to it: true of a sign, a cart or a body
 
 
 def found_here(ws, actor_id: str, thing: str, how: str) -> str:
     """(f912) What a search found, in the words the narrator is given. A thing a person could pick up is laid on the ground where the
-    character stands, so a pick-up can take it, its row saying it lies there: the one write of a thing in this module. Anything else,
+    character stands, so a pick-up can take it, its row saying it was found lying there: the one write of a thing in this module. Anything else,
     or words that name the game's machinery, is told as no thing."""
     from engine import features, ledger, objects, situations
     told = " ".join((how or "").split()).rstrip(". ")
@@ -400,7 +399,7 @@ def found_here(ws, actor_id: str, thing: str, how: str) -> str:
     spot = features.spot_of(ws, me)
     obj = objects.make(ws.store, me.location, thing, "", "found", ws.minutes, part=spot.ref if spot is not None else "")
     name = obj.name[:1].upper() + obj.name[1:]
-    ledger.add("made", ref=obj.ref, name=obj.name, how="found", of=actor_id, say=FOUND_LIES.format(thing=name))
+    ledger.add("made", ref=obj.ref, name=obj.name, how="found", of=actor_id, say=f"{name} was found lying at {ws.world.places[me.location].name}.")
     same = objects._words(told) == objects._words(obj.name)
     return f"{name}." if not told or same else f"{name}. {told[:1].upper() + told[1:]}"
 

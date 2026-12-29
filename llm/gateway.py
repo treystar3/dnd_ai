@@ -370,8 +370,8 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             unescaped = result
             from engine import guard
             if guard.guarded(task) and any("_" in s for s in hygiene.prose_of(result)):     # (f920) nor a word joined with an underscore
-                request = system + "\n" + str(messages[1]["content"])
-                result = _mended(task, result, "ids", lambda r: hygiene.unjoin_answer(task, r, request, hygiene.field_names(schema)))
+                result = _mended(task, result, "ids",
+                                 lambda r: hygiene.unjoin_answer(task, r, f"{system}\n{request}", hygiene.field_names(schema)))
             reason = ""
             if hasattr(result, "spoken"):
                 from engine import truth

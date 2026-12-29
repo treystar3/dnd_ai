@@ -1,5 +1,6 @@
-"""(f913) A stage direction never reaches the player as speech (docs/design/84 A7).
-Found in the owner's play: "(Osnard presses a heavy wax seal onto the parchment.)" then his words reached the page as one spoken line.
+"""(f913) A stage direction never reaches the player as speech, and no spoken line goes unquoted (docs/design/84 A7).
+Found in the owner's play: "(Osnard presses a heavy wax seal onto the parchment.)" then his words reached the page as one spoken line, and a
+companion's line printed with no quotation marks where everyone else's had them.
 Held: one decision in engine/quirks.py (stage_parts) used by the console's say and the interpreter's context; a bracketed span leading words
 that begin a sentence, or trailing words that end one, is what the speaker does; a bracket inside a sentence stays speech; a wholly
 bracketed paragraph is narration as before; what is done stands in the speech card's round brackets, apart from the words (f1051).
@@ -35,22 +36,22 @@ SEALED = SEAL + "."
 
 t = flat(shown(lambda: console.say(f"({SEAL}) There. That should be enough for them.", "Osnard Fairmere")))
 check("a leading bracket then words: the direction is shown before the name, the words after it",
-      t == f"({SEALED}) Osnard Fairmere: There. That should be enough for them.", t)
+      t == f'({SEALED}) Osnard Fairmere: "There. That should be enough for them."', t)
 check("quirks decides it: narration then speech", quirks.stage_parts(f"({SEAL}) There.") == [("narration", SEALED), ("speech", "There.")],
       quirks.stage_parts(f"({SEAL}) There."))
 
 t = flat(shown(lambda: console.say("That works. (She settles back against the hull)", "Thyrun Kilegehr")))
 check("a trailing bracketed span after a finished sentence is what she does, not what she says",
-      t == "Thyrun Kilegehr: That works. (She settles back against the hull.)", t)
+      t == 'Thyrun Kilegehr: "That works." (She settles back against the hull.)', t)
 check("quirks decides the trailing span", quirks.stage_parts("That works. (She nods)") == [("speech", "That works."), ("narration", "She nods.")])
 
 check("a span without a subject is framed with the speaker's name and a full stop", quirks.stage_parts("(laughs) Fine.", "Bram Voss")
       == [("narration", "Bram Voss laughs."), ("speech", "Fine.")], quirks.stage_parts("(laughs) Fine.", "Bram Voss"))
 t = flat(shown(lambda: console.say("(laughs) Fine.", "Bram Voss")))
-check("...and on the page", t == "(Bram Voss laughs.) Bram Voss: Fine.", t)
+check("...and on the page", t == '(Bram Voss laughs.) Bram Voss: "Fine."', t)
 
 t = flat(shown(lambda: console.say('(sighs) "Fine."', "Bram Voss")))
-check("a rest in a pair of quotes loses the pair", t == "(Bram Voss sighs.) Bram Voss: Fine.", t)
+check("a rest in a pair of quotes keeps one pair", t == '(Bram Voss sighs.) Bram Voss: "Fine."', t)
 check("...and so does a whole line, but not two quoted parts of one", quirks.stage_parts('"Fine, then."') == [("speech", "Fine, then.")]
       and quirks.stage_parts('"A," he said, "B"') == [("speech", '"A," he said, "B"')])
 
@@ -58,10 +59,10 @@ check("a numbered bracket is no stage direction", quirks.stage_parts("(1) We go 
 check("a first-person aside after a sentence is speech", quirks.stage_parts("I'll pay you back. (I promise)") == [("speech", "I'll pay you back. (I promise)")]
       and quirks.stage_parts("(we shall see) Fine.") == [("speech", "(we shall see) Fine.")])
 t = flat(shown(lambda: console.say("( ) Fine.", "Bram Voss")))
-check("an empty span is dropped, not shown", t == "Bram Voss: Fine.", t)
+check("an empty span is dropped, not shown", t == 'Bram Voss: "Fine."', t)
 
 t = flat(shown(lambda: console.say("Fine (and I mean it), then.", "Bram Voss")))
-check("a bracket inside a sentence stays speech, whole", t == "Bram Voss: Fine (and I mean it), then.", t)
+check("a bracket inside a sentence stays speech, whole", t == 'Bram Voss: "Fine (and I mean it), then."', t)
 check("quirks keeps it whole, as page_words_848 pins", quirks.stage_parts("Fine (and I mean it), then.") == [("speech", "Fine (and I mean it), then.")]
       and quirks.stage_parts("(a) and (b)") == [("speech", "(a) and (b)")])
 
@@ -70,9 +71,14 @@ check("a wholly bracketed paragraph is narration, no speech, no quotes", "He loo
 
 # (f913) hygiene.STAGE (f449) still deletes a punctuated sentence at the gate; the unpunctuated one is shown
 t = flat(shown(lambda: console.say("(He looks away.) Fine.", "Bram Voss")))
-check("a punctuated bracketed sentence is still taken out at the gate (f449)", t == "Bram Voss: Fine.", t)
+check("a punctuated bracketed sentence is still taken out at the gate (f449)", t == 'Bram Voss: "Fine."', t)
 t = flat(shown(lambda: console.say("(He looks away) Fine.", "Bram Voss")))
-check("...and the unpunctuated one is shown as what he does", t == "(He looks away.) Bram Voss: Fine.", t)
+check("...and the unpunctuated one is shown as what he does", t == '(He looks away.) Bram Voss: "Fine."', t)
+
+t = flat(shown(lambda: console.say("The yarrow sounds like a poor bargain.", "Thyrun Kilegehr", gesture="shrugs", named=True)))
+check("a companion's line is quoted like a townsperson's", t == '(Thyrun shrugs.) Thyrun Kilegehr: "The yarrow sounds like a poor bargain."', t)
+t = flat(shown(lambda: console.say('"No," she said. "Never."', "Bram Voss")))
+check("words that open on a quotation of their own are not quoted again", t == 'Bram Voss: "No," she said. "Never."', t)
 
 # (f913) the send-back and the page agree
 check("a span leading or trailing words is sent back, as a wholly bracketed paragraph is", quirks.acts_in(f"({SEAL}) There.")

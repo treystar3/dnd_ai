@@ -8,13 +8,14 @@ check and goals review, are in the same folder. Code lines are at `d2f2b3b`.
 **State:** built: f909 (A4), f910 (A1), f911 (A2), f912 (A5), f913 (A7), f914 (B1), f915 (B2), f916 (B3, with the owner's D5), f917 (B5), f918 (C1), f919 (C3) and f920 (C2). Brought onto main's code on 2026-12-29, when the owner asked for it ("yes begin 2 to 4"). The live replay below was never run.
 
 **What changed on the way in, 2026-12-29.** Main had moved on 2 weeks. All twelve tests failed on it before the merge, so every fault was still there.
-- **f910:** a remark is written from a moment now, not from `talk_request`, so it is not told what is owed; Maren speaks as a townsperson does (doc 87), so she is told it now.
-- **f911:** the page check it leaned on (`CustodyPage`) left main with the Stage 0 cuts. What came of a heal is one line in RIGHT NOW; nothing checks the words that come back. When no words come back, no stock line stands in.
-- **f913:** the quotation marks are dropped: the speech card of f1051, which the owner chose later, shows words without them. A bracketed deed at the head or end of a line is still split off, into the card's round brackets.
-- **f914:** the part about Maren's own talk path went with that path. A review found it kept "I nod, and climb." as talk; f1062 sends a
-  last word after ", and" to the reader ("I nod, climb." is still kept as talk).
+- **f910:** a remark is written from a moment now, not from `talk_request`, so it is not told what is owed; Maren answers through a townsperson's two calls now (doc 87): the first is told what is owed, the second, which writes her passage, is not.
+- **f911:** the page check it leaned on (`CustodyPage`) left main with the Stage 0 cuts. What came of a heal is one line in RIGHT NOW; nothing checks the words that come back. When no words come back, no stock line stands in. f1064: "fix me up" and "see to me" are heard as asking again, and "who taught you to treat burns?" is not.
+- **f913:** in the speech card of f1051, which came later: a bracketed deed at the head or end of a line goes into the card's round brackets, and a companion's words stand in quotation marks, as a townsperson's do. The turn's record is as it was.
+- **f914:** the part about Maren's own talk path went with that path. A review found it kept "I nod, and climb." as talk; f1062 and f1064 send a
+  last word that is a deed to the reader; only "friend", a hire's name and their like (`interpret.yaml` `called`) end a line said to them.
+- **f920:** f1064: a request with sample exchanges before it (f1033) is mended from its own words, not from the first sample's.
 - **f917:** f1063 builds the owner's D6: no roll only for an animal with an owner, which a farm or a town implies.
-- **f919:** a key item named whole is found first (f1058's `named_key`), then by the stricter match.
+- **f919:** a key item named whole is found first (f1058's `named_key`), then by the stricter match, then (f1064) the one key item whose name holds the thing said: "the captain's dispatch" for the "sealed guild dispatch". "The sealed letter" does not find it.
 
 Every feature is one feature with its own test in tools/sim, named by the fault it catches and run on a case other than the one
 that found it. Before each build: a touch list made by search, then the builder's brief is frozen and fact checked (doc 70, 0.2).
@@ -136,7 +137,7 @@ the stakes call already writes a find path (engine/stakes.py:35, "a thing seen o
   its schema gains  object: the thing, if the find is a thing; "" if it is a sign, a mark or knowledge
 on a found path (all three places):
   object  -> placed on the ground here through the existing place-an-item path, never a direct list write
-             (doc 72's fence on writes to things, 72_engine_plan.md:1188); event: "<object> lies here." + how
+             (doc 72's fence on writes to things, 72_engine_plan.md:1188); event: "<object> was found lying at <the place>." + how
   else    -> event: "<how>. It is a sign or a piece of knowledge, not an object to take."
 the character is self.acting, not ws.player (matters.py:394 reads ws.player)
 ```
