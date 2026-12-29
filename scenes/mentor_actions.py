@@ -74,7 +74,7 @@ class MentorActions:
         home = me.mentor.get("troll_done") and me.location == mentor.hall_of(self.world)
         if home or self.mentor_along() != self.acting or not self.mentor_beside(self.acting):
             return {}
-        return {ID: mentor.doing(me, self.combat.fight if self.combat else None)}
+        return {ID: mentor.doing(me, self.combat.fight if self.combat else None, self.company_of(self.acting).get("with") == ID)}
 
     # ---------- the one door ----------
 
@@ -495,9 +495,11 @@ class MentorActions:
         """One remark for the group, addressed to the helper first, otherwise to the drinker (c1146)."""
         won = {who: mentor.won_facts(f, me, 0) for who, me in cast.items()}
         for who, facts in won.items():
-            self.player_of(who).mentor.update(troll_done=True, gave_draught=facts["gave_draught"])
+            did = {k: facts[k] for k in ("gave_draught", "drank_draught")}
+            self.player_of(who).mentor.update(troll_done=True, troll_at=self.minutes, **did)      # (f1094) and when, for as long as it is fresh
             self.mentor_save(who)
-            if facts["gave_draught"]:
-                self.mentor_keeps(who, "draught")
+            for k, kept in (("gave_draught", "draught"), ("drank_draught", "drank")):
+                if did[k]:
+                    self.mentor_keeps(who, kept)
         who = max(won, key=lambda cid: (won[cid]["gave_draught"], won[cid]["drank_draught"]))
         self.mentor_event("won", who, [cid for cid in won if cid != who], **won[who])

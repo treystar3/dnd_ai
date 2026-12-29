@@ -30,6 +30,17 @@ stands:
   looks: "You are {people_a}."
   armed: "You carry {weapon_a}."
 
+# (f1094) What this character has just been through with her, told her at every answer while it is `fresh` (minutes since the troll fell): each that is true.
+fresh: 360
+lately:
+  - {when: {stage: harvest, downs: yes}, text: "The wolves had you down {times}, and she caught the blow each time."}
+  - {when: {stage: harvest, downs: no, touched: hardly}, text: "The wolves hardly touched you."}
+  - {when: {stage: harvest, downs: no, touched: badly}, text: "The wolves bit you badly, and you finished them."}
+  - {when: {fresh: yes}, text: "Then a troll came out of the trees. It hit her once, she held it off, and she killed it with one stroke. Her hands have been shaking since."}
+  - {when: {fresh: yes, gave_draught: yes}, text: "You got a healing draught into her while both her hands were full."}
+  - {when: {fresh: yes, drank_draught: yes}, text: "You drank a healing draught yourself while she held it off, and she saw you do it."}
+  - {when: {fresh: yes, gave_draught: no}, text: "She has had nothing for the blow it gave her, and it hurts. She can walk."}
+
 # (f1055) What she can tell of a condition in a fight, and what it {does} by the rules (engine/mentor.py conditions): one they have (ails)
 # whatever they say to her, any other when they ask for it.
 conditions:
@@ -47,7 +58,7 @@ meeting:
 # whose `when` is true of the moment, each once for a character. She speaks once for each line typed: a later thing takes an earlier one's
 # place (f1056). She is told of in the third person, and "you" is the player's character. Every {slot} is the engine's (mentor.py SLOTS).
 #   when: words of the moment, each true of it: no is none, yes is any, a number is at least so many, a list is any of these.
-#     told: rows said or not yet. answered: a question answered, or answered so many days ago
+#     told: rows said or not yet. heard: any of these told. answered: a question answered, or answered so many days ago
 #   happened, around, know: what the request says has happened, is there, and bears on it; one written {when, text} only while it is true
 #   shape: one of these, else one of `npc.own`. mood: danger is a fight or worse, grave a loss. hands: what passes from hand to hand in it
 #   tells: what she is to say; any one of the words `says` shows that she did (none, it is not asked for again); her line, for when no call answers
@@ -288,61 +299,51 @@ day:
     tells:
       - {tell: "she has it held", says: "got have hold holding held", line: "I've got it."}
       - {tell: "you are to get clear, and then to shout", says: "clear", line: "Get clear, then shout."}
+  # (f1094) What she says when it is dead goes by what this character did, and settles nothing: where they go now, and how fast, is theirs. Her
+  # lines are for when no call answers, and are not shown to one that does; what has none is then left unsaid.
   - id: trolldead
     when: {event: won, fight: troll, gave_draught: yes, drank_draught: yes}
-    happened: "The troll is dead. {who} killed it with one stroke. While she held it off, you drank a healing draught yourself and you also got the draught into her while both her hands were full. She has sat down against a tree, and her hands will not keep still."
+    happened: "The troll is dead. {who} killed it with one stroke. While she held it off, you drank a healing draught yourself and you also got the draught into her while both her hands were full. It is over, and her hands will not keep still."
     around: &shaking "a dead troll, a tree, a small knife, a half-cut bit of kindling"
     know: &wood ["Her hands always shake after a fight. They stop when there is wood in them, so she has got out the knife and the kindling."]
     fallback_only: yes
     tells:
       - &thanks {tell: "thank you: it is years since anybody had to get a draught into her", says: "thank thanks owe", line: "You. Thank you. It's years since anybody had to do that for me. I don't know what you say."}
-      - &drink_hour
-        tell: "her reaction to seeing you drink the draught, and that she is resting an hour by a fire before she walks anywhere, and so are you"
-        says: "fire hour"
-        line: &rest_line "We're having a fire. An hour, before I walk anywhere. Sit."
+      - &saw_drink {tell: "what she makes of you stopping to drink with a troll standing there, when it was she who told you that a draught is for drinking"}
   - id: trolldead
     when: {event: won, fight: troll, gave_draught: yes}
-    happened: "The troll is dead: {who} killed it, with one stroke. When both her hands were full you got the draught into her, and that kept her on her feet. Now it is over. She has sat down against a tree, and her hands will not keep still."
+    happened: "The troll is dead: {who} killed it, with one stroke. When both her hands were full you got the draught into her, and that kept her on her feet. Now it is over, and her hands will not keep still."
     around: *shaking
     know: *wood
-    tells:
-      - *thanks
-      - &hour {tell: "she is resting an hour by a fire before she walks anywhere, and so are you", says: "fire hour", line: *rest_line}
+    fallback_only: yes
+    tells: [*thanks]
   - id: trolldead
     when: {event: won, fight: troll, gave_draught: no, drank_draught: yes}
-    happened: "The troll is dead. {who} killed it with one stroke. While she held it off, you drank a healing draught yourself. She managed without one. She has sat down against a tree, and her hands will not keep still."
+    happened: "The troll is dead. {who} killed it with one stroke. While she held it off, you drank a healing draught yourself. She managed without one. It is over, and her hands will not keep still."
     around: *shaking
     know: *wood
     fallback_only: yes             # (c1146) Let her respond to what she saw in her own words.
-    tells: [*drink_hour]
+    tells: [*saw_drink]
   - id: trolldead
     when: {event: won, fight: troll, gave_draught: no, draught: yes}
-    happened: "The troll is dead: {who} killed it, with one stroke. The draught that rolled over to you is still in your pack. Now it is over. She has sat down against a tree, and her hands will not keep still."
+    happened: "The troll is dead: {who} killed it, with one stroke. The draught that rolled over to you is still in your pack. Now it is over, and her hands will not keep still."
     around: *shaking
-    know: *wood
+    know: &hit_hard ["The troll hit her hard, once, and she has had nothing for it. She can walk, only not fast.", "Her hands always shake after a fight. They stop when there is wood in them, so she has got out the knife and the kindling."]
+    fallback_only: yes
     tells:
-      - {tell: "you are to keep the draught: she got by without it", says: "keep", line: "You kept the draught. It's yours, then. I got by without. Drink it when you need it, don't be polite about it."}
-      - *hour
+      - {tell: "you are to keep the draught: she got by without it", says: "keep yours", line: "You kept the draught. It's yours, then. I got by without. Drink it when you need it, don't be polite about it."}
+    asks: &stop {id: stop, what: "whether the two of you can stop here a while before you walk anywhere, and she does not mind if you say no", keeps: "whether you would stop a while with her"}
   - id: trolldead
     when: {event: won, fight: troll, gave_draught: no, draught: no}
-    happened: "The troll is dead: {who} killed it, with one stroke. The draught that rolled over to you is gone, and she never had it. Now it is over. She has sat down against a tree, and her hands will not keep still."
+    happened: "The troll is dead: {who} killed it, with one stroke. The draught that rolled over to you is gone, and she never had it. Now it is over, and her hands will not keep still."
     around: *shaking
-    know: *wood
+    know: *hit_hard
+    fallback_only: yes
     tells:
       - {tell: "she managed without it: if you needed that draught, it went to the right place", says: "draught flask managed", line: "If you needed that draught, it went to the right place. I managed."}
-      - *hour
+    asks: *stop
 
   # ------------------------------------------------------------ after
-  - id: fire
-    when: {event: rested, place: wood, troll: yes}
-    happened: "You and {who} are sitting by a small fire, out of the wind. The big sword is across her knees."
-    around: "a small fire, the sword, an apple, her knife"
-    know: &secret ["She has never told anybody here this, and she is telling you."]
-    mood: grave
-    tells: &ansa
-      - {tell: "the sword was Ansa Pike's, who taught her this work", says: "ansa", line: "This was Ansa Pike's, the sword. She taught me."}
-      - {tell: "Ansa was found with a full healing draught still on her belt, because she had been saving it", says: "draught saving saved flask", line: "They found her with a full draught on her belt. She'd been saving it. For something worse, I suppose. I don't know what she thought was worse."}
-      - {tell: "that is why she said that yours was for drinking", says: "yours why drinking drink", line: "So that's why yours was for drinking. I don't save things now. Not any of it. It annoys people."}
   - id: evening
     when: {event: hall, desk: shut, owed: yes}
     happened: "You are both back in Parth, at the guild house, and the clerk has gone home for the night."
@@ -382,13 +383,6 @@ day:
     tells:
       - {tell: "no cart is going to bring Dov and Linnet, so she is going back along the capital road at first light, to look for them", says: "road looking light", line: "No cart's going to bring them now. Dov's late for everything, but Linnet isn't. So I'm going back along the capital road at first light, to look. I gave them my word as well."}
       - {tell: "she has poured the second mug for Dov every night, and today it is yours, and it is hot", says: "mug hot yours", line: "That mug was always Dov's. I've poured it every night, like an idiot. It's yours today. Drink it while it's hot."}
-  - id: fire
-    when: {event: hall, stage: done, paid: yes, troll: yes, close: yes}
-    happened: "You have come into the guild house. {who} is at the table by the door with the big sword across her knees, wiping it down."
-    around: "a table by the door, the sword, a rag"
-    know: *secret
-    mood: grave
-    tells: *ansa
   - id: answered
     when: {event: hall, stage: done, paid: yes, answered: {brother: 3}}
     happened: "You have come into the guild house. {who} has a letter from her brother open on the table."
@@ -465,7 +459,9 @@ activities:
   fight: "a pace behind you, her sword still on her back"
   troll: "between you and the troll, her greatsword drawn"
   harvest: "standing upwind of the dead wolves"
-  rest: "sitting with her sword across her knees, cutting at a bit of kindling"
+  after: "cutting at a bit of kindling, to give her hands something to do"
+  after_draught: "cutting at a bit of kindling, to give her hands something to do, an empty flask stuck in her belt"
+  beside: "sitting with you, cutting at a bit of kindling"
 
 # ---------------------------------------------------------------- what she keeps of it, in her own words: {them} is the character
 remembers:
@@ -473,6 +469,7 @@ remembers:
   caught: "{them} killed the wolves in the Greywood, on a first contract. I stood by, and I had to catch {them} {times}."
   spared: "{them} left {spared_things} alive in the Greywood, on a first contract."
   draught: "I had both hands full of a troll, and {them} got a healing draught into me."
+  drank: "I had a troll held off with both hands, and {them} stopped beside me and drank a healing draught."
   paid: "{them} handed in that first contract and was paid. I gave {them} a small wooden {animal}."
 
 # (f374) Who she is (npc/authored.py), and the voice she was written with: no townsperson's habits and no stance are ever rolled for her.
@@ -651,20 +648,20 @@ npc:
     - {id: evenings, text: "By day she watches the carts. Of an evening she sits in the guild house with a mug poured for Dov, and looks up every time the door opens. She has read the board so often that she could sing it.",
        says: "I watch carts. In the evening I sit in the guild house and pour Dov a mug, and I look up every time the door opens. I've read that board so often I could sing it.",
        asked: ["What do you do all day?", "Aren't you bored here?", "Where will you be tonight?", "Do you like it in Parth?"]}
-    - {id: sword, when: {told: {fire: no}}, text: "The sword was somebody else's before it was hers. It belonged to the woman who taught her this work, and is dead now. Maren carried both their packs for a year before she was let touch it. The rest of it is a story for a fire, and she means to tell you it.",
-       says: "It was never meant for me. It was my teacher's, and she only came up to my shoulder, so you can imagine what people said to her. I'd give it back tomorrow if I could.",
-       asked: &blade ["That's a big sword.", "Where did you get your sword?", "Does your sword have a name?", "Can I hold your sword?"]}
-    - {id: sword_told, when: {told: {fire: yes}}, text: "The sword was Ansa Pike's. The people who found Ansa brought it back, and nobody else would carry it. It has no name. Ansa called it the plank. She made Maren wait a year before she could touch it, so you may hold it next year.",
-       says: "It's Ansa's. Nobody else would carry it. It hasn't got a name, she called it the plank. She made me wait a year to hold it, so you can hold it next year.", asked: *blade}
-    - {id: taught, when: {told: {fire: no}}, text: "One woman taught her this work, and made her carry both packs for a year. She is dead now. It is a story for a fire, and she means to tell you it.",
-       says: "One woman. She'd have come up to about here on me. I carried both our packs for a year, and I never once complained, and she never once noticed. She's dead now. Another time, all right?",
-       asked: ["Who taught you to fight?", "How did you learn this?", "Did you have a teacher?"]}
-    - {id: ansa, when: {told: {fire: yes}}, text: "Ansa Pike came up to Maren's shoulder, and made her carry both packs for a year before she could touch the sword. She sang on the road, badly. Maren was not there when she died. Others found her, with a full healing draught on her belt.",
-       says: "She came up to my shoulder, and she sang on the road. Badly. All day. I wasn't there when she died. They found her with a full draught on her belt.",
-       asked: ["Who taught you to fight?", "How did you learn this?", "What was Ansa like?", "Who was Ansa Pike?", "What happened to her?"]}
-    - {id: misses, when: {told: {fire: yes}}, text: "She misses Ansa most on a long road, because nobody sings.",
-       says: "On a long road, mostly. Nobody sings.",
-       asked: ["Do you miss her?", "I'm sorry about Ansa.", "Were the two of you close?"]}
+    # (f1094) Ansa Pike, who taught her this work: a fact to a row, had whenever it is asked for, and this character has heard it once the words
+    # said to them hold one of `shown`
+    - {id: sword, shown: "plank belonged ansa's pike's teacher's", text: "The sword was not made for her. It was Ansa Pike's, who taught her this work and only came up to her shoulder. It has no name: Ansa called it the plank.",
+       asked: ["That's a big sword.", "Where did you get your sword?", "Does your sword have a name?", "Whose sword was that?"]}
+    - {id: sword_hers, shown: "brought carry carried", text: "The people who found Ansa Pike dead brought her sword back, and nobody else would carry it. Maren would give it back to her tomorrow if she could.",
+       asked: ["How did you come to have her sword?", "Did she give you the sword?", "Why do you carry her sword?", "Why do you use a dead woman's sword?"]}
+    - {id: taught, shown: "taught teacher packs", text: "Ansa Pike taught her this work. Ansa came up to Maren's shoulder, made her carry both their packs for a year before she could touch the sword, and sang on the road all day, badly.",
+       asked: ["Who taught you to fight?", "How did you learn this?", "Did you have a teacher?", "What was Ansa like?", "Who was Ansa Pike?", "Can I hold your sword?"]}
+    - {id: ansa_died, shown: "found died dead belt saving", text: "Ansa Pike is dead. Maren was not there when it happened. Others found Ansa, with a full healing draught still on her belt: she had been saving it.",
+       asked: ["What happened to Ansa?", "What happened to your teacher?", "How did she die?", "Where is your teacher now?", "Is Ansa dead?"]}
+    - {id: why_drink, shown: "why reason yours", text: "Ansa Pike, who taught her this work, was found dead with a full healing draught on her belt, saved for something worse. That is why Maren told you that yours was for drinking, and why she does not save things for later.",
+       asked: ["Why did you give me the draught?", "Why do you tell me to drink it?", "Why do you care so much if I drink it?", "Why shouldn't I save the draught?", "Why don't you save things for later?"]}
+    - {id: misses, when: {heard: [sword, sword_hers, taught, ansa_died, why_drink]}, shown: "road sings sang singing", text: "She misses Ansa most on a long road, because nobody sings.",
+       asked: ["Do you miss her?", "I'm sorry about Ansa.", "Were the two of you close?", "I'm sorry about your teacher."]}
     - {id: sorry_draught, when: {troll: yes, gave_draught: no}, text: "She got by without the draught, and is not counting.",
        says: "Don't be. I got by. I wasn't counting, and I'd like it if you didn't.",
        asked: ["I'm sorry.", "I'm sorry I kept the draught.", "I should have given you the draught.", "Are you angry with me?"]}
@@ -961,7 +958,6 @@ letter:
     - {when: {gave_draught: no, downs: no}, text: "There were three wolves in the Greywood, and you did not need me for one of them. I have told people about it.", says: "wolves"}
     - {when: {answered: {brother: 3}}, text: "My brother wants to know who you are. I have not settled what to tell him.", says: "brother"}
     - {when: {answered: buy}, text: "If you have not bought what you said you would, buy it: {buy}.", says: "buy bought"}
-    - {when: {told: {fire: no}}, text: "Ansa Pike, who had my sword before me, was found with a full draught on her belt. She was saving it.", says: "ansa"}
     - {text: "The draught standing on this letter is yours. It is for drinking, not for saving.", says: "drinking drink"}
 
 # the wolves: three of them, at the player's own level (never below 1)

@@ -222,7 +222,7 @@ check("...asked at `met` what brings her to Parth: K1 word for word, with the li
 check("...and where she stands: they have met, and no badge yet", L["met"] in part, part[:900])
 OFFERED = [k for k in K if f"[{k}] " in req]
 check("...(f1055) the one it asks for the first of those she may pick from, none of them one whose `when` is not true, and no other line of where she stands",
-      part.split(prompts.PICKED, 1)[1].lstrip().split("[", 1)[1].startswith("K1]") and not {"K1_last", "next_board", "next_work", "sword_told"} & set(OFFERED)
+      part.split(prompts.PICKED, 1)[1].lstrip().split("[", 1)[1].startswith("K1]") and not {"K1_last", "next_board", "next_work", "misses"} & set(OFFERED)
       and not any(v in req for k, v in L.items() if k != "met"), OFFERED)
 check("...her card holds no 'first contract'", "first contract" not in req.split("THIS CONVERSATION SO FAR", 1)[0].split("RIGHT NOW YOU ALSO KNOW")[0])
 check("...the ordinary reply answers, once", [t for t, _ in ASKED[n:]].count("NPCReply") == 1, sorted({t for t, _ in ASKED[n:]}))

@@ -315,7 +315,7 @@ check("...and what no call found the words for is not told: he has them still", 
       (said[0].seen.told, know(said[1].voices[0]), said[1].seen.told))
 seat(teller := ferryman())
 said = [say(teller, "Is that your only hat?", {**ASIDE, "reveals": ["hats"]}, '"Just so." Joss dips the brush.') for _ in range(2)]
-check("...he is given his own words for what he knows until he has told it, and the first writer never is", [know(r.voices[0]) for r in said] == [[HATS_SAID], [HATS]]
+check("...he is given his own words for what he knows until he has told it, then that he has (f1094), and the first writer never is", [know(r.voices[0]) for r in said] == [[HATS_SAID], [f"{HATS} He has told you this already."]]
       and not any("one head" in whole(r.replies[0]) for r in said), [know(r.voices[0]) for r in said])
 RIVER["flood"] = True
 seat(teller := ferryman())

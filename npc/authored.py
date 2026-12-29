@@ -18,6 +18,7 @@ class Own(NamedTuple):
     stands: tuple[str, ...] = ()                 # where they stand with the one who said it
     brings: tuple[str, str] = ("", "")           # what they bring up of their own when the line asks for nothing, its id and its text
     says: dict[str, str] = {}                    # their own words for what they know, by its id, while this character has not heard it
+    marks: dict[str, tuple[str, ...]] = {}       # (f1094) the words any one of which, said, shows that it was told, by its id
     notes: tuple[str, ...] = ()                  # (f1093) what the game itself says under an answer, in a fight, of what they know
 
 
@@ -70,9 +71,10 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     (npc/unasked.py holds: `now` the words of this moment, `told` the ids of the rows they have said); `slots` fill its text. Of the rows
     marked `brings` that they have not told this character, the nearest to the line is theirs to bring up when it is near
     (config.SIM_BRINGS), and before it, however far, one that is true only now (it has a `when`). What a row `says` is their own words for
-    it, had until they have told it. (f1093) In a fight (`now`'s), a row that is not of one is there only when it is asked for outright."""
+    it, had until they have told it. (f1094) One they have told this character says so of itself, and `shown` tells when one has been. (f1093) In a fight (`now`'s), a row that is not of one is there only when it is asked for outright."""
     from engine import relevance
-    from npc import unasked
+    from engine.entities import GENDER, gendered
+    from npc import unasked, voiced
     rows = {r["id"]: r for r in block.get("knows") or () if unasked.holds(r, now or {}, told)}
     says = {i: unasked.fill(r["text"], slots or {}) for i, r in rows.items()}
     near = relevance.asked_for(line, {i: [says[i], *r["asked"]] for i, r in rows.items() if "asked" in r})
@@ -83,8 +85,11 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
         near = {i: v for i, v in near.items() if v >= outright or "fight" in (rows[i].get("when") or {})}
     own = next(iter(relevance.asked_for(line, today or mine, 1, 0 if today else config.SIM_BRINGS)), "")
     words = {i: unasked.fill(r["says"], slots or {}) for i, r in rows.items() if "says" in r and i not in told}
+    had = gendered(unasked.U["had"], GENDER.get(block.get("gender"), "they"))
+    says |= {i: f"{says[i]} {had}" for i, r in rows.items() if "asked" in r and i in told}
     return Own((*(("", says[i]) for i, r in rows.items() if "asked" not in r), *((i, says[i]) for i in near)),
                frozenset(i for i, v in near.items() if v >= outright), brings=(own, says.get(own, "")), says=words,
+               marks={i: tuple(voiced.level(rows[i]["shown"])) for i in near if "shown" in rows[i]},
                notes=tuple(unasked.fill(r["note"], slots or {}) for r in rows.values() if r.get("note")))
 
 

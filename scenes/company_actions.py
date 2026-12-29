@@ -111,7 +111,7 @@ class CompanyActions:
             return
         if self.sits_with(who, text, pid) == (pid, company.ALSO):
             self.keep_company(who, pid, quiet=False)
-        elif asked[0] == pid and company.takes_up(self.words_said(intent, text)):
+        elif asked[0] == pid and company.takes_up(self.words_said(intent, text), asked[1]):
             self.keep_company(who, pid, quiet=False)
             if clock.backs(asked[1]) == "length" and (minutes := clock.stated(asked[1], self.minutes)):
                 self.on_wait(intent.model_copy(update={"kind": "wait", "target": pid, "speech": ""}), text, length=minutes)

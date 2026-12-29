@@ -538,6 +538,7 @@ unasked:
   unsaid: "They had asked you {asked}, and you have not told them."
   first: "Nobody has spoken to them just now, and they speak."
   plainly: "Put plainly, the answer has this in it: {answer}"
+  had: "They have told you this already."
   plain_for: [asks_place]
   said_back: [greeting, leaving]
   open_minutes: 60

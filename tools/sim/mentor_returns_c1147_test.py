@@ -11,7 +11,7 @@ def paid(name):
                  mentor={"stage": "done", "troll_done": True, "paid": 240, "keepsake": "fox", "given": ["draught", "hers", "keepsake"]})
     with ws.operation("test", ""):
         her = hers(ws)
-        regard.meet(her, ws.acting, ws.minutes).told = ["parting", "fire"]
+        regard.meet(her, ws.acting, ws.minutes).told = ["parting"]
         pulse.stay_for(her, M["stays"]["done"], ws.minutes)
         ws.mentor_put(her, HALL)
         ws.store.save_npc(her)
@@ -44,7 +44,7 @@ def next_id(heard):
     return (unasked.pick(M["day"], day, heard) or {}).get("id")
 
 
-check("cold mug eligible on later days without the farewell", unasked.pick(M["day"], {**day, "last_day": False}, ["fire", "evening"])["id"] == "mug")
-check("the farewell belongs only to the person who heard it", next_id(["going", "fire", "evening"]) is None and next_id(["fire", "evening"]) == "going")
-check("an earlier conversation with her brother's letter is still respected", next_id(["going", "fire", "mug", "evening"]) is None)
+check("cold mug eligible on later days without the farewell", unasked.pick(M["day"], {**day, "last_day": False}, ["evening"])["id"] == "mug")
+check("the farewell belongs only to the person who heard it", next_id(["going", "evening"]) is None and next_id(["evening"]) == "going")
+check("an earlier conversation with her brother's letter is still respected", next_id(["going", "mug", "evening"]) is None)
 finish()

@@ -169,7 +169,7 @@ def row(i, **when):
 
 
 def lines_of(r, **slots):
-    texts = [t["line"] for t in r.get("tells") or ()] + ([r["asks"]["line"]] if r.get("asks") else [])
+    texts = [t["line"] for t in r.get("tells") or () if "line" in t] + ([r["asks"]["line"]] if r.get("asks") else [])
     return " ".join(unasked.fill(t, slots) for t in texts)
 
 

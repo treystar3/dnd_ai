@@ -56,8 +56,7 @@ for mode in ("self", "last"):
     check(mode + " the voice gets the drink and her personality, with no answer to copy",
           "you drank" in request.lower() and "blunt, earnest" in request and "nearly like this" not in request
           and "still in your pack" not in request and "went to the right place" not in request, request)
-    check(mode + " a failed voice preserves only the existing fire invitation",
-          shown.strip('"') == next(t["line"] for t in next(r for r in M["day"] if r["id"] == "trolldead")["tells"] if "fire" in t["line"]), shown)
+    check(mode + " a failed voice leaves it unsaid: there is no old line for it (f1094)", shown == "", shown)
 for mode in ("keep", "early"):
     request, shown = resolution(mode)
     check(mode + " no evidence of a drink after the blow", "you drank" not in request.lower() and "You kept the draught" in shown, shown)
@@ -66,9 +65,9 @@ check("she still thanks the player who helped her", "Thank you" in shown, shown)
 
 request, shown = resolution("shared")
 check("she is asked to notice the drink as well as the help, without prescribing words",
-      "you drank" in request.lower() and "got the draught into her" in request and "reaction to seeing you drink" in request
+      "you drank" in request.lower() and "got the draught into her" in request and "what she makes of you stopping to drink" in request
       and "nearly like this" not in request, request)
-check("a failed call still thanks the helper and invites them to rest", "Thank you" in shown and "fire" in shown, shown)
+check("a failed call still thanks the helper, and asks them to nothing (f1094)", "Thank you" in shown and "fire" not in shown, shown)
 
 g, ws = game("observer_c1146")
 to_wood(ws)
@@ -87,7 +86,7 @@ check("the recipient and the acting fighter both matter in this wolf fight",
 # The group hears one remark, addressed to the helper first, otherwise the drinker.
 players = {key: SimpleNamespace(mentor={}) for key in ("first", "second")}
 heard = []
-scene = SimpleNamespace(player_of=players.get, mentor_save=lambda cid: None, mentor_keeps=lambda *args: None,
+scene = SimpleNamespace(player_of=players.get, minutes=0, mentor_save=lambda cid: None, mentor_keeps=lambda *args: None,
                         mentor_event=lambda event, who, also, **won: heard.append((who, also, won["gave_draught"], won["drank_draught"])))
 cast = {"first": f.player, "second": other}
 MentorActions.mentor_troll_dead(scene, f, cast)

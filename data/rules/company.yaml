@@ -30,9 +30,10 @@ quiet: ["(?:quietly|silently|awhile|again|too|here|there|together|still|peaceful
 
 # what a person says that asks them to stay: a sentence that opens on one of these
 asks: [sit, sit down, come and sit, come sit, rest, rest a, take a seat, have a seat, pull up a chair, pull up a stool, stay a while, stay a bit,
-       stay awhile, stay a minute, stay a moment, stay with, stop a while, stop a minute, stop a moment, stop for a, wait with]
+       stay awhile, stay a minute, stay a moment, stay with, stop a while, stop a minute, stop a moment, stop for a, stop a bit, stop here a, stop here for a, stay here a, stay here for a, stay for a, wait with]
 asks_after: [good, well, now, come on, come, here, then, so, and, please, just, right, there, "let's", we should, we could, we can, you should, you could, you can, "you'd better",
-             "why don't you", "why don't we", do you want to, want to, would you like to, care to, will you]
+             "why don't you", "why don't we", do you want to, want to, would you like to, care to, will you, can we, could we, may we, shall we,
+             do you mind if we, would you mind if we, mind if we, do you mind if i, mind if i, is it all right if we, is it all right if i]
 
 # and what takes it up, said back: one of `accepts`, and then nothing but `small` words, or the thing itself or a rest or a length named (`names`);
 # with one of `refuses` in it, it does not
@@ -40,5 +41,6 @@ accepts: ["yes", yeah, yep, aye, sure, okay, ok, alright, all right, of course, 
           "don't mind if i do", happy to, "i'd like that", i could use]
 small: [then, "that", thank, thanks, you, please, i, it, a, an, the, me, too, very, well, good, just, so, think, guess, now, if, insist, say]
 names: [rest, sit, seat, breather, break, while, bit, minute, minutes, moment, hour, hours, breath]
+minds: ["not at all", "no, not at all", "i don't mind", "of course not", "no, go ahead", "no problem", "go ahead", "no, of course not", "no, i don't", "no, i don't mind", "don't mind", "no, that's fine", "no, it's fine"]     # asked if they mind, a yes
 refuses: ["no", not, "can't", "won't", never, later, rather, but, instead, unless, before, "don't want", "don't need", "don't have"]
 

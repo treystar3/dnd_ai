@@ -9,7 +9,7 @@ from pathlib import Path
 from core import yamlio
 
 R = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "company.yaml").read_text(encoding="utf-8"))
-WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_after", "accepts", "small", "names", "refuses")
+WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_after", "accepts", "small", "names", "refuses", "minds")
 QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']+[.!?,]'")
 CLAUSE = re.compile(r"[;:,]|\s+(?:and then|then|and|but)\s+")
 SENTENCE = re.compile(r"[^.;!?]+[.;!?]*")
@@ -34,6 +34,7 @@ OPENING = re.compile(rf"(?:(?:{_alt('opening')})(?:\s+|$))+")
 ASKS = re.compile(rf"(?:(?:{_alt('asks_after')})\s+)*(?:{_alt('asks')})\b")
 RISES = re.compile(rf"{_OWN}(?:{_alt('rises')})\b")
 ACCEPTS = re.compile(rf"\b(?:{_alt('accepts')})\b")
+MINDS = re.compile(rf"^(?:(?:{_alt('minds')})\b[\s,.!]*)+")
 REFUSES = re.compile(rf"\b(?:{_alt('refuses')})\b")
 
 
@@ -101,10 +102,12 @@ def asked(words: str) -> str:
     return ""
 
 
-def takes_up(line: str) -> bool:
-    """Whether a line says yes to being asked to stay: it does it, or says yes and nothing else but what goes with that. One that says yes and
-    then something of its own ("Okay, let's go home") has not."""
+def takes_up(line: str, words: str = "") -> bool:
+    """Whether a line says yes to being asked to stay (in these `words`): it does it, or says yes and nothing else but what goes with that. One
+    that says yes and then something of its own ("Okay, let's go home") has not. (f1094) Asked if they mind, "not at all" is a yes, and so is a bare no."""
     low = _low(line).replace("don't mind if i do", "yes")
+    if re.search(r"\bmind\b", _low(words)):
+        low = "yes" if low.strip(" .!") == "no" else MINDS.sub("yes ", low, count=1)
     if REFUSES.search(low) or low.endswith("?"):
         return False
     rest = set(re.findall(r"[a-z']+", ACCEPTS.sub(" ", low))) - {*R["small"]}

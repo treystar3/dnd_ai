@@ -592,6 +592,10 @@ def converse(
                               earlier=[words for h, words in convo if h == "Stranger"])
     if voice and reply.passage:                             # (f1055) what they bring up, or have their own words for, they tell once
         seen.told = list(dict.fromkeys([*seen.told, *(i for i in reply.reveals if i in voice.says or i == voice.brings[0])]))
+    if voice and voice.marks:                               # (f1094) and what their words hold of what they know, whoever picked it
+        from npc import unasked
+        aloud = unasked.spoken(reply.speech)
+        seen.told = list(dict.fromkeys([*seen.told, *(i for i, words in voice.marks.items() if aloud & {*words})]))
     store.save_npc(npc)
 
     console.debug(

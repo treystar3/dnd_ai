@@ -8,7 +8,7 @@ present like any other. Held, through whole inputs, her words the table's own (t
    a thing due from a step on the map is said at that step;
 2. the day by typed lines: the approach, the signing, the taking (she goes along, the draught in hand), the wood, the pack found, that
    she stands by, a killing blow caught, again, no running, no talking, the pack dead by the character alone, the hides, the troll, her
-   draught, the word, the troll dead, the fire, the guild house shut, paid the next morning with the keepsake their fight earned, and the
+   draught, the word, the troll dead, the guild house shut, paid the next morning with the keepsake their fight earned, and the
    visits after; each row is said once, nothing is handed over twice, and she is one person in one place all day;
 3 to 9. the same by the pane, in another order, by two characters, from an older save and without her: day_more_1056_test.py;
 10. what she keeps of the day is written on her record when it happened, of the character by id.
@@ -160,7 +160,7 @@ got = fought(ws, "I set my guard.", kind="defend")
 check("...told so, she kills it", ws.combat is None and ws.player.mentor["troll_done"], got)
 check("...and thanks them for the draught", ws.player.mentor["gave_draught"] and lines_of(row("trolldead", gave_draught=True)) in by_her(got), by_her(got))
 got = line(ws, "I rest here for an hour.", kind="wait", wait_minutes=60); COUNT.append(here(ws))
-check("...an hour by the fire, and she tells whose the sword was", lines_of(row("fire", event="rested")) in by_her(got), got)
+check("...an hour of rest there, and nothing of hers waits for it (f1094)", by_her(got) == "", got)
 line(ws, "I rest here until evening.", kind="wait", wait_minutes=(600 - ws.minutes) % DAY or 60)
 got = line(ws, "I walk back to the guild house in Parth.", kind="move", destination=HALL); COUNT.append(here(ws))
 check("...the guild house after the clerk has gone home: she says when they are paid, and asks what to tell her brother",

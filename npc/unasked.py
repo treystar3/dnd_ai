@@ -48,7 +48,7 @@ class Moment:
     mood: str = ""
     shape: tuple[str, ...] = ()                      # those it may take; none, one of the person's is dealt
     hands: tuple[str, ...] = ()                      # what passes from hand to hand in it, by the words for it: the engine has moved it
-    fallback_only: bool = False                      # (c1146) Give the speaker the facts without the fallback wording.
+    fallback_only: bool = False                      # (c1146) Give the speaker the facts without the fallback wording. (f1094) What has none is left unsaid with no call.
     note: str = ""                                   # (f1093) what the game itself says under it: what getting it wrong could cost the character dear
 
     def __post_init__(self):
@@ -79,6 +79,8 @@ def _holds(word: str, want, now: dict, said) -> bool:
     """One word of a `when`. A word the moment does not hold is not true of it."""
     if word == "told":
         return all((i in said) == yes for i, yes in want.items())
+    if word == "heard":                              # (f1094) any of these
+        return any(i in said for i in want)
     if word not in now:
         return False
     if word == "answered":                           # now, the days since each was answered
@@ -117,10 +119,14 @@ def lines_of(moment: Moment) -> str:
     return " ".join(x.line for x in (*moment.tells, *each(moment.asks)) if x.line)
 
 
+def spoken(words: str) -> set[str]:
+    """The words of what is said aloud, each as it is and without its ending ("broom's" says broom)."""
+    return {x for w in voiced.level(words) for x in (w, w.partition("'")[0])}
+
+
 def left_out(moment: Moment, passage: str) -> list[Tell | Asks]:
-    """What the words said aloud leave out: a tell none of whose `says` is among them ("broom's" says broom), and the question when they
-    ask nothing."""
-    said = {x for w in voiced.level(voiced.words(passage)) for x in (w, w.partition("'")[0])}
+    """What the words said aloud leave out: a tell none of whose `says` is among them, and the question when they ask nothing."""
+    said = spoken(voiced.words(passage))
     return [t for t in moment.tells if t.says and not said & set(t.says)] + [a for a in each(moment.asks) if "?" not in said]
 
 
@@ -389,11 +395,11 @@ def own_problems(own: dict) -> list[str]:
             + _shown_problems(own, "exchanges") + dashed(own))
 
 
-def table_problems(rows, slots: dict[str, dict], words) -> list[str]:
-    """What is wrong with a table of moments: each row's own, and what conditions_problems finds."""
+def table_problems(rows, slots: dict[str, dict], words, also=()) -> list[str]:
+    """What is wrong with a table of moments: each row's own, and what conditions_problems finds. `also`: the rows of what else they tell."""
     if not (isinstance(rows, list) and rows and all(isinstance(r, dict) for r in rows)):
         return ["needs its rows, a list of them"]
-    return [f"{i} ({r.get('id')}): {x}" for i, r in enumerate(rows, 1) for x in _row_problems(r)] + conditions_problems(rows, slots, words, rows)
+    return [f"{i} ({r.get('id')}): {x}" for i, r in enumerate(rows, 1) for x in _row_problems(r)] + conditions_problems(rows, slots, words, [*rows, *also])
 
 
 def conditions_problems(rows: list[dict], slots: dict[str, dict], words, moments=()) -> list[str]:
@@ -413,7 +419,8 @@ def _row_problems(row: dict) -> list[str]:
                   (isinstance(row.get("fallback_only", False), bool), "fallback_only needs yes or no"), ("note" not in row or is_text(row["note"]), "note: words"),
                   (said, "needs something to tell or to ask"),
                   (all(is_text(x.get("tell") or x.get("what")) for x in said), "what they tell or ask needs its words"),
-                  (all(is_text(x.get("line")) for x in said), "what they tell or ask needs its line, for when no call says it"),
+                  (all(is_text(x.get("line")) or row.get("fallback_only") is True and "line" not in x for x in said),     # (f1094) kept from the call, one may have none
+                   "what they tell or ask needs its line, for when no call says it"),
                   (not any('"' in str(x.get("line")) for x in said), "a line stands inside a quotation, and holds none"),
                   (all(is_text(k) or isinstance(k, dict) and k.get("when") and is_text(k.get("text")) for k in each(row.get("know"))),
                    "know: a text, or one with the `when` it is true of"),
@@ -422,8 +429,9 @@ def _row_problems(row: dict) -> list[str]:
 
 
 def _when_problems(when: dict, words, ids: set, asked: set) -> list[str]:
-    told = when.get("told") or {}
-    return ([f"when: no moment of it has a word '{w}'" for w in when if w not in (*words, "told", "answered")]
+    told, heard = when.get("told") or {}, when.get("heard") or []
+    return ([f"when: no moment of it has a word '{w}'" for w in when if w not in (*words, "told", "heard", "answered")]
+            + [f"when.heard: there is no row '{i}'" for i in each(heard) if i not in ids] + ["when.heard: a list of rows"] * (not isinstance(heard, list))
             + [f"when.told: there is no row '{i}'" for i in told if i not in ids]
             + [f"when.told: '{i}' needs yes or no" for i in told if not isinstance(told[i], bool)]
             + [f"when.answered: nothing asks '{i}'" for i in _answers(when.get("answered")) if i not in asked])
