@@ -383,6 +383,9 @@ def price(item: Item) -> int:
     if item.good:
         from engine.inventory import GOODS
         return GOODS[item.good].price
+    from engine.property import RELICS
+    if item.relic_id in RELICS:                       # (f1080) worth what its dealer asks: valued by its parts, 34 of 52 sold on for more
+        return RELICS[item.relic_id]["price"]
     b = base_of(item)
     m = material_of(item)
     if b.slot == "none" and m:

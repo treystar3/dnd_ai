@@ -70,7 +70,7 @@ def find_upgrade(words: str) -> str | None:
 def relic_item(rid: str) -> Item:
     r = RELICS[rid]
     it = items.make(r["base"], "legendary", r["level"], name=r["name"], description=r["description"], material=r["material"])
-    it.uid = f"relic_{rid}"
+    it.uid, it.relic_id = f"relic_{rid}", rid
     it.title = r.get("title", "")
     it.legendary_effect = r["effect"]
     it.properties = [ItemProperty(modifies=p["modifies"], trigger=p.get("trigger", "always"), magnitude=p["magnitude"])
@@ -79,7 +79,8 @@ def relic_item(rid: str) -> Item:
 
 
 def dealer_towns(world) -> list[str]:
-    return sorted(p.id for p in world.places.values() if "relic_dealer" in (p.residents or {}))
+    """(f1080) The towns, not the shops in them: a relic's home, its shelf count and every buyer's search name the town."""
+    return sorted({town_of(world, p.id) for p in world.places.values() if "relic_dealer" in (p.residents or {})})
 
 
 def stock(world, seed) -> dict[str, str]:

@@ -111,7 +111,7 @@ class PastimeActions:
         """Bargaining before a purchase: a persuasion check against the seller; a landing one buys at the price it won, a failing one buys nothing
         and the seller thinks a little less of the stranger."""
         H = PT["haggle"]
-        sellers = [n for n in self.present if self.wares_of(n) or self.world.roles[n.role].stock]
+        sellers = [n for n in self.present if self.wares_of(n) or self.world.roles[n.role].stock or self.world.roles[n.role].relics]   # (f1080)
         chosen = self.seller_of(self.acting, intent.ware, intent.target, intent.item, text, self.target_hint(intent))   # (f845) the purchase's
         if self.only_asks(text):                         # (f660) asking what is sold, or what it costs, buys nothing: it is a word with them
             to = chosen.npc or next((n for n in sellers if n.id == intent.target), sellers[0] if sellers else None)
