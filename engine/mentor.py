@@ -196,11 +196,11 @@ def notes(player, seen, npc, world, minute: int, beside) -> dict[str, str]:
     return authored.notes(M["npc"], true, seen.told, slots_of(true, npc.label(player.character.id), seen, player))
 
 
-def knows(line: str, player, seen, npc, world, minute: int, beside=None, posted=(), talk=()):
+def knows(line: str, player, seen, npc, world, minute: int, beside=None, posted=(), talk=(), here=()):
     """(f1055) What she has of her own to answer `line` with, said by this character (npc/authored.py lines_for): the rows of mentor.yaml
     npc.knows that bear on it and are true now, and what each condition of a fight does; those that ail them in the fight she stands `beside`
     (it, and their fighter in it) whatever is said; and where the two of them stand. One she has not met, or meets masked, has no lesson with
-    her. `posted`: what the board has for them. `talk`: what has been said in this talk."""
+    her. `posted`: what the board has for them. `talk`: what has been said in this talk. `here`: the names of whoever else is by."""
     from engine import public_identity
     c, (fight, me) = player.character, beside or (None, None)
     if not seen.met or public_identity.visible_ref(player, c.id) != c.id:
@@ -214,7 +214,7 @@ def knows(line: str, player, seen, npc, world, minute: int, beside=None, posted=
     does = {**conditions(), **T["plainer"]}
     ails = [k for k in does if me and k in me.statuses]
     taught = [{"id": k, "asked": [T["asked"].format(status=k)], "text": T["text"].format(status=k, does=does[k]), "when": {"fight": true["fight"]}} for k in does if k not in ails]
-    own = authored.known_lines({**M["npc"], "knows": [*M["npc"]["knows"], *taught]}, line, true, seen.told, slots, talk)
+    own = authored.known_lines({**M["npc"], "knows": [*M["npc"]["knows"], *taught]}, line, true, seen.told, slots, talk, here)
     return own._replace(rows=(*(("", T["ails"].format(status=k, does=does[k])) for k in ails), *own.rows), stands=(*stands(player, seen, minute, true["last_day"]), *lately(true)))
 
 

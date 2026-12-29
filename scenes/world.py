@@ -3934,7 +3934,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     if not degree:
                         return  # (c210) A held or refused selection spends nothing through the generic action tail.
                 else:
-                    asked = self.asked_to_stay()
+                    asked = self.asked_to_stay(answered=True)
                     getattr(self, f"on_{intent.kind}")(intent, text)
                     if intent.kind == "talk":
                         self.company_said(intent, text, asked)      # (f1092) sat down as they spoke, or said yes to staying
@@ -6124,7 +6124,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         state = public_identity.state_for(self, who)
         own = authored.lines_for(npc, speech, state, regard.of(npc, public_identity.visible_ref(state, who)), self.world, self.minutes,
                                  beside=self.combat and self.combat.fighter_in(who), posted=self.posted_for(who) if authored.own_of(npc.id) else (),
-                                 talk=[said for _, said in convo])
+                                 talk=[said for _, said in convo], here=self.names_by(who, npc.id))
         core, bears = self.npc_context_parts(npc, who)
         core = prompts.written_rows(npc, own) + core
         if config.SELLER_PRODUCT_FACTS and npc.location == self.player_of(who).location:
@@ -6295,7 +6295,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.store.save_npc(npc)
         self.__dict__.setdefault("_framed_here", set()).add(npc.id)   # (f850) their first words here this visit are said
         self.show_passage(npc.label(self.acting), types.SimpleNamespace(passage=passage, speech=shown), npc)
-        self.fight_notes(npc, self.acting)                            # (f1110) what the game says of it itself, under theirs
+        for to in dict.fromkeys([of, *r.get("also", ())]):
+            self.fight_notes(npc, to)                                 # (f1110) what the game says of it itself, under theirs, to each it was said to
 
     def unnamed(self, text: str, *extra) -> str:
         """The text with the real name of anyone the player has not been told hidden behind how the player knows them."""
@@ -7196,7 +7197,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         feel = f" While they rest, {' and '.join(body)} (say so in the story; no numbers)." if body else ""
         self.habits("rest")                                    # (f412) told in the rest's passage, not after it
         if beside:                                             # (f1092)
-            self.keep_company(self.acting, beside, quiet=True)
+            self.keep_company(self.acting, beside, quiet=self.nothing_said(text, intent))
             self.answered_by_deed(self.acting, "wait", *(n for n in self.present if n.id == beside))
             self.refresh_present()                             # what they are at, now that the character is with them
             at = next((n.activity.rstrip(".") for n in self.present if n.id == beside), "")
@@ -7211,7 +7212,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.player_of(self.acting).party and not beside:       # (f1108) a quiet kept with somebody is not talked through by the rest
             self._banter_due = "rest"
         if beside:
-            self.company_quiet(self.acting, text)
+            self.company_quiet(self.acting, text, intent)
 
     def wait_length(self, intent: ActionIntent, text: str) -> int | None:
         """(f844) A wait's length in minutes from the reader's step, used only as far as the line's own words back it (clock.backs):

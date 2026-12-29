@@ -96,19 +96,18 @@ _PRINTS = re.compile(r"(?:^|\b(?:follow|following|read|find|for)\s+)(?:(?:the|an
                      r"(?:tracks?|prints?|signs|trail)\b(?:\s+(?:in|on|across|through|here|nearby)\b.*)?[.!? ]*$", re.I)
 
 
-_SIGNS = re.compile(rf"(?P<kind>(?:(?!(?:my|your|his|her|their|our)\b)[\w-]+ ){{0,3}})(?:{'|'.join(map(re.escape, CREATURE_RULES['signs']))})s?(?: (?:of|from) (?P<whose>.+)| (?:on|in|as|along|by|near|around|here|left|that|which)\b.*)?", re.I)
+_SIGNS = re.compile(rf"(?P<kind>(?:[\w'-]+ ){{0,4}})(?:{'|'.join(map(re.escape, CREATURE_RULES['signs']))})s?(?: (?:of|from) (?P<whose>.+)| (?:on|in|as|along|by|near|around|here|left|that|which)\b(?P<where>.*))?", re.I)
+_ANY_OF = re.compile(r"(?:it|them|those|(?:the|an?|any) (?:pack|quarry|beasts?|animals?|creatures?))", re.I)
 
 
 def signs_of(world, thing: str, quarry: str) -> bool:
     """(f1114) Whether what a look is for, as the reader names it, is what this creature leaves behind it: "fur", "a print as wide as my palm", "signs of
-    them". Not somebody's own ("her hair"), nor what is said to be of anything else."""
+    them", "wolf tracks". Not somebody's own ("her hair", "blood on Maren's sword"), nor (f1118) what is called anything else's ("wagon tracks")."""
     said = _SIGNS.fullmatch(" ".join(thing.split()).strip(" .?!"))
-    if not said:
+    if not said or re.search(r"\w's\b", said["where"] or ""):
         return False
-    if re.fullmatch(r"(?:it|them|those|(?:the|an?|any) (?:pack|quarry|beasts?|animals?|creatures?))", said["whose"] or "it", re.I) and not said["kind"].strip():
-        return True
-    kinds = matching(world, list(world.bestiary), said["whose"] or said["kind"], whole_words=True)
-    return quarry in kinds if kinds else not said["whose"]
+    of = [w for w in (said["kind"].lower().split() if not said["whose"] or _ANY_OF.fullmatch(said["whose"]) else said["whose"].lower().split()) if w not in CREATURE_RULES["signs_said"]]
+    return not of or quarry in matching(world, [quarry], " ".join(re.sub(r"'s?$", "", w) for w in of), whole_words=True)
 
 
 def hunted_here(world, player) -> str:

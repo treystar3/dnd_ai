@@ -172,6 +172,7 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "scenes/world.py": (2, "f656: the time of day a rest is asked until ('till dawn'), read once for the rest a line or a room asks for; "
                            "f685: the creature a blow or a spell is aimed at, read from the line's words when the reading's target names none"),
     "scenes/arc_actions.py": (1, "f657: a blow at a foe who yielded, by the action table's verbs and the acting character's own abilities"),
+    "engine/company.py": (1, "f1116: whether anything is said in quotes in a line that sits with somebody, so that a stretch with words in it is no quiet one"),
     "engine/encounters.py": (6, "c104: resolve the subject of a hunt, including unnamed prints and the object after the search verb when the reader left it empty"),
     "engine/phantoms.py": (1, "c104: a real species named in a search narrows a generic request for tracks"),
     "scenes/party_actions.py": (10, "f1064: a heal asked about (who, how do you) and not for is no heal; f674: a sentence of the player's own beside words to a companion (it starts with what they do, or names an ability; "

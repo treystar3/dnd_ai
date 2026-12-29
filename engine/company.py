@@ -9,7 +9,7 @@ from pathlib import Path
 from core import yamlio
 
 R = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "company.yaml").read_text(encoding="utf-8"))
-WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_less", "asks_with", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes", "hush_after", "hush_with")
+WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_less", "asks_with", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes", "hushes_alone", "courtesies", "hush_after", "hush_with")
 QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']+[.!?,]'")
 CLAUSE = re.compile(r"[;:,]|\s+(?:and then|then|and|but)\s+")
 SENTENCE = re.compile(r"[^.;!?]+[.;!?]*")
@@ -41,6 +41,10 @@ ACCEPTS = re.compile(rf"\b(?:{_alt('accepts')})\b")
 MINDS = re.compile(rf"^(?:(?:{_alt('minds')})\b[\s,.!]*)+")
 LENGTH = re.compile(rf"\b(?:just |only )?{R['asks_length']}\b")
 A_MOMENT = re.compile(r"\b(?:an?|one) (?:minute|moment)\b")              # "Okay, one minute" asks them to wait
+TAIL = re.compile(r"\s+(?:before|while|if|so|since|because|when|unless)\b")   # (f1116) what an asking may go on to: when, or why
+WITH_US = re.compile(r"\b(?:with|by|beside|near) (?:me|us)\b")
+MINDING = re.compile(r"\b(?:do|would|don't) you mind\b|\bmind if\b")
+OBJECTS = re.compile(r"(?=\w)(?:yes|yeah|yep|aye)?(?:[\s,.!]*(?:actually|i do mind|i do|i would mind|i would|i'd mind))*[\s,.!]*")      # (f1116) asked if they mind
 REFUSES = re.compile(rf"\b(?:{_alt('refuses')})\b")
 
 
@@ -105,6 +109,11 @@ def beside_somebody(line: str) -> bool:
     return any((m := STAYS.match(c.strip())) and BESIDE.search(c.strip(), m.end()) for s in SENTENCE.findall(QUOTED.sub(" ", _low(line))) for c in CLAUSE.split(s))
 
 
+def aloud(line: str) -> bool:
+    """(f1116) Whether anything is said in quotes in this line."""
+    return bool(QUOTED.search(line))
+
+
 def rises(line: str) -> bool:
     """Whether the character gets up in this line."""
     return any(RISES.match(c.strip()) for c in CLAUSE.split(QUOTED.sub(" ", _low(line)).replace(".", ",")))
@@ -114,42 +123,61 @@ def hushes(line: str, forms=()) -> bool:
     """(f1095) Whether the character asks in this line to be left alone, or for no talk: (f1108) in a clause that asks that and nothing else.
     `forms`: what the people here are called by."""
     names = "|".join(re.escape(f.lstrip("~")) for f in sorted(forms, key=len, reverse=True)) or "(?!)"
-    ask = re.compile(rf"(?:(?:{_alt('hush_after')}|{names})\s+)*(?:{'|'.join(R['hushes'])})(?:\s+(?:{'|'.join(R['hush_with'])}|{names}))*")
-    return any(ask.fullmatch(" ".join(re.sub(r"[^\w' ]+", " ", c).split())) for s in SENTENCE.findall(_low(line)) for c in CLAUSE.split(s))
+    asks = lambda key: re.compile(rf"(?:(?:{_alt('hush_after')}|{names})\s+)*(?:{'|'.join(R[key])})(?:\s+(?:{'|'.join(R['hush_with'])}|{names}))*")
+    return any(asks("hushes").fullmatch(_plain(c)) for s in SENTENCE.findall(_low(line)) for c in CLAUSE.split(s)) or bool(asks("hushes_alone").fullmatch(_plain(_low(line))))
 
 
-def asked(words: str) -> str:
-    """The sentence of a person's words that asks somebody to stay with them, "" when none does. (f1101) A clause of it asks that and nothing else."""
-    sentences = [s.strip() for s in re.findall(r"[^.!?]+[.!?]*", _low(words))]
-    for sentence, after in zip(sentences, [*sentences[1:], ""]):
-        if any(ASKS.fullmatch(" ".join(re.sub(r"[^\w' ]+", " ", c).split())) for c in CLAUSE.split(sentence)):
-            return f"{sentence} {after}" if re.fullmatch(R["asks_length"], CLAUSE.split(after)[0].strip(" .!?")) else sentence      # "Sit. Half an hour, before you go anywhere."
+def _plain(clause: str) -> str:
+    """The words of a clause, and nothing between them."""
+    return " ".join(re.sub(r"[^\w' ]+", " ", clause).split())
+
+
+def _asking(clause: str) -> str:
+    """The part of a clause that asks somebody to stay, "" when none does: (f1101) that and nothing else, (f1116) but for when or why it is asked. "Wait
+    a minute" asks nobody to sit down."""
+    for part in (clause, *(clause[:m.start()] for m in TAIL.finditer(clause))):
+        if ASKS.fullmatch(part):
+            return "" if A_MOMENT.search(part) and not WITH_US.search(part) and re.search(rf"\b(?:{_alt('asks_less')})\b", part) else part
     return ""
 
 
-def takes_up(line: str, words: str = "") -> bool:
-    """Whether a line says yes to being asked to stay, in these `words`: the sentence that asked (asked), and no other of theirs (f1101). It does it, or
-    says yes and nothing else but what goes with that: one that goes on to anything of its own ("Okay, let's go home and rest") has not. (f1094) Asked if
-    they mind, "not at all" is a yes, and so is a bare no; and (f1101) a yes to that is none."""
-    low = re.sub(r"\b(?:sure |yes |okay )?why not\b\??|\bdon't mind if i do\b", "yes", _low(line))
-    if re.search(r"\bmind if\b", _low(words)):
-        minds, low = re.match(r"(?:yes|yeah|aye|i do)\b", low), "yes" if low.strip(" .!") == "no" else MINDS.sub("yes ", low, count=1)
-        if minds:
+def asked(words: str, answered: bool = False) -> str:
+    """What in a person's words asks somebody to stay with them, "" when nothing does: (f1116) the clause that does, the one with a length when there are
+    two, and a length that follows by itself ("Sit. Half an hour, before you go anywhere."), so that no other time they speak of is taken for it.
+    `answered`: for a bare yes, which answers the last thing asked: "" when they went on to ask something else."""
+    sentences = [s.strip() for s in re.findall(r"[^.!?]+[.!?]*", _low(words))]
+    clauses = [(n, _plain(c)) for n, s in enumerate(sentences) for c in CLAUSE.split(s) if _plain(c)]
+    found = [(n, f"{one} {after}" if re.fullmatch(R["asks_length"], after) else one)
+             for (n, c), (_, after) in zip(clauses, [*clauses[1:], (0, "")]) if (one := _asking(c))]
+    if not found or answered and any(s.endswith("?") for s in sentences[found[-1][0] + 1:]):
+        return ""
+    return next((x for _, x in found if LENGTH.search(x)), found[0][1])
+
+
+def takes_up(line: str, words: str = "", forms=()) -> bool:
+    """Whether a line says yes to being asked to stay, in these `words` (asked) of a person called by one of `forms`. (f1101) It does it, or says yes and
+    nothing else but what goes with that and (f1116) what they asked, said back: one that goes on to anything of its own ("Okay, let's go home and rest",
+    "Okay, you rest") has not. (f1094) Asked if they mind, "not at all" is a yes, and so is a bare no; a bare yes to that is none."""
+    low, asks = re.sub(r"\b(?:sure |yes |okay )?why not\b\??|\bdon't mind if i do\b", "yes", _low(line)), _low(words)
+    if MINDING.search(asks):
+        if OBJECTS.fullmatch(low):
             return False
+        low = "yes" if low.strip(" .!") == "no" else MINDS.sub("yes ", low, count=1)
+    low = re.sub(rf"\b(?:{'|'.join([_alt('courtesies'), *(re.escape(f.lstrip('~').lower()) for f in sorted(forms, key=len, reverse=True))])})\b", " ", low)
     if REFUSES.search(low) or low.endswith("?"):
         return False
     if not A_MOMENT.search(low):                            # (f1103) "Yes, five minutes": the length is theirs to say
         low = LENGTH.sub(" ", low)
-    rest = set(re.findall(r"[a-z']+", ACCEPTS.sub(" ", low))) - {*R["small"], *R["names"]}
+    rest = set(re.findall(r"[a-z']+", ACCEPTS.sub(" ", low))) - {*R["small"], *R["names"], *({*_plain(asks).split()} - {"you", "your", "me"})}
     return stays(line) or bool(ACCEPTS.search(low)) and not rest
 
 
 def problems(rules: dict) -> list[str]:
     """What is wrong with company.yaml."""
     out = [f"company.yaml {k}: needs its words" for k in WORDS if not (isinstance(rules.get(k), list) and rules[k] and all(isinstance(w, str) and w.strip() for w in rules[k]))]
-    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hush_with") for p in rules.get(k) or ()), ("asks_length", rules.get("asks_length") or "(")]:
+    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with") for p in rules.get(k) or ()), ("asks_length", rules.get("asks_length") or "(")]:
         try:
             re.compile(str(pattern))
         except re.error as e:
             out.append(f"company.yaml {key}: '{pattern}' is no pattern ({e})")
-    return out + [f"company.yaml {k}: needs a whole number of at least 1" for k in ("minutes", "lasts") if type(rules.get(k)) is not int or rules[k] < 1]
+    return out + [f"company.yaml {k}: needs a whole number of at least 1" for k in ("minutes", "lasts", "hushes_kept") if type(rules.get(k)) is not int or rules[k] < 1]

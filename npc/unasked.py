@@ -354,7 +354,8 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
 def question(moment: Moment, passage: str, minute: int) -> dict:
     """What stands open to the character a moment was said to: the question it had, {} when it had none or the words never asked it."""
     asks = moment.asks
-    return dict(id=asks.id, what=asks.what, keeps=asks.keeps, minute=minute, **({"deeds": asks.deeds} if asks.deeds else {})) if asks and asks not in left_out(moment, passage) else {}
+    aloud = next((s.strip() for s in reversed(re.findall(r"[^.!?]+[.!?]*", voiced.words(passage))) if "?" in s), "")      # (f1116) as they put it
+    return dict(id=asks.id, what=asks.what, keeps=asks.keeps, minute=minute, **({"deeds": asks.deeds, "aloud": aloud} if asks.deeds else {})) if asks and asks not in left_out(moment, passage) else {}
 
 
 def open_to(seen, minute: int) -> dict:

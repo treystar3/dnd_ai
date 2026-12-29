@@ -140,6 +140,18 @@ def _with_you(clause: str, sentence: str, left: bool = False, told: bool = False
     return out
 
 
+def _named(pattern: str, held: list[str]) -> str:
+    """(f1117) A pattern of the table with its {thing}: "it", or one of the things they hold, called by its name."""
+    things = "|".join(re.escape(x) for x in held if x != "it") or "(?!)"
+    return pattern.replace("{thing}", rf"(?:it|them|(?:the|this|that) (?:{things})s?)")
+
+
+def _says_take(said: str, held: list[str]) -> bool:
+    """(f1117) Whether they tell you to take what they hold, in a clause of its own."""
+    take = re.compile(_named(_T()["says_take"], held), re.I)
+    return any(take.fullmatch(" ".join(re.findall(r"[\w']+", c))) for c in re.split(r"[^\w\s']+|\b(?:and|then|but)\b", said.replace("’", "'")))
+
+
 def _clauses(text: str) -> list[tuple[str, str]]:
     plain = re.sub(rf"\b({'|'.join(_T()['like'])}),(?= \w)", r"\1", " ".join((text or "").replace("’", "'").split()))      # "a small, heavy key"
     return [(c, s) for s in re.split(r"(?<=[.!?])\s+", plain) for c in _CLAUSE.split(s) if c.strip()]
@@ -149,10 +161,11 @@ def passed(action: str, gift: str = "", said: str = "") -> list[str]:
     """Every thing that passes between them and you in what they do, with what is `said` beside it. "it" is the thing the clause before took hold of; else the gift;
     else the nearest thing named before that; "it" when nothing says."""
     out, rows, packed = [], _clauses(action), set(_T()["packed"])
-    told = bool(re.search(_T()["says_take"], said.replace("’", "'"), re.I))
+    held = [x for c, _ in rows for x in _things(_tokens(c))[0]]
+    told, lets_go = _says_take(said, held), re.compile(_named(_T()["lets_go"], held), re.I)
     for n, (clause, sentence) in enumerate(rows):
         after = " ".join(dict.fromkeys([sentence[max(sentence.find(clause), 0):], *(s for _, s in rows[n + 1:n + 3])]))
-        near = _with_you(clause, sentence, told or bool(re.search(_T()["lets_go"], after, re.I)), told)
+        near = _with_you(clause, sentence, told or bool(lets_go.search(after)), told)
         for thing in near:
             out += _meant([c for c, _ in rows[:n]], head(gift)) if thing == "it" else [thing]
         wrapped = packed & set(_tokens(sentence if near or re.search(r"\bfor you\b", clause, re.I) else clause)) and re.search(r"\b(?:for|to|beside|with|under) you", clause, re.I)

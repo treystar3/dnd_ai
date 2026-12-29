@@ -43,7 +43,7 @@ from engine import act                                                          
 for kind in ("look", "other"):
     with patch.object(act, "act", lambda *a, **k: "success"):
         went, now, got = spent(f"I sit down by {trade} and whittle a stick", kind=kind)
-    check(f"...and something done beside them, read as {kind}: that, and company with no quiet stretch in it", now.get("with") == clerk.id and now["quiet"] == 0, (went, now))
+    check(f"...and something done beside them, read as {kind}: that, and (f1116) a quiet stretch with them, for nothing was said", now.get("with") == clerk.id and now["quiet"] == 1, (went, now))
 went, now, got = spent(f"I sit down by {trade} and whittle a stick", kind="other")
 check("...what could not be settled has put nobody anywhere", not now, now)
 with patch.object(type(ws), "rest_barred", lambda self: True):

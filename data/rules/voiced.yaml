@@ -153,8 +153,10 @@ passing:
   held_by: [over, above, against, beside, near]      # (f1100) a thing held so is in their hand still
   # (f1100) and one held out here is held out for themselves: said of the holding, and not of somebody else in the sentence (f1106)
   own_place: "\\b(?:level with|against|beside|next to) (?:his|her|their) own\\b|\\bover the (?:fire|flames?|coals|water|edge)\\b|\\baway from you\\b"
-  lets_go: "\\b(?:lets?|letting) (?:(?:it|them|go of it|the \\w+) )?(?:go|fall|drop)\\b|\\b(?:drops|dropping|releases|releasing) (?:it|them|the \\w+)\\b|\\b(?:it|they) (?:drops?|falls?|lands?)\\b|\\blowers? (?:it|them) (?:in|into)\\b|\\b(?:until|till|and) (?:you (?:take|have|hold|grip)|your (?:fingers|hand|hands) (?:close|closes|fold|folds|curl|curls))\\b"      # (f1106) unless what they do next says that it left it
-  says_take: "\\b(?:take (?:it|them|this|that|one)|(?:it's|it is|they're|that's|this is|this one's) yours|keep (?:it|them|this)|have it|for you)\\b"      # or what they say with it
+  # (f1106) unless what they do next says that it left; (f1117) `thing`: it, or what they hold by its name, so "lets the last drop fall" lets go of nothing
+  lets_go: "\\b(?:lets?|letting) (?:go(?: of {thing})?(?!\\w| of)|{thing} (?:go|fall|drop))\\b|\\b(?:drops|dropping|releases|releasing) {thing}\\b|\\b(?:it|they) (?:drops?|falls?|lands?)\\b|\\b(?:lowers?|tips?) (?:it|them) (?:in|into)\\b|\\bopens (?:his|her|their) (?:hand|fist|fingers|grip)\\b|\\b(?:until|till|and) (?:you (?:take|have|hold|grip)|your (?:fingers|hand|hands) (?:close|closes|fold|folds|curl|curls))\\b"
+  # or what they say with it: (f1117) a clause that says that and nothing else ("Take it easy" gives nothing)
+  says_take: "(?:(?:here|there|go on|please|now|well|no|yes|just|you) )*(?:(?:take|drink|keep|have|hold|catch) (?:this|that|these|those|one|{thing})|(?:it's|it is|they're|they are|that's|this is|this one's|these are) (?:yours|for you)|for you|yours)(?: (?:now|then|all|back|with you|for me|home|please|too))*"
   gets: [take, pocket, catch, accept, get, keep, receive, find, pick, carry]
   slides: [slides, sliding, pushes, pushing, hands, handing, passes, passing, reaches, reaching, shoves, shoving]
   goes: [goes, go, ends, falls, fall, drops, drop, slips, slip, lies, lie, lands, rests, rolls, roll, waits]                          # a thing does these as well as a person
@@ -544,6 +546,7 @@ unasked:
   first: "Nobody has spoken to them just now, and they speak."
   plainly: "Put plainly, the answer has this in it: {answer}"
   had: "They have told you this already."
+  kin_kept: [dog, cat, horse, mare, pony, mule, hound]      # (f1119) and these when they are the speaker's own
   others: [mother, father, mum, mom, dad, parents, sister, brother, wife, husband, daughter, son, child, aunt, uncle, cousin, niece, nephew, grandmother, grandfather, gran, friend, woman, man, girl, boy, lady, lord, lad, lass, fellow, stranger, king, queen, prince, princess, master, mistress, teacher]     # (f1105) with every trade there is, who a line may speak of that is nobody of theirs: "My mother", "the clerk"
   plain_for: [asks_place]
   said_back: [greeting, leaving]

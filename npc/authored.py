@@ -63,11 +63,11 @@ def talks_of(npc, who: str) -> str:
 def lines_for(npc, line: str, player, seen, world, minute: int, **around) -> Own:
     """(f1055) What a person written in data has of their own to answer `line` with, said by the character whose record is `player`; `seen` is
     their regard for that character. `around`: `beside`, the fight they stand by and that character's fighter in it, and `posted`, the titles on
-    the board there that this character may take, and `talk`, what has been said in this talk. Nothing for anyone the world made."""
+    the board there that this character may take, `talk`, what has been said in this talk, and `here`, the names of whoever else is by. Nothing for anyone the world made."""
     block, reader = written_as(npc.id)
     if block is None:
         return Own()
-    return reader(line, player, seen, npc, world, minute, **around) if reader else known_lines(block, line, talk=around.get("talk", ()))
+    return reader(line, player, seen, npc, world, minute, **around) if reader else known_lines(block, line, talk=around.get("talk", ()), here=around.get("here", ()))
 
 
 PRONOUNS = {"she": "she", "her": "she", "hers": "she", "herself": "she", "he": "he", "him": "he", "his": "he", "himself": "he"}
@@ -82,22 +82,25 @@ def named(block: dict, text: str) -> list[str]:
 
 @functools.cache
 def _somebody_else() -> re.Pattern:
-    """Somebody a line speaks of by what they are, and not by a name: "my mother", "the clerk", "that old man"."""
+    """Somebody a line speaks of by what they are, and not by a name: "my mother", "the clerk", "that old man". (f1119) Not what somebody is likened to
+    or said to be ("like a good friend", "a mother to you"), nor "the woman who taught you", who may be the very one."""
     from npc import unasked
     from world.loader import authored
-    who = sorted({*unasked.U["others"], *(r.replace("_", " ").split()[-1] for r in authored().roles)}, key=len, reverse=True)
-    return re.compile(rf"\b(?:my (?:\w+ )?|(?:the|that|this|an?) (?:\w+ )?)(?:{'|'.join(who)})s?\b(?!')", re.I)
+    alt = lambda words: "|".join(sorted(words, key=len, reverse=True))
+    roles, others = {r.replace("_", " ").split()[-1] for r in authored().roles}, {*unasked.U["others"]}
+    return re.compile(rf"\b(?:my (?:\w+ )?(?:{alt(roles | others | {*unasked.U['kin_kept']})})|the (?:\w+ )?(?:{alt(roles)})|(?:that|this) (?:\w+ )?(?:{alt(roles | others)}))s?\b(?!'| (?:who|that|whose)\b)", re.I)
 
 
-def meant(block: dict, line: str, talk=(), heard=()) -> tuple[bool, str]:
+def meant(block: dict, line: str, talk=(), heard=(), here=()) -> tuple[bool, str]:
     """(f1097) (whether a line asks after somebody by "she" or "he" alone, who that is): the one of that pronoun last named in the `talk`, else
     the only one that what they have told this character (`heard`, its texts) names; "" when nobody can be meant yet, or (f1105) when the line
-    itself speaks of somebody else first ("The clerk was rude to me. What is wrong with her?")."""
+    itself speaks of somebody else first ("The clerk was rude to me. What is wrong with her?"), or (f1119) names one of those `here` or with them."""
     from npc import voiced
     by = {PRONOUNS[w] for w in voiced.level(line) if w in PRONOUNS}
     if not by or named(block, _somebody_else().sub(" ", line)):
         return False, ""
-    if (other := _somebody_else().search(line)) and re.search(rf"\b(?:{'|'.join(PRONOUNS)})\b", line[other.end():], re.I):
+    named_here = here and re.compile(rf"\b(?:{'|'.join(map(re.escape, here))})\b", re.I).search(line)
+    if (other := named_here or _somebody_else().search(line)) and re.search(rf"\b(?:{'|'.join(PRONOUNS)})\b", line[other.end():], re.I):
         return True, ""
     could = lambda text: [k for k in named(block, text) if block["people_of"][k]["is"] in by]
     last = next((who[-1] for t in reversed(list(talk)) if (who := could(t))), "")
@@ -117,7 +120,7 @@ def _unheard(row: dict) -> dict:
     return {**row, "when": {k: v for k, v in (row.get("when") or {}).items() if k != "heard"}}
 
 
-def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots: dict[str, str] | None = None, talk=()) -> Own:
+def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots: dict[str, str] | None = None, talk=(), here=()) -> Own:
     """(f861) What a person written in data knows of their own (their block's `knows`) that may bear on `line`, what was said to them: a row
     without `asked` always, and with no id; then those with it that the line may ask for, as the lines in `asked` do (engine/relevance.py
     asked_for), the nearest first, each with its id, for the reply to say whether it does. (f1055) One is asked for outright when the line is
@@ -136,7 +139,7 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     spoken_of = {*named(block, line)}
     rows = {r["id"]: r for r in block.get("knows") or () if unasked.holds(r, now or {}, told) or spoken_of & {*named(block, r["text"])} and unasked.holds(_unheard(r), now or {}, told)}
     says = {i: unasked.fill(r["text"], slots or {}) for i, r in rows.items()}
-    after, whom = meant(block, line, talk, [says[i] for i in rows if i in told])
+    after, whom = meant(block, line, talk, [says[i] for i in rows if i in told], here)
     asks = {i: [says[i], *r["asked"]] for i, r in rows.items() if "asked" in r}
     near = relevance.asked_for(line, asks)
     about = {i: {*named(block, f"{rows[i]['text']} {rows[i].get('says', '')}")} for i in asks} if after else {}

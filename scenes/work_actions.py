@@ -260,7 +260,7 @@ class WorkActions:
         theirs = kinds(state.carcasses)
         others = kinds(b for b in field.keep_bodies(state.bodies, self.minutes) if b.get("unearned")) - theirs
         named = lambda many: [k for k in sorted(many) if re.search(rf"\b(?:{re.escape(k)}|{re.escape(quests.plural(k))})\b", text.lower())]
-        due = named(others) if named(others) and not named(theirs) else sorted(others) if not theirs else []
+        due = named(others) if named(others) and not named(theirs) else sorted(others) if not theirs and not named({c.name.lower() for c in self.world.bestiary.values()}) else []
         return f"the {due[0]}" if due else ""
 
     def on_harvest(self, intent, text: str) -> None:

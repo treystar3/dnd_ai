@@ -34,31 +34,35 @@ quiet: ["(?:quietly|silently|awhile|again|too|here|there|together|still|peaceful
 
 # what a person says that asks them to stay (f1101): a clause that is one of these and no more than what goes with it (`asks_with`), so "Sit tight", "Rest
 # assured" and "Stay with the road" ask nobody to sit down. `asks_less`: these ask it only with a length or somebody named in it ("Stay back!" does not)
-asks: [sit, sit down, sit back down, sit yourself down, come and sit, come sit, come and sit down, come and rest, rest, rest yourself, take a seat, have a seat, pull up a chair, pull up a stool, take the stool, take the chair, take a stool,
+asks: [sitting, sitting down, resting, sit, sit down, sit back down, sit yourself down, come and sit, come sit, come and sit down, come and rest, rest, rest yourself, take a seat, have a seat, pull up a chair, pull up a stool, take the stool, take the chair, take a stool,
        settle down, settle in, join me, join us, keep me company, keep us company]
-asks_less: [stay, stop, wait, stay put]
+asks_less: [stay, stop, wait, stay put, staying, stopping, waiting]
 asks_length: "(?:for )?(?:a|an|the|another|half an?|one|two|three|four|five|six|ten|fifteen|twenty|thirty|\\d+|a few|a couple of) (?:little |short |good |half )?(?:while|bit|minutes?|moments?|hours?|spell|night|evening|week|days?|breather|break)"      # and how long, in it or as a sentence of its own after it
 asks_with: ["(?:down|back|here|there|awhile|too|first|now|then|please|yourself|with (?:me|us|you)|(?:by|beside|next to|near) (?:me|us|you)|(?:by|beside|near|on|in|under|at|against) (?:the|this|that|my|our|a|an) \\w+)", "(?:your|those|that) (?:\\w+ )?(?:legs?|feet|foot|bones|arms?|back|head)",
             "(?:until|till) (?:it's |it is )?(?:\\w+ )?\\w+", "if you (?:like|want|want to|can|need to|must|please|have the time)"]
 asks_after: [good, well, now, come on, come, here, then, so, and, please, just, right, there, "let's", we should, we could, we can, you should, you could, you can, "you'd better",
              "why don't you", "why don't we", do you want to, want to, would you like to, care to, will you, can we, could we, may we, shall we,
-             do you mind if we, would you mind if we, mind if we, do you mind if i, mind if i, is it all right if we, is it all right if i]
+             would you, do you mind, would you mind, do you mind if we, would you mind if we, mind if we, do you mind if i, mind if i, is it all right if we, is it all right if i]
 
 # and what takes it up, said back: one of `accepts`, and then nothing but `small` words and the thing itself, a rest or a length named (`names`):
 # (f1101) with anything else in it, or one of `refuses`, it does not
 accepts: ["yes", yeah, yep, aye, sure, okay, ok, alright, all right, of course, gladly, fine, certainly, i will, sounds good, good idea, why not,
-          "don't mind if i do", happy to, "i'd like that", i could use]
-small: [for, all, this, really, course, sounds, lovely, we, can, will, do, let, us, here, then, "that", thank, thanks, you, please, i, it, a, an, the, me, too, very, well, good, just, so, think, guess, now, if, insist, say]
+          "don't mind if i do", go ahead, happy to, "i'd like that", i could use]
+small: [for, all, this, really, course, sounds, lovely, we, can, will, do, let, us, here, then, "that", please, i, it, a, an, the, me, too, very, well, good, just, so, think, guess, now, if, insist, say]
+courtesies: [thank you, thanks, as long as you like, as long as you want, as long as you need, if you like, if you want, "you're right", you are right]     # (f1116) the only "you" in a yes: "Okay, you rest" is none
 names: [rest, sit, seat, use, legs, feet, stool, chair, fire, breather, break, while, bit, minute, minutes, moment, hour, hours, breath]
 minds: ["not at all", "no, not at all", "i don't mind", "of course not", "no, go ahead", "no problem", "go ahead", "no, of course not", "no, i don't", "no, i don't mind", "don't mind", "no, that's fine", "no, it's fine"]     # asked if they mind, a yes
 refuses: ["no", not, "can't", "won't", never, later, rather, but, instead, unless, before, "don't want", "don't need", "don't have"]
 
 # (f1095) what a character says who wants no talk just now. (f1108) A clause of the line is one of these and nothing more than what goes before it
 # (`hush_after`) and with it (`hush_with`, or their name), so "Let me be clear" and "Don't leave me alone" ask nobody for quiet
-hushes: ["(?:leave|let) me (?:alone|be|in peace)", "go away", "give me (?:some|a little|a bit of) (?:space|peace|quiet|room|time)(?: alone| to myself)?", "(?:be|stay|keep) (?:quiet|silent)", "shut up", "hush", "not another word", "no (?:more )?(?:talking|talk)",
+hushes: ["(?:leave|let) me (?:alone|be|in peace)", "go away", "give me (?:some|a little|a bit of) (?:space|peace|quiet|room|time)(?: alone| to myself)?", "not another word", "no (?:more )?(?:talking|talk)",
          "i (?:want|need|would like|would love|just want|just need|only want) (?:to be (?:left )?(?:alone|by myself|on my own)|(?:some|a little|a bit of) (?:quiet|peace|silence|space|time alone|time to myself)|(?:quiet|peace|silence)|a (?:minute|moment|while) (?:alone|to myself|of quiet))",
          "i'd like (?:to be (?:left )?alone|some (?:quiet|peace|silence|time alone|time to myself))", "i (?:don't|do not|really don't) (?:want|feel like|want any|feel like any|need) (?:to |a |any )?(?:talk|talking|company|speak|speaking|chat|chatting|conversation)(?: about it| about this| about that)?",
          "i'm not in the mood (?:to|for) (?:a |any )?(?:talk|talking|chat|chatting|speak|company|conversation)", "(?:i'd|i would) rather (?:not talk|not speak|be alone|be left alone|sit in silence|sit quietly|be quiet)(?: about it)?",
-         "(?:don't|do not|stop) (?:talk|talking|speak|speaking|say anything|chattering)(?: to me)?", "(?:just )?(?:sit|stay|rest|wait) (?:here )?(?:quietly|in silence|in (?:the )?quiet|without (?:talking|speaking|a word))", "not (?:talk|speak)"]
-hush_after: [can you, could you, will you, would you, please, just, "let's", can we, could we, may we, i said, i say, i tell her, i tell him, i tell them, i ask her to, i ask him to, i ask them to, now, then, so, okay, ok, well, look, sorry, hey]
+         "(?:don't|do not|stop) (?:talk|talking|speak|speaking|say anything|chattering)(?: to me)?", "not (?:talk|speak)"]
+# (f1116) and these when the line says nothing more: "Keep quiet, there's something in the trees" is about the trees
+hushes_alone: ["(?:be|stay|keep) (?:quiet|silent)", "shut up", "hush", "quiet", "silence", "(?:just )?(?:sit|stay|rest|wait) (?:here )?(?:quietly|in silence|in (?:the )?quiet|without (?:talking|speaking|a word))"]
+hushes_kept: 12                         # so many people at most, the last asked
+hush_after: [can you, could you, will you, would you, please, just, "let's", can we, could we, may we, i said, i say, i tell, i ask, to, i tell her, i tell him, i tell them, i ask her to, i ask him to, i ask them to, now, then, so, okay, ok, well, look, sorry, hey]
 hush_with: ["for (?:a|the) (?:\\w+ )?(?:\\w+)", "a (?:bit|while|minute|moment|little|second)", "for now", "right now", "just now", now, please, tonight, today, awhile, okay, "will you", "would you", "can you", "again", "then", "about it"]

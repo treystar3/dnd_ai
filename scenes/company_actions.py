@@ -28,6 +28,11 @@ class CompanyActions:
         out = {n.id: ([*named.get(n.id, ()), *addressing.forms_of(n, who)], entities.GENDER.get(n.gender, "they")) for n in self.present}
         return out | {pid: (named.get(pid, ()), rules.pronoun_of(m)) for pid, m in self.company_hires(who).items()}
 
+    def names_by(self, who: str, but: str) -> list[str]:
+        """(f1119) What everyone where the character `who` stands is named, by each of their names, the companions with them too, and not this one person."""
+        people = [n.name for n in self.present if n.id != but] + [m["name"] for m in self.company_hires(who).values()]
+        return sorted({w for name in people for w in name.split() if w[:1].isupper() and len(w) > 2})
+
     def sits_with(self, who: str, line: str, read: str = "") -> tuple[str, str]:
         """(whom this line sits with, by id, and engine/company.py's ONLY or ALSO); ("", "") for nobody. Of several it may mean, the one the
         reader named, else the one being spoken with; else nobody."""
@@ -47,29 +52,44 @@ class CompanyActions:
             return "", ""
         return self.partner.id, self.convo[-1][1] if self.convo and self.convo[-1][0] == self.partner.name else ""
 
-    def asked_to_stay(self) -> tuple[str, str]:
-        """(who has just asked the character to stay with them, by id, and the sentence that did); ("", "") when the last thing said did not."""
+    def asked_to_stay(self, answered: bool = False) -> tuple[str, str]:
+        """(who has just asked the character to stay with them, by id, and the words that did); ("", "") when the last thing said did not. (f1116) One
+        written in data who has just asked a question that a wait answers has asked it, however they put it. `answered`: as a bare yes takes it."""
+        from engine import public_identity, regard
+        from npc import unasked
         pid, words = self.spoken_with()
-        return (pid, one) if pid and (one := company.asked(words)) else ("", "")
+        if (npc := next((n for n in self.present if n.id == pid), None)) and "wait" in (
+                q := unasked.open_to(regard.of(npc, public_identity.face_of(self, self.acting)), self.minutes)).get("deeds", {}) and q.get("aloud") and q["aloud"] in words:
+            return pid, company.asked(q["aloud"]) or q["aloud"]
+        return (pid, one) if pid and (one := company.asked(words, answered)) else ("", "")
 
     def keeping_company(self, text: str, plan: list) -> list | None:
         """The repair: a line that does nothing but sit with somebody, or sits down once asked to, is one wait with them. (f1102) Where nobody may
-        rest it is left as it was read; so is one read as said to somebody else, unless it tells what the character does ("Stay with the clerk")."""
-        if self.combat or not plan or any(a.kind not in READ_AS for a in plan) or self.rest_barred():
+        rest it is left as it was read; so is one read as said to somebody else, unless it tells what the character does ("Stay with the clerk").
+        (f1116) In a line that does something more, the wait it was read with is spent with whom it sits with, and every other step stands."""
+        if self.combat or not plan or self.rest_barred():
             return None
-        read = next((a.target for a in plan if a.target), "")
+        waits = next((a for a in plan if a.kind == "wait"), None)
+        read = next((a.target for a in ([waits] if waits else plan) if a.target), "")
         pid, how = self.sits_with(self.acting, text, read)
-        to = next((a.target for a in plan if a.kind == "talk"), "")
-        if to and pid and to != pid and to in self.company_here(self.acting) and not company.told(text):
+        if how != company.ONLY and not (not how and company.stays(text) and (pid := self.asked_to_stay()[0])):
+            called = waits and not how and waits.target in self.company_here(self.acting) and company.beside_somebody(text)      # by a name of the reader's own
+            if waits and (with_ := waits.target if called else pid):
+                waits.target = waits._beside = with_
+                return plan
             return None
-        if how != company.ONLY:
-            called = plan[0].kind == "wait" and read in self.company_here(self.acting) and company.beside_somebody(text)     # by a name of the reader's own
-            pid = "" if how else read if called else self.asked_to_stay()[0] if company.stays(text) else ""
-        if not pid:
+        to = next((a.target for a in plan if a.kind == "talk"), "")
+        if any(a.kind not in READ_AS for a in plan) or to and to != pid and to in self.company_here(self.acting) and not company.told(text):
             return None
         step = plan[0]
         step.kind, step.target, step.speech, step._beside = "wait", pid, "", pid
         return [step]
+
+    def nothing_said(self, text: str, step) -> bool:
+        """(f1116) Whether nothing is said to anybody in the stretch this step is: by any step of the line, or in quotes; what comes after an answer, a
+        step the line itself did not hold, is a stretch of its own."""
+        plan = self.plan_now or ()
+        return not any(a is step for a in plan) or not company.aloud(text) and not any(a.kind == "talk" for a in plan)
 
     def company_minutes(self, pid: str) -> int:
         """(f1103) How long a line that names no length sits with this person: as long as they have just asked for, else a few minutes."""
@@ -114,20 +134,20 @@ class CompanyActions:
         """The character `who` has asked this person for quiet, or has spoken to them again."""
         me = self.player_of(who)
         if pid and quiet != (pid in me.hushed):
-            me.hushed = {**{k: v for k, v in me.hushed.items() if k != pid}, **({pid: self.minutes} if quiet else {})}
+            me.hushed = dict([*((k, v) for k, v in me.hushed.items() if k != pid), *([(pid, self.minutes)] if quiet else [])][-company.R["hushes_kept"]:])
             self.save_company(who)
 
     def company_words(self, who: str) -> list[str]:
         """What everybody here is called by."""
         return [f for forms, _ in self.company_here(who).values() for f in forms]
 
-    def company_quiet(self, who: str, text: str) -> None:
+    def company_quiet(self, who: str, text: str, step) -> None:
         """(f1095) A quiet stretch with somebody is over. The one person written in data who has something of her own to say of it (the mentor) may,
         and to nobody who has asked her for quiet: (f1111) nor to one who has not, with somebody by who has. It goes with the sitting it is of."""
         if company.hushes(text, self.company_words(who)):
             self.hush(who, self.company_of(who).get("with", ""), True)
         now = self.company_of(who)
-        if now.get("with") != mentor.ID:
+        if now.get("with") != mentor.ID or not self.nothing_said(text, step):
             return
         sit = [cid for cid in self.mentor_together(who) if self.company_of(cid).get("with") == mentor.ID]
         if any(mentor.ID in self.player_of(cid).hushed for cid in sit):
@@ -186,13 +206,21 @@ class CompanyActions:
         return intent.target if intent.target and intent.target in self.company_here(self.acting) else self.spoken_with()[0]
 
     def company_also(self, intent, text: str) -> None:
-        """(f1102) After a step that goes on beside somebody: a line that sat down with them and did some small thing as well has sat down."""
+        """(f1102) After a step that goes on beside somebody: a line that sat down with them and did some small thing as well has sat down, (f1116) and
+        when it said nothing to anybody, that was a quiet stretch with them."""
         from engine import operation
         if self.combat or self.halted or intent.kind not in READ_AS or not operation.stood():
             return
         pid, how = self.sits_with(self.acting, text, intent.target or "")
-        if how == company.ALSO and self.company_of(self.acting).get("with") != pid:
-            self.keep_company(self.acting, pid, quiet=False)
+        if how != company.ALSO or intent.kind == "wait" or intent.kind == "talk":
+            return
+        quiet, new = self.nothing_said(text, intent), self.company_of(self.acting).get("with") != pid
+        if quiet or new:
+            self.keep_company(self.acting, pid, quiet=quiet)
+        if new:
+            self.answered_by_deed(self.acting, "wait", *(n for n in self.present if n.id == pid))
+        if quiet:
+            self.company_quiet(self.acting, text, intent)
 
     def company_said(self, intent, text: str, asked: tuple[str, str]) -> None:
         """After a talk: a line that sat down as it spoke has, and one that said yes to staying (`asked`, asked_to_stay's before the talk) does,
@@ -203,7 +231,7 @@ class CompanyActions:
             return
         if self.sits_with(who, text, pid) == (pid, company.ALSO):
             self.keep_company(who, pid, quiet=False)
-        elif asked[0] == pid and company.takes_up(self.words_said(intent, text), asked[1]):
+        elif asked[0] == pid and company.takes_up(self.words_said(intent, text), asked[1], self.company_here(who)[pid][0] if pid in self.company_here(who) else ()):
             said = self.words_said(intent, text)
             step = intent.model_copy(update={"kind": "wait", "target": pid, "speech": ""})
             step._beside = pid
