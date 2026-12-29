@@ -633,7 +633,7 @@ class PartyActions:
                 return False
             opening, crossed, k = False, False, end
             while k < n and (w[k] in stops or w[k] in self.TAG_JOINS):
-                crossed, k = crossed or w[k] in stops, k + 1
+                crossed, k = w[k] in stops, k + 1        # (f1062) a comma opens said words only where the part starts at it
         return True
 
     def own_deed(self, clause: str, who: str = "") -> bool:

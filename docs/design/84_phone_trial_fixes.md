@@ -11,7 +11,8 @@ check and goals review, are in the same folder. Code lines are at `d2f2b3b`.
 - **f910:** a remark is written from a moment now, not from `talk_request`, so it is not told what is owed; Maren speaks as a townsperson does (doc 87), so she is told it now.
 - **f911:** the page check it leaned on (`CustodyPage`) left main with the Stage 0 cuts. What came of a heal is one line in RIGHT NOW; nothing checks the words that come back. When no words come back, no stock line stands in.
 - **f913:** the quotation marks are dropped: the speech card of f1051, which the owner chose later, shows words without them. A bracketed deed at the head or end of a line is still split off, into the card's round brackets.
-- **f914:** the part about Maren's own talk path went with that path.
+- **f914:** the part about Maren's own talk path went with that path. A review found it kept "I nod, and climb." as talk; f1062 sends a
+  last word after ", and" to the reader ("I nod, climb." is still kept as talk).
 - **f919:** a key item named whole is found first (f1058's `named_key`), then by the stricter match.
 
 Every feature is one feature with its own test in tools/sim, named by the fault it catches and run on a case other than the one
