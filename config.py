@@ -1,13 +1,8 @@
 MODEL = "gemma4-12b-bb722270"                 # (f527) the chat model's GGUF id: its file's stem, name and sha prefix, pinned in data/runtime/server.yaml
 THINK = False
-LOCAL_JOURNEY_AUTHORITY = __import__("os").environ.get("DND_LOCAL_JOURNEY_AUTHORITY", "") == "1"  # (c183) Compare chosen travel with a route mentioned in speech.
-SCOPED_JOURNEYS = __import__("os").environ.get("DND_SCOPED_JOURNEYS", "") == "1"  # (c183) Admit only independently bound travel policies.
-SPOKEN_DESTINATIONS = __import__("os").environ.get("DND_SPOKEN_DESTINATIONS", "") == "1"  # (c183) Bind a journey to the actor's preceding conversation.
 PACK_OBSERVATION = __import__("os").environ.get("DND_PACK_OBSERVATION", "") == "1"  # (c190) An inventory inspection uses this character's actual pack.
-RESOLVED_JOURNEY_SEQUENCE = __import__("os").environ.get("DND_RESOLVED_JOURNEY_SEQUENCE", "") == "1"  # (c183) Link a departure to this actor's completed wait.
 PERCEPTION_SUBJECT_AUTHORITY = __import__("os").environ.get("DND_PERCEPTION_SUBJECT_AUTHORITY", "") == "1"  # (c189) Retain the subject of a perception check in its narration.
 IMPROVISED_EFFECT_CHOICES = __import__("os").environ.get("DND_IMPROVISED_EFFECT_CHOICES", "") == "1"  # (c181) Preview the scoped choices pending owner wording review.
-REGISTERED_OPENING = __import__("os").environ.get("DND_REGISTERED_OPENING", "") == "1"  # (c183) Enroll authored passage positions in the physical ruling trial.
 OWNED_ACT_AUTHORITY = __import__("os").environ.get("DND_OWNED_ACT_AUTHORITY", "") == "1"  # (c187) Ground an improvised act's existing possessions before keeping its outcome.
 OWNED_ACT_SEMANTIC = __import__("os").environ.get("DND_OWNED_ACT_SEMANTIC", "") == "1"  # (c187) Compare source-bound material roles with the ownership wording trial.
 SELLER_PRODUCT_FACTS = __import__("os").environ.get("DND_SELLER_PRODUCT_FACTS", "") == "1"  # (c188) Keep a public product answer when its draft price is rejected.

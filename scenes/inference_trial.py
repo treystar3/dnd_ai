@@ -15,7 +15,6 @@ class Trial:
     primary: Callable
     checkout: Callable | None
     owner: object | None
-    journey: Callable | None = None
     posted_checkout: Callable | None = None
     final_scope: Callable | None = None
 
@@ -31,8 +30,8 @@ def _owner():
 
 
 @contextmanager
-def use(scene, words, primary, checkout=None, journey=None, posted_checkout=None, *, final_scope=None):
-    trial = Trial(scene, scene.acting, words, primary, checkout, _owner(), journey, posted_checkout, final_scope)
+def use(scene, words, primary, checkout=None, posted_checkout=None, *, final_scope=None):
+    trial = Trial(scene, scene.acting, words, primary, checkout, _owner(), posted_checkout, final_scope)
     token = _active.set(trial)
     try:
         yield

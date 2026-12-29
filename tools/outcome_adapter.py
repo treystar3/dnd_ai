@@ -31,8 +31,7 @@ def guarded_wait_duration(source, condition, now):
 
 
 def lower(ws, reading, refs):
-    import config
-    from engine import clock, features, inventory
+    from engine import clock, inventory
 
     actions = []
     for deed in reading.deeds:
@@ -41,7 +40,7 @@ def lower(ws, reading, refs):
         listener = refs.get(deed.listener, {})
         if deed.who != "self" or deed.timing not in {"now", "conditional"}:
             raise ValueError("this actor and timing have no equivalent ordinary action")
-        if deed.timing == "conditional" and effect not in {"walk", "acquire", "bid"}:
+        if deed.timing == "conditional" and effect not in {"acquire", "bid"}:
             raise ValueError("no enrolled authority for this conditional effect")
         if listener and listener["kind"] != "person":
             raise ValueError("the nominated listener is not a person")
@@ -57,24 +56,10 @@ def lower(ws, reading, refs):
             else:
                 action = dict(kind="buy" if effect == "acquire" else "haggle", target=ref["seller"],
                               ware=ref["id"], count=deed.amount or 1)
-        elif effect == "walk" and ref.get("kind") == "place" and (config.LOCAL_JOURNEY_AUTHORITY or
-                config.SCOPED_JOURNEYS and getattr(reading, "_program", None)):
-            action = dict(kind="move", destination=ref["id"])
-        elif effect == "directions" and ref.get("kind") == "place" and config.LOCAL_JOURNEY_AUTHORITY:
-            target = listener.get("id") or (ws.partner.id if ws.partner and ws.partner in ws.present else "")
-            if not target:
-                raise ValueError("no grounded listener for the route question")
-            action = dict(kind="talk", target=target, speech=deed.words)
         elif effect in {"address", "service"} and (listener or ref).get("kind") == "person":
             if ref and listener and ref["id"] != listener["id"]:
                 raise ValueError("two different listeners nominated")
             action = dict(kind="talk", target=(listener or ref)["id"], speech=deed.words)
-        elif effect in {"operate", "inspect"} and ref.get("kind") == "feature" and config.REGISTERED_OPENING:
-            if effect == "operate":
-                part, _ = features.resolve(ws, ref["id"], ws.player_of(ws.acting).location)
-                if not part or not features.operable(part):
-                    raise ValueError("no registered state transition owner for this feature")
-            action = dict(kind="other" if effect == "operate" else "look", target=ref["id"])
         elif effect == "wait" and not ref:
             from scenes import journey_motion
             duration = clock.sourced_wait(deed.words, deed.words, ws.minutes)
@@ -168,8 +153,6 @@ def installed(ws, declaration, records, mode, *, recover_checkout=False, posted_
         record.update(origin=component, lowered=[a.model_dump(exclude_defaults=True) for a in proposal.actions])
         if nominate:
             nominate(reading, refs, record)
-        if nominate_route:
-            nominate_route(reading, record)
         if nominate_posted:
             nominate_posted(reading, refs, record)
         return proposal
@@ -178,10 +161,6 @@ def installed(ws, declaration, records, mode, *, recover_checkout=False, posted_
     if recover_checkout:
         from tools import checkout_recovery
         nominate, review = checkout_recovery.callbacks(ws, declaration)
-    nominate_route = journey = None
-    if mode in {"routes", "composed"}:
-        from scenes import route_policy
-        nominate_route, journey = route_policy.callbacks(ws, declaration)
     from tools import posted_checkout as checkout
     nominate_posted, posted = checkout.callbacks(ws, declaration, allow_checkout=posted_checkout)
 
@@ -196,5 +175,5 @@ def installed(ws, declaration, records, mode, *, recover_checkout=False, posted_
         record["withheld_condition"] = condition
         return "Ask whether the player wants to wait now or only after the stated condition is met."
 
-    with inference_trial.use(ws, declaration, read, review, journey, posted, final_scope=final_scope):
+    with inference_trial.use(ws, declaration, read, review, posted, final_scope=final_scope):
         yield

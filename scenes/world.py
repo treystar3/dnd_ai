@@ -2425,11 +2425,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from scenes import material_declaration
         if getattr(plan[i], "road_option", ""):
             return True  # (c210) A misread choice must not run another rule's preparation.
-        if config.LOCAL_JOURNEY_AUTHORITY and plan[i].kind == "move":
-            from scenes import local_journey
-            local_journey.bind_dispatch(self, i, plan, text)
-            if getattr(plan[i], "_local_route_blocked", False):
-                return True
         if material_declaration.blocked(self, plan[i]):
             return True
         if getattr(plan[i], "_named", "") is None:
@@ -3685,24 +3680,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             counter = posted or counter_occurrence.coalesce(self, text, plan)
         pack_read = len(plan) == 1 and getattr(plan[0], "_pack_viewer", None) == self.acting
         material = plan if pack_read else counter
-        journey = None
-        if (config.LOCAL_JOURNEY_AUTHORITY or config.SCOPED_JOURNEYS) and material is None and not asked:
-            from scenes import local_journey
-            trial = inference_trial.current(self, text)
-            if config.SCOPED_JOURNEYS and not config.LOCAL_JOURNEY_AUTHORITY:
-                from scenes import scoped_journey
-                journey = scoped_journey.prepare(self, text, plan, trial)
-            elif trial and trial.journey:
-                journey = trial.journey(self, text, plan)
-            if journey is None and config.LOCAL_JOURNEY_AUTHORITY:
-                journey = local_journey.prepare(self, text, plan)
-            if journey == []:
-                self.handled(text, "interpret", raw=raw_plan, final=[], audit="local_journey_unresolved",
-                             interpreter=list(self.interpret_calls))
-                self.ask_back("audit_unsure", text, "Ask which local journey or conversation the player wants now.")
-                return None
-            if journey is not None:
-                material = journey
         if material == []:
             self.handled(text, "interpret", raw=raw_plan, final=[], audit="material_unresolved", interpreter=list(self.interpret_calls))
             self.ask_back("material_scope", text, "Ask about the unresolved condition, action or listener. Do not perform any proposed step.")
@@ -3716,8 +3693,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if material is not None:
             plan = material
             self.handled(text, "interpret", raw=raw_plan, final=[s.model_dump(exclude_defaults=True) for s in plan],
-                         audit=("pack_observation" if pack_read else "posted_checkout" if posted else "counter_occurrence"
-                                if counter else "local_journey" if journey is not None else "material_clauses"),
+                         audit="pack_observation" if pack_read else "posted_checkout" if posted else "counter_occurrence",
                          clauses=[getattr(s, "_source_clause", "") for s in plan],
                          interpreter=list(self.interpret_calls))
         else:
@@ -3807,10 +3783,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             from scenes import pack_observation
             pack_observation.show(self, self.acting)
             actor.turn_of(self).add("ran", intent.kind)
-            return
-        if getattr(intent, "_local_route_blocked", False):
-            from scenes import local_journey
-            local_journey.withhold(self, intent, text)
             return
         if held := getattr(intent, "_custody_return", None):
             from scenes import custody_return
@@ -5779,10 +5751,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import situation_parts
         situation_parts.ask(self, npc)                                   # (f545) what they need of their situation, asked of this character
         asks = self.talk_asks(npc, said)                                 # (f850) here, not in the request: asked in words, the door may open
-        if destination := getattr(intent, "_route_question", ""):
-            from scenes import local_journey
-            if route := local_journey.answer_brief(self, self.acting, npc, destination):
-                asks.append(route)
         if getattr(intent, "_return_mentioned", False):
             asks.append("The speaker merely mentioned returning something. Nothing changes hands. Respond to the rest "
                         "of their words in character.")
@@ -5899,7 +5867,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             reply.intent = "small_talk"            # nobody walks off without a word: no goodbye or dismissal in the speech, no leaving
         if not keeper_reply:
             self.convo += [("Stranger", speech), (npc.name, reply.speech)]
-        if keeper_reply or seller_publication or config.INVESTIGATION_EVIDENCE or config.SPOKEN_DESTINATIONS or config.SCOPED_JOURNEYS:
+        if keeper_reply or seller_publication or config.INVESTIGATION_EVIDENCE:
             self._conversation_origin = (self.acting, self.player_of(self.acting).location, npc.id)
         if note_due and reply.journal_note.strip():
             kept = self.store.load_npc(npc.id)            # (f986) the reply is saved already: only the note is added to the saved person
@@ -7054,10 +7022,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if hit:
                 break
         minutes = waited
-        if getattr(intent, "_sequence_interval", False):
-            from engine import operation
-            if op := operation.current():
-                op.result_facts["waited_minutes"] = waited
         bed = ""
         if not hit and sleeping:
             c = self.player.character

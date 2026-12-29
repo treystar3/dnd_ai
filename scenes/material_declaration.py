@@ -96,8 +96,6 @@ def conditional(text):
 
 
 def blocked(scene, step):
-    if (route := getattr(step, "_route_guard", None)) and not route.holds(scene):
-        return "The prerequisite does not hold: " + step._source_clause
     guard = getattr(step, "_material_guard", None)
     if guard:
         fact = current(scene, guard)
@@ -110,9 +108,6 @@ def blocked(scene, step):
 
 
 def withhold(scene, step, reason):
-    alternative = getattr(step, "_settle_alternative", None)
-    if alternative and alternative(scene):
-        return
     operation.not_done(reason)
     scene.refuse_for(scene.acting, reason, shown=False, needed_by_rest=True)
     if getattr(step, "_private_delivery", None):

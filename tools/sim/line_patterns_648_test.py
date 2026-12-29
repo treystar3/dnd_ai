@@ -152,7 +152,6 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                               "c182: reuse the nine existing whole-order form checks on the original submission before a listed buy can settle"),
     "scenes/purchase_declaration.py": (5, "c182: ground the lot and trailing total, verify the quoted question and order, "
                                          "and keep an unbound priced tender from purchasing an unrelated listing"),
-    "scenes/local_journey.py": (1, "c183: bind the proposed destination words to a distinct neighboring place"),
     "scenes/purchase_terms.py": (1, "c182: reject literal role markers so a customer cannot type an engine-grounded payer, seller or lot"),
     "scenes/trade_narration.py": (1, "c182: reuse the full coin-amount check on the player's cited terms before comparing the total; "
                                     "an amount alone cannot authorize a purchase"),

@@ -207,27 +207,16 @@ def change_said(e, becomes: str, lasting: bool) -> str:
     return said[:1].upper() + said[1:] + (", to last a while" if lasting else "") + "."
 
 
-def change(ws, e, becomes: str, degree: str = "success", *, minutes: int | None = None, opening=None) -> str:
+def change(ws, e, becomes: str, degree: str = "success", *, minutes: int | None = None) -> str:
     """(f395) A part made different by an attempt (features.yaml becomes): kept on the part, told on the turn. The line told, or ''."""
     from engine import ledger
     spec = F["becomes"].get(becomes)
     if e is None or spec is None:
         return ""
-    operating = becomes == "opened" and operable(e)
+    if becomes == "opened" and operable(e):
+        return ""                                    # (f1085) a door or a lid with its own position is not opened by a ruling
     said = change_description(e, becomes)
-    if operating:
-        # (c183) Moving an operable panel never removes a bar, a collapse or another cause of obstruction.
-        from engine import actor, operation, registered_opening
-        op = operation.current()
-        if (not op or not isinstance(opening, registered_opening.Opening) or not opening.authorized
-                or (op.actor, op.text, op.revision_seen, e.ref) != (opening.actor, opening.source, opening.revision, opening.ref)
-                or actor.actor_of(ws).character_id != opening.actor or not registered_opening.reachable(ws, opening.actor, e)
-                or e.data["operable"]["position"] != "closed" or not obstruction(e, ws.minutes)[0]):
-            return ""
-        e.data["operable"] = {"initial_description": e.data.get("what", ""), **e.data["operable"], "position": "open"}
-        e.data["what"] = said + "."
-    now = dict(e.data.get("now") or {}) if operating else {
-        k: u for k, u in (e.data.get("now") or {}).items() if k not in spec.get("undoes", []) and k != becomes}
+    now = {k: u for k, u in (e.data.get("now") or {}).items() if k not in spec.get("undoes", []) and k != becomes}
     hours = (spec.get("hours", 0) if minutes is None else minutes / 60) / (2 if degree == "partial" else 1)
     if spec.get("shows"):
         now[becomes] = int(ws.minutes + hours * 60) if hours else 0
@@ -236,8 +225,7 @@ def change(ws, e, becomes: str, degree: str = "success", *, minutes: int | None 
     lasting = bool(spec.get("shows") and hours)
     said += (", for a while" if lasting else "") + "."
     # (f891) the row's say is past; the present words returned are also a player line, the act's brief and the part's look
-    ledger.add("changed", ref=e.ref, name=e.name, to=becomes, say=change_said(e, becomes, lasting),
-               **({"actor": opening.actor} if operating else {"of": ws.acting}))
+    ledger.add("changed", ref=e.ref, name=e.name, to=becomes, say=change_said(e, becomes, lasting), of=ws.acting)
     return said
 
 

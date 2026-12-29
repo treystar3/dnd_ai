@@ -81,6 +81,11 @@ GONE_FILES: list[str] = [      # (f962) the action-contract pilot (c208, c209)
     "scenes/support_actions.py", "tools/sim/shared_actor_c198_test.py", "tools/sim/shared_consequence_c198_test.py",
     "tools/sim/shared_road_c198_test.py", "tools/sim/support_declaration_c198_test.py",
     "tools/sim/support_publication_c199_test.py",
+    # (f1085) the journey trials and the passage opened by a ruling (c183), and the route policy only they read (c186)
+    "engine/registered_opening.py", "scenes/journey_sequence.py", "scenes/local_journey.py", "scenes/route_policy.py",
+    "scenes/scoped_journey.py", "scenes/spoken_destination.py", "tools/sim/consequential_authority_c183_test.py",
+    "tools/sim/local_journey_authority_c183_test.py", "tools/sim/registered_opening_c183_test.py",
+    "tools/sim/route_policy_c186_test.py", "tools/sim/scoped_journeys_c183_test.py", "tools/sim/spoken_destination_c183_test.py",
     # (f1059) what filled the slots of Maren's old lines, and the tests of her old script
     "engine/slots.py", "data/rules/slots.yaml", "tools/sim/slots_836_test.py", "tools/sim/mentor_voice_test.py",
     "tools/sim/mercy_first_hunt_c114_test.py",
@@ -93,7 +98,9 @@ GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY"
                             "LODGING_AGREEMENTS", "SPOKEN_COMMITMENTS",      # (f1030)
                             "DECLARATION_READING", "SUPPORT_READING",      # (f1049)
                             "FREE_MENTOR",      # (f1059)
-                            "SHARED_CONSEQUENCES"]      # (f1050)
+                            "SHARED_CONSEQUENCES",      # (f1050)
+                            "LOCAL_JOURNEY_AUTHORITY", "SCOPED_JOURNEYS", "SPOKEN_DESTINATIONS", "RESOLVED_JOURNEY_SEQUENCE",
+                            "REGISTERED_OPENING"]      # (f1085)
 # a cut appends each saved key (kv key, record field) the removed code wrote
 GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the refusal reads it
     "action_contract", "action_program", "action_steps", "contract_pages", "contract_status", "contract_pilot",
@@ -117,13 +124,17 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
     "closure_fixture",
     # (f1050) the support's rows, its step mark, page note and page line, and the strict player rows it switched on
     "shared_support", "support_bank", "_support_choice", "support_note", "support_result", "versioned_actor_rows", "_shared_actor_rows",
+    # (f1085) the journeys' step marks, what a finished wait and a choice to stay kept, and an opened passage's old words
+    "_route_guard", "_settle_alternative", "_sequence_interval", "_route_question", "_local_route_authority", "_local_route_source",
+    "_local_route_blocked", "waited_minutes", "route_decision", "initial_description",
     # (f1059) Maren's own model tasks and her contracts; mentor_in, mentor_line and mentor_saved are left out: an older fight's row is read
     "mentor_chat", "mentor_speech", "mentor_voice", "MentorReply", "MentorLines", "MentorSpeech",
 ]
 # tools/sim test paths that write an old key on purpose (a stale-save test)
 ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py", "tools/sim/placement_save_984_test.py",
                                     "tools/sim/deed_save_985_test.py", "tools/sim/agreement_save_1030_test.py",
-                                    "tools/sim/declaration_save_1049_test.py", "tools/sim/road_save_1050_test.py"]
+                                    "tools/sim/declaration_save_1049_test.py", "tools/sim/road_save_1050_test.py",
+                                    "tools/sim/journey_save_1085_test.py"]
 
 # (f937) The one place of exclusions, from every scan below (the test itself is excluded too); each is history, not live code.
 EXCLUDED_PREFIXES = {
