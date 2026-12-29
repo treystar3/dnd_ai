@@ -465,7 +465,7 @@ def play(text, plan):
     c0 = len(CALLS)
     ws.play(text)
     stub.plan = None
-    told = [u for t, u in CALLS[c0:] if t in ("Narration", "TradePassage", "NarrationWithGesture")]
+    told = [u for t, u in CALLS[c0:] if t in ("Narration", "NarrationWithGesture")]
     return told, list(ledger.last())
 
 

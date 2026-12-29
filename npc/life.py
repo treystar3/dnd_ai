@@ -537,7 +537,6 @@ def converse(
     page_review=None,
     perceived=None,
     face: str = "",
-    seller_publication=None,
     voice=None,
     beside: tuple[str, ...] = (),
 ) -> tuple[NPCReply, list[str]]:
@@ -553,15 +552,13 @@ def converse(
     promised = brief.promised(player_text) and (said is None or bool(said.strip()))   # (f493) only when the line may make one; (f825) said
     if decision is not None:                                # (f726) decide, then speak: the words are asked for with the decision made
         return speak(npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who, pronoun,
-                     given_also, exemplars, decision, story, fair, promised, said, page_review, perceived, face, seller_publication)
+                     given_also, exemplars, decision, story, fair, promised, said, page_review, perceived, face)
     req = reply_request(perceived or npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who=who,
                         pronoun=pronoun, given_also=given_also, exemplars=exemplars, noted=noted, said=said, face=face, voice=voice, beside=beside)
     def draft(reason):
         return draft_reply(req, reason)
 
     reply = page_review.choose(draft) if page_review else in_their_part(draft, beside)
-    if seller_publication:
-        reply, _ = seller_publication.review(reply, reply)
     facts = req.facts
     if reply.they_are_clear:                                # (f1057) the word they wait on in a fight is said, never asked
         from npc import unasked
@@ -602,7 +599,7 @@ def converse(
 
 def speak(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, convo: list[tuple[str, str]], player_text: str, extra, truth_text,
           known, stance, rng, worn, house, wares, who: str, pronoun, given_also, exemplars, decision, story=None, fair=None, promised=False,
-          aloud: str | None = None, page_review=None, perceived=None, face: str = "", seller_publication=None):
+          aloud: str | None = None, page_review=None, perceived=None, face: str = ""):
     """(f726) Decide, then speak (docs/design/28_phase4_plan.md A4). The reading settles what they do with the line (decide); then
     they are asked only to say it: who they are, what is plainly around them, what was said, and last the decision in plain
     words and what they tell (npc/prompts.py speak_prompt). The answer is speech and a gesture. What the reply means is taken
@@ -639,8 +636,6 @@ def speak(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, c
 
     said = page_review.choose(draft, decision) if page_review else draft("")
     ans = page_review.spoken_answer(decision.answer) if page_review and page_review.turn_account else decision.answer
-    if seller_publication:
-        said, ans = seller_publication.review(said, ans)
     npc = speaker
     if not (page_review and page_review.turn_account):
         partings.remember(npc, player_text, said.speech)

@@ -19,7 +19,7 @@ from unittest.mock import patch
 sys.path.insert(0, ".")
 os.environ["MERAVIA_NO_SERVER"] = "1"
 SWITCHES = """PACK_OBSERVATION PERCEPTION_SUBJECT_AUTHORITY IMPROVISED_EFFECT_CHOICES
-OWNED_ACT_AUTHORITY OWNED_ACT_SEMANTIC SELLER_PRODUCT_FACTS CHECKOUT_CHOICE_SHADOW
+OWNED_ACT_AUTHORITY OWNED_ACT_SEMANTIC
 INVESTIGATION_EVIDENCE OBSERVATION_PAGE_TRIAL""".split()
 for switch in SWITCHES:
     os.environ["DND_" + switch] = "0"
@@ -327,8 +327,7 @@ def run_case(arm, scenario):
 def verify_profile():
     assert config.AUDIT_ENABLED
     assert not any(getattr(config, switch) for switch in SWITCHES)
-    off = {"inventory": ["bind_typed_trades", "bind_shop_clicks", "verify_purchase_authority"],
-           "objects": ["marker_relations"], "routines": ["arrival_visits.enabled"],
+    off = {"objects": ["marker_relations"], "routines": ["arrival_visits.enabled"],
            "reply": ["decide_then_speak"], "memory": ["recall.attributed"],
            "combat": ["move_names_zone"]}
     for name, settings in off.items():

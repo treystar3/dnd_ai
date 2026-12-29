@@ -183,18 +183,6 @@ class WorkActions:
         npc = self.worker_for(intent)
         entry = obligations.addressed(self, "work", npc) if npc else None
         job = entry.data["terms"] if entry else None
-        if inv.RULES["bind_typed_trades"]:
-            from scenes import work_barter
-            work_barter.unresolved(self, npc)
-            return
-        if job and job.get("reward"):
-            from scenes import work_barter
-            steps = work_barter.prepare(self, self.acting, text, [intent])
-            if deal := getattr(steps[0], "_work_bargain", None):
-                work_barter.handle(self, self.acting, deal, text)
-            else:
-                self.on_other(steps[0], text)
-            return
         choice = _work_chosen(text, job)
         if not choice or (intent.target and npc is None):
             from engine import failures, streams

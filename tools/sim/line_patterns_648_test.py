@@ -148,16 +148,6 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                   "c162: inspect address frames and references to an ongoing partner without treating quoted names as listeners"),
     "scenes/part_actions.py": (2, "c164: verify a proposed object reference or quoted question against the original submission; "
                                  "c189: tokenize the observer's words to bind only facts in the public setting"),
-    "engine/typed_trade.py": (16, "c132: bind the gift or listed purchase; c129: distinguish a separate deed from a condition on the exchange; "
-                              "c182: reuse the nine existing whole-order form checks on the original submission before a listed buy can settle"),
-    "scenes/purchase_declaration.py": (5, "c182: ground the lot and trailing total, verify the quoted question and order, "
-                                         "and keep an unbound priced tender from purchasing an unrelated listing"),
-    "scenes/purchase_terms.py": (1, "c182: reject literal role markers so a customer cannot type an engine-grounded payer, seller or lot"),
-    "scenes/trade_narration.py": (1, "c182: reuse the full coin-amount check on the player's cited terms before comparing the total; "
-                                    "an amount alone cannot authorize a purchase"),
-    "scenes/work_barter.py": (8, "c130: check who the worker addresses and distinguish acceptance, questions and independent labor before settling a wage"),
-    "scenes/typed_market.py": (3, "c132: disambiguate an explicitly named seller; c148: the whole question must concern the current booking's expiry; "
-                                  "c182: an amount in the customer's words identifies a price-sensitive reply even when the seller omits the coin unit"),
     "engine/arrival_people.py": (1, "c150: the addressee's observed activity can supply the referent of a question about it"),
     "engine/markers.py": (17, "c151: distinguish commitment from a proposed placement, and qualify marker inspection by name and ownership"),
     "engine/wages.py": (1, "c101: the words of the offered task matched against what the character undertakes"),

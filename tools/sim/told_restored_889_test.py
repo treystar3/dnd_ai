@@ -10,8 +10,7 @@ from the found case first:
   hungry; a healing draught at 40, 99 and 100 percent; the Symbiosis gift with every pool full (done, never "changes nothing");
   Frugal Hands' clause kept; a second character's draught raises and tells that character's pools, the first's untouched, by the
   turn and with the scene's player left the first (checklist 8);
-- an inn's meal and drink: an ale when hurt (a drink's health share is 0: nothing of health), a meal at full, by the shipping path and
-  the typed-trade one, the player's receipt word for word as before; trade_narration.purchase with and without `told`;
+- an inn's meal and drink: an ale when hurt (a drink's health share is 0: nothing of health), a meal at full;
 - a healing ability outside a fight at full and when hurt, its cost and cooldown as before, and another branch keeping its description;
 - a healer after a fight: only a hire hurt (no "the player's wounds"), the player hurt, both;
 - last, the found case: a bandage at full health.
@@ -28,9 +27,8 @@ shown = simlib.quiet_console()
 import config
 config.AUDIT_ENABLED = False                          # the reading is the plan the stub hands over: what the engine does with it is the point
 from core.models import Ability, Passive, PowerTier
-from engine import inventory as inv, ledger, money, needs, pools, world_perks
+from engine import inventory as inv, ledger, needs, pools, world_perks
 from llm.contracts import ActionIntent
-from scenes import trade_narration
 
 needs.N.update(hunger_per_hour=0, fatigue_per_hour=0, fight={"hunger": 0, "fatigue": 0})     # the meters hold still: each case sets them
 
@@ -88,7 +86,7 @@ check("...a pure function: the same answer twice, the character and the changes 
 
 # ---- the narrator's requests, as the stub receives them
 TOLD = []
-for title in ("Narration", "TradePassage"):
+for title in ("Narration",):
     real = getattr(stub, f"a_{title}")
     setattr(stub, f"a_{title}", lambda u, k, _real=real: (TOLD.append(u), _real(u, k))[1])
 
@@ -211,64 +209,32 @@ keeper = next(n for n in ws.present if n.role == "innkeeper")
 label = keeper.label(ws.acting)
 
 
-def buy(ware: str, text: str, typed: bool, **fracs) -> dict:
-    """One meal or drink bought at the inn: by a typed line through the turn on the shipping path; on the typed-trade path by the
-    purchase handler itself (a typed line there first needs a seller's quote, trade_narration_c132's way). The narrator's requests and
-    what the player read."""
-    kept = inv.RULES["bind_typed_trades"]
-    inv.RULES["bind_typed_trades"] = typed
-    try:
-        c = me()
-        c.coins = 5000
-        set_pools(c, **{"health": 1.0, "stamina": 1.0, "mana": 1.0, "hunger": 0.0, **fracs})
-        was = {p: pools.current(c, p) for p in pools.POOLS} | {"hunger": c.hunger}
-        n0 = len(shown)
-        if typed:
-            store.save_player(ws.player)
-            TOLD.clear()
-            ws.buy_ware(keeper, next(w for w in ws.wares_of(keeper) if w.id == ware), text)
-            req = list(TOLD)
-        else:
-            req = play(text, [{"kind": "buy", "ware": ware, "target": keeper.id, "count": 1, "item": "", "summary": "a purchase"}])
-        c = me()
-        now = {p: pools.current(c, p) for p in pools.POOLS} | {"hunger": c.hunger}
-        return {"req": req, "read": [t for k, t in shown[n0:] if k == "narrate"], "was": was, "now": now, "paid": 5000 - c.coins}
-    finally:
-        inv.RULES["bind_typed_trades"] = kept
+def buy(ware: str, text: str, **fracs) -> dict:
+    """One meal or drink bought at the inn by a typed line through the turn: the narrator's requests and what it changed."""
+    c = me()
+    c.coins = 5000
+    set_pools(c, **{"health": 1.0, "stamina": 1.0, "mana": 1.0, "hunger": 0.0, **fracs})
+    was = {p: pools.current(c, p) for p in pools.POOLS} | {"hunger": c.hunger}
+    req = play(text, [{"kind": "buy", "ware": ware, "target": keeper.id, "count": 1, "item": "", "summary": "a purchase"}])
+    c = me()
+    now = {p: pools.current(c, p) for p in pools.POOLS} | {"hunger": c.hunger}
+    return {"req": req, "was": was, "now": now, "paid": 5000 - c.coins}
 
 
-ware_name = {w.id: w.name for w in ws.wares_of(keeper)}
-r = buy("ale", "I buy a mug of ale.", False, health=0.5)
+r = buy("ale", "I buy a mug of ale.", health=0.5)
 fact = line_of(r["req"], "They drink")
-check("an ale when hurt (the shipping path): told what it changed, and nothing of health (a drink's health share is 0)",
+check("an ale when hurt: told what it changed, and nothing of health (a drink's health share is 0)",
       fact == "They drink: it changes nothing (stamina already full). Describe the exchange." and r["now"]["health"] == r["was"]["health"],
       (fact, r["req"][:1]))
-r = buy("meal", "I buy a hot meal.", False)
+r = buy("meal", "I buy a hot meal.")
 fact = line_of(r["req"], "They eat")
-check("a meal at full (the shipping path): told it changes nothing, both pools full, no 'feel restored'",
+check("a meal at full: told it changes nothing, both pools full, no 'feel restored'",
       fact == "They eat: it changes nothing (stamina already full, health already full). Describe the exchange."
       and not any("feel restored" in u for u in r["req"]), fact)
-r = buy("meal", "I buy a hot meal.", True)
-fact = line_of(r["req"], "They eat")
-receipt = trade_narration._receipt("purchase", seller=label, item=ware_name["meal"], amount=money.words(r["paid"])) + " You eat and feel restored."
-check("a meal at full (the typed-trade path): the narrator told what it changed",
-      fact == "They eat: it changes nothing (stamina already full, health already full).", (fact, r["req"][:1]))
-check("...and the player's receipt word for word as before", r["paid"] > 0 and any(receipt in t for t in r["read"]), (receipt, r["read"]))
-r = buy("ale", "I buy a mug of ale.", True, stamina=0.5, hunger=40)
+r = buy("ale", "I buy a mug of ale.", stamina=0.5, hunger=40)
 fact = line_of(r["req"], "They drink")
-receipt = trade_narration._receipt("purchase", seller=label, item=ware_name["ale"], amount=money.words(r["paid"])) + " You drink."
-check("an ale when worn and hungry (typed): some stamina restored and hunger eased; the receipt as before",
-      fact == "They drink: some stamina restored; hunger eased." and any(receipt in t for t in r["read"]), (fact, r["read"]))
-plain = trade_narration.purchase("the innkeeper", "a hot meal", 15, "They eat and feel restored.")
-toldp = tried(trade_narration.purchase, "the innkeeper", "a hot meal", 15, "They eat and feel restored.", told="They eat: hunger eased.")
-fifteen = money.words(15)
-check("trade_narration.purchase: without `told`, today's brief and receipt",
-      str(plain) == f"The purchase is complete. The player paid {fifteen} to the innkeeper for a hot meal. They eat and feel restored."
-      and plain.public == f"You pay the innkeeper {fifteen} for a hot meal. You eat and feel restored.", (str(plain), plain.public))
-check("...with `told`, the narrator's brief takes it and the receipt is the same",
-      str(toldp).endswith("for a hot meal. They eat: hunger eased.") and toldp.public == plain.public
-      and toldp.terms == plain.terms, (str(toldp), getattr(toldp, "public", "")))
-check("...(built)", hasattr(toldp, "public"), toldp)
+check("an ale when worn and hungry: some stamina restored and hunger eased, and it is paid for",
+      fact == "They drink: some stamina restored; hunger eased. Describe the exchange." and r["paid"] > 0, (fact, r["paid"]))
 
 # ---- a healing ability outside a fight
 c = me()

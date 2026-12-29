@@ -450,20 +450,16 @@ def field_names(schema) -> frozenset:
 
 
 # (f920's review) every module holding a record class with a joined field; gate_mends_920_test fails on one left out
-RECORDS = ("core.models", "core.rules", "engine.actions", "engine.actor", "engine.battlefield", "engine.combat",
-           "engine.damage", "engine.domain_events", "engine.effects", "engine.enchanting", "engine.holding",
-           "engine.intent_audit", "engine.inventory", "engine.items", "engine.notes", "engine.observation_answers",
-           "engine.operation", "engine.outcome_prose", "engine.owned", "engine.party_director",
-           "engine.passage_facts", "engine.pools", "engine.reply",
-           "engine.trail_writer", "engine.truth", "engine.typed_trade", "engine.ways",
-           "llm.backend", "llm.contracts", "llm.contrast_reader", "llm.observation_reading", "llm.outcome_reader",
-           "llm.route_policy_reader", "npc.models", "scenes.camp_actions", "scenes.checkout_choice",
-           "scenes.combat_scene", "scenes.custody_give", "scenes.custody_return", "scenes.inference_trial",
-           "scenes.inventory_actions", "scenes.investigation", "scenes.material_declaration",
-           "scenes.part_actions", "scenes.physical_request", "scenes.purchase_declaration",
-           "scenes.purchase_proposal", "scenes.purchase_reference", "scenes.purchase_terms", "scenes.road_reading",
-           "scenes.shop_actions", "scenes.trade_narration",
-           "scenes.typed_market", "scenes.witness_confidence", "scenes.witness_publication", "scenes.work_barter",
+RECORDS = ("core.models", "core.rules", "engine.actions", "engine.actor", "engine.battlefield",
+           "engine.combat", "engine.damage", "engine.domain_events", "engine.effects", "engine.enchanting",
+           "engine.holding", "engine.intent_audit", "engine.inventory", "engine.items", "engine.notes",
+           "engine.observation_answers", "engine.operation", "engine.outcome_prose", "engine.owned",
+           "engine.party_director", "engine.passage_facts", "engine.pools", "engine.reply",
+           "engine.trail_writer", "engine.truth", "engine.ways", "llm.backend", "llm.contracts",
+           "llm.observation_reading", "npc.models", "scenes.camp_actions", "scenes.combat_scene",
+           "scenes.custody_give", "scenes.custody_return", "scenes.inventory_actions",
+           "scenes.investigation", "scenes.part_actions", "scenes.physical_request", "scenes.road_reading",
+           "scenes.shop_actions", "scenes.witness_confidence", "scenes.witness_publication",
            "services.fight", "storage.campaign", "storage.worldrow", "ui.gui.bridge", "ui.gui.handoff",
            "ui.gui.phone", "world.loader")
 

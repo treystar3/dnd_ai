@@ -1875,37 +1875,14 @@ def reader_number_problems() -> list[str]:
             not W["min_minutes"] <= W["default_minutes"] <= W["max_minutes"]:
         bad.append("work.yaml: min_minutes, default_minutes and max_minutes, whole minutes, in that order")
     inventory = _load("data/rules/inventory.yaml") or {}
-    if not isinstance(inventory.get("bind_typed_trades"), bool):
-        bad.append("inventory.yaml bind_typed_trades: expected true or false")
     from string import Formatter
     prose_words = inventory.get("trade_prose_words")
     if not isinstance(prose_words, dict) or any(not isinstance(prose_words.get(key), str) or not prose_words[key].strip()
-                                              for key in ("connecting", "body", "movement", "exchange", "intransitive",
-                                                          "transitive", "manner")):
-        bad.append("inventory.yaml trade_prose_words: expected movement, body, grammar and exchange vocabulary")
-    def check_receipts(path, table, expected):
-        for name, fields in expected.items():
-            line = table.get(name) if isinstance(table, dict) else None
-            try:
-                valid = bool(line and isinstance(line, str)) and {key for _, key, _, _ in Formatter().parse(line) if key is not None} == fields
-            except ValueError:
-                valid = False
-            if not valid:
-                bad.append(f"{path}.{name}: needs {sorted(fields)}")
-    check_receipts("inventory.yaml trade_receipts", inventory.get("trade_receipts"), {
-        "purchase": {"seller", "amount", "item"}, "bid": {"seller", "amount", "item"},
-        "purchase_choice": {"seller", "item", "price"},
-        "room_until": {"until"}, "room_ended": {"until"}, "room_answer": {"until", "remaining"}, "already_booked": {"until"},
-        "quote": {"seller", "amount", "item"}, "coverage": {"item"}, "excludes": {"item"}, "unsettled": {"parties"},
-        "unaffordable": {"item", "price", "balance"}})
-    work_terms = {"seller", "reward", "duration", "task"}
-    check_receipts("work.yaml barter_receipts", W.get("barter_receipts"), {
-        "offer": work_terms, "counter": work_terms, "completed": work_terms,
-        "no_agreement": {"seller", "reward"}, "no_employer": set(), "declined": {"seller", "reward"}, "conditional": {"reward"},
-        "room": {"until"}, "pack": set(), "ground": set(), "meal": set(), "drink": set(), "ambiguous": set()})
-    for switch in ("bind_shop_clicks", "verify_purchase_authority"):
-        if not isinstance(inventory.get(switch), bool):
-            bad.append(f"inventory.yaml {switch}: expected true or false")
+                                              for key in ("body", "intransitive", "transitive", "manner")):
+        bad.append("inventory.yaml trade_prose_words: expected body, movement and manner vocabulary")
+    line = (inventory.get("trade_receipts") or {}).get("unsettled")
+    if not isinstance(line, str) or {key for _, key, _, _ in Formatter().parse(line) if key is not None} != {"parties"}:
+        bad.append("inventory.yaml trade_receipts.unsettled: needs {parties}")
     if not whole(inventory.get("most_at_once")):
         bad.append("inventory.yaml most_at_once: the most of a thing bought at once, a whole number")
     if not whole((_load("data/rules/guild.yaml") or {}).get("request_count_most")):

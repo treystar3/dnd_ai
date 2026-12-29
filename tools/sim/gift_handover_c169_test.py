@@ -103,6 +103,7 @@ def check(game, reader):
         assert game.store.load_player().character.coins == coins      # a gift is not a sale
         return game.store.load_player().character.inventory, getattr(person, "possessions", [])
 
+    reader.gift_inputs, reader.gift_decision = [], "give_now"
     page, rows, _ = turn("I give you my torch.")
     pack, holdings = read()
     assert len(holdings) == 1, ("gift never reached the saved recipient", holdings)
@@ -114,11 +115,9 @@ def check(game, reader):
     assert "Gave torch" in page and received.uid not in page and not refused(rows), (page, rows)
     assert gifts(game) == [torch]
 
+    reader.gift_decision = "withhold"
     _, rows, kinds = turn("I will give you my torch if I can stay upstairs.")
     assert refused(rows) and not kinds & TOLD and read() == (pack, holdings) and gifts(game) == [torch]
-    inventory.RULES["bind_typed_trades"] = False
-    reader.gift_inputs = []
-    reader.gift_decision = "withhold"
     for line in ("You may keep my torch once you've closed the shutters.",
                  'I tell you, "Yesterday she said I could have given you the torch."'):
         _, rows, _ = turn(line)
@@ -176,6 +175,7 @@ def second_character(game, reader):
 
     before = gifts(game)
     assert scene.acting == "second" != first
+    reader.gift_decision = "give_now"
     page, rows, kinds = give_turn(game, "I give you my wine.")
     assert "Gave wine" in page and kinds & TOLD and not refused_by(rows, "second"), (page, rows)
     held = game.store.load_npc(keeper.id)
@@ -184,6 +184,7 @@ def second_character(game, reader):
     assert wine() == left and held.possession_givers == keeper.possession_givers | {lot.uid: "second"}
     assert len(held.possessions) == len(keeper.possessions) + 1 and lot.uid != given.uid
     assert lot == given.model_copy(update={"uid": lot.uid, "quantity": 1})
+    reader.gift_decision = "withhold"
     _, rows, kinds = give_turn(game, 'I said, "I give you my wine."')
     assert refused_by(rows, "second") and not kinds & TOLD, (rows, kinds)
     assert wine() == left and game.store.load_npc(keeper.id).possessions == held.possessions and len(gifts(game)) == len(before) + 1
@@ -194,12 +195,10 @@ def second_character(game, reader):
 
 reader = Reader("warrior", 8)
 simlib.install(reader)
-inventory.RULES["bind_typed_trades"] = True
 game = simlib.campaign("gift_handover_c169_test", seed=8, minutes=120, location="tilted_plough")
 try:
     with console.use(console.Stdout()), redirect_stdout(io.StringIO()):
         check(game, reader)
-        inventory.RULES["bind_typed_trades"] = True
         second_character(game, reader)
 finally:
     game.close()

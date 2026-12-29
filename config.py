@@ -5,8 +5,6 @@ PERCEPTION_SUBJECT_AUTHORITY = __import__("os").environ.get("DND_PERCEPTION_SUBJ
 IMPROVISED_EFFECT_CHOICES = __import__("os").environ.get("DND_IMPROVISED_EFFECT_CHOICES", "") == "1"  # (c181) Preview the scoped choices pending owner wording review.
 OWNED_ACT_AUTHORITY = __import__("os").environ.get("DND_OWNED_ACT_AUTHORITY", "") == "1"  # (c187) Ground an improvised act's existing possessions before keeping its outcome.
 OWNED_ACT_SEMANTIC = __import__("os").environ.get("DND_OWNED_ACT_SEMANTIC", "") == "1"  # (c187) Compare source-bound material roles with the ownership wording trial.
-SELLER_PRODUCT_FACTS = __import__("os").environ.get("DND_SELLER_PRODUCT_FACTS", "") == "1"  # (c188) Keep a public product answer when its draft price is rejected.
-CHECKOUT_CHOICE_SHADOW = __import__("os").environ.get("DND_CHECKOUT_CHOICE_SHADOW", "") == "1"  # (c182) Record a compact second opinion on declined purchases.
 INVESTIGATION_EVIDENCE = __import__("os").environ.get("DND_INVESTIGATION_EVIDENCE", "") == "1"  # (c157) Enroll new witness conversations only during the investigation trial.
 OBSERVATION_PAGE_TRIAL = __import__("os").environ.get("DND_OBSERVATION_PAGE_TRIAL", "") == "1"  # (c161) Measure stricter public evidence publication in the opt-in comparison.
 

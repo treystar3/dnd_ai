@@ -1,13 +1,13 @@
 """(f936) A saved question the game can no longer read is let go quietly, and the next line is read as an ordinary line (pillar 7: no
 crash on the next line; pillar 1). The owner's ruling for Stage 0's pre-step: no campaign begun with a trial switch on needs to stay
 playable, so a question such a trial saved is dropped, never answered and never shown. The class: a kept `clarify` question whose data
-lacks what an ordinary clarification is read with (`text` and `question`, strings) while no reader switched on knows its shape. Six
+lacks what an ordinary clarification is read with (`text` and `question`, strings) whoever wrote it. Six
 writers saved such a shape (the literal saved value of each is copied below from its writer, not made by running it):
 - the action-contract pilot's offer: {"action_contract": {...}}                  (c208, taken out by f962)
 - the same pilot's offer of several steps: {"action_program": {...}}             (c209, taken out by f962)
 - the offer trial's list of choices: {"prepared_offers": {...}}                (c205, taken out by f985)
 - the deed rules' hand-over: {"quest_handover": True, "actor", ...}            (c204, taken out by f985)
-- scenes/purchase_declaration.py ask_choice: {"question", "purchase_choice", ...} (c182, verify_purchase_authority)
+- the purchase trial's seller question: {"question", "purchase_choice", ...}   (c182, taken out by f1086)
 - the deed-first question: {"deed_first": True}                                (c204, taken out by f985)
 Held here, for each, with shipped switches:
 - the question written into a live save, an ordinary line typed: no exception, no crash-log entry, no retry line, the line plays as
@@ -16,12 +16,9 @@ Held here, for each, with shipped switches:
   and the next line plays as an ordinary line;
 - a shape no writer makes (a sixth, unknown) is let go the same way: the rule is the shape, never a list of the trials;
 - an ordinary saved clarification still works as on main: the line is read as its answer;
-- with a trial's switch on, exactly the shapes its reader takes up are kept (the reader's own condition); a shape with no reader is
-  let go on the full path even while another trial is on (an offer list under purchase authority); rule 8: another character's
-  question is not touched.
+- rule 8: another character's question is not touched.
 Run: python tools/sim/stale_question_936_test.py"""
 import sys
-from unittest.mock import patch
 sys.path.insert(0, ".")
 import simlib
 stub = simlib.Stub("warrior", 936)
@@ -31,7 +28,6 @@ import ui.console as uc                                                         
 uc.put("status_block", lambda *a, **k: None)
 from core import paths                                                                    # noqa: E402
 from engine import failures, questions                                                    # noqa: E402
-from engine import inventory as inv                                                       # noqa: E402
 
 bad = []
 
@@ -178,18 +174,15 @@ check("ordinary: an ordinary question with empty words (a failed ask, a material
 g.store.clear_question(acting)
 stub.a_ActionPlan = plain
 
-# ---- a trial's switch on: its question is kept for its handler
+# ---- the rule itself
 check_fn = getattr(ws, "unread_question", None)
 check("the rule is the scene's one test of a kept question", callable(check_fn))
 if callable(check_fn):
     S = shapes(acting)
     asked = lambda n: {"kind": "clarify", "question": S[n][0], "data": S[n][1]}
-    check("shipped switches: every one of the six shapes and the unknown one is unreadable",
+    check("every one of the six shapes and the unknown one is unreadable",
           all(check_fn(asked(n)) for n in S), [n for n in S if not check_fn(asked(n))])
     check("...a question of another kind (a fork, a sale) is never this rule's", not check_fn({"kind": "fork", "data": {}}))
-    with patch.dict(inv.RULES, verify_purchase_authority=True):
-        got = {n for n in S if not check_fn(asked(n))}
-    check("purchase authority on: it keeps only the shape its reader takes up", got == {"purchase_choice"}, sorted(got))
 
 # ---- rule 8: one character's line lets go only their own question
 other = simlib.stood_beside(ws, "another")
@@ -202,22 +195,6 @@ check("rule 8: the acting character's unreadable question goes with their line, 
       (err, stood, g.store.load_question(acting), g.store.load_question("another")))
 g.store.clear_question("another")
 del ws.player_of
-g.close()
-
-# ---- the full path under a trial's switch: a shape with no reader is let go even while another trial is on
-g = simlib.campaign("stale_936_offers_under_purchase", seed=936, location="parth", minutes=240)
-ws = g.scene
-ws.enter("parth")
-simlib.notes_seen(ws)
-keep(g.store, ws.acting, *shapes(ws.acting)["prepared_offers"])
-SHOWN.clear()
-before = crash_size()
-with patch.dict(inv.RULES, verify_purchase_authority=True):
-    err, stood, where = walk(ws, SQUARE)
-shown = {t for _, t in SHOWN}
-check("purchase authority on: a kept offer list is let go and the line plays as an ordinary line",
-      (err, bool(ws.last_crash), crash_size() == before, stood, where, g.store.load_question(ws.acting),
-       shown & (RETRY | LET_GO | {"Kept."})) == (None, False, True, True, SQUARE, None, set()), (err, stood, where, ws.last_failure))
 g.close()
 
 check("nothing of it stays in the process", simlib.residue() == {}, simlib.residue())

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from game_files import ROOT, game_files
 
-CENSUS = 56        # (f1030) One went with the lodging trial, its only caller.
+CENSUS = 55        # (f1086) One went with the market trials, its only caller.
 MODULE_FINDERS = {"engine.inventory": {"find", "take", "select_lot"},
                   "engine.equipment": {"find"}, "engine.objects": {"find"}}
 METHOD_FINDERS = {"find_key", "carried_named", "named_loose_lot", "ware_asked", "lot_for_action", "sale_selection", "handin_stock"}

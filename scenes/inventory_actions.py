@@ -82,17 +82,6 @@ class Stowed:
     def __iter__(self):
         return iter((self.kept, self.left))
 
-    @property
-    def stock_ids(self) -> tuple[str, ...]:
-        packed = self.packed_ids or ((self.kept.uid,) if self.kept else ())
-        return packed + ((self.left.uid,) if self.left else ())
-
-    @property
-    def custody(self) -> str:
-        if self.left is None:
-            return "pack"
-        return "split" if self.kept is not None else "ground"
-
 
 def quality_name(item: Item) -> str:
     """'uncommon bronze chain shirt' - without doubling 'crude crude'."""
@@ -1151,9 +1140,6 @@ class InventoryActions:
         npc = next((n for n in self.present if n.id == d.get("npc")), None)
         if d.get("actor") != self.acting or npc is None:
             return None
-        if R["bind_typed_trades"] and self.market_people_here():
-            console.note("Kept.")
-            return True
         if "?" in text or any(convo.is_question(s) for s in re.findall(r"[^.!?;]+", text)):
             return None
         gives = inv.answer_gives(text, questions.Q["no"])
@@ -1349,51 +1335,7 @@ class InventoryActions:
             ledger.add("given", to=m["id"], **receipt, say=f"The player has handed {first} {what}" + (", and they use it at once." if used else ", to keep."))
         self.narrate(f"The player hands {first} {what}." + (f" {first} uses it at once." if used else ""), text)
 
-    def market_people_here(self) -> bool:
-        for npc in self.present:
-            role = self.world.roles[npc.role]
-            if role.buys or role.stock or role.relics or self.wares_of(npc):
-                return True
-        return False
-
-    def market_transfer_blocked(self, intent, text: str) -> bool:
-        """Check the actor's whole input before any merchant can receive goods or coin through a give or sell."""
-        from engine import operation, typed_trade
-        actor_id = self.acting
-        if not self.market_people_here():
-            return False
-        op = operation.current()
-        if (intent.kind == "give" and op and op.actor == actor_id and op.text == text and op.kind == "action:give"
-                and len(self.plan_now or ()) == 1 and not self.let_go):
-            recipients = {n.id: (n.label(actor_id), "the " + n.role.replace("_", " ")) for n in self.present if not n.gone}
-            if self.partner and self.partner.id in recipients:
-                recipients[self.partner.id] += ("you",)
-            pack = self.player_of(actor_id).character.inventory
-            gift = typed_trade.read_gift(text, recipients, pack, world=self.world)
-            if gift:
-                if gift.refusal:
-                    self.refuse_lot_choice(gift.refusal)
-                    return True
-                intent.target = gift.recipient
-                intent._merchant_gift = gift
-                return False
-        self.refuse("Kept.")
-        return True
-
     def on_give(self, intent, text: str, *, confirmed_use=False, selected=None) -> None:
-        gift = getattr(intent, "_merchant_gift", None)
-        if gift:
-            npc = next(n for n in self.present if n.id == gift.recipient)
-            if gift.coins:
-                self.give_coin_gift(self.acting, intent, text, npc, gift.coins)
-            else:
-                intent._stock_gift = True
-                held = next(i for i in self.player_of(self.acting).character.inventory if i.uid == gift.uid)
-                intent.item = items.display_name(held)
-                intent.count = gift.count
-                if not self.contract_asks(intent, text, npc.id, npc.label(self.acting), selected=held):
-                    self.give_goods(intent, text, npc, held=held)
-            return
         if selected is None and self.held_off(intent, text):
             return
         if getattr(intent, "target", "").startswith("fallen:"):
@@ -1564,7 +1506,7 @@ class InventoryActions:
         yes = questions.yes_no(text)
         if yes is None:
             return None
-        if not yes or (R["bind_typed_trades"] and self.market_people_here()):
+        if not yes:
             console.note("Kept.")
             return True
         d = asked["data"]
@@ -1601,7 +1543,7 @@ class InventoryActions:
                 return
             held = choice.item
         n = self.how_many(intent, held)
-        if not (confirmed or getattr(intent, "_merchant_gift", None)):
+        if not confirmed:
             from scenes import custody_give
             if not custody_give.authorized(self, self.last_text or text, npc, items.display_name(held), n):
                 self.refuse("Kept.")
@@ -2051,7 +1993,7 @@ class InventoryActions:
         d = asked["data"]
         if d.get("actor") != self.acting:
             return None
-        if R["bind_typed_trades"] or questions.yes_no(text) is False:
+        if questions.yes_no(text) is False:
             console.note(told.say("sale_declined", self.store.meta.turn))
             return True
         named = self.sale_named(asked, text)

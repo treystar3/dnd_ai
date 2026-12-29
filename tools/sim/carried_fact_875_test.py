@@ -36,7 +36,7 @@ HEADER = ("EARLIER, ALREADY SETTLED (true. It happened before this moment. Never
 HEARD = "SETTLED EARLIER (true. Say nothing against it): "
 DID = "WHAT THE GAME DID THIS TURN"
 DECIDED = "WHAT THE GAME HAS DECIDED THIS TURN"
-NARRATOR = ("Narration", "TradePassage")
+NARRATOR = ("Narration",)
 PEOPLE = ("NPCReply", "NPCDecision", "NPCSpeech", "NPCVoice", "NPCReplyMany")
 HAS_FIELD = "carried" in PlayerState.model_fields
 LOOK = [{"kind": "look"}]
@@ -304,37 +304,6 @@ try:
           "earlier" in where(tried, sale) and says(carried(g)) == [sale], (where(tried, sale), carried(g)))
     reqs = line(w, stub, "I look around the square.", LOOK)
     check("[red] ...told once by the next passage, under the earlier header", where(reqs, sale) == ["earlier"], where(reqs, sale))
-finally:
-    g.close()
-
-
-# ---- [red] (added) a trade outcome's passage (c132's switch on) whose draft is not accepted: the receipt is shown, nothing is told
-g, w, stub, shown = scene()
-try:
-    sale = sell(w)
-    seller = herbalist(w)
-    ware = next(x for x in w.wares_of(seller) if x.id == "bandage")
-    notes, switch = w.turn_notes, inv.RULES["bind_typed_trades"]
-
-    def bought():
-        notes()
-        inv.RULES["bind_typed_trades"] = True
-        try:
-            w.buy_ware(seller, ware)
-        finally:
-            inv.RULES["bind_typed_trades"] = switch
-    w.turn_notes = bought
-    stub.seen.clear()
-    k = len(shown)
-    w.play("#stats")
-    del w.turn_notes
-    reqs = list(stub.seen)
-    check("(the purchase was told as a trade outcome, and its draft was not accepted: the receipt stood in)",
-          "TradePassage" in [t for t, _ in reqs] and not any(s.startswith("[scene") for kind, s in shown[k:] if kind == "narrate"),
-          ([t for t, _ in reqs], shown[k:]))
-    check("[red] a trade outcome's passage: its request held the sale once, under the earlier header, not in the turn's record",
-          where(reqs, sale) == ["earlier"], where(reqs, sale))
-    check("[red] ...and with its draft refused, the sale is still carried", says(carried(g)) == [sale], carried(g))
 finally:
     g.close()
 

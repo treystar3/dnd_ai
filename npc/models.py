@@ -60,7 +60,6 @@ class Regard(BaseModel):
     easy_day: int = -1
     moves: list[dict] = []        # the last trust moves, each {minute, n, cause, about}: why they feel as they do
     met_by_remark: bool = False   # (f850) met by their remark alone (scenes/world.py remark): their first reply to the character opens their trust
-    declined_work: str = ""      # (c130) The last in-kind proposal declined under these terms.
     told: list[str] = []          # (f1054) what they have said to the character unasked, by the ids of their own rows (npc/unasked.py)
     asked: dict = Field(default_factory=dict, exclude_if=lambda it: not it)       # (f1055) the question of theirs still open to the character: {id, what, keeps, minute}
     answers: dict = Field(default_factory=dict, exclude_if=lambda it: not it)     # (f1055) what they were answered, by the question's id: {"words", "minute"}
@@ -71,8 +70,6 @@ class Regard(BaseModel):
         out = handler(self)
         if isinstance(out, dict) and not self.met_by_remark:
             out.pop("met_by_remark", None)          # (f850) the saved row of someone no remark met is as it always was
-        if not self.declined_work:
-            out.pop("declined_work", None)
         if not self.told:
             out.pop("told", None)
         return out

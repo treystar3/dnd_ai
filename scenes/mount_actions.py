@@ -1,7 +1,6 @@
 """Mounts: buying one at a city stable, and choosing which one to ride."""
 
-from engine import inventory, money, mounts
-from scenes import trade_narration
+from engine import money, mounts
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 
@@ -73,7 +72,7 @@ class MountActions:
             return None
         return named, offers, mounts.stable_town(self.world, where), words
 
-    def mount_buy(self, intent, text: str, *, promised=None) -> bool:
+    def mount_buy(self, intent, text: str) -> bool:
         """Buying a mount at a city stable. True if the purchase was about a mount."""
         asked = self.mount_asked(self.acting, intent.ware, intent.item, text)
         if asked is None:
@@ -97,12 +96,6 @@ class MountActions:
             return True
         customer = self.player_of(self.acting)
         c = customer.character
-        if promised is not None:
-            if (promised.actor, promised.place, promised.seller, promised.kind, promised.key, promised.count) != (
-                    self.acting, customer.location, "stable:" + customer.location, "mount", mount["id"], 1):
-                return False
-            price = promised.total
-        before = c.coins
         result = mounts.buy(customer, c, mount, price)
         if result == "short":
             console.note(f"{cap_first(mount['name'])} costs {money.words(price)}; you have {money.words(c.coins)}.")
@@ -114,13 +107,7 @@ class MountActions:
             console.note(f"You pay {money.fmt(price)} and lead away {mount['name']}. "
                          f"{'You ride it now. ' if self.player.mount == mount['id'] else 'Say #mount to choose which you ride. '}"
                          f"Purse: {money.fmt(c.coins)}")
-            if inventory.RULES["bind_typed_trades"]:
-                fulfillment = f"You lead away {mount['name']}."
-                if customer.mount == mount["id"]:
-                    fulfillment += " You ride it now."
-                self.narrate(trade_narration.purchase("the stablemaster", mount["name"], before - c.coins, fulfillment), text)
-            else:
-                self.narrate(f"The player pays a stablemaster for {mount['name']} and takes the reins. "
-                             "Describe the animal and the first moments in the saddle.", text)
+            self.narrate(f"The player pays a stablemaster for {mount['name']} and takes the reins. "
+                         "Describe the animal and the first moments in the saddle.", text)
             self.halted = False
         return True

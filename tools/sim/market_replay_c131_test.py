@@ -1,19 +1,17 @@
-"""A recorded Buy button replays in another slot with the recorded arm and leaves the caller's arm alone."""
+"""A recorded Buy button replays in another slot."""
 import sys
 import tempfile
 from pathlib import Path
 
 sys.path.insert(0, ".")
 import simlib
-from engine import inventory
 from tools import rerun
 from ui import console
 
 simlib.install(simlib.Stub("warrior", 3))
 
 
-def record(folder, enabled):
-    inventory.RULES["bind_shop_clicks"] = enabled
+def record(folder):
     game = simlib.campaign("market_replay_c131_test", seed=7, minutes=0, location="parth")
     ws = game.scene
     ws.enter("parth")
@@ -35,7 +33,7 @@ def record(folder, enabled):
     def inputs():
         yield "#shop"
         seller, row = next((s, w) for s in pages[-1]["sellers"] for w in s["wares"] if w["kind"] == "ware" and w["price"])
-        yield row.get("buy_command", f"#shopbuy ware {seller['id']} {row['key']} {row['price']}")
+        yield f"#shopbuy ware {seller['id']} {row['key']} {row['price']}"
         yield "quit"
 
     controls = inputs()
@@ -48,11 +46,8 @@ def record(folder, enabled):
 
 
 with tempfile.TemporaryDirectory(prefix="market_replay_c131_") as root:
-    for enabled in (True, False):
-        folder = Path(root) / f"market_{int(enabled)}"
-        record(folder, enabled)
-        inventory.RULES["bind_shop_clicks"] = not enabled
-        result = rerun.replay(folder)
-        assert result["matched"] == result["of"] == 3 and result["parted"] is None, result
-        assert inventory.RULES["bind_shop_clicks"] is (not enabled)
-        print(f"PASS all three inputs replayed with recorded arm {enabled} and the caller's setting was restored")
+    folder = Path(root) / "market"
+    record(folder)
+    result = rerun.replay(folder)
+    assert result["matched"] == result["of"] == 3 and result["parted"] is None, result
+print("PASS all three inputs of a recorded purchase replayed")

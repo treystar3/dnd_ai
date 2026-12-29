@@ -6,14 +6,13 @@ and through it:
 - the mirror: "the <name>, one at a time" and "the <name> one piece at a time" select as the rope line does;
 - a made thing whose own name begins with a family word (elk antler, imp horn) is found;
 - every other line reads as main 27668ff8 did (recorded there 2026-12-21): "one elk", "one deer", "one boar", "one brute beast" are
-  family labels, refused when that family is not carried; the bracketed "one (<term>)" is still a merchant gift's exact name and a
+  family labels, refused when that family is not carried; the bracketed "one (<term>)" is still a gift's exact name and a
   condition's ending; a typed bracket still selects;
 - intended and new: "the venison one" beside a plain lot and an origin lot asks which, as the round-two span rule reads it.
 Run: python tools/sim/one_meat_count_f956_test.py"""
 import sys
-from contextlib import closing, nullcontext
+from contextlib import closing
 from pathlib import Path
-from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import simlib
@@ -191,7 +190,7 @@ check("(one elk and an elk differ with only pack hunter venison, as on main)",
 check("(one boar meal is the boar's meal, c270)",
       inv.lot_quantity(lot("hearty_meal", 2, "brute_beast"), "I turn in one boar meal.", world) == 1,
       inv.lot_quantity(lot("hearty_meal", 2, "brute_beast"), "I turn in one boar meal.", world))
-# the exact-string readers still see the bracket label for every term (typed_trade's gift, inventory_actions' condition endings)
+# the exact-string readers still see the bracket label for every term (inventory_actions' condition endings)
 for it, term in ((deer, "elk"), (deer, "venison"), (wolf, "wolf"), (brute_meal, "brute beast"), (lot("wolf_meat", 1, "pack_hunter"), "wolf meat")):
     check(f"lot_names keeps one ({term}) for {it.name} ({it.origin})", f"one ({term})" in inv.lot_names(it, world),
           inv.lot_names(it, world))
@@ -299,7 +298,7 @@ def counts(bag):
 def turn(name, kind, line, carried, *, ground=(), extra=None, second=False, place="parth", merchant=False):
     """Play one line with `carried` in the actor's pack (and `ground` on the ground); returns pack and ground counts after, what
     was said, the purse before and after, the pack's lots and what the innkeeper holds. With `merchant`, the line is a gift to the
-    innkeeper (its {} is the innkeeper's label), read as lot_actions_c273's merchant gift is."""
+    innkeeper (its {} is the innkeeper's label), read as lot_actions_c273's gift is."""
     with closing(simlib.campaign(f"f956_{name}", seed=1, location=place, minutes=1500)) as game:
         host, store = game.scene, game.store
         host.enter(place)
@@ -336,8 +335,7 @@ def turn(name, kind, line, carried, *, ground=(), extra=None, second=False, plac
             line, step["target"] = line.format(keeper.label(host.acting)), keeper.id
         stub.plan = [step]
         start = len(shown)
-        with patch.dict(inv.RULES, bind_typed_trades=True) if merchant else nullcontext():
-            ws.play(line)
+        ws.play(line)
         after = store.load_player(who)
         on_ground = counts(inv.ground_items(store.load_place(place), store.meta.minutes))
         said = [text for kind_, text in shown[start:] if kind_ == "note"]

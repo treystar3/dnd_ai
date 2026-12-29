@@ -282,8 +282,6 @@ THREAD_SITES = {
     "llm.worker:Worker.__init__": "whether this thread's foreground call is being sent (a thread-local of the worker)",
     "llm.worker:Worker.background": "the calling thread's place among the background calls waiting for the card",
     "engine.purse:<module>": "(c180) a call's prepared purse reading belongs to the bound actor in the current execution context",
-    "scenes.inference_trial:<module>": "(c186) experimental readers belong to the current actor's exact submission",
-    "scenes.inference_trial:_owner": "(c186) a task or thread inheriting that context cannot borrow its owner's reader",
 }
 THREADY = {"get_ident", "current_thread", "local", "ContextVar"}
 
