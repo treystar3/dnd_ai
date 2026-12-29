@@ -149,8 +149,8 @@ day:
   - id: arrive
     when: {event: arrived, place: wood, stage: hunt}
     happened: "You and {who} have come in under the first trees of the Greywood. There are no wolves to be seen."
-    around: "a small knife, a half-cut bit of kindling, leaf mould, bark"
-    know: ["She has been cutting at a bit of kindling as she walked. It will be an animal, and she does not know which yet.", "What you can do stands in the guild's register, and she has read it."]
+    around: "a small knife, a half-cut bit of wood, leaf mould, bark"
+    know: ["She has been cutting at a bit of wood as she walked. It will be an animal, and she does not know which yet.", "What you can do stands in the guild's register, and she has read it."]
     tells:
       - {tell: "where to look for wolves: tracks where the ground is soft, fur caught on bark", says: "track tracks fur prints", line: "Look where the ground's soft, for tracks. And for fur on the bark. They always think they've hidden."}
     asks: {id: buy, what: "what the first thing is that you'll buy when the clerk pays you", keeps: "the first thing they will buy with the pay", line: "What's the first thing you'll buy, when the clerk pays you? Don't say something sensible."}
@@ -300,8 +300,8 @@ day:
   - id: trolldead
     when: {event: won, fight: troll, gave_draught: yes, drank_draught: yes}
     happened: "The troll is dead. {who} killed it with one stroke. While she held it off, you drank a healing draught yourself and you also got the draught into her while both her hands were full. It is over, and her hands will not keep still."
-    around: &shaking "a dead troll, a tree, a small knife, a half-cut bit of kindling"
-    know: &wood ["Her hands always shake after a fight. They stop when there is wood in them, so she has got out the knife and the kindling."]
+    around: &shaking "a dead troll, a tree, a small knife, a half-cut bit of wood"
+    know: &wood ["Her hands always shake after a fight. They stop when there is wood in them, so she has got out the knife and the bit of wood."]
     fallback_only: yes
     tells:
       - &thanks {tell: "thank you: it is years since anybody had to get a draught into her", says: "thank thanks owe", line: "You. Thank you. It's years since anybody had to do that for me. I don't know what you say."}
@@ -324,7 +324,7 @@ day:
     when: {event: won, fight: troll, gave_draught: no, draught: yes}
     happened: "The troll is dead: {who} killed it, with one stroke. The draught that rolled over to you is still in your pack. Now it is over, and her hands will not keep still."
     around: *shaking
-    know: &hit_hard ["The troll hit her hard, once, and she has had nothing for it. She can walk, only not fast.", "Her hands always shake after a fight. They stop when there is wood in them, so she has got out the knife and the kindling."]
+    know: &hit_hard ["The troll hit her hard, once, and she has had nothing for it. She can walk, only not fast.", "Her hands always shake after a fight. They stop when there is wood in them, so she has got out the knife and the bit of wood."]
     fallback_only: yes
     tells:
       - {tell: "you are to keep the draught: she got by without it", says: "keep yours", line: "You kept the draught. It's yours, then. I got by without. Drink it when you need it, don't be polite about it."}
@@ -363,7 +363,7 @@ day:
     when: {event: beside, stretch: 2, opened: no, fresh: yes}
     often: 40
     happened: "You are sitting with {who}, and it is a good while since either of you said a word. The troll is dead, and the wolves are."
-    around: &by_her "her gloves, a small knife, a bit of kindling"
+    around: &by_her "her gloves, a small knife, a bit of wood"
     know: *out_of_today
     fallback_only: yes
     tells: *turned_over
@@ -398,20 +398,20 @@ day:
   - id: parting                        # (f1127) asked for quiet: it is given, and what it is, and no more
     when: {event: paid, handed: keepsake, hushed: yes}
     hands: &carved ["{animal}", carving, animal, kindling, wood]
-    happened: "You have handed in the wolf hunt and been paid. You have asked {who} to leave you in peace. {who} has finished the bit of kindling: it is a small wooden {animal}, and she has just put it in your hand, to keep."
+    happened: "You have handed in the wolf hunt and been paid. You have asked {who} to leave you in peace. {who} has finished the bit of wood: it is a small wooden {animal}, and she has just put it in your hand, to keep."
     around: "the clerk's desk, your coins, a small wooden {animal}"
     tells:
       - &for_you {tell: "it is what she has been cutting at since you met, and it is for you: {animal_a}", says: "{animal}", line: "I've been cutting at that since we met. It's {animal_a}. It's yours. It was going to be better."}
   - id: parting
     when: {event: hall, handed: keepsake, hushed: yes}
     hands: *carved
-    happened: "You have come into the guild house. You have asked {who} to leave you in peace. {who} has finished the bit of kindling: it is a small wooden {animal}, and she has just put it in your hand, to keep."
+    happened: "You have come into the guild house. You have asked {who} to leave you in peace. {who} has finished the bit of wood: it is a small wooden {animal}, and she has just put it in your hand, to keep."
     around: "a table by the door, a small wooden {animal}"
     tells: [*for_you]
   - id: parting
     when: {event: paid, handed: keepsake, hushed: no}
     hands: *carved
-    happened: "You have handed in the wolf hunt and been paid. It is your first contract, done. {who} has finished the bit of kindling: it is a small wooden {animal}, and she has just put it in your hand, to keep."
+    happened: "You have handed in the wolf hunt and been paid. It is your first contract, done. {who} has finished the bit of wood: it is a small wooden {animal}, and she has just put it in your hand, to keep."
     around: "the clerk's desk, your coins, a small wooden {animal}"
     know: &told_buy
       - {when: {answered: buy}, text: "You told her the first thing you would buy was this: {buy}."}
@@ -422,7 +422,7 @@ day:
   - id: parting
     when: {event: hall, handed: keepsake, hushed: no}
     hands: *carved
-    happened: "You have come into the guild house, and the wolf hunt, your first contract, is done and paid. {who} has finished the bit of kindling: it is a small wooden {animal}, and she has just put it in your hand, to keep."
+    happened: "You have come into the guild house, and the wolf hunt, your first contract, is done and paid. {who} has finished the bit of wood: it is a small wooden {animal}, and she has just put it in your hand, to keep."
     around: "a table by the door, a mug, a small wooden {animal}"
     know: *told_buy
     tells: *why
@@ -515,14 +515,14 @@ keepsake_item:
 
 # ---------------------------------------------------------------- what she is at while she goes along, seen by whoever writes of the place
 activities:
-  walk: "beside you, cutting at a bit of kindling with a small knife"
-  hunt: "a few steps behind you, a small knife and a bit of kindling in her hands, watching the ground"
+  walk: "beside you, cutting at a bit of wood with a small knife"
+  hunt: "a few steps behind you, a small knife and a bit of wood in her hands, watching the ground"
   fight: "a pace behind you, her sword still on her back"
   troll: "between you and the troll, her greatsword drawn"
   harvest: "standing upwind of the dead wolves"
-  after: "whittling a bit of kindling with a small knife, to give her hands something to do"
-  after_draught: "whittling a bit of kindling with a small knife, to give her hands something to do, an empty flask stuck in her belt"
-  beside: "close by you, whittling a bit of kindling with a small knife"
+  after: "whittling a small animal out of a bit of wood, to give her hands something to do"
+  after_draught: "whittling a small animal out of a bit of wood, to give her hands something to do, an empty flask stuck in her belt"
+  beside: "close by you, whittling a small animal out of a bit of wood"
 
 # ---------------------------------------------------------------- what she keeps of it, in her own words: {them} is the character
 remembers:
@@ -735,9 +735,9 @@ npc:
        asked: &sorry_for_it ["I'm sorry.", "I'm sorry I kept the draught.", "I should have given you the draught.", "Are you angry with me?", "Are you angry?"]}
     - {id: sorry_draught_else, when: {troll: yes, gave_draught: no, had_draught: yes}, text: "Somebody got the draught into her when both her hands were full, and she does not mind which of you it was.",
        asked: *sorry_for_it}
-    - {id: wood, shown: [animal, which yet, nearly done, "don't know yet"], when: {keepsake: no}, text: "She cuts small animals out of kindling as she walks, and never knows which one it is until it is nearly done. This one is not nearly done.",
+    - {id: wood, shown: [animal, which yet, nearly done, "don't know yet"], when: {keepsake: no}, text: "She cuts small animals out of bits of wood as she walks, and never knows which one it is until it is nearly done. This one is not nearly done.",
        asked: &carving ["What are you making?", "What are you carving?", "What will it be when it's done?", "What's with the knife and the wood?"]}
-    - {id: wood_next, when: {keepsake: yes}, text: "She has started on another bit of kindling. So far it is a turnip.",
+    - {id: wood_next, when: {keepsake: yes}, text: "She has started on another bit of wood. So far it is a turnip.",
        says: "I don't know yet. It was going to be a horse. So far it's a turnip.", asked: *carving}
     - {id: hands, shown: [shake, stops cut, stop cut, stops wood, stop wood, give wood], text: "Her hands shake after a fight, every time. They stop when there is wood in them.",
        asked: ["Why do your hands shake?", "Do you ever get afraid?", "Were you frightened?", "Are you all right?"]}
@@ -906,7 +906,7 @@ npc:
       in, nearly as they stand: she opens them to fit what you said, leaves out what does not, and adds next to nothing. Never: a speech, a
       neat last line, a saying, a comparison, a warning nobody asked for, a word on your size or your looks, a description of her voice or
       breath or of what her eyes are like. A grin, a nod, a laugh, going red are things done, and may be told. Never use a dash.
-    carries: ["her gloves", "a small knife", "a half-cut bit of kindling", "her greatsword", "her pack", "a heel of bread"]
+    carries: ["her gloves", "a small knife", "a half-cut bit of wood", "her greatsword", "her pack", "a heel of bread"]
     shapes: [words_act_words, words_act_words, act_words, words_act]
     # Exchanges in her voice, sent as earlier turns. mood: danger is a fight or worse; grave is a loss.
     exchanges:

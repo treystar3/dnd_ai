@@ -106,7 +106,7 @@ check("...the draught is handed over by the game's own word, and then her words 
 check("...the posting is off the board, and nothing of hers is in the party", not ws.player.mentor.get("posting") and not ws.player.party)
 got = line(ws, "I head to the Greywood.", kind="move", destination=WOOD); COUNT.append(here(ws))
 check("...in the wood she tells how wolves are looked for, and asks what they will buy", ws.player.location == WOOD and lines_of(row("arrive")) in by_her(got), got)
-check("...she stands there with them, seen at her carving", hers(ws).location == WOOD and "kindling" in next(n.activity for n in ws.present if n.id == HER),
+check("...she stands there with them, seen at her carving", hers(ws).location == WOOD and "bit of wood" in next(n.activity for n in ws.present if n.id == HER),
       [(n.id, n.activity) for n in ws.present])
 with ws.operation("test", ""):
     her = next(n for n in ws.present if n.id == HER)

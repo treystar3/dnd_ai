@@ -52,7 +52,7 @@ check("2. of drafts, the one that has her teacher right is hers", answers("Whose
 wrong = lambda text, you="": authored.miscalled(HER, text, you)
 check("...a man who comes into it is a he", wrong("It was Ansa's. A man came down the street and he wanted it.") == [] and wrong("Dov has the map. She says that he can't read it.") == [] and wrong("Ansa taught me. She was quick.") == [])
 check("...and the one with the map is no she", wrong("Dov has the map. She can't read it.") != [])
-check("3. nobody is a boy or a girl to her before they have said so", all(wrong(t) for t in ("That's my boy.", "Good girl.", "Easy, lad.")) and wrong("That's my boy.", "he") == [] and wrong("Good girl.", "she") == [] and wrong("Good girl.", "he") != [])
+check("3. nobody is a boy or a girl to her before they have said so", all(wrong(t) for t in ("That's my boy.", "Good girl.", "Easy, lad.", "Then you're a man of your word.", "You are a brave woman.")) and wrong("That's my boy.", "he") == [] and wrong("Good girl.", "she") == [] and wrong("Good girl.", "he") != [])
 check("...what she was herself is hers to say", wrong("I was a girl then, and I scraped hides.") == [] and wrong("My brother was a boy of six.") == [])
 BLOCK = copy.deepcopy(mentor.M["npc"])
 BLOCK["knows"] = [{k: v for k, v in r.items() if k != "when"} for r in BLOCK["knows"] if "{" not in r["text"] + r.get("says", "")]

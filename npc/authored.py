@@ -80,8 +80,8 @@ def named(block: dict, text: str) -> list[str]:
     return [called[w.removesuffix("'s")] for w in said if w.removesuffix("'s") in called]
 
 
-CALLS_YOU = re.compile(r"\b(?:my|good|well done|that's|attaboy|come on|easy|steady|sorry|thanks|thank you|right|no|yes),? (?:my |a |good |dear )*(boy|lad|son|girl|lass|lassie|sir|miss)\b(?!'s)|, (boy|lad|son|girl|lass|lassie|sir|miss)[.!?,]", re.I)
-A_SHE = {"girl", "lass", "lassie", "miss"}
+CALLS_YOU = re.compile(r"\b(?:my|good|well done|that's|attaboy|come on|easy|steady|sorry|thanks|thank you|right|no|yes),? (?:my |a |good |dear )*(boy|lad|son|girl|lass|lassie|sir|miss)\b(?!'s)|, (boy|lad|son|girl|lass|lassie|sir|miss)[.!?,]|\byou(?:'re| are|'d be) (?:a|the|some) (?:\w+ ){0,2}?(man|woman|boy|lad|girl|lass)\b", re.I)
+A_SHE = {"girl", "woman", "lass", "lassie", "miss"}
 
 
 def miscalled(npc_id: str, said: str, you: str = "") -> list[str]:

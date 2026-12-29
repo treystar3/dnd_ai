@@ -559,7 +559,7 @@ goes by what you do.
 | f1135, f1136 | "You owe me one" is not "I owe you one"; getting up, and stretching, are acts that need no ruling |
 | f1137 | Asked if something is there, or where it is, she says that she has not seen it when nothing she knows holds it. Two test players in three got tracks and a creek that were not there |
 | f1138 | "Ok let's go back and get paid", said to somebody who goes along, is going: to the one place it names, or the town by them. One reading in four of that line was words alone, and she agreed and nobody moved |
-| f1139 | Told "that was my drink" when she drank none, she says whose it was and that you have it still, or that it is gone. She had nothing to go on, and talked of being hungry |
+| f1139 | Told "that was my drink" when she drank none, she says whose it was and that you have it still, or that it is gone. She had nothing to go on, and talked of being hungry. What she cuts at is a bit of wood and no more "kindling", for which the model lit fires that were not there (in four plays of fifteen), and nobody is "a man of your word" who has not said they are a man |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 

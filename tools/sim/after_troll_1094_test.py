@@ -52,7 +52,7 @@ for how in SAID:
     me = ws.player.mentor
     check(f"...{how}: both are kept of it, who gave and who drank", (me["gave_draught"], me["drank_draught"]) == (how in ("give", "both"), how in ("drink", "both")), me)
     now = next(n.activity for n in ws.present if n.id == HER)
-    check(f"...{how}: she is seen at something, on her feet or not", "kindling" in now and not SET.search(now) and ("flask" in now) == me["gave_draught"], now)
+    check(f"...{how}: she is seen at something, on her feet or not", "bit of wood" in now and not SET.search(now) and ("flask" in now) == me["gave_draught"], now)
     lately = " ".join(mentor.knows("Shall we go?", ws.player, regard.of(hers(ws), ws.acting), hers(ws), ws.world, ws.minutes).stands)
     check(f"...{how}: whatever she is asked now, she has just been through it with them", "troll" in lately and ("into her" in lately) == me["gave_draught"] and ("drank" in lately) == me["drank_draught"], lately)
     games[how] = (g, ws, got)
