@@ -4881,7 +4881,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     self.show_places()
 
     def show_map(self) -> None:
-        """The map pane: the places you have been and the ones they lead to, and how far each is from here."""
+        """The map pane: the places you have been and the ones you have heard of, and how far each is from here."""
         data = mapview.view(self.world, self.player.visited, self.player.location, clock.describe_duration, self.player.heard)
         if console.panel("map", data):
             return
