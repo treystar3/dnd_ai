@@ -1,0 +1,33 @@
+"""(f1141) Told to stop following, she leaves them to themselves and keeps her word: she walks the same way a good stretch behind, says so when it is
+asked, and starts nothing until she is spoken to. Two test players were told "I'll stay here", and found her beside them in the town square.
+Run: python tools/sim/left_alone_1141_test.py"""
+import sys
+from collections import defaultdict
+sys.path.insert(0, ".")
+sys.path.insert(0, "tools/sim")
+import maren_day as m                                                                                        # noqa: E402
+from maren_day import HER, M, check, line                                                                    # noqa: E402
+from engine import company, mentor                                                                           # noqa: E402
+from npc import authored                                                                                     # noqa: E402
+
+for said in ("stop following me", "Stop following me around, Maren.", "Don't follow me.", "Quit following me!"):
+    check(f"1. asks to be left alone: {said}", company.hushes(said, ["maren"]) and company.parts(said, ["maren"]))
+for said in ("Are you following me?", "Follow me.", "Stop following the tracks.", "The wolves keep following me."):
+    check(f"...does not: {said}", not company.hushes(said, ["maren"]))
+
+known = lambda said, **now: [i for i, _ in authored.known_lines({**M["npc"]}, said, {**dict.fromkeys(mentor.KNOWS_WHEN, False), "answered": {}, "drew": [], **now}, (), defaultdict(str, who="")).rows if i]
+check("2. on the way home she knows what she will do about it", "alone_after" in known("stop following me", stage="harvest") and "alone_after" not in known("stop following me", stage="hunt"))
+check("...and once the hunt is paid, that she is at her table", "here_first" in known("stop following me", stage="done"), known("stop following me", stage="done"))
+
+g, ws = m.game("alone1141")
+m.to_wood(ws)
+seen = lambda: next((n.activity for n in ws.present if n.id == HER), None)
+apart = M["activities"]["apart"]
+line(ws, "stop following me", kind="talk", target=HER, speech="stop following me")
+check("3. asked, she keeps away where they stand", HER in ws.player.hushed and seen() == apart, (ws.player.hushed, seen()))
+got = line(ws, "I walk off to town on my own", kind="move", destination="parth")
+check("...she comes the same way, since she gave her word, and is seen well off from them", ws.player.location == "parth" and seen() == apart, (ws.player.location, seen(), got))
+line(ws, "Maren, are you all right?", kind="talk", target=HER, speech="Maren, are you all right?")
+check("...and spoken to, she is with them again", HER not in ws.player.hushed and seen() == M["activities"]["walk"], (ws.player.hushed, seen()))
+g.close()
+m.finish()

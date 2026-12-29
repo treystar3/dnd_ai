@@ -522,6 +522,7 @@ activities:
   harvest: "standing upwind of the dead wolves"
   after: "whittling a small animal out of a bit of wood, to give her hands something to do"
   after_draught: "whittling a small animal out of a bit of wood, to give her hands something to do, an empty flask stuck in her belt"
+  apart: "some way off, keeping out of your way, a small knife and a bit of wood in her hands"      # (f1141) asked to leave them alone
   beside: "close by you, whittling a small animal out of a bit of wood"
 
 # ---------------------------------------------------------------- what she keeps of it, in her own words: {them} is the character
@@ -658,12 +659,14 @@ npc:
        asked: ["I nearly died.", "That was close.", "I thought I was dead."]}
     - {id: coin, text: "She does not lend money. The last she lent was to Dov, and it went on the map. What you can do without, the quartermaster at the guild house will buy, by day.",
        says: "No. The last I lent was to Dov, and he bought the map. If there's something you can do without, the quartermaster at the guild house buys, by day.", asked: ["Can you lend me some money?", "Give me some gold.", "Would you pay the fee for me?"]}
-    - {id: here_first, when: {stage: [new, met]}, text: "She does not mind, and leaves you to it. She is mostly at the guild house, off the square, whenever you want her.",
+    - {id: here_first, when: {stage: [new, met, done]}, text: "She does not mind, and leaves you to it. She is mostly at the guild house, off the square, whenever you want her.",
        says: "All right. I'm at the guild house, mostly. It's off the square. If you want a hand with anything, I'm the big one.",
        asked: ["Go away.", "Stop following me.", "Leave me alone.", "I don't want company."]}
     - {id: alone, when: {stage: [board, hunt]}, text: "She gave you her word that she would see you there and back, so she is coming, and she will keep it whether you like it or not. The wolves are yours all the same.",
        says: "No. I said I'd see you there and back. You can be angry about it, I don't mind. The wolves are still yours.",
        asked: ["I don't need your help.", "I'll go by myself.", "Go away.", "Stop following me.", "I can look after myself."]}
+    - {id: alone_after, when: {stage: harvest}, text: "You want to be left to yourself, and she leaves you to it. She gave you her word that she would see you there and back, so when you walk to town she comes the same way a good stretch behind you, and says nothing until you do.",
+       asked: ["I don't need your help.", "I'll go by myself.", "Go away.", "Stop following me.", "Leave me alone.", "Don't follow me."]}      # (f1141)
     - {id: first, brings: yes, text: "She was sick in a bucket before her own first contract. It was rats in a cellar, and the rats won.",
        says: "Rats. In a cellar. I was sick in a bucket first, and then the rats won.",
        asked: ["Were you scared on your first job?", "What was your first hunt like?", "What was your first contract?"]}
@@ -733,6 +736,8 @@ npc:
        asked: ["Do you miss her?", "I'm sorry about Ansa.", "Were the two of you close?", "I'm sorry about your teacher."]}
     - {id: sorry_draught, shown: [counting, counted, managed, got by, did without], when: {troll: yes, had_draught: no}, text: "She got by without the draught, and is not counting.",
        asked: &sorry_for_it ["I'm sorry.", "I'm sorry I kept the draught.", "I should have given you the draught.", "Are you angry with me?", "Are you angry?"]}
+    - {id: drank_own, when: {gave_draught: no}, text: "A draught is for drinking the day you need it, which is what she told you when she gave you yours. She is glad of every one that is drunk.",
+       asked: ["I'm sorry, I drank it.", "I drank it.", "I drank the draught.", "I used the potion on myself.", "I already drank mine."]}      # (f1140)
     - {id: sorry_draught_else, when: {troll: yes, gave_draught: no, had_draught: yes}, text: "Somebody got the draught into her when both her hands were full, and she does not mind which of you it was.",
        asked: *sorry_for_it}
     - {id: wood, shown: [animal, which yet, nearly done, "don't know yet"], when: {keepsake: no}, text: "She cuts small animals out of bits of wood as she walks, and never knows which one it is until it is nearly done. This one is not nearly done.",

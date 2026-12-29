@@ -507,13 +507,13 @@ Other findings include a boast read as a paid bet, a narrator placing Maren at t
 shown at a shut desk. Help omits stamina, mana and healing. In an ordinary fight “Here, Maren, take it!” can become an attack
 order when the item is unnamed.
 
-## 8. After the troll, nothing is set (f1090 to f1139)
+## 8. After the troll, nothing is set (f1090 to f1141)
 
 **Status.** The owner said yes to building this on 29 December 2026, on a branch of its own (claude/project-thread-xj5ios). It is not merged.
 Six test players have played it on the real model; her words after the troll have still to be read by the owner in whole playthroughs. The goals reviewer and Codex
 each read the first build (f1090 to f1100) and said to hold it, and said so again of the second (f1101 to f1115); f1116 to f1129 answer what they
 found after that (meravia-evidence/2026-12-29_maren_one_plan/stage2: the reviews, and an answer to each finding).
-f1130 to f1139 answer what the test players showed.
+f1130 to f1141 answer what the test players showed.
 
 She is not sat down, no fire is lit and no hour is named. She has been through the troll with you, and Ansa is on her mind. What comes of that
 goes by what you do.
@@ -560,6 +560,8 @@ goes by what you do.
 | f1137 | Asked if something is there, or where it is, she says that she has not seen it when nothing she knows holds it. Two test players in three got tracks and a creek that were not there |
 | f1138 | "Ok let's go back and get paid", said to somebody who goes along, is going: to the one place it names, or the town by them. One reading in four of that line was words alone, and she agreed and nobody moved |
 | f1139 | Told "that was my drink" when she drank none, she says whose it was and that you have it still, or that it is gone. She had nothing to go on, and talked of being hungry. What she cuts at is a bit of wood and no more "kindling", for which the model lit fires that were not there (in four plays of fifteen), and nobody is "a man of your word" who has not said they are a man |
+| f1140 | Told that you drank yours, she says that it was for drinking |
+| f1141 | Told to stop following, she leaves you to yourself and says how: she gave her word to see you there and back, so she walks the same way a good stretch behind, and is seen well off from you until you speak to her. She had said she would stay behind, and then stood beside the player in town |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 

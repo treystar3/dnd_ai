@@ -168,6 +168,8 @@ def doing(player, fight=None, beside: bool = False) -> str:
     they sit `beside` her, else by where they stand and how far the lesson has gone."""
     if fight is not None:
         key = "troll" if fight.mentor_troll else "fight"
+    elif not beside and ID in player.hushed:                    # (f1141) she keeps her word to see them there and back, and her distance
+        key = "apart"
     elif beside:
         key = "beside"
     elif player.location != M["hunt"]["place"]:
@@ -471,7 +473,7 @@ def troll_fighter(band: str = "engaged"):
 SEEN = {"killed_with": {"killed_with": True}, "unused": {"unused": True}, "times": {"downs": True}}     # what a text of what she saw may name
 TEXTS = {"keepsake_item.name": {"animal"}, "keepsake_item.description": {"animal_a", "because"},         # the texts filled by the engine itself
          "conditions.ails": {"status", "does"}, **{f"conditions.plainer.{k}": set() for k in M["conditions"]["plainer"]}, "conditions.text": {"status", "does"}, "conditions.asked": {"status"},
-         **{f"activities.{k}": set() for k in ("walk", "hunt", "fight", "troll", "harvest", "after", "after_draught", "beside")},
+         **{f"activities.{k}": set() for k in ("walk", "hunt", "fight", "troll", "harvest", "after", "after_draught", "beside", "apart")},
          "remembers.wolves": {"them"}, "remembers.caught": {"them", "times"}, "remembers.spared": {"them", "spared_things"},
          "remembers.draught": {"them"}, "remembers.drank": {"them"}, "remembers.paid": {"them", "animal"}, "arrive.found_narrate": {"wolves"}, "arrive.fight_how": {"wolves"},
          "troll.narrate_arrive": {"opening"}, **{f"troll.openings.{k}": set() for k in ("skinned", "leaving", "resting", "searching")},
