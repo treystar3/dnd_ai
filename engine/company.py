@@ -219,6 +219,13 @@ def heads_off(line: str) -> str | None:
     return None
 
 
+def named_in(words: str, names: dict[str, str]) -> set[str]:
+    """(f1138) The ids of the places these words name in full; one whose name stands inside a longer one that is named is not."""
+    found = [(m.start(), m.end(), pid) for pid, name in names.items()
+             for m in re.finditer(rf"(?<![\w']){re.escape(name.lower().removeprefix('the '))}(?![\w'])", words) if name]
+    return {pid for a, b, pid in found if not any(x <= a and b <= y and (x, y) != (a, b) for x, y, _ in found)}
+
+
 def to_town(words: str) -> bool:
     """(f1138) Whether these words of heads_off mean the town, and name no other place."""
     return bool(TO_TOWN.search(words))

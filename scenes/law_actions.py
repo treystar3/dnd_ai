@@ -239,6 +239,12 @@ class LawActions:
         state.locks = [lock if l["id"] == lock["id"] else l for l in state.locks]
         self.store.save_place(state)
 
+    def lock_told(self, lock: dict) -> None:
+        """(f1052) The acting character is told of this lock: a look for it is answered from it from then on (engine/sought.py)."""
+        if not locks.known(lock, self.acting):
+            lock["known_to"] = [*lock.get("known_to", ()), self.acting]
+            self.save_lock(lock)
+
     def lock_for(self, behind: str, owner, worth: str) -> dict | None:
         """The lock the model named: one already here that matches, or a new one (a place keeps only a few)."""
         state = self.place_state()
@@ -306,6 +312,7 @@ class LawActions:
         lock = self.lock_by_id(lock_id)
         if not lock or locks.is_open(lock):
             return ""
+        self.lock_told(lock)
         day = clock.day(self.minutes)
         if self.has_key(lock) and locks.key_fits(lock, day):
             self.open_lock(lock, "key")
@@ -364,6 +371,8 @@ class LawActions:
         lock = locks.find(state.locks, what, owner.id if owner else "")
         c = self.player.character
         day, turn = clock.day(self.minutes), self.store.meta.turn
+        if lock:
+            self.lock_told(lock)
         if lock and locks.is_open(lock):
             self.narrate(f"The player goes to {lock['name']}; it is already open. Describe it.", text)
             return
@@ -372,6 +381,7 @@ class LawActions:
             if not lock:
                 self.refuse("There is no lock here that you can find.")
                 return
+            self.lock_told(lock)
         L = law.L["lock"]
         lock_owner = next((n for n in self.present if n.id == lock["owner"]), None)
         if self.has_key(lock) and locks.key_fits(lock, day):

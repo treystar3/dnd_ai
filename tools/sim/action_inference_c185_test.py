@@ -39,7 +39,7 @@ with TemporaryDirectory() as scratch:
         report = json.loads((output / "run.json").read_text(encoding="utf-8"))
         assert report["manifest_sha256"] == hashlib.sha256(manifest.read_bytes()).hexdigest()
         assert len(report["engine_source_sha256"]) == 64 and report["distinct_inputs"] == 3
-        assert "DND_REGISTERED_OPENING" in report["trial_switches"] and "bind_typed_trades" in report["inventory_switches"]
+        assert "DND_PACK_OBSERVATION" in report["trial_switches"] and "bind_typed_trades" in report["inventory_switches"]
         cards = [json.loads(line) for line in (output / "traces.jsonl").read_text(encoding="utf-8").splitlines()]
         assert len(cards) == 3 and report["reader"] == arm
         for card, (key, _, line, _, _) in zip(cards, cases):

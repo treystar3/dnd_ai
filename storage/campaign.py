@@ -73,7 +73,7 @@ class PlaceState(BaseModel):
     board: list[dict] = []         # guild contracts posted here
     extra_roles: dict[str, int] = {}  # people the world has brought here (arrivals), generated on the next visit
     hidden: list[dict] = []        # story objects the player went looking for here: {"name", "description", "worth", "taken"}
-    locks: list[dict] = []         # locked rooms and containers here: {"id", "name", "quality", "owner", "state", "jam", "change_day"}
+    locks: list[dict] = []         # locked rooms and containers here: {"id", "name", "quality", "owner", "state", "jam", "change_day", "known_to"}
     bodies: list[dict] = []        # the fallen here, for Speak with a Corpse: {"creature", "name", "level", "category", "minute", "carried", "asked"}
     board_day: int = -1
     memory: list[dict] = []        # (f317) a town's memory of the matters that ended here: {"text", "minute"}; the truth layer gives it to every speaker
@@ -327,7 +327,6 @@ class CampaignStore:
         self._owner_lock = None
         self._depth = 0
         self._player_versions = {}     # (c198) A speculative save must give its actor's version back with a rolled-back row.
-        self._shared_actor_rows = None
         self._armed = False            # (f462) the write fence
         self._in_operation = 0         # (f462) operations open (the executor's, f463)
         self._exempt = 0               # (f462) writes the fence lets through (mark_shown)
@@ -517,8 +516,6 @@ class CampaignStore:
 
     def save_entity(self, e) -> None:
         with self._lock, self.transaction():
-            if e.kind in {"shared_support", "folio_kit", "ferry"}:
-                self._shared_actor_rows = None
             if e.kind == "feature" and e.data.get("interview_contact"):
                 self._index_interview_sources()
             self._db.execute("INSERT INTO entities (ref, kind, state, place, owner, deadline, json) VALUES (?, ?, ?, ?, ?, ?, ?) "
@@ -711,19 +708,6 @@ class CampaignStore:
     def other_warrant_heat(self, actor_id: str, alias_prefix: str, town: str, day: int) -> int:
         return self._players.other_warrant_heat(actor_id, alias_prefix, town, day)
 
-    @property
-    def versioned_actor_rows(self) -> bool:
-        if self._shared_actor_rows is None:
-            with self._lock:
-                # (c198) Migration reads the character before it creates the entity registry.
-                registry = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='entities'").fetchone()
-                present = bool(registry and self._db.execute(
-                    "SELECT 1 FROM entities WHERE kind IN ('shared_support','folio_kit','ferry') LIMIT 1").fetchone())
-                if not self._depth:
-                    self._shared_actor_rows = present
-                return present
-        return self._shared_actor_rows
-
     def _player_from_row(self, slot, raw):
         player = PlayerState.model_validate_json(raw)
         player._host_row = (slot, raw)  # (c269) a later move can verify the saved base without discarding local edits
@@ -785,7 +769,7 @@ class CampaignStore:
         with self.transaction():                     # the clock and turn count live beside the player; one without the other lost the time on reload
             slot = self.active_player_slot if who is None else who
             owner = player.character.id
-            if self.versioned_actor_rows or current:   # (f921) a save outside any operation checks its row whatever the setting
+            if current:                                # (f921) a save outside any operation checks its row
                 self.require_current_player(player, slot, creating=slot in {FIRST, owner})
             body = json.loads(player.model_dump_json())
             if body.get("hunt") is None:

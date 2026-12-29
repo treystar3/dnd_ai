@@ -17,6 +17,7 @@ check's length only (the next check reads every file again, so an edited one is 
 Each scan of the code keeps its answer for the process, by ROOT and the build fact (the code does not change while a process runs)."""
 from __future__ import annotations
 
+import itertools
 import re
 from pathlib import Path
 
@@ -807,8 +808,8 @@ def check() -> list[str]:
     except Exception as e:                            # the scene cannot import: that is its own failure, reported as one problem
         need(False, f"the scene cannot be imported to check the action registry against it: {e}")
     else:
-        for on in (False, True):                          # (f886) the reader's table and its text, forage_seek_told off and on
-            for p_ in _ac.problems(_WS, _wp.interpret_system(forage_seek=on), _ac.table(on)):
+        for keys in itertools.product((False, True), repeat=len(_ac.READER_KEYS)):     # (f886, f1052) the reader's table and text, each set of its keys
+            for p_ in _ac.problems(_WS, _wp.interpret_system(False, *keys), _ac.table(*keys)):
                 need(False, p_)
         from scenes import intercepts as _ic
         for p_ in _ic.problems(_WS):
@@ -823,10 +824,6 @@ def check() -> list[str]:
     from llm.contracts import WorldEffect as _WE
     import typing as _ty
     _pl = {p_["id"] for p_ in _load("data/world/places.yaml")}
-    from engine import shared_support
-    from scenes import support_actions
-    bad.extend(shared_support.problems(_load("data/rules/shared_support.yaml"), {row["id"] for row in _load("data/world/roads.yaml")}, _pl))
-    bad.extend(support_actions.problems())
     _cr = {c_["id"] for c_ in _load("data/world/bestiary.yaml")}
     for p_ in _th.problems({pr["id"]: pr for pr in _load("data/world/pressures.yaml")}, _ty.get_args(_WE.model_fields["kind"].annotation), _pl, _cr):
         need(False, p_)
@@ -1065,7 +1062,8 @@ def check() -> list[str]:
     need(isinstance(_cd.I.get("exit_shortcut_aside"), bool), "interpret.yaml exit_shortcut_aside: true or false")   # (f884) the key
     need(_cd.I.get("exit_shortcut_aside") is not True or _cd.I.get("ways_out_shown") is True,     # (f884) the reader must be shown the ways
          "interpret.yaml exit_shortcut_aside on needs ways_out_shown on: the reader reads every leaving line and must be shown the ways out")
-    need(isinstance(_cd.I.get("forage_seek_told"), bool), "interpret.yaml forage_seek_told: true or false")   # (f886) the key
+    for key in _ac.READER_KEYS:                       # (f886, f1052) the keys of what the reader is told
+        need(isinstance(_cd.I.get(key), bool), f"interpret.yaml {key}: true or false")
     recent = _cd.I.get("recent_inputs")
     need(isinstance(recent, dict) and all(type(recent.get(k)) is int and recent[k] > 0 for k in
          ("turns", "input_chars", "excerpt_chars", "excerpts_per_kind", "outcomes")),

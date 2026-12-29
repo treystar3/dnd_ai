@@ -867,14 +867,9 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
             if not (v.ruling.changes or projection):
                 return act_outcome.unsupported(ws, actor_id, T, v.dropped)
             v.ruling = v.ruling.model_copy(update={"needs": []})
-    opening = None
-    opening_checked = config.REGISTERED_OPENING and config.OWNED_ACT_SEMANTIC and v.ok and not put
-    if opening_checked:
-        from engine import registered_opening
-        opening = registered_opening.selection(ws, actor_id, T, r, text)
     if config.OWNED_ACT_SEMANTIC and v.ok and not put:
         from engine import improv_material
-        supported, reason, verified = (v.ruling, "", "") if opening else improv_material.check(ws, actor_id, T, v.ruling, text)
+        supported, reason, verified = improv_material.check(ws, actor_id, T, v.ruling, text)
         if reason:
             ws.refuse_for(actor_id, reason)
             return ""
@@ -892,7 +887,7 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
             r = r.model_copy(update={"works": supported.works})
             v.ruling = supported
         projection = verified or projection
-    if road and v.ok and not (removal or opening or put or projection or v.without or v.deadly):
+    if road and v.ok and not (removal or put or projection or v.without or v.deadly):
         from engine import road_rescue
         if not road_rescue.native_effect_fits(ws, actor_id, T, v.ruling):
             return act_outcome.unsupported(ws, actor_id, T, v.dropped)
@@ -951,12 +946,6 @@ def decide(ws, actor_id: str, T, r, fresh: bool, words: str, text: str, continui
             ws.refuse_for(actor_id, reason)
             return ""
         return resolve(ws, actor_id, T, v, words, text, [], placement=(put, prepared))
-    if config.REGISTERED_OPENING:
-        from engine import registered_opening
-        if not opening_checked:
-            opening = registered_opening.selection(ws, actor_id, T, r, text)
-        if opening is not None:
-            return resolve(ws, actor_id, T, v, words, text, [], opening=opening)
     made = make_needs(ws, actor_id, v.ruling)
     return resolve(ws, actor_id, T, v, words, text, made, projection=projection, continuing=continuing, coin_used=coin_used)
 
@@ -1155,7 +1144,7 @@ def _said(T, ch) -> str:
     return f"{name}: {ch.becomes.replace('_', ' ')}" + (f" {ch.state}" if ch.state else "")
 
 
-def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[str], *, placement=None, opening=None,
+def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[str], *, placement=None,
             projection="", continuing="", road=None, coin_used="") -> str:
     """The roll and what came of it. A plain yes needs no roll; a cost is rolled on the ruling's check and how hard it is. A strong
     success counts as such only when a real thing enables it (the owner, 2026-11-11); a partial success makes only what can be half
@@ -1173,12 +1162,6 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
             return act_outcome.unsupported(ws, actor_id, T, [])
     c = ws.player_of(actor_id).character
     what = world_improv.what_of(words or text)
-    if opening is not None:
-        from engine import registered_opening
-        _, reason = registered_opening.check(ws, actor_id, opening)
-        if reason:
-            ws.refuse_for(actor_id, reason)
-            return ""
     moment = projection or act_outcome.private_action(text, T, A["private_actions"])
     if not moment:
         moment = act_outcome.addressed_step(ws, actor_id, T, text)
@@ -1192,7 +1175,7 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
     by_coin = bool(coin_used) and not (moment or r.changes or made or r.place_effect or v.without)
     if by_coin:
         moment = coin_used                           # (f893) the player's coin used and nothing else: the step's own words
-    if not (road or placement or opening or r.place_effect or moment or v.without or made or r.changes):
+    if not (road or placement or r.place_effect or moment or v.without or made or r.changes):
         return act_outcome.unsupported(ws, actor_id, T, v.dropped)
     rolled = not (r.sense == "yes" and not r.stakes.check)
     if not rolled:
@@ -1220,12 +1203,6 @@ def resolve(ws, actor_id: str, T, v: Checked, words: str, text: str, made: list[
                         heat=0.0 if success or degree == "partial" else float(A["fails"][r.fail].get("heat", 0))))
         road_rescue.tell_attempt(ws, text, degree, cost)
         return degree
-    if opening is not None:
-        minutes = A["success_minutes"]
-        if degree not in {"success", "strong success"}:
-            missed = A["partial"] if degree == "partial" else A["fails"].get(r.fail, A["fails"]["time_lost"])
-            minutes = missed.get("minutes", 0)
-        return registered_opening.finish(ws, actor_id, opening, degree, int(minutes))
     falls = v.body is not None and v.body.how == "fall"
     drop = fell(ws, actor_id, v.body, degree) if falls else ""      # (f623) made however it goes, and paid for
     worked = degree in ("success", "strong success", "partial")

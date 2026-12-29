@@ -74,7 +74,7 @@ def known_names(scene, npc, actor_id: str, face: str) -> tuple[str, ...]:
     """(c122) Names learned by introduction, overhearing, or a report carried to the observer's circle."""
     from engine import pulse, standing, truth
     seen = regard.of(npc, face)
-    names = [seen.knows_as, seen.heard_of.get("as", "")]
+    names = [seen.knows_as, seen.overheard.get("as", "")]
     town = pulse.town_of(scene.world, npc.location)
     groups = truth.viewer_for_npc(npc, scene.world).groups
     for report in standing.about_you(scene.store, scene.world, town, scene.minutes, actor_id, face):

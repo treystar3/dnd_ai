@@ -1,5 +1,7 @@
 # 58. One game master for Meravia
 
+(f963) The capture tool, the page helper and its bound citations (c165 to c167) are out (Stage 0). The commands and links to them below are history: the version before f963 holds them.
+
 **Proposal for the next narrator and engine work.** Keep the existing ruling, operations, combat, travel, inventory, and model-written prose. Give each consequential action one path from the player's meaning to an engine result that the next turn can use. Start with a working item transfer and a refusal. Then find out whether carrying more of the player's method through that same path makes creative play better.
 
 The Claude-branch plans contribute the shared ruling, the rule that drives both a preview and the actual outcome, and a short combat path suited to the local model. The Codex plan contributes the check for omitted intent and unauthorized effects, persistent results that other game systems can use, and verification of what each player actually saw. These sources share earlier project foundations. This is a proposed build sequence. Doc 42’s approved milestone, the combat proposal’s approval status, and the decision on when scenery becomes actionable still stand. [Existing ruling](14_phase2_plan.md#L97) · [Playable-hour decisions](42_the_playable_hour.md#L26) · [Combat proposal](43_combat_on_the_ruling.md#L59) · [GM design](57_the_dungeon_master.md#L35)

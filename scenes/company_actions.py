@@ -243,7 +243,6 @@ class CompanyActions:
         no step: to the one place it names, or the town by them. The walk is a move like any other, and refused like any other."""
         from engine import operation, pulse
         from llm.contracts import ActionIntent
-        from scenes import spoken_destination
         who, pid = self.acting, self.said_to(intent)
         if self.combat or self.halted or not operation.stood() or any(a.kind not in ("talk", "wait", "look") for a in self.plan_now or ()):
             return
@@ -254,7 +253,7 @@ class CompanyActions:
             return
         at = self.player_of(who).location
         near = self.world.neighbors(at)
-        named = {p if p in near else pulse.town_of(self.world, p) for p in spoken_destination.named_places(self, words, at) or ()}
+        named = {p if p in near else pulse.town_of(self.world, p) for p in company.named_in(words, {p.id: p.name for p in self.world.places.values()})}
         towns = {p for p in near if pulse.settled(self.world, p)} if not named and company.to_town(words) and not pulse.settled(self.world, pulse.town_of(self.world, at)) else set()
         if len(found := (named or towns) - {at}) == 1:
             self.on_move(ActionIntent(kind="move", destination=found.pop()), text)

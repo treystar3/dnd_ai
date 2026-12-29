@@ -153,11 +153,11 @@ def overheard_name(ws, speaker, who: str, name: str) -> list[str]:
     kept = []
     for n in bystanders(ws, speaker):
         seen = regard.of(n, who)
-        if seen.knows_as or seen.name_known or (seen.heard_of or {}).get("as") == name:
+        if seen.knows_as or seen.name_known or seen.overheard.get("as") == name:
             continue
         mine = regard.own(n, who)
-        mine.heard_of = {"as": name, "by": "their own words, overheard", "day": clock.day(ws.minutes), "line": "", "source": who,
-                         "certainty": memory.certainty("heard")}
+        mine.overheard = {"as": name, "by": "their own words, overheard", "day": clock.day(ws.minutes), "source": who,
+                          "certainty": memory.certainty("heard")}
         memory.keep(n, f"I heard {{them}} give their name as {name}.", day=clock.day(ws.minutes), turn=ws.store.meta.turn, kind="heard",
                     subject=who, source=who, about=f"name:{who}", minute=ws.minutes)
         ws.store.save_npc(n)

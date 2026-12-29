@@ -1,7 +1,5 @@
-"""(c168) A broken native attachment retains all planned page readings as unassessed."""
+"""(c168) A tool that attaches to the running game refuses a damaged run file, and still reads a sound one."""
 import json
-import os
-import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -24,14 +22,14 @@ with TemporaryDirectory() as tmp:
         assert exc.kind == "unreachable"
     else:
         raise AssertionError("nested invalid descriptor")
-    for data in ({}, [], {"port": "bad"}, {"port": 70000}, {"port": True}, {"port": 7.5},
+    for data in ({}, [], {"key": "private-test-material"}, {"port": "bad"}, {"port": 70000}, {"port": True}, {"port": 7.5},
                  {"port": 8080, "embed_port": "bad"}, {"port": 8080, "slot_of": ["malformed"]}):
         spec.write_text(json.dumps(data), encoding="utf-8")
         try:
             with patch("llm.llama.LlamaServer", side_effect=AssertionError("constructed from invalid descriptor")):
                 runtime.attach(scratch)
         except Failure as exc:
-            assert exc.kind == "unreachable"
+            assert exc.kind == "unreachable" and "private-test-material" not in str(exc)
         else:
             raise AssertionError(data)
     for data in ({"port": "8080"}, {"port": 8080, "embed_port": None, "key": None},
@@ -40,18 +38,4 @@ with TemporaryDirectory() as tmp:
         source = runtime.attach(scratch)
         assert source.chat_server.port == 8080 and bool(source.embed_server) == bool(data.get("embed_port"))
         source.close()
-    spec.write_text('{"key":"private-test-material"}', encoding="utf-8")
-    cards = scratch / "cards.jsonl"
-    output = scratch / "results.jsonl"
-    rows = [{"id": who, "actor_id": who, "recipient_id": who, "facts": {"item": "The hat stayed put."},
-             "page": "The hat stayed put."} for who in ("potter", "tailor")]
-    cards.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
-    env = dict(os.environ, PYTHONUTF8="1", MERAVIA_SAVES=str(scratch / "campaigns"), MERAVIA_LOGS=str(scratch / "audit"))
-    res = subprocess.run([sys.executable, str(ROOT / "tools/page_helper.py"), str(cards), "--out", str(output),
-                          "--run-dir", str(scratch), "--bound-citations"], capture_output=True, text=True, env=env)
-    assert res.returncode != 0 and "2 unassessed" in res.stderr and "Traceback" not in res.stderr, res.stderr
-    reports = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
-    assert [(r["id"], r["status"], r["citation_mode"]) for r in reports] == [
-        (row["id"], "unassessed", "bound") for row in rows]
-    assert "private-test-material" not in res.stderr + output.read_text(encoding="utf-8")
-print("PASS: damaged descriptors retain coverage, and earlier valid descriptors still attach")
+print("PASS: a damaged run file is refused without showing its key, and a sound one still attaches")

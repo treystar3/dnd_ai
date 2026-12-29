@@ -4,14 +4,14 @@ copy of a character left behind writes the job back (the identity audit's P4; pl
 PLAN_P4_f925.md, section 6).
 
 Each case is named by the fault it catches:
-1. the audit's roadside case: a job taken, then the walk away from the stop; 15. the same with rows versioned, and with nothing held;
+1. the audit's roadside case: a job taken, then the walk away from the stop;
 2. an edit of the same operation (a job, a line, a commission) survives the release; a delivery to the one who leaves (by to_id) goes
    with its parcel;
 3-5. the same class through the other callers: a visitor whose stay ends, an ally who dies, the head of a war host (on_kills, and
    record_kills from the scene);
 6. a second character holding a job from the same giver loses it with the history line; a third holding nothing keeps its bytes;
 7-10. a guest scene (c329's shape) acts by # command, pane action, typed line and quit after the primary's release, and the primary
-   after a guest's, with rows versioned and not: the job stays gone;
+   after a guest's: the job stays gone;
 11. a rollback, and a NeedAnswer raised in a plain operation, of the primary's with a guest scene live: journal and contract still agree;
 12. the non-acting character's hires' memories and warrants are unchanged by its row's save;
 13. a live record with no saved row is edited and no row is made;
@@ -140,15 +140,13 @@ def stood(r):
     return not r[0] and not r[1]
 
 
-# ---- 1, 15. the audit's roadside case ----------------------------------------------------------------------------------------------
-def roadside(versioned):
-    tag = "roadside" + (", versioned" if versioned else "")
-    g, s, n, q = road_game("road" + ("_v" if versioned else ""))
+# ---- 1. the audit's roadside case ----------------------------------------------------------------------------------------------
+def roadside():
+    tag = "roadside"
+    g, s, n, q = road_game("road")
     try:
         contract = obligations.find(g.store, q["id"])
         check(f"{tag}: the job is taken and its contract open", contract is not None and from_(s.player, n) == [q["id"]])
-        if versioned:
-            g.store._shared_actor_rows = True
         r = play(s, "#goto parth")
         live = s.player_of(s.acting)
         check(f"{tag}: the walk stands", stood(r) and live.location == "parth", (r, live.location))
@@ -160,21 +158,6 @@ def roadside(versioned):
         check(f"{tag}: reopened, the journal has no released job", not from_(p, n), [x["title"] for x in p.quests])
         check(f"{tag}: reopened, the history says it came to nothing",
               sum("Hunt a wolf" in h and "came to nothing" in h for h in p.character.item_history) == 1, p.character.item_history[-3:])
-    finally:
-        g.close()
-
-
-def versioned_nothing_held():
-    g, s = game("versioned_nothing")
-    try:
-        p = s.player_of(s.acting)
-        at_stop(s, p)
-        person(s, "Ruth", p.location)
-        g.store.save_player(p)
-        g.store._shared_actor_rows = True
-        r = play(s, "#goto parth")
-        check("versioned rows, nothing held from the stop's people: the walk stands", stood(r) and s.player.location == "parth",
-              (r, s.player.location))
     finally:
         g.close()
 
@@ -345,9 +328,9 @@ def act(sc, how):
     return [], [], ""
 
 
-def guest_after_primary(how, versioned):
-    tag = f"a guest scene's {how} after the primary's release" + (", versioned" if versioned else "")
-    g, s, n, q = road_game(f"gp_{how}{'_v' if versioned else ''}")
+def guest_after_primary(how):
+    tag = f"a guest scene's {how} after the primary's release"
+    g, s, n, q = road_game(f"gp_{how}")
     try:
         other = second(g, at=s.world.start_location)
         gq = held_job(g.store, n, "guest", "Hunt a second wolf", s.minutes)
@@ -355,8 +338,6 @@ def guest_after_primary(how, versioned):
         g.store.save_player(other, "guest")
         gs = g.session.scene(g.catalog, g.store.load_player("guest"))
         gc = obligations.find(g.store, gq["id"])
-        if versioned:
-            g.store._shared_actor_rows = True
         r = play(s, "#goto parth")
         check(f"{tag}: the primary's walk stands and the guest's saved row lost the job",
               stood(r) and not from_(g.store.load_player("guest"), n), r)
@@ -372,9 +353,9 @@ def guest_after_primary(how, versioned):
         g.close()
 
 
-def primary_after_guest(how, versioned):
-    tag = f"the primary's {how} after a guest scene's release" + (", versioned" if versioned else "")
-    g, s = game(f"pg_{how}{'_v' if versioned else ''}")
+def primary_after_guest(how):
+    tag = f"the primary's {how} after a guest scene's release"
+    g, s = game(f"pg_{how}")
     try:
         other = second(g, at=s.world.start_location)
         at_stop(s, other)
@@ -385,8 +366,6 @@ def primary_after_guest(how, versioned):
         s.player.quests.append(q)
         g.store.save_player(s.player)
         pc = obligations.find(g.store, q["id"])
-        if versioned:
-            g.store._shared_actor_rows = True
         r = play(gs, "#goto parth")
         check(f"{tag}: the guest's walk stands and the primary's saved row lost the job", stood(r) and not from_(g.store.load_player(), n), r)
         r = act(s, how)
@@ -676,9 +655,7 @@ if sys.argv[1:2] == ["--fence"]:                    # (f925) the fence alone, ov
     print("\n".join(_found) or "no findings", file=sys.__stdout__)
     sys.exit(1 if _found else 0)
 
-run("roadside", lambda: roadside(False))
-run("roadside versioned", lambda: roadside(True))
-run("versioned, nothing held", versioned_nothing_held)
+run("roadside", roadside)
 run("same operation", same_operation)
 run("delivery", delivery_to_the_one_who_leaves)
 run("visitor", visitor)
@@ -687,9 +664,8 @@ run("war host", lambda: war_host(False))
 run("war host, record_kills", lambda: war_host(True))
 run("second character", second_character)
 for _how in ("goto", "pane", "line", "save"):
-    for _v in (False, True):
-        run(f"guest after primary {_how}", lambda h=_how, v=_v: guest_after_primary(h, v))
-        run(f"primary after guest {_how}", lambda h=_how, v=_v: primary_after_guest(h, v))
+    run(f"guest after primary {_how}", lambda h=_how: guest_after_primary(h))
+    run(f"primary after guest {_how}", lambda h=_how: primary_after_guest(h))
 run("rollback with a guest", lambda: not_standing_with_guest("rollback"))
 run("a NeedAnswer in a plain operation with a guest", lambda: not_standing_with_guest("need-answer"))
 run("hires and warrants", hires_and_warrants)

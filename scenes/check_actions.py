@@ -99,6 +99,8 @@ class CheckActions:
             wanted = [c for c in wanted if c != "persuasion"]       # offering coin rolls its own persuasion check (a bribe)
         if not wanted:
             return False
+        if wanted == ["perception"] and self.look_for_person(intent, text):       # (f1052) found by their name, as any look finds them; any other check is of something else they do
+            return True
         npc = self.target_npc(intent)
         scoped = config.PERCEPTION_SUBJECT_AUTHORITY and intent.kind in {"look", "search"}
         observed, surroundings = self.perception_subject(self.acting, intent, text) if scoped else (npc, ())
@@ -142,7 +144,7 @@ class CheckActions:
             elif check == "performance":
                 events.append(self.performance(self.resolve(check)))
         if events and handled:
-            self.narrate(" ".join(events), text)
+            self.narrate(" ".join(events) + self.look_brief(intent), text)
         elif events:
             self.pending_beats = events
         return handled and bool(events)

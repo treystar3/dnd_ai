@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import simlib
-from core.models import Character, Entity, Item, KeyItem
+from core.models import Character, Item, KeyItem
 from engine import inventory, objects, situation_parts
 from npc.models import NPC
 from storage.campaign import CampaignStore, PlaceState, PlayerState
@@ -45,10 +45,6 @@ class TurnItems(unittest.TestCase):
             inventory.leave_on_ground(state, item, self.store.meta.minutes)
         self.store.save_place(state)
 
-    def cart(self, *items):
-        self.store.save_entity(Entity(ref="cart:c306", name="handcart", kind="support_carrier", owner="tara",
-                                      place="guild_house", data={"cargo": [it.model_dump() for it in items]}))
-
     def assert_issue(self, problems, *parts):
         self.assertTrue(any(all(part in problem for part in parts) for problem in problems), (parts, problems))
 
@@ -70,7 +66,6 @@ class TurnItems(unittest.TestCase):
         self.smith.stock = [meal("shop").model_dump()]
         self.smith.possessions = [meal("gift")]
         self.smith.possession_givers = {"gift": "player"}
-        self.cart(meal("cargo"))
         self.save_holders()
         stock = situation_parts.give_stock(self.store, self.smith, "torch", 1, "situation", 1)
         self.assertEqual(situation_parts.take_stock(self.store, "smith", "torch", 1, 2), 1)
@@ -95,15 +90,14 @@ class TurnItems(unittest.TestCase):
         self.first.stash = [meal("stored-order")]
         self.second.commissions = [{"npc": "smith", "item": meal("stored-order").model_dump()}]
         self.smith.possessions = [meal("worn-gift")]
-        self.smith.stock = [meal("shop-cart").model_dump()]
+        self.smith.stock = [meal("shop-floor").model_dump()]
         self.ground("east_bank", meal("pack-floor"), meal("two-floors"))
-        self.ground("west_bank", meal("two-floors"))
-        self.cart(meal("shop-cart"))
+        self.ground("west_bank", meal("two-floors"), meal("shop-floor"))
         self.save_holders()
         problems = item_problems(self.store)
         for parts in (("pack-floor", "pack", "east_bank"), ("twice", "pack"), ("two-seats", "player", "tara"),
                       ("stored-order", "stash", "commission"), ("worn-gift", "main_hand", "possessions"),
-                      ("shop-cart", "stock", "cart:c306"), ("two-floors", "east_bank", "west_bank")):
+                      ("shop-floor", "stock", "west_bank"), ("two-floors", "east_bank", "west_bank")):
             self.assert_issue(problems, *parts)
         self.assertEqual(len(problems), 7, problems)
 
@@ -111,7 +105,6 @@ class TurnItems(unittest.TestCase):
         self.first.character.inventory = [meal("empty-pack", 0)]
         self.second.character.key_items = [KeyItem(id="seal", name=name) for name in ("town seal", "guild seal")]
         self.smith.possessions = [meal("negative-gift", -3)]
-        self.cart(meal("empty-cart", 0))
         self.ground("west_bank", meal("negative-floor", -2))
         self.save_holders()
         shelf = situation_parts.give_stock(self.store, self.smith, "torch", 2, "situation", 1)
@@ -119,9 +112,9 @@ class TurnItems(unittest.TestCase):
         self.store.save_entity(shelf)
         problems = item_problems(self.store)
         for parts in (("empty-pack", "player", "0"), ("seal", "tara", "key"), ("negative-gift", "smith", "-3"),
-                      ("empty-cart", "cart:c306", "0"), ("negative-floor", "west_bank", "-2"), (shelf.ref, "0")):
+                      ("negative-floor", "west_bank", "-2"), (shelf.ref, "0")):
             self.assert_issue(problems, *parts)
-        self.assertEqual(len(problems), 6, problems)
+        self.assertEqual(len(problems), 5, problems)
 
     def test_loose_object_cannot_be_both_carried_and_placed(self):
         self.save_holders()

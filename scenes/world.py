@@ -75,7 +75,7 @@ from engine import inventory as inv
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
 from engine import crafting
 from engine import clock, equipment, items, leveling, money, pools, voice_rules, weather
-from llm.contracts import ActionIntent, ActionPlan, DialogueFrame, EncounterPlan, Narration
+from llm.contracts import ActionIntent, ActionPlan, DialogueFrame, EncounterPlan, Narration, reader_contract
 from llm.gateway import LLMError, generate
 from npc import authored, backfill, life
 from npc.life import converse, has_parting, manner, populate_place, promote
@@ -1116,8 +1116,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.ensure_homes(record)
         for record in records:
             self.ensure_road_place(record)
-        from scenes import shared_road
-        shared_road.restore(self)                    # (c198) Turning off enrollment must not erase a saved place.
         self.ensure_discoveries()
         self.place_dungeons(self.store.load_dungeons())
         for record in records:
@@ -1175,10 +1173,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.store.find_operation(op_id) is not None:
             console.debug("the world's opening stands from the last open: not run again")
         else:
-            with self.input("#start", "opening"), self.operation("world:open", "#start", world=True, op_id=op_id) as opening:
-                if config.SHARED_CONSEQUENCES and opening.steps == 0:
-                    from scenes import shared_road
-                    shared_road.enroll(self)
+            with self.input("#start", "opening"), self.operation("world:open", "#start", world=True, op_id=op_id):
                 self.stand_on_map()                                          # (f736) first: the pulse may read the record again
                 self.ensure_dungeons()
                 self.ensure_field_uses()
@@ -1260,9 +1255,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                             from engine import interpreter_context
                             record = records[order[op_id]]
                             proof = record.get("purchase_authority") or {}
-                            support_note = record.get("support_note") if record.get("actor") == self.acting else ""
-                            excerpts.extend(interpreter_context.page([(name, args, kwargs)], price_note=proof.get("price_note"),
-                                                                      support_note=mended(support_note)))
+                            excerpts.extend(interpreter_context.page([(name, args, kwargs)], price_note=proof.get("price_note")))
 
                 calls = entry.get("calls")
                 if calls is None:                                          # an entry from before the calls were kept: its lines, as narration
@@ -1560,7 +1553,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def customer_rows(self, actor_id: str, command: str):
         if command == "useitem":
             return self.store.character_rows(actor_id)
-        if self.store.versioned_actor_rows or config.INVESTIGATION_EVIDENCE or (actor_id != FIRST and self.store.player_text(actor_id) is not None):
+        if config.INVESTIGATION_EVIDENCE or (actor_id != FIRST and self.store.player_text(actor_id) is not None):
             return self.store.character_rows(actor_id)
         if inv.RULES["verify_purchase_authority"] or inv.RULES["bind_typed_trades"] or (inv.RULES["bind_shop_clicks"] and
                 command in (*self.SHOP_VIEWS, "shopbuy", "shopsell", "deal", *self.MENU_COMMANDS, "quit")):
@@ -2091,13 +2084,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     getattr(console, name)(*a, **k)
                 if owner and self.input_count:
                     from engine import interpreter_context
-                    price_note = support_note = ""
+                    price_note = ""
                     if name == "note":
                         op = next((entry for entry in reversed(self.line_ops) if entry.id == owner), None)
                         if op:
                             price_note = (op.purchase_authority or {}).get("price_note", "")
-                            support_note = op.support_note if op.actor == self.acting else ""
-                    excerpts = interpreter_context.page([(name, a, k)], price_note=price_note, support_note=support_note)
+                    excerpts = interpreter_context.page([(name, a, k)], price_note=price_note)
                     if excerpts:
                         self.store.remember_publication(self.acting, self.input_count[0], owner, excerpts)
 
@@ -2366,8 +2358,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             result = None
             try:
                 with self.operation(kind, text, where=where, world=world) as op:
-                    if self.store.versioned_actor_rows:
-                        self.store.require_current_player(self.player_of(self.acting), self.store.active_player_slot)
                     result = body(op)
             finally:
                 asked.end()
@@ -2438,12 +2428,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from scenes import material_declaration
         if getattr(plan[i], "road_option", ""):
             return True  # (c210) A misread choice must not run another rule's preparation.
-        if config.LOCAL_JOURNEY_AUTHORITY and plan[i].kind == "move":
-            from scenes import local_journey
-            local_journey.bind_dispatch(self, i, plan, text)
-            if getattr(plan[i], "_local_route_blocked", False):
-                return True
-        if getattr(plan[i], "_support_choice", None) or material_declaration.blocked(self, plan[i]):
+        if material_declaration.blocked(self, plan[i]):
             return True
         if getattr(plan[i], "_named", "") is None:
             plan[i]._named = plan[i].target or ""          # (f824) before a prepare fills one in (a hand-in's payer), as run_step does
@@ -3698,30 +3683,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             counter = posted or counter_occurrence.coalesce(self, text, plan)
         pack_read = len(plan) == 1 and getattr(plan[0], "_pack_viewer", None) == self.acting
         material = plan if pack_read else counter
-        support = None
-        from scenes import shared_road
-        if shared_road.active(self) and material is None and not (asked or self.dropped_steps or self.let_go):
-            from scenes import support_actions
-            support = support_actions.prepare(self, text, plan)
-            material = support
-        journey = None
-        if (config.LOCAL_JOURNEY_AUTHORITY or config.SCOPED_JOURNEYS) and material is None and not asked:
-            from scenes import local_journey
-            trial = inference_trial.current(self, text)
-            if config.SCOPED_JOURNEYS and not config.LOCAL_JOURNEY_AUTHORITY:
-                from scenes import scoped_journey
-                journey = scoped_journey.prepare(self, text, plan, trial)
-            elif trial and trial.journey:
-                journey = trial.journey(self, text, plan)
-            if journey is None and config.LOCAL_JOURNEY_AUTHORITY:
-                journey = local_journey.prepare(self, text, plan)
-            if journey == []:
-                self.handled(text, "interpret", raw=raw_plan, final=[], audit="local_journey_unresolved",
-                             interpreter=list(self.interpret_calls))
-                self.ask_back("audit_unsure", text, "Ask which local journey or conversation the player wants now.")
-                return None
-            if journey is not None:
-                material = journey
         if material == []:
             self.handled(text, "interpret", raw=raw_plan, final=[], audit="material_unresolved", interpreter=list(self.interpret_calls))
             self.ask_back("material_scope", text, "Ask about the unresolved condition, action or listener. Do not perform any proposed step.")
@@ -3735,8 +3696,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if material is not None:
             plan = material
             self.handled(text, "interpret", raw=raw_plan, final=[s.model_dump(exclude_defaults=True) for s in plan],
-                         audit=("support" if support is not None else "pack_observation" if pack_read else "posted_checkout" if posted else "counter_occurrence"
-                                if counter else "local_journey" if journey is not None else "material_clauses"),
+                         audit="pack_observation" if pack_read else "posted_checkout" if posted else "counter_occurrence",
                          clauses=[getattr(s, "_source_clause", "") for s in plan],
                          interpreter=list(self.interpret_calls))
         else:
@@ -3822,18 +3782,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if not road_reading.fits(self, self.acting, intent, text):
                 act_outcome.unsupported(self, self.acting, None, [])
                 return
-        if getattr(intent, "_support_choice", None):
-            from scenes import support_actions
-            support_actions.execute(self, intent)
-            return
         if getattr(intent, "_pack_viewer", None) == self.acting:
             from scenes import pack_observation
             pack_observation.show(self, self.acting)
             actor.turn_of(self).add("ran", intent.kind)
-            return
-        if getattr(intent, "_local_route_blocked", False):
-            from scenes import local_journey
-            local_journey.withhold(self, intent, text)
             return
         if held := getattr(intent, "_custody_return", None):
             from scenes import custody_return
@@ -4568,9 +4520,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         return f"{n.label(self.acting)}, {work}" if work else n.label(self.acting)
 
     def companions_in(self, event: str) -> list[str]:
-        """(f349) The hires the GAME EVENT names, so the narrator may show what one of them does; the rest go unmentioned."""
+        """(f349) The hires the GAME EVENT names, so the narrator may show what one of them does; the rest go unmentioned. (f1052) Only
+        one who is here: an event may name one left elsewhere, as a look for them does."""
+        from engine import presence
         low = (event or "").lower()
-        return [m["name"] for m in self.player.party if m.get("permanent") and m.get("name")
+        return [m["name"] for m in presence.hires(self, self.acting) if m.get("permanent") and m.get("name")
                 and re.search(rf"\b{re.escape(m['name'].split()[0].lower())}\b", low)]
 
     def opening_passage(self, event: str) -> None:
@@ -5014,23 +4968,18 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         species = visible or sign or lost
         contracts = [f"[{q['letter']}] {q['title']}" for q in self.player_of(self.acting).quests]
         extra = self.site_reading(self.acting)
-        from scenes import shared_road
-        if shared_road.active(self):
-            from engine import shared_support
-            from scenes import support_actions
-            if support_site := shared_support.site_at(self.store, here):
-                extra += support_actions.instructions(support_site)
         if any(self.acting in n.known_givers or self.acting in n.possession_givers.values()
                for n in self.present if not n.gone):
             extra += "\nFor talk about returning a possession, including a reported or conditional return, copy the item as named."
         schema = EncounterPlan if species else ActionPlan
-        interpreter_system = wp.interpret_system(encounter=bool(species))     # (f886) chosen by forage_seek_told at request time
+        interpreter_system = wp.interpret_system(encounter=bool(species))     # (f886) chosen by its keys at request time
         from engine import observation_answers
         answer_questions = observation_answers.mode() in ("engine", "composed")
         if answer_questions:
             from llm import observation_reading
             schema = observation_reading.ObservedEncounterPlan if species else observation_reading.ObservedActionPlan
             interpreter_system += observation_reading.DIRECTIONS
+        schema = reader_contract(schema)                                      # (f1052) the slots its keys ask for
         if door_hint:
             extra += "\n" + door_hint
         from scenes import investigation
@@ -5487,23 +5436,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     return
                 console.note(B["around"].format(**say))
                 (route, walk), barrier, already = around, None, 0       # the walk out to a fork is not part of the way round
-        passage = None
-        from scenes import shared_road
-        enrolled = shared_road.active(self)
-        if enrolled:
-            passage = shared_road.encounter(self, route)
-            if passage and barrier:
-                segment = roads.edges(self.world, route, walk)
-                before = sum(m for _, _, m in segment[:passage.index]) + segment[passage.index][2] * passage.fraction
-                if self.barrier_minutes(segment, barrier) <= before:
-                    passage = None
-            if passage and not passage.assessment.admitted:
-                route, walk = shared_road.approach(self, route, passage)
-                barrier = None
-                if len(route) == 1:
-                    shared_road.acknowledge(self, passage)
-                    return
-                goal = goal or dest
         free = pulse.way_out(self.world, self.player.location)                 # (f390) a closure never shuts in whoever is already there
         near = self.near_end(self.here_stop()) if self.here_stop() else ""
         if near:
@@ -5545,15 +5477,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         else:
             walk, fatigue_factor = self.take_haste(walk)
         fatigue_factor *= self.take_swift(walk)
-        if not enrolled:
-            self.travel_fatigue(self.barrier_minutes(roads.edges(self.world, route, walk), barrier) if barrier else walk, fatigue_factor)
+        self.travel_fatigue(self.barrier_minutes(roads.edges(self.world, route, walk), barrier) if barrier else walk, fatigue_factor)
         self.leaving_stop(route, text)                      # (f427) the hazard ahead got past, and anyone in need walked past, seen
         self.see_off()                                      # (f1058) the hours spent here are asked of while they still stand here
         self.end_conversation()
         self.last_spoken = None
         console.debug(f"walking {walk} minutes: {' -> '.join(route)}" + (f" (to the barrier on {barrier[1]})" if barrier else ""))
-        self.run_journey(route, walk, text, events, barrier=barrier, goal=goal,
-                         fatigue_factor=fatigue_factor if enrolled else None, passage=passage)
+        self.run_journey(route, walk, text, events, barrier=barrier, goal=goal)
 
     def looked_for_signs(self, intent: ActionIntent) -> str:
         """(f1114) What a look searches for, in the word a search is given: the quarry of a hunt held for this place, when it is that one's signs that are
@@ -5572,6 +5502,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return
         if intent.seek and matters.try_find(self, text):          # (f317) looking for something, where a matter's find path points
             return
+        if self.look_for_person(intent, text):                    # (f1052)
+            return
         self._looking = True                                                     # (f380) a look sees the whole room, an arrival or not
         room = (" The player has rented a small room upstairs here; if their words take them to it, describe the "
                 "room - simple, private, theirs for the night. " if self.has_room() else "")
@@ -5579,8 +5511,32 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.narrate(arrival_people.for_look(self, self.acting,
             room + f"The player {within}looks closely, focusing on what their words ask about. Answer that directly first, from what "
             "can actually be seen: if they ask about the people, describe their peoples, looks and manner. Mention only "
-                "the people relevant to what they are looking at."), text)
+                "the people relevant to what they are looking at." + self.look_brief(intent)), text)
         self.show_exits()
+
+    @staticmethod
+    def looked_for(intent: ActionIntent) -> str:
+        """(f1052) The particular thing this look is for, while the reader is asked for it (interpret.yaml look_names_sought); "" else."""
+        from engine import actions
+        return intent.looks_for if intent.kind == "look" and "looks_for" in actions.told("look").fills else ""
+
+    def look_for_person(self, intent: ActionIntent, text: str) -> bool:
+        """(f1052) A look for a person by their name and nothing more, done as a search does it. True when that was the look."""
+        from engine import sought
+        thing = self.looked_for(intent)
+        who = sought.someone(self, self.acting, thing) if thing else ""
+        return bool(who) and self.seek_person(thing, text, looked=who)
+
+    def look_brief(self, intent: ActionIntent) -> str:
+        """(f1052) What a look's event gains when it is for a particular thing; "" for any other. The shelves are today's first, as
+        they are for the reader: a line may walk into a shop and look."""
+        from engine import sought
+        if not (thing := self.looked_for(intent)):
+            return ""
+        for n in self.present:
+            self.ensure_stock(n)
+        at = f" ({self.place.name})" if self.buffering else ""     # several steps in one passage: which place "here" is
+        return sought.brief(self, self.acting, thing, wp.LOOK_FOR, wp.LOOK_HELD, at)
 
     def said_aloud(self, intent, text: str) -> str:
         """(f825) The words said aloud in this step (markup.spoken, decided once), "" when none, kept on the step's operation for what
@@ -5816,10 +5772,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import situation_parts
         situation_parts.ask(self, npc)                                   # (f545) what they need of their situation, asked of this character
         asks = self.talk_asks(npc, said)                                 # (f850) here, not in the request: asked in words, the door may open
-        if destination := getattr(intent, "_route_question", ""):
-            from scenes import local_journey
-            if route := local_journey.answer_brief(self, self.acting, npc, destination):
-                asks.append(route)
         if getattr(intent, "_return_mentioned", False):
             asks.append("The speaker merely mentioned returning something. Nothing changes hands. Respond to the rest "
                         "of their words in character.")
@@ -5937,7 +5889,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if not keeper_reply:
             self.convo = presence.kept([*self.convo, ("Stranger", speech), (npc.name, reply.speech)])      # (f1115)
             self.player_of(self.acting).took_up = []                                                       # (f1120) said now, it may be asked again
-        if keeper_reply or seller_publication or config.INVESTIGATION_EVIDENCE or config.SPOKEN_DESTINATIONS or config.SCOPED_JOURNEYS:
+        if keeper_reply or seller_publication or config.INVESTIGATION_EVIDENCE:
             self._conversation_origin = (self.acting, self.player_of(self.acting).location, npc.id)
         if note_due and reply.journal_note.strip():
             kept = self.store.load_npc(npc.id)            # (f986) the reply is saved already: only the note is added to the saved person
@@ -6754,12 +6706,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 and mapview.top_of(self.world, away.location) == mapview.top_of(self.world, at)
                 and not self.world.places[away.location].danger and away.away_until <= self.minutes)
 
-    def seek_person(self, seek: str, text: str) -> bool:
+    def seek_person(self, seek: str, text: str, looked: str = "") -> bool:
         """(f404) 'I look for Brokur Durdal': someone the player names is found, or said to be elsewhere. A night's play had the player
         look for the smith they had been told of, standing ten paces off as 'the soot-stained smith', and get a search for wild game
-        instead: the narrator, told there was none, described a woman scraping mud from a boot, and the player went to ask her."""
+        instead: the narrator, told there was none, described a woman scraping mud from a boot, and the player went to ask her.
+        (f1052) `looked`: the person a look has already found the name to be; the look keeps its own time, and stops nothing after it."""
         from engine import retrieval
-        rows = retrieval.named_in(self.store, seek)
+        rows = [r for r in retrieval.named_in(self.store, seek) if looked in ("", r.id)]
         if len(rows) != 1:
             return False
         here = next((n for n in self.present if n.id == rows[0].id), None)
@@ -6768,7 +6721,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if not regard.of(here, self.acting).name_known:
                 regard.own(here, self.acting).name_known = True   # asked after by name and pointed out: they are known by it now
                 self.store.save_npc(here)
-            self.advance(2)
+            if not looked:
+                self.advance(2)
             self.narrate(f"The player looks for {here.name} and finds them here: {look}"
                          + (f", {here.activity}" if here.activity else "") + f". That is {here.name}. Show the player picking "
                          f"{here.name} out (someone points, or a name called and answered); add no one else.", text)
@@ -6783,7 +6737,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             console.note(f"{o.name} isn't here. " + (f"You can find {o.name.split()[0]} at {self.where_name(o.location)}." if o.location
                                                       else "Nobody here knows where to find them."))
         self.failed(self.acting, after={"target": o.id}, why="not here")   # (f839) the one sought, not found
-        self.halted = True
+        self.halted = self.halted or not looked
         return True
 
     def on_search(self, intent: ActionIntent, text: str, on_sight=None) -> None:
@@ -7112,10 +7066,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if hit:
                 break
         minutes = waited
-        if getattr(intent, "_sequence_interval", False):
-            from engine import operation
-            if op := operation.current():
-                op.result_facts["waited_minutes"] = waited
         bed = ""
         if not hit and sleeping:
             c = self.player.character

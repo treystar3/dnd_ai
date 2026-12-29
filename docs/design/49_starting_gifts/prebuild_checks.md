@@ -30,11 +30,13 @@ A control took a normal turn, then cast Flame Tongue. Closing and reopening betw
 
 ## First Domino · c124, with c119 for physical supports
 
+(f963) The script of this check is out (Stage 0). What it found stands; the version before f963 holds it.
+
 The player asked two questions on separate copies of the same starting save. Which gate would unlock if they turned the iron key? What would fall if they knocked down the mill support? A fixture put the proposed card on the character sheet and let the ordinary field resolver handle it. Both attempts turned into Scout and reported that nobody was about. Each complete turn spent ten game minutes, five of them inside the Scout resolver. The objects stayed in place. Neither resolver consumed a game die. Since the player received no vision, those observations cannot establish that a successful forecast is side-effect free.
 
 The player then performed each action. Turning the key opened only the matching millrace gate, took one minute, and survived reload. Knocking down the support persisted its collapse. The portcullis described as resting entirely on it stayed raised, as did the separate yard barrier. The gate and pole shared a navigation link. The world has no working support relationship in this setup.
 
-**What clears this test.** First forecast the key action using the same rule that actually opens the gate. Compare the predicted target and outcome to a real unlock from the same starting state. Only the real use of the gift should record its half-hour recharge. The imagined action must leave world state, time and random draws alone. Then establish a physical support in ordinary world play and repeat the comparison with the portcullis and an unrelated barrier. The support rule must make the real portcullis fall before the vision can truthfully predict it. [Executable test](../../../tools/sim/prebuild/first_domino_c124_test.py) · [Actual unlock](../../../scenes/law_actions.py#L351) · [Local feature changes](../../../engine/features.py#L102) · [Gift brief](perception-01.md#pick-038)
+**What clears this test.** First forecast the key action using the same rule that actually opens the gate. Compare the predicted target and outcome to a real unlock from the same starting state. Only the real use of the gift should record its half-hour recharge. The imagined action must leave world state, time and random draws alone. Then establish a physical support in ordinary world play and repeat the comparison with the portcullis and an unrelated barrier. The support rule must make the real portcullis fall before the vision can truthfully predict it. [Actual unlock](../../../scenes/law_actions.py#L351) · [Local feature changes](../../../engine/features.py#L102) · [Gift brief](perception-01.md#pick-038)
 
 An independent agent tried the forecast without seeing the gift brief, forecast implementation or expected outcome. With a standard level-one mage in the trading square, it first asked which object would move if pushed. In a separate fresh run it asked whether the guild door would swing open, explicitly leaving it alone. The stub returned only `[scene 2]` to each question and advanced the clock two minutes. This records what an unaided character could discover through the text-turn entry point. The equipped test above isolates what the engine did once directed to use an ability.
 
@@ -50,7 +52,6 @@ From the starting-gifts worktree, run each script separately with the project’
 $env:PYTHONUTF8 = '1'
 python -B tools/sim/prebuild/masked_cavalier_c122_test.py
 python -B tools/sim/prebuild/movement_interrupt_c118_test.py
-python -B tools/sim/prebuild/first_domino_c124_test.py
 ```
 
 For a later playable build, the Masked Cavalier script accepts a closed scratch campaign made through character creation and silent unmasking. Run it with --help for the checkpoint requirements. It tests each guard against an independent copy. Registration alone cannot clear the test. The combat script can likewise take an owned character and its actual move ID.

@@ -76,6 +76,22 @@ GONE_FILES: list[str] = [      # (f962) the action-contract pilot (c208, c209)
     "tools/sim/folio_seal_c200_test.py", "tools/sim/support_authority_c199_test.py", "tools/sim/support_axis_c199_test.py",
     "tools/sim/support_axis_reader_c199_test.py", "tools/sim/support_reader_c199_test.py", "tools/sim/support_scope_c199_test.py",
     "tools/sim/support_terms_c199_test.py", "tools/sim/unfamiliar_support_c199_test.py", "tools/support_inference_trial.py",
+    # (f1050) the shared road and the support acts (c198, and the c199 test that was kept for them)
+    "data/rules/shared_support.yaml", "data/rules/support_actions.yaml", "engine/shared_support.py", "scenes/shared_road.py",
+    "scenes/support_actions.py", "tools/sim/shared_actor_c198_test.py", "tools/sim/shared_consequence_c198_test.py",
+    "tools/sim/shared_road_c198_test.py", "tools/sim/support_declaration_c198_test.py",
+    "tools/sim/support_publication_c199_test.py",
+    # (f1085) the journey trials and the passage opened by a ruling (c183), and the route policy only they read (c186)
+    "engine/registered_opening.py", "scenes/journey_sequence.py", "scenes/local_journey.py", "scenes/route_policy.py",
+    "scenes/scoped_journey.py", "scenes/spoken_destination.py", "tools/sim/consequential_authority_c183_test.py",
+    "tools/sim/local_journey_authority_c183_test.py", "tools/sim/registered_opening_c183_test.py",
+    "tools/sim/route_policy_c186_test.py", "tools/sim/scoped_journeys_c183_test.py", "tools/sim/spoken_destination_c183_test.py",
+    # (f963) research tools the game never calls (c124, c165 to c167, c192, c193, c203)
+    "tools/evidence_comparison.py", "tools/page_helper.py", "tools/reader_eval.py", "tools/reader_run.py", "tools/reader_train.py",
+    "tools/transfer_shadow.py", "tools/sim/prebuild/first_domino_c124_test.py", "tools/sim/bound_citations_c167_test.py",
+    "tools/sim/displayed_evidence_c203_test.py", "tools/sim/page_helper_c165_test.py", "tools/sim/reader_artifacts_c193_test.py",
+    "tools/sim/reader_eval_c192_test.py", "tools/sim/reader_run_c192_test.py", "tools/sim/reader_targets_c193_test.py",
+    "tools/sim/reader_train_c192_test.py", "tools/sim/transfer_shadow_c166_test.py", "tools/sim/fixtures/reader_cases_c192.json",
     # (f1059) what filled the slots of Maren's old lines, and the tests of her old script
     "engine/slots.py", "data/rules/slots.yaml", "tools/sim/slots_836_test.py", "tools/sim/mentor_voice_test.py",
     "tools/sim/mercy_first_hunt_c114_test.py",
@@ -87,7 +103,10 @@ GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY"
                             "COMPOUND_ROUTING",      # (f1028)
                             "LODGING_AGREEMENTS", "SPOKEN_COMMITMENTS",      # (f1030)
                             "DECLARATION_READING", "SUPPORT_READING",      # (f1049)
-                            "FREE_MENTOR"]      # (f1059)
+                            "FREE_MENTOR",      # (f1059)
+                            "SHARED_CONSEQUENCES",      # (f1050)
+                            "LOCAL_JOURNEY_AUTHORITY", "SCOPED_JOURNEYS", "SPOKEN_DESTINATIONS", "RESOLVED_JOURNEY_SEQUENCE",
+                            "REGISTERED_OPENING"]      # (f1085)
 # a cut appends each saved key (kv key, record field) the removed code wrote
 GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the refusal reads it
     "action_contract", "action_program", "action_steps", "contract_pages", "contract_status", "contract_pilot",
@@ -109,13 +128,19 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
     # (f1049) the two trials' saved questions, step mark, page note, audit trace and fixtures
     "declaration_actor", "support_actor", "_declaration_choice", "declaration_note", "support_read", "ferry_order", "folio_material",
     "closure_fixture",
+    # (f1050) the support's rows, its step mark, page note and page line, and the strict player rows it switched on
+    "shared_support", "support_bank", "_support_choice", "support_note", "support_result", "versioned_actor_rows", "_shared_actor_rows",
+    # (f1085) the journeys' step marks, what a finished wait and a choice to stay kept, and an opened passage's old words
+    "_route_guard", "_settle_alternative", "_sequence_interval", "_route_question", "_local_route_authority", "_local_route_source",
+    "_local_route_blocked", "waited_minutes", "route_decision", "initial_description",
     # (f1059) Maren's own model tasks and her contracts; mentor_in, mentor_line and mentor_saved are left out: an older fight's row is read
     "mentor_chat", "mentor_speech", "mentor_voice", "MentorReply", "MentorLines", "MentorSpeech",
 ]
 # tools/sim test paths that write an old key on purpose (a stale-save test)
 ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py", "tools/sim/placement_save_984_test.py",
                                     "tools/sim/deed_save_985_test.py", "tools/sim/agreement_save_1030_test.py",
-                                    "tools/sim/declaration_save_1049_test.py"]
+                                    "tools/sim/declaration_save_1049_test.py", "tools/sim/road_save_1050_test.py",
+                                    "tools/sim/journey_save_1085_test.py"]
 
 # (f937) The one place of exclusions, from every scan below (the test itself is excluded too); each is history, not live code.
 EXCLUDED_PREFIXES = {
@@ -181,14 +206,13 @@ def scan_modules(modules: list[str], sources: dict[str, str]) -> list[str]:
         if not f.endswith(".py"):
             continue
         for m, pat in pats.items():
-            if pat.search(text):
+            if m in text and pat.search(text):      # (f963) the plain look first: the list grows with each cut
                 hits.append(f"{f} names the module {m}")
         tree = parse(text)
         if tree is None:
             continue
         pkg = f.split("/")[:-1]
         for n in ast.walk(tree):
-            names = []
             if isinstance(n, ast.Import):
                 names = [a.name for a in n.names]
             elif isinstance(n, ast.ImportFrom):
@@ -197,6 +221,8 @@ def scan_modules(modules: list[str], sources: dict[str, str]) -> list[str]:
                     up = pkg[:len(pkg) - (n.level - 1)] if n.level - 1 <= len(pkg) else []
                     base = ".".join(up + ([base] if base else []))
                 names = [base] + [f"{base}.{a.name}" if base else a.name for a in n.names]
+            else:
+                continue
             for m in modules:
                 stem = m.rsplit(".", 1)[-1]
                 bare = m == f"tools.{stem}" or m == f"tools.sim.{stem}"       # (f937) a script in tools/ is imported by its bare name
@@ -230,7 +256,7 @@ def scan_switches(names: list[str], texts: dict[str, str]) -> list[str]:
     for s in names:
         for spelling, pat in switch_pats(s).items():
             for f, text in texts.items():
-                if pat.search(text):
+                if spelling in text and pat.search(text):
                     hits.append(f"{s} ({spelling}) in {f}")
     return hits
 
@@ -249,7 +275,7 @@ def scan_keys(keys: list[str], texts: dict[str, str], allowed: list[str]) -> lis
             for n in ast.walk(tree):
                 if isinstance(n, ast.Constant) and isinstance(n.value, str):
                     for k, pat in pats.items():
-                        if pat.search(n.value):
+                        if k in n.value and pat.search(n.value):
                             hits.append(f"'{k}' in a string at {f}:{n.lineno}")
                 elif isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and n.target.id in kset:
                     hits.append(f"'{n.target.id}' as a declared field at {f}:{n.lineno}")
