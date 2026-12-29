@@ -50,4 +50,14 @@ for source, deeds in (
     except ValueError:
         continue
     raise AssertionError((source, deeds))
+# (f963) the answer's own format: its fields in order, their words and their limits
+shape = trial.OutcomeReading.model_json_schema()
+fields = shape["$defs"]["OutcomeDeed"]["properties"]
+assert {k: v.get("enum", v["type"]) for k, v in fields.items()} == {
+    "words": "string", "effect": ["acquire", "price", "bid", "service", "walk", "directions", "address", "operate", "inspect", "wait", "other"],
+    "timing": ["now", "conditional", "later", "reported", "declined", "unclear"], "who": ["self", "listener", "other", "unknown"],
+    "target": "string", "listener": "string", "amount": "integer", "condition": "string", "price_words": "string"}, fields
+assert list(fields) == shape["$defs"]["OutcomeDeed"]["required"] and fields["amount"]["minimum"] == 0
+deeds = shape["properties"]["deeds"]
+assert (deeds["minItems"], deeds["maxItems"], trial.MAX_OUTPUT_TOKENS) == (1, 15, 1800), deeds
 print("PASS public scene handles, exact occurrence coverage and source-owned constraints")

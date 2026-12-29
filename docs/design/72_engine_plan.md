@@ -1707,10 +1707,10 @@ Which features carry which approach is my matching, except where the review name
 | 6. Keep, narrowly | An exact offer with confirmation for a consequential choice | c181's preview. Ruled by the owner (11.1): no question for an ordinary act. |
 | 7. Keep | Separate permission for lasting effects, judged from the change | The check made when a lasting fact is placed (stages 4 and 6). |
 | 8. Keep as a record | The whole statement kept with each act | Already on (c175). |
-| 9. Research branch | A trained reader | Stage 7, after the formats stop changing. |
+| 9. Research branch | A trained reader | Stage 7, after the formats stop changing. Codex's trainer (c192, c193) is out, f963: it taught the trial's own answer format. `tools/lora_train.py` stays. |
 | 10. Shelve | A backward planner | Leaves. |
 | 11 to 15. Drop | Other readers; second opinions and vetoes; strict word-span front doors (c200, c208, c209); a reader for each domain; a narrator composer | Leave. |
-| 16. Offline only | A page checker in line | Stays a tool. |
+| 16. Offline only | A page checker in line | Out, f963 (Stage 0, D36). |
 
 ### 6.3 Stage 0: taking the 50 out
 
@@ -1719,7 +1719,6 @@ D36 schedules these removals after B3 lands and before B5. Doc 71 counts 37 disa
 ```
 for each switch S, the largest group first:
     reads = every line that reads S: by its name, and by any small function that wraps it
-            # c209's switch ships on and matters only inside c208's pilot: treat the two as one
     only  = the modules that nothing imports except code behind S
             # found by walking the import graph, as the survey S02 did (doc 70's folder)
     tests = the test files that set S on, or that import a module in `only`
@@ -1734,7 +1733,8 @@ for each switch S, the largest group first:
           # the feature was not as unreachable as it looked. c198 is the known case (doc 71, section 3).
 ```
 
-**The order `[counted: S02]`:** the contract pilot, purchase authority, investigation, lodging, declarations,
+**The order `[counted: S02]`:** the contract pilot (out, f962), the tools and tests nothing in the game calls (first part out,
+f963), purchase authority, investigation, lodging, declarations,
 support, journeys, deed first, compound routing, then the smaller ones. With them go the eight blocks of trial
 branches in front of `prepare_step` and about twenty in front of the handler `[read]`.
 
@@ -3529,8 +3529,8 @@ they ran in the scratch build of stage 4 whole `[run]`:
 # checks (engine/act.py, _chain), before the older checks of that change and before any roll
 check(ws, actor_id, T, ch, t, line) -> "" | "ok" | why not
     # T: the targets offered. ch: one change. t: its target. line: the player's own typed words, as today's chain
-    # is handed them (`source`): none for a ruling no typed line stands behind (a marker's, markers.reading, and
-    # a pilot's contract ruling, both trial paths); then C1 and C2 are not asked.
+    # is handed them (`source`): none for a ruling no typed line stands behind (a marker's, markers.reading, a
+    # trial path); then C1 and C2 are not asked.
     # "": none of stage 4's, and the older checks of the chain decide as today.
     # "ok": it may stand, and the older checks of that change are not asked (the weight rule, the verb list, and
     #       "a thing lying here is moved to a part" among them).

@@ -1,5 +1,7 @@
 # 59. What the player did and what they earned
 
+(f963) The reader trainer, its evaluator and its tests (c192, c193) are out (Stage 0). The commands and links to them below are history: the version before f963 holds them.
+
 **Codex plan.** Work stays on `codex/commission-design`, based on `codex/integration` at `9df9f86`. Claude’s planning baseline is `play/faults` at `61b06eb`. The next build is an engine change tested in ordinary shopping, followed by travel, improvisation and publication. Delivery and lodging follow those engine checks. The new rules and player-facing wording are proposals for owner review.
 
 **Engine decision for review.** Give every consequential action an actor, the words or selection that authorized it, a result committed by the host, and an audience entitled to learn that result. Design for **four or more humans in one campaign**, including a fifth participant. If five friends visit a shop and two ask for its last item, the host must know who actually bought it, whose purse changed, who saw the handover and what each person can learn on returning. This is the standard the engine should meet before new quest systems depend on it. The current local experiments and the future connected-player test are described in [Multiplayer in one shared campaign](#multiplayer-in-one-shared-campaign).

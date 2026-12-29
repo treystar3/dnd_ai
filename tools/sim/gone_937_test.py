@@ -86,6 +86,12 @@ GONE_FILES: list[str] = [      # (f962) the action-contract pilot (c208, c209)
     "scenes/scoped_journey.py", "scenes/spoken_destination.py", "tools/sim/consequential_authority_c183_test.py",
     "tools/sim/local_journey_authority_c183_test.py", "tools/sim/registered_opening_c183_test.py",
     "tools/sim/route_policy_c186_test.py", "tools/sim/scoped_journeys_c183_test.py", "tools/sim/spoken_destination_c183_test.py",
+    # (f963) research tools the game never calls (c124, c165 to c167, c192, c193, c203)
+    "tools/evidence_comparison.py", "tools/page_helper.py", "tools/reader_eval.py", "tools/reader_run.py", "tools/reader_train.py",
+    "tools/transfer_shadow.py", "tools/sim/prebuild/first_domino_c124_test.py", "tools/sim/bound_citations_c167_test.py",
+    "tools/sim/displayed_evidence_c203_test.py", "tools/sim/page_helper_c165_test.py", "tools/sim/reader_artifacts_c193_test.py",
+    "tools/sim/reader_eval_c192_test.py", "tools/sim/reader_run_c192_test.py", "tools/sim/reader_targets_c193_test.py",
+    "tools/sim/reader_train_c192_test.py", "tools/sim/transfer_shadow_c166_test.py", "tools/sim/fixtures/reader_cases_c192.json",
     # (f1059) what filled the slots of Maren's old lines, and the tests of her old script
     "engine/slots.py", "data/rules/slots.yaml", "tools/sim/slots_836_test.py", "tools/sim/mentor_voice_test.py",
     "tools/sim/mercy_first_hunt_c114_test.py",
@@ -200,14 +206,13 @@ def scan_modules(modules: list[str], sources: dict[str, str]) -> list[str]:
         if not f.endswith(".py"):
             continue
         for m, pat in pats.items():
-            if pat.search(text):
+            if m in text and pat.search(text):      # (f963) the plain look first: the list grows with each cut
                 hits.append(f"{f} names the module {m}")
         tree = parse(text)
         if tree is None:
             continue
         pkg = f.split("/")[:-1]
         for n in ast.walk(tree):
-            names = []
             if isinstance(n, ast.Import):
                 names = [a.name for a in n.names]
             elif isinstance(n, ast.ImportFrom):
@@ -216,6 +221,8 @@ def scan_modules(modules: list[str], sources: dict[str, str]) -> list[str]:
                     up = pkg[:len(pkg) - (n.level - 1)] if n.level - 1 <= len(pkg) else []
                     base = ".".join(up + ([base] if base else []))
                 names = [base] + [f"{base}.{a.name}" if base else a.name for a in n.names]
+            else:
+                continue
             for m in modules:
                 stem = m.rsplit(".", 1)[-1]
                 bare = m == f"tools.{stem}" or m == f"tools.sim.{stem}"       # (f937) a script in tools/ is imported by its bare name
@@ -249,7 +256,7 @@ def scan_switches(names: list[str], texts: dict[str, str]) -> list[str]:
     for s in names:
         for spelling, pat in switch_pats(s).items():
             for f, text in texts.items():
-                if pat.search(text):
+                if spelling in text and pat.search(text):
                     hits.append(f"{s} ({spelling}) in {f}")
     return hits
 
@@ -268,7 +275,7 @@ def scan_keys(keys: list[str], texts: dict[str, str], allowed: list[str]) -> lis
             for n in ast.walk(tree):
                 if isinstance(n, ast.Constant) and isinstance(n.value, str):
                     for k, pat in pats.items():
-                        if pat.search(n.value):
+                        if k in n.value and pat.search(n.value):
                             hits.append(f"'{k}' in a string at {f}:{n.lineno}")
                 elif isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and n.target.id in kset:
                     hits.append(f"'{n.target.id}' as a declared field at {f}:{n.lineno}")

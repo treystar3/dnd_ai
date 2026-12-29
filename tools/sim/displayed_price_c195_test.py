@@ -26,6 +26,34 @@ def view(ws):
     return public.get("conversation", {}).get("last_price_answer"), public, refs
 
 
+def only_public(scene):
+    """(f963) What the model is sent holds the public fields alone, each a plain value of its own kind."""
+    def fits(row, **kinds):
+        assert set(row) <= set(kinds) and all(type(v) in kinds[k] for k, v in row.items()), row
+
+    text, number, options = (str,), (int,), scene["options"]
+    fits(scene, here=text, balance_copper=number, options=(dict,), conversation=(dict,), your_open_question=text,
+         your_confirmed_offers=(list,))
+    for ref, row in options.items():
+        assert ref[0] in "pgrfoeh" and ref[1:].isdigit(), ref
+        if ref[0] in "prf":
+            fits(row, name=text, role=text, type=text)
+        elif ref[0] == "g":
+            fits(row, name=text, seller=text, unit_copper=number, available=(int, type(None)), purpose=text)
+            assert row["seller"] in options and row["seller"][0] == "p", row
+        else:
+            fits(row, name=text, custody=text, count=number, slot=text)
+    talk = scene["conversation"]
+    fits(talk, with_person=text, lines=(list,), last_price_answer=(dict,))
+    assert talk["with_person"] in options and talk["with_person"][0] == "p", talk
+    fits(talk["last_price_answer"], asked=text, shown=text, goods=text, count=number, total_copper=number)
+    for line in talk["lines"]:
+        assert len(line) == 2 and line[0] in ("buyer", "speaker") and type(line[1]) is str, line
+    for offer in scene.get("your_confirmed_offers", []):
+        fits(offer, goods=text, count=number, total_copper=number)
+        assert offer["goods"] in options and offer["goods"][0] == "g", offer
+
+
 stub = Stub("warrior", 88)
 simlib.install(stub)
 shown = simlib.quiet_console()
@@ -56,23 +84,11 @@ with closing(simlib.campaign("displayed_price_c195", location="trading_square", 
     after, public, _ = view(ws)
     assert after and after["goods"] == goods_ref and after["count"] == 2 and after["total_copper"] == 40, after
     assert after["asked"] == words and "40 copper" in after["shown"] and "bandages" in after["shown"]
-    from tools.reader_eval import public_scene
-    public_scene(public)
-    limited = dict(public["options"][goods_ref], available=1)
-    try:
-        public_scene(dict(public, options=dict(public["options"], **{goods_ref: limited})))
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("The buyer's displayed lot exceeds the current stock.")
-    for invalid in (dict(total_copper=1), dict(goods=seller_ref), dict(asked=""), dict(private_seller_id=seller.id)):
-        corrupted = dict(public, conversation=dict(public["conversation"], last_price_answer=dict(after, **invalid)))
-        try:
-            public_scene(corrupted)
-        except ValueError:
-            pass
-        else:
-            raise AssertionError(invalid)
+    only_public(public)
+    listing = public["options"][goods_ref]
+    assert listing["seller"] == public["conversation"]["with_person"] == seller_ref, public
+    assert after["count"] * listing["unit_copper"] == after["total_copper"], (after, listing)
+    assert listing["available"] is None or after["count"] <= listing["available"], (after, listing)
     assert "your_confirmed_offers" not in public and not obligations.open_ones(ws.store, "shop_quote", who=actor)
     other = next(n for n in ws.present if n.role == "baker")
     ws.partner = other
