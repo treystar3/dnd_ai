@@ -396,7 +396,7 @@ def misses(npc, text: str, gift: str, given: str, known_, tells: list[str], hand
     out = [A["tells"].format(line=t) for t in tells]
     if re.search(r"[\"“”‘]|(?<!\w)'\w", done):
         out.append(A["marks"])
-    went = passing.passed(done, gift)
+    went = passing.passed(done, gift, words(text))
     if gift and passing.head(gift) not in went:
         out.append(A["gift"].format(gift=gift))
     if wrong := passing.refused(went, gift, *hands):
@@ -613,7 +613,7 @@ def problems(D: dict | None = None) -> list[str]:
         need(number(D["style"]["repeats"]) and 0 < D["style"]["repeats"] <= 1, "style.repeats: a share, above 0 and at most 1")
         need(type(D["style"]["within"]) is int and D["style"]["within"] > 0, "style.within: a whole number, above 0")
         for where, pattern in [("plain", p) for p in (*D["plain"]["whole"], *(D["plain"][k].replace("{spot}", "x") for k in ("clause", "asked", "sent")), D["plain"]["no_question"].replace("{clause}", D["plain"]["clause"]), *(p for k in kinds.values() for p in k.get("says", ())))] \
-                + [("retells", D["retells"]), ("style.stock", D["style"]["stock"])] + [("plain.new", D["plain"]["new"]), ("tag", D["tag"]), ("shown", D["shown"]), ("passing.own_place", D["passing"]["own_place"]), ("plain.asserts", D["plain"]["asserts"]), ("plain.open", D["plain"]["open"].replace("{spot}", "x")), ("side_told", D["side_told"].replace("{side}", "left")), ("plain.never_asked", D["plain"]["never_asked"])] + [(t, p) for t in ("loosen", "swaps", "unslur") for p, _ in D[t]]:
+                + [("retells", D["retells"]), ("style.stock", D["style"]["stock"])] + [("plain.new", D["plain"]["new"]), ("tag", D["tag"]), ("shown", D["shown"]), *((f"passing.{k}", D["passing"][k]) for k in ("own_place", "lets_go", "says_take")), ("plain.asserts", D["plain"]["asserts"]), ("plain.open", D["plain"]["open"].replace("{spot}", "x")), ("side_told", D["side_told"].replace("{side}", "left")), ("plain.never_asked", D["plain"]["never_asked"])] + [(t, p) for t in ("loosen", "swaps", "unslur") for p, _ in D[t]]:
             try:
                 re.compile(pattern)
             except re.error as e:

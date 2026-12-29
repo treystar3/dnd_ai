@@ -96,8 +96,15 @@ def _done(w: list[str]) -> set[str]:
     return {*w[at:at + 1], *(x for x in w if x.endswith("ing"))}
 
 
-def _with_you(clause: str, sentence: str) -> list[str]:
-    """The things this clause puts with you, or takes of yours."""
+def _own_place(clause: str, sentence: str) -> bool:
+    """Whether a thing held in this clause is held where it is for themselves, by the clause or by what follows on it directly."""
+    after = sentence[sentence.find(clause) + len(clause):]
+    return bool(re.search(_T()["own_place"], clause, re.I) or re.match(rf"\s*,?\s*(?:{_T()['own_place']})", after, re.I))
+
+
+def _with_you(clause: str, sentence: str, left: bool = False, told: bool = False) -> list[str]:
+    """The things this clause puts with you, or takes of yours. (f1106) What is held near you is theirs still, unless what comes after says that
+    it `left` their hand, or they have `told` you to take it."""
     T, w = _T(), _tokens(clause)
     out, aims = [], bool(set(w) & set(T["aims"]))
     looks = bool(re.search(rf"\byou (?:to|can|could|may) (?:{'|'.join(T['looks'])})\b", sentence, re.I))
@@ -114,8 +121,8 @@ def _with_you(clause: str, sentence: str) -> list[str]:
             out += _things([before, *after])[0]
         elif x == "your" and before not in WITH_YOU | PLACES and not aims and (run := _things(w[i:])[0]):     # "takes your purse"
             out.append(run[0])
-        elif x in ("you", "yours", "your") and before in WITH_YOU:
-            if holds and before in T["held_by"]:
+        elif x in ("you", "yours", "your") and (before in WITH_YOU or left and before in T["held_by"]):
+            if holds and before in T["held_by"] and not left:
                 continue                                        # (f1100) "holds it upside down over your hand"
             if x == "your" and after and after[0] in T["not_with"] or before == "at" and x == "you" and aims:
                 continue                                        # "out of your way"; "points the knife at you"
@@ -125,9 +132,11 @@ def _with_you(clause: str, sentence: str) -> list[str]:
             out += [t for t in _things(w[:i - 1])[0] if t != part] or (["it"] if i > 1 and set(w[:i - 1]) <= {"is", "are", "which", "that"} else [])      # "..., which is for you"
         elif x == "yours":                                      # "the key is yours"
             out += _things(w[:i])[0]
-    if not showing and not out and ({"hold", "holds", "holding"} & set(w) and re.search(r"\bout\b(?! of)", clause) and not re.search(T["own_place"], sentence, re.I)
+    if not showing and not out and ({"hold", "holds", "holding"} & set(w) and re.search(r"\bout\b(?! of)", clause) and (left or not _own_place(clause, sentence))
                                     or re.search(rf"\b(?:{'|'.join(T['slides'])})\b(?:\s+(?:across|over)\b|.*\b(?:across|over)(?:\W*$|\s+(?:the|his|her|their) (?:\w+ )?(?:{'|'.join(T['boards'])})\b))", clause.lower())):
         out += _things(w)[0][:1]                                # over the counter is to whoever stands there
+    elif told and not out and {"hold", "holds", "holding"} & set(w):
+        out += _things(w)[0][:1]
     return out
 
 
@@ -136,12 +145,14 @@ def _clauses(text: str) -> list[tuple[str, str]]:
     return [(c, s) for s in re.split(r"(?<=[.!?])\s+", plain) for c in _CLAUSE.split(s) if c.strip()]
 
 
-def passed(action: str, gift: str = "") -> list[str]:
-    """Every thing that passes between them and you in what they do. "it" is the thing the clause before took hold of; else the gift;
+def passed(action: str, gift: str = "", said: str = "") -> list[str]:
+    """Every thing that passes between them and you in what they do, with what is `said` beside it. "it" is the thing the clause before took hold of; else the gift;
     else the nearest thing named before that; "it" when nothing says."""
     out, rows, packed = [], _clauses(action), set(_T()["packed"])
+    told = bool(re.search(_T()["says_take"], said.replace("’", "'"), re.I))
     for n, (clause, sentence) in enumerate(rows):
-        near = _with_you(clause, sentence)
+        after = " ".join(dict.fromkeys([sentence[max(sentence.find(clause), 0):], *(s for _, s in rows[n + 1:n + 3])]))
+        near = _with_you(clause, sentence, told or bool(re.search(_T()["lets_go"], after, re.I)), told)
         for thing in near:
             out += _meant([c for c, _ in rows[:n]], head(gift)) if thing == "it" else [thing]
         wrapped = packed & set(_tokens(sentence if near or re.search(r"\bfor you\b", clause, re.I) else clause)) and re.search(r"\b(?:for|to|beside|with|under) you", clause, re.I)

@@ -151,8 +151,10 @@ passing:
   lifts: [holds, holding, lifts, lifting, raises, raising]                                     # and one held up is, when it is for you to look at
   looks: [see, look, read, smell, hear, feel, judge]
   held_by: [over, above, against, beside, near]      # (f1100) a thing held so is in their hand still
-  # (f1100) and one held out here is held out for themselves
-  own_place: "\\b(?:level with|against|beside|next to) (?:his|her|their) own\\b|\\bat arm's length\\b|\\b(?:in front of|before) (?:him|her|them)\\b|\\bover the (?:fire|flames?|coals|water|edge)\\b|\\baway from you\\b"
+  # (f1100) and one held out here is held out for themselves: said of the holding, and not of somebody else in the sentence (f1106)
+  own_place: "\\b(?:level with|against|beside|next to) (?:his|her|their) own\\b|\\bover the (?:fire|flames?|coals|water|edge)\\b|\\baway from you\\b"
+  lets_go: "\\b(?:lets?|letting) (?:(?:it|them|go of it|the \\w+) )?(?:go|fall|drop)\\b|\\b(?:drops|dropping|releases|releasing) (?:it|them|the \\w+)\\b|\\b(?:it|they) (?:drops?|falls?|lands?)\\b|\\blowers? (?:it|them) (?:in|into)\\b|\\b(?:until|till|and) (?:you (?:take|have|hold|grip)|your (?:fingers|hand|hands) (?:close|closes|fold|folds|curl|curls))\\b"      # (f1106) unless what they do next says that it left it
+  says_take: "\\b(?:take (?:it|them|this|that|one)|(?:it's|it is|they're|that's|this is|this one's) yours|keep (?:it|them|this)|have it|for you)\\b"      # or what they say with it
   gets: [take, pocket, catch, accept, get, keep, receive, find, pick, carry]
   slides: [slides, sliding, pushes, pushing, hands, handing, passes, passing, reaches, reaching, shoves, shoving]
   goes: [goes, go, ends, falls, fall, drops, drop, slips, slip, lies, lie, lands, rests, rolls, roll, waits]                          # a thing does these as well as a person

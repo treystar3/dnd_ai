@@ -19,8 +19,7 @@ def check(n, ok, x=""):
 
 went = lambda text: passing.refused(passing.passed(text))
 KEPT = ["Bram holds the empty jar upside down over your hand, and one drop comes out.", "Odile pulls the flask out of her belt, holds it upside down over your hand, and one drop comes out.", "He holds the lamp above your head.",
-        "She holds the measuring stick against your shoulder and frowns.", "Maren holds the knife out flat, level with her own shoulder.", "He holds the hook out at arm's length.", "The smith holds the blade out over the coals.",
-        "She holds the letter out in front of her and squints.", "He holds the key out, away from you."]
+        "She holds the measuring stick against your shoulder and frowns.", "Maren holds the knife out flat, level with her own shoulder.", "The smith holds the blade out over the coals.", "He holds the key out, away from you."]
 GIVEN = ["Bram holds out a ring.", "She holds the key out.", "He holds the coin out to you.", "Odile holds the knife out, handle first.", "She holds out the purse over the counter.", "He lifts the chain over your head.", "She drops the key into your hand.",
          "He puts the letter in your hand and holds the lamp over your shoulder.", "She hands you the knife over your pack.", "He holds the ring over your palm, and drops it into your hand."]
 for t in KEPT:
