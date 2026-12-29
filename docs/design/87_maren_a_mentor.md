@@ -37,8 +37,8 @@ actually did. Skin the wolves, rest, search again or start back and the troll fi
 **At the troll** she takes a blow. Her own draught rolls to you. You can hand it back, use it yourself or keep it. When she pins
 the troll at the end of round two, she strikes immediately if everyone is clear. Otherwise you can signal that you are clear or
 step back. If you stay in her way through rounds three and four, she pushes you clear and strikes in round five. Ordinary
-conversation leaves the round waiting. Afterwards her hands shake. Rest an hour there and she tells you whose sword she carries,
-and why she cares so much about drinking a draught in time.
+conversation leaves the round waiting. Afterwards her hands shake. Nothing is set from there (section 8): whose sword she carries,
+and why she cares so much about drinking a draught in time, she tells when she is asked, or when something you do gives her cause.
 
 **Back in Parth** a closed desk can mean an evening with her while she writes to her brother. When the clerk pays, she gives you
 the animal she has been carving since you met. Which of seven animals you get depends on the fight. On later visits she can ask
@@ -171,6 +171,11 @@ time. The game still interprets the next input normally and can remember a volun
 unexplained. The hand-in is no farewell and she asks no favour there. Characters together at acceptance share the lesson and
 receive their own carvings. Only the contract holder gets the money and experience. The approved game notes S1, T1, W1, W2, P1 to
 P3, D1, C1, C2 and J1 to J3 remain in force.
+
+On 29 December, of the fire after the troll: "I think this shouldn't be a forced scene but ideally something that naturally emerges
+if it makes sense to. She shouldn't always be programmed to stop and start a fire if the player isn't playing in a way that would
+make sense to do. The interaction with her should feel engaging and natural not robotic and forced." They also want, ideally, no
+supplied wording for her. Section 8 is what was built on that.
 
 ## 4. Seven choices, and the owner's answer
 
@@ -328,7 +333,7 @@ So a row of `npc.knows` may say in the person's own words what it holds (`says`)
 line. npc/unasked.py:223 `answer` hands the second call those words for the nearest row, or for one row a question, and the call
 fits them to what was said and adds what she does. Once a character has been told, they get the fact without the words, so nothing
 is recited twice. A row marked `brings` is a story she tells of her own accord when a line asks for nothing and comes near it
-(config.SIM_BRINGS). `own.manner` is how one person talks, in place of the rule for everybody. The written lines of a day's moment
+(config.SIM_BRINGS), and nearer to it than to anything else she knows (f1098). `own.manner` is how one person talks, in place of the rule for everybody. The written lines of a day's moment
 are handed over as nearly what she says. All of it is for anyone written in data. The tests use a ferryman.
 
 A line for which nothing is written is still the model's own, and plainer.
@@ -484,7 +489,7 @@ sequences of play. The owner has yet to approve the changed wording.
 
 ## 7. Known limitations
 
-Of the newest voice: a thank-you is now and then read as "I didn't need you"; "What do we do now?" by the fire can miss what comes
+Of the newest voice: a thank-you is now and then read as "I didn't need you"; "What do we do now?" after the troll can miss what comes
 next; and an answer to her own question ("What's the first thing you'll buy?") has no words written for it.
 
 The live cases are in section 2. Claude also reported the following during development.
@@ -501,3 +506,36 @@ The live cases are in section 2. Claude also reported the following during devel
 Other findings include a boast read as a paid bet, a narrator placing Maren at the inn while she was at the hall, and a clerk
 shown at a shut desk. Help omits stamina, mana and healing. In an ordinary fight “Here, Maren, take it!” can become an attack
 order when the item is unnamed.
+
+## 8. After the troll, nothing is set (f1090 to f1100)
+
+**Status.** The owner said yes to building this on 29 December 2026, on a branch of its own (claude/project-thread-xj5ios). It is not merged, and
+no real model has spoken from it yet. Her words after the troll have still to be read by the owner in whole playthroughs.
+
+She is not sat down, no fire is lit and no hour is named. She has been through the troll with you, and Ansa is on her mind. What comes of that
+goes by what you do.
+
+| You | She |
+|---|---|
+| Ask about the sword, her teacher, the draught | answers then, one thing at a time, whenever it is |
+| Sit with her and say nothing | is quiet too. At a second quiet stretch she may say one thing of what you have both been through, at a later one something of her own. Four times in ten she leaves even that |
+| Joke, thank her, say you drank it | answers that, as somebody who was there |
+| Skin the wolves and go home | comes along |
+| Ask to be left alone | leaves you be until you speak to her |
+
+| Feature | What the engine does |
+|---|---|
+| f1090 | A question to somebody beside you in a fight reaches them |
+| f1091 | What is around her is what is there: the dead, the hour, what she is doing, in place of a draw from a list |
+| f1092 | Keeping somebody company is a deed (`engine/company.py`, `data/rules/company.yaml`): "I sit with Maren" is time spent with her, and so is saying yes when anybody asks you to sit, stay or walk |
+| f1093 | What can get you killed in a fight is also said by the game, beside her advice |
+| f1094 | `lately` tells her what the two of you did, for as long as it is `fresh`. What she knows of Ansa is six facts, each told once her words hold it (`shown`) |
+| f1095 | The event `beside`, raised when a quiet stretch with her ends. `lets_out` draws one fact this character has not heard, or none |
+| f1096 | What a person written in data says unasked is drafted three times. The one that misses least is shown, then the one least like what they said before |
+| f1097 | "She" and "he" in a question are whoever was last named in the talk (`people_of`) |
+| f1098 | A line nearer to anything else she knows does not set off a story of hers |
+| f1099 | The lines written for what she is asked after the troll are gone; the facts stay |
+| f1100 | A thing held up, or over your hand, is not taken for a gift |
+
+With no call to answer, a quiet stretch stays quiet. The older written lines after the troll are kept for that case alone and never reach the
+call that writes her words.
