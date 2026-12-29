@@ -6273,7 +6273,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             mine = regard.meet(npc, presented, self.minutes)
             if first:
                 mine.met_by_remark = True                              # (f850) until their first reply to this character opens their trust
-            mine.told = list(dict.fromkeys([*mine.told, moment.id]))   # (f1054) once said, not picked again (npc/unasked.py pick)
+            once = moment.id if not moment.lets_out else "" if unasked.left_out(moment, passage) else moment.lets_out        # (f1095) one that lets a thing out may again
+            mine.told = list(dict.fromkeys([*mine.told, *([once] if once else [])]))         # (f1054) once said, not picked again (npc/unasked.py pick)
             mine.asked = unasked.question(moment, passage, self.minutes) or mine.asked       # (f1055) open to them until they answer it
             if r["gives_name"] and says_name(shown, npc.name):
                 regard.own(npc, to).name_known = True
@@ -7198,9 +7199,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.rest_quirks(sleeping)
         if self.player_of(self.acting).party:
             self._banter_due = "rest"
-        if minutes >= 60:                                      # (f1056) long enough for a fire, and for some talk by it
-            who, *also = self.mentor_together(self.acting)
-            self.mentor_event("rested", who, also)
+        if beside:
+            self.company_quiet(self.acting, text)
 
     def wait_length(self, intent: ActionIntent, text: str) -> int | None:
         """(f844) A wait's length in minutes from the reader's step, used only as far as the line's own words back it (clock.backs):

@@ -81,6 +81,25 @@ class CompanyActions:
         self.save_company(who)
         return me.company
 
+    def hush_company(self, who: str, hush: bool) -> None:
+        """(f1095) Whether the one they are with is to start no talk of their own."""
+        now = self.company_of(who)
+        if now and hush != bool(now.get("hush")):
+            self.player_of(who).company = {**{k: v for k, v in now.items() if k != "hush"}, **({"hush": True} if hush else {})}
+            self.save_company(who)
+
+    def company_quiet(self, who: str, text: str) -> None:
+        """(f1095) A quiet stretch with somebody is over: one written in data with something to say of it may, and to nobody who has asked to
+        be left alone. Others sitting with them hear it as well."""
+        from engine import mentor
+        if company.hushes(text):
+            self.hush_company(who, True)
+        now = self.company_of(who)
+        if now.get("with") != mentor.ID or now.get("hush"):
+            return
+        also = [cid for cid in self.mentor_together(who)[1:] if self.company_of(cid).get("with") == mentor.ID]
+        self.mentor_event("beside", who, also, stretch=now["quiet"], **mentor.kept_of_hunt(self.player_of(who)))
+
     def end_company(self, who: str) -> None:
         if self.player_of(who).company:
             self.player_of(who).company = {}
@@ -98,9 +117,12 @@ class CompanyActions:
     # ---------- the line
 
     def company_step(self, intent, text: str) -> None:
-        """Before a step: getting up, or going about something else, ends it."""
+        """Before a step: getting up, or going about something else, ends it. (f1095) Told to be quiet, whoever they are with starts nothing of
+        their own until they are spoken to again."""
         if company.rises(text) or intent.kind not in company.R["keeps"]:
             self.end_company(self.acting)
+        elif intent.kind == "talk" or company.hushes(text):
+            self.hush_company(self.acting, company.hushes(text))
 
     def company_said(self, intent, text: str, asked: tuple[str, str]) -> None:
         """After a talk: a line that sat down as it spoke has, and one that said yes to staying (`asked`, asked_to_stay's before the talk) does,

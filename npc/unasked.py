@@ -49,6 +49,7 @@ class Moment:
     shape: tuple[str, ...] = ()                      # those it may take; none, one of the person's is dealt
     hands: tuple[str, ...] = ()                      # what passes from hand to hand in it, by the words for it: the engine has moved it
     fallback_only: bool = False                      # (c1146) Give the speaker the facts without the fallback wording. (f1094) What has none is left unsaid with no call.
+    lets_out: str = ""                               # (f1095) the one thing of what they know that it lets out, by its id: told once the words hold it
     note: str = ""                                   # (f1093) what the game itself says under it: what getting it wrong could cost the character dear
 
     def __post_init__(self):
@@ -108,7 +109,7 @@ def moment(row: dict, slots: dict[str, str]) -> Moment:
     put = lambda key, of=row: fill(of.get(key) or "", slots)
     asks = row.get("asks")
     return Moment(id=row["id"], happened=put("happened"), around=put("around"), know=tuple(fill(k, slots) for k in each(row.get("know"))),
-                  fallback_only=row.get("fallback_only", False), note=put("note"),
+                  fallback_only=row.get("fallback_only", False), note=put("note"), lets_out=row.get("lets_out", ""),
                   tells=tuple(Tell(put("tell", t), tuple(voiced.level(put("says", t))), put("line", t)) for t in each(row.get("tells"))),
                   asks=Asks(asks["id"], put("what", asks), put("keeps", asks), put("line", asks)) if asks else None,
                   mood=row.get("mood", ""), shape=each(row.get("shape")), hands=tuple(fill(h, slots) for h in each(row.get("hands"))))

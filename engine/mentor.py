@@ -12,7 +12,7 @@ from pathlib import Path
 
 from core import yamlio
 from core.models import KeyItem
-from engine import battlefield, clock, combat, inventory, money, noticing, party, quests
+from engine import battlefield, clock, combat, inventory, money, noticing, party, quests, streams
 from engine.facts import decided
 from engine.figures import a, ago, in_words, things, times
 from npc import letters, unasked, voiced
@@ -50,7 +50,7 @@ def about_and_free(npc, minutes: int, world) -> bool:
 # (f1055) what a row's `when` may ask for: the words of now(), and (f1056) those that an event brings with it, by event
 NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "fresh", "owed", "paid", "days", "last_day", "keepsake", "close", "answered")
 EVENTS = {"approach": (), "signed": (), "taken": (), "arrived": (), "fight": ("fight",), "round": ("fight", "phase", "quiet", "gave_draught", "drank_draught", *noticing.NOTICES),
-          "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught", "drank_draught"), "rested": (), "hall": (), "paid": ()}
+          "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught", "drank_draught"), "beside": ("stretch", "gave_draught", "drank_draught", "downs", "touched"), "hall": (), "paid": ()}
 WHEN = ("event", "handed", *NOW, *dict.fromkeys(word for brings in EVENTS.values() for word in brings))
 # what her texts may name, and what the `when` must then say, one value or any of several
 SLOTS = {"who": {}, "fee": {}, "weapon": {"armed": True}, "weapon_a": {"armed": True}, "left_things": {"event": ("fight", "round", "refused")},
@@ -96,7 +96,20 @@ def moment_of(true: dict, who: str, seen, player):
     """(f1054) What she says unasked when this is `true` (true_of) to a character who knows her as `who`: the first row of mentor.yaml `day`
     that holds and that she has not said to them yet, as a moment (npc/unasked.py), or None. `seen`: her regard for them."""
     row = unasked.pick(M["day"], true, seen.told)
+    if row and "lets_out" in row and not (row := lets_out(row, true, seen, player)):
+        return None
     return row and unasked.moment(row, slots_of(true, who, seen, player))
+
+
+def lets_out(row: dict, true: dict, seen, player) -> dict | None:
+    """(f1095) The row with one thing in it that she knows and this character has not heard, of those it may let out; None when she leaves it, or
+    has none left. Which, and whether, is drawn: nothing about sitting with her brings on the same thing for everybody."""
+    may, dice = row["lets_out"], streams.keyed("lets_out", ID, player.character.id, true["stretch"])
+    has = [k for k in M["npc"]["knows"] if k["id"] in may["of"] and k["id"] not in seen.told and unasked.holds(k, true, seen.told)]
+    if not has or dice.randrange(100) >= may["often"]:
+        return None
+    fact = dice.choice(has)
+    return {**row, "know": [*row["know"], fact["text"]], "tells": [{**row["tells"][0], "says": fact["shown"]}], "lets_out": fact["id"]}
 
 
 def slots_of(true: dict, who: str, seen, player) -> dict[str, str]:
@@ -463,6 +476,10 @@ def problems(D: dict) -> list[str]:
     names only what is filled then; what is handed over is a good, or the keepsake; the last row of what she saw is always true."""
     day, gives, knows, out = D["day"], D["gives"], D["npc"]["knows"], []
     out += [f"day {x}" for x in unasked.table_problems(day, SLOTS, WHEN, knows) + _event_problems(day or [], gives)]
+    hers = {k.get("id") for k in knows if k.get("shown")}
+    out += [f"day {i} ({r.get('id')}): lets_out: `of` some of what she knows that has its `shown`, `often` in a hundred, and one thing to tell" for i, r in enumerate(day or (), 1)
+            if "lets_out" in r and not (hers >= {*unasked.each(r["lets_out"].get("of"))} != set() and type(r["lets_out"].get("often")) is int and 0 < r["lets_out"]["often"] <= 100
+                                        and len(unasked.each(r.get("tells"))) == 1)]
     out += [f"npc knows {x}" for x in unasked.conditions_problems(knows, KNOWS_SLOTS, KNOWS_WHEN, [*(day or ()), *knows])]
     out += [f"lately {x}" for x in unasked.conditions_problems(D["lately"], LATELY_SLOTS, LATELY_WHEN)]
     out += [f"lately {i}: needs its text" for i, r in enumerate(D["lately"], 1) if not unasked.is_text(r.get("text"))]

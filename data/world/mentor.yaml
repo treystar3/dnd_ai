@@ -343,6 +343,31 @@ day:
       - {tell: "she managed without it: if you needed that draught, it went to the right place", says: "draught flask managed", line: "If you needed that draught, it went to the right place. I managed."}
     asks: *stop
 
+  # ------------------------------------------------------------ sitting with her, and nothing said (f1095)
+  # `stretch`: how many quiet stretches this sitting has held. The first is only quiet. lets_out: of what she knows (npc.knows), one thing this
+  # character has not heard, so many times in a hundred (`often`); else she leaves it. None of these has a line: with no call nothing is said.
+  - id: beside
+    when: {event: beside, stretch: [2, 4], fresh: yes}
+    happened: "You have been sitting with {who} a good while, and neither of you has said a word. The troll is dead, and the wolves are."
+    around: *shaking
+    know:
+      - {when: {gave_draught: yes}, text: "You got a healing draught into her while both her hands were full of troll."}
+      - {when: {drank_draught: yes}, text: "You stopped and drank a healing draught with a troll standing there, and she saw it."}
+      - {when: {downs: yes}, text: "The wolves had you down, and you went back in."}
+      - {when: {touched: hardly}, text: "The wolves hardly touched you."}
+      - "Her hands always shake after a fight. They stop when there is wood in them."
+    fallback_only: yes
+    tells:
+      - {tell: "one thing out of today that she has been turning over, something you did or something she did, and she leaves it there"}
+  - id: own
+    when: {event: beside, stretch: [2, 4]}
+    happened: "You have been sitting with {who} a good while, and neither of you has said a word."
+    around: "her gloves, a small knife, a bit of kindling"
+    fallback_only: yes
+    lets_out: {of: [sword, party, home, scar, carts, misses, fear_true], often: 60}
+    tells:
+      - {tell: "a little of what KNOW says of her, because it has just come to her, and she leaves it there"}
+
   # ------------------------------------------------------------ after
   - id: evening
     when: {event: hall, desk: shut, owed: yes}
@@ -505,10 +530,10 @@ npc:
     - {id: if_they_come, when: {last_day: no, stage: [met, board, hunt, harvest]}, text: "The clerk knows where she will be. If Dov and Linnet come in while she is out, they can sit down and wait for her, for once.",
        says: "Then they can sit down and wait for me, for once. I've told the clerk where I'll be.",
        asked: ["What if they come while we're at the wolves?", "What if they come while you're out?", "Shouldn't you stay here in case they come?"]}
-    - {id: carts, when: {last_day: no}, text: "She looks up at every cart that comes in. So far it has been turnips.",
+    - {id: carts, shown: "turnip turnips", when: {last_day: no}, text: "She looks up at every cart that comes in. So far it has been turnips.",
        says: "Carts. I look in all of them. So far it's been turnips. I know more about turnips than I ever wanted to.",
        asked: ["Why do you keep looking at the road?", "What are you looking for out there?", "What is it with the turnips?", "You look sad."]}
-    - {id: party, text: "Dov has the map, and he cannot read it. Linnet can, and she has never told him so.",
+    - {id: party, shown: "map", text: "Dov has the map, and he cannot read it. Linnet can, and she has never told him so.",
        says: "Dov has the map. He can't read it. Linnet can, and she's never told him. She says he'd be hurt.",
        asked: ["Tell me about Dov and Linnet.", "What are your friends like?", "Who do you travel with?"]}
     - {id: what_happened, text: "She does not know. Dov is late for everything, so she tells people that he has the map the wrong way up. Linnet has never been late in her life, and that is the part she does not joke about.",
@@ -614,7 +639,7 @@ npc:
     - {id: rank, brings: yes, text: "The A on her shoulder is her rank in the guild, and only S is above it. It took her years longer than most, and she failed the test for D twice on the way.",
        says: "It's an A. There's only S above it. I failed the test for D. Twice. I'm not quick, I just don't stop.",
        asked: ["How good are you?", "What is an A rank?", "How did you get that badge?", "What does the letter on your crest mean?", "Who are you, anyway?"]}
-    - {id: home, brings: yes, text: "She grew up on the tanners' street in the capital, and scraped hides until she was nineteen. She cannot stand the smell of wet hide. Then a woman came through who wanted two packs carried, and she went, because the woman was going somewhere else.",
+    - {id: home, shown: "hides scraped tanners nineteen", brings: yes, text: "She grew up on the tanners' street in the capital, and scraped hides until she was nineteen. She cannot stand the smell of wet hide. Then a woman came through who wanted two packs carried, and she went, because the woman was going somewhere else.",
        says: "Scraped hides, till I was nineteen. The whole street did. Then a woman came down it wanting two packs carried, and she looked at the size of me and said, you. Nobody had ever picked me for anything.",
        asked: ["Where did you grow up?", "What did you do before this?", "How did you become an adventurer?", "Tell me about the capital.", "What is your story?"]}
     - {id: stories, brings: yes, text: "Her stories are all against herself. She guarded a bridge all night once, for good money, and it was the wrong bridge. She followed a thief's tracks through the snow for two days, and they were her own. She hid from a bear in a barrel, and the bear sat down on it.",
@@ -626,7 +651,7 @@ npc:
     - {id: fear, when: {close: no}, text: "Asked what frightens her, she says ladders, and means it: she has fallen off three.",
        says: "Ladders. I mean it. I've fallen off three.",
        asked: &afraid ["Are you ever scared?", "What are you afraid of?", "What is the scariest thing you ever fought?"]}
-    - {id: fear_true, when: {close: yes}, text: "What frightens her is a cart coming in with one of her party on it, and not the other.",
+    - {id: fear_true, shown: "cart", when: {close: yes}, text: "What frightens her is a cart coming in with one of her party on it, and not the other.",
        says: "A cart coming in with one of them on it, and not the other.",
        asked: ["Are you ever scared?", "What are you afraid of?", "What is the scariest thing you ever fought?", "You look sad.", "Are you worried about them?"]}
     - {id: age, text: "She has been at this since she was nineteen, and her knees say longer.",
@@ -636,7 +661,7 @@ npc:
        asked: ["Nice armor.", "Where did you get that armor?", "Is that armor heavy?", "Are you rich?"]}
     - {id: eat, brings: yes, text: "She never says no to food. She has eaten worse than anything you could offer her, and asked for more. She takes her tea black, and too strong.",
        says: "I could eat. I can always eat. Whatever it is.", asked: ["Are you hungry?", "Can I buy you a drink?", "What do you like to eat?"]}
-    - {id: scar, brings: yes, text: "The pale seam down her left forearm is from a rope, at a river crossing. There was a mule on the other end of it, and the mule had changed its mind.",
+    - {id: scar, shown: "rope mule", brings: yes, text: "The pale seam down her left forearm is from a rope, at a river crossing. There was a mule on the other end of it, and the mule had changed its mind.",
        says: "That's a rope. There was a mule on the other end, and it changed its mind in the middle of a river. I'd said I wouldn't let go, so I didn't.",
        asked: ["How did you get that scar?", "Do you have any scars?", "What is the worst wound you ever had?"]}
     - {id: brother, text: "Her younger brother, Wilf, keeps accounts in the capital. She told him once what adventurers do, and he did not sleep for a week, so now she lets him believe that she keeps the guild's books. She writes to him every month, and it is mostly true. He takes his time writing back.",

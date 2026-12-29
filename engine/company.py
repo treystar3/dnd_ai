@@ -9,7 +9,7 @@ from pathlib import Path
 from core import yamlio
 
 R = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "company.yaml").read_text(encoding="utf-8"))
-WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_after", "accepts", "small", "names", "refuses", "minds")
+WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes")
 QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']+[.!?,]'")
 CLAUSE = re.compile(r"[;:,]|\s+(?:and then|then|and|but)\s+")
 SENTENCE = re.compile(r"[^.;!?]+[.;!?]*")
@@ -35,6 +35,7 @@ ASKS = re.compile(rf"(?:(?:{_alt('asks_after')})\s+)*(?:{_alt('asks')})\b")
 RISES = re.compile(rf"{_OWN}(?:{_alt('rises')})\b")
 ACCEPTS = re.compile(rf"\b(?:{_alt('accepts')})\b")
 MINDS = re.compile(rf"^(?:(?:{_alt('minds')})\b[\s,.!]*)+")
+HUSHES = re.compile(rf"\b(?:{'|'.join(R['hushes'])})\b")
 REFUSES = re.compile(rf"\b(?:{_alt('refuses')})\b")
 
 
@@ -94,6 +95,11 @@ def rises(line: str) -> bool:
     return any(RISES.match(c.strip()) for c in CLAUSE.split(QUOTED.sub(" ", _low(line)).replace(".", ",")))
 
 
+def hushes(line: str) -> bool:
+    """(f1095) Whether the character asks in this line to be left alone, or for no talk."""
+    return bool(HUSHES.search(_low(line)))
+
+
 def asked(words: str) -> str:
     """The sentence of a person's words that asks somebody to stay with them, "" when none does."""
     for sentence in re.findall(r"[^.!?]+[.!?]*", _low(words)):
@@ -117,9 +123,9 @@ def takes_up(line: str, words: str = "") -> bool:
 def problems(rules: dict) -> list[str]:
     """What is wrong with company.yaml."""
     out = [f"company.yaml {k}: needs its words" for k in WORDS if not (isinstance(rules.get(k), list) and rules[k] and all(isinstance(w, str) and w.strip() for w in rules[k]))]
-    for pattern in rules.get("quiet") or ():
+    for key, pattern in ((k, p) for k in ("quiet", "hushes") for p in rules.get(k) or ()):
         try:
             re.compile(str(pattern))
         except re.error as e:
-            out.append(f"company.yaml quiet: '{pattern}' is no pattern ({e})")
+            out.append(f"company.yaml {key}: '{pattern}' is no pattern ({e})")
     return out + [f"company.yaml {k}: needs a whole number of at least 1" for k in ("minutes", "lasts") if type(rules.get(k)) is not int or rules[k] < 1]

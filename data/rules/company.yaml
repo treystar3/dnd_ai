@@ -44,3 +44,6 @@ names: [rest, sit, seat, breather, break, while, bit, minute, minutes, moment, h
 minds: ["not at all", "no, not at all", "i don't mind", "of course not", "no, go ahead", "no problem", "go ahead", "no, of course not", "no, i don't", "no, i don't mind", "don't mind", "no, that's fine", "no, it's fine"]     # asked if they mind, a yes
 refuses: ["no", not, "can't", "won't", never, later, rather, but, instead, unless, before, "don't want", "don't need", "don't have"]
 
+# (f1095) what a character says who wants no talk just now: whoever they sit with starts none until they are spoken to again
+hushes: ["leave me (?:alone|be|in peace)", "let me be", "(?:don't|do not|not) (?:want|feel like|in the mood) (?:to |for )?(?:talk|talking|a talk|company|speak|speaking|chat|chatting)", "(?:i'd|i would) rather not talk", "no talking",
+         "(?:please )?(?:be|just be) quiet", "(?:don't|do not) (?:talk|speak|say anything)", "not now", "let's (?:just sit|not talk)", "i need (?:some )?(?:quiet|peace|silence)", "shut up", "stop talking"]
