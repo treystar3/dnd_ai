@@ -9,7 +9,7 @@ from pathlib import Path
 from core import yamlio
 
 R = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "company.yaml").read_text(encoding="utf-8"))
-WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes")
+WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_less", "asks_with", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes")
 QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']+[.!?,]'")
 CLAUSE = re.compile(r"[;:,]|\s+(?:and then|then|and|but)\s+")
 SENTENCE = re.compile(r"[^.;!?]+[.;!?]*")
@@ -28,10 +28,14 @@ def _low(text: str) -> str:
 _OWN = rf"(?:(?:{_alt('opening')})\s+)*(?:(?:i|we)(?:'ll| will| shall| would like to|'d like to| want to)?\s+|let me\s+|let's\s+|to\s+)?(?:(?:{_alt('going')})\s+)*"
 STAYS = re.compile(rf"{_OWN}(?:{_alt('stays')})\b(?:\s+(?:{_alt('between')})\b)*")
 BESIDE = re.compile(rf"\s+(?:{_alt('beside')})\s+")
+TELLS = re.compile(rf"(?:(?:{_alt('opening')})\s+)*(?:i|we)\s")          # (f1102) what the character does, told; "I'll" may as well be said to somebody
 JOINS = re.compile(rf"{_OWN}(?:(?:{_alt('joins')})\s+(?P<by>.+)|(?:{_alt('going')}\s+)*keep\s+(?P<kept>.+?)\s+(?:quiet\s+)?company\b(?P<rest>.*))")
 QUIET = re.compile(rf"\s*(?:(?:{'|'.join(R['quiet'])})(?:\s+|$))*")
 OPENING = re.compile(rf"(?:(?:{_alt('opening')})(?:\s+|$))+")
-ASKS = re.compile(rf"(?:(?:{_alt('asks_after')})\s+)*(?:{_alt('asks')})\b")
+_WITH = rf"(?:\s+(?:{'|'.join([*R['asks_with'], R['asks_length']])})(?![\w']))"
+_AFTER = rf"(?:(?:{_alt('asks_after')})\s+)*"
+_NEEDS = rf"(?=.*\b(?:{R['asks_length']}|awhile|(?:with|by|beside|near) (?:me|us|you)|(?:we|if i|let's) (?:{_alt('asks_less')}))\b)"
+ASKS = re.compile(rf"{_AFTER}(?:{_alt('asks')})(?![\w']){_WITH}*|{_NEEDS}{_AFTER}(?:{_alt('asks_less')})(?![\w']){_WITH}+")
 RISES = re.compile(rf"{_OWN}(?:{_alt('rises')})\b")
 ACCEPTS = re.compile(rf"\b(?:{_alt('accepts')})\b")
 MINDS = re.compile(rf"^(?:(?:{_alt('minds')})\b[\s,.!]*)+")
@@ -64,8 +68,13 @@ def _put(clause: str, them: re.Pattern | None) -> tuple[bool, str] | None:
 
 def kept(line: str, forms=(), pronoun: str = "they") -> str:
     """Whether the character sits, rests or stays with this person in this line (`forms`, what they are called by): ONLY, when the line does nothing
-    else; ALSO, when it does or says something as well; "" when it does not. A question, a condition and what is said aloud put nobody anywhere."""
+    else; ALSO, when it does or says something as well, or (f1102) calls them "you", which is said to them; "" when it does not. A question, a condition and what is said aloud put nobody anywhere."""
     return _read(line, _they(forms, pronoun))
+
+
+def told(line: str) -> bool:
+    """(f1102) Whether a line tells what the character does, and could not be words said to somebody."""
+    return bool(TELLS.match(_low(line)))
 
 
 def stays(line: str) -> bool:
@@ -86,7 +95,7 @@ def _read(line: str, them: re.Pattern | None) -> str:
                 else_ = else_ or not (QUIET.fullmatch(clause) or OPENING.fullmatch(clause) or them and them.fullmatch(clause))
                 continue
             there = there or put[0] or them is None
-            else_ = else_ or not QUIET.fullmatch(put[1].strip())
+            else_ = else_ or not QUIET.fullmatch(put[1].strip()) or put[0] and bool(re.search(r"\byou\b", clause))
     return "" if not there else ALSO if else_ else ONLY
 
 
@@ -101,29 +110,33 @@ def hushes(line: str) -> bool:
 
 
 def asked(words: str) -> str:
-    """The sentence of a person's words that asks somebody to stay with them, "" when none does."""
-    for sentence in re.findall(r"[^.!?]+[.!?]*", _low(words)):
-        if ASKS.match(" ".join(re.sub(r"[^\w' ]+", " ", sentence).split())):
-            return sentence.strip()
+    """The sentence of a person's words that asks somebody to stay with them, "" when none does. (f1101) A clause of it asks that and nothing else."""
+    sentences = [s.strip() for s in re.findall(r"[^.!?]+[.!?]*", _low(words))]
+    for sentence, after in zip(sentences, [*sentences[1:], ""]):
+        if any(ASKS.fullmatch(" ".join(re.sub(r"[^\w' ]+", " ", c).split())) for c in CLAUSE.split(sentence)):
+            return f"{sentence} {after}" if re.fullmatch(R["asks_length"], CLAUSE.split(after)[0].strip(" .!?")) else sentence      # "Sit. Half an hour, before you go anywhere."
     return ""
 
 
 def takes_up(line: str, words: str = "") -> bool:
-    """Whether a line says yes to being asked to stay (in these `words`): it does it, or says yes and nothing else but what goes with that. One
-    that says yes and then something of its own ("Okay, let's go home") has not. (f1094) Asked if they mind, "not at all" is a yes, and so is a bare no."""
-    low = _low(line).replace("don't mind if i do", "yes")
-    if re.search(r"\bmind\b", _low(words)):
-        low = "yes" if low.strip(" .!") == "no" else MINDS.sub("yes ", low, count=1)
+    """Whether a line says yes to being asked to stay, in these `words`: the sentence that asked (asked), and no other of theirs (f1101). It does it, or
+    says yes and nothing else but what goes with that: one that goes on to anything of its own ("Okay, let's go home and rest") has not. (f1094) Asked if
+    they mind, "not at all" is a yes, and so is a bare no; and (f1101) a yes to that is none."""
+    low = re.sub(r"\b(?:sure |yes |okay )?why not\b\??|\bdon't mind if i do\b", "yes", _low(line))
+    if re.search(r"\bmind if\b", _low(words)):
+        minds, low = re.match(r"(?:yes|yeah|aye|i do)\b", low), "yes" if low.strip(" .!") == "no" else MINDS.sub("yes ", low, count=1)
+        if minds:
+            return False
     if REFUSES.search(low) or low.endswith("?"):
         return False
-    rest = set(re.findall(r"[a-z']+", ACCEPTS.sub(" ", low))) - {*R["small"]}
-    return stays(line) or bool(ACCEPTS.search(low)) and (not rest or bool(rest & {*R["names"]}))
+    rest = set(re.findall(r"[a-z']+", ACCEPTS.sub(" ", low))) - {*R["small"], *R["names"]}
+    return stays(line) or bool(ACCEPTS.search(low)) and not rest
 
 
 def problems(rules: dict) -> list[str]:
     """What is wrong with company.yaml."""
     out = [f"company.yaml {k}: needs its words" for k in WORDS if not (isinstance(rules.get(k), list) and rules[k] and all(isinstance(w, str) and w.strip() for w in rules[k]))]
-    for key, pattern in ((k, p) for k in ("quiet", "hushes") for p in rules.get(k) or ()):
+    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes") for p in rules.get(k) or ()), ("asks_length", rules.get("asks_length") or "(")]:
         try:
             re.compile(str(pattern))
         except re.error as e:

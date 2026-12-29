@@ -67,7 +67,7 @@ line(ws, "I go to the guild hall.", kind="move", destination=HALL)
 
 # ---------------------------------------------------------------- 3. a deed beside them, and words beside them
 got, went = spent(ws, f"I sit down beside {trade} and look the board over.", kind="look")
-check("3. a line with a look in it is that look", ws.company_of(ws.acting) == {}, ws.company_of(ws.acting))
+check("3. a line with a look in it is that look, and (f1102) company with no quiet in it", ws.company_of(ws.acting).get("with") == clerk.id and ws.company_of(ws.acting)["quiet"] == 0 and went < 10, (went, ws.company_of(ws.acting)))
 ask = f'I sit down beside {trade}. "How is your day?"'
 line(ws, ask, kind="talk", target=clerk.id, speech="How is your day?")
 check("...and one that speaks as it sits down is talk, and company with no quiet in it", ws.company_of(ws.acting).get("with") == clerk.id and ws.company_of(ws.acting)["quiet"] == 0,

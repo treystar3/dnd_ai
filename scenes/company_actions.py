@@ -43,16 +43,20 @@ class CompanyActions:
         return self.partner.id, self.convo[-1][1] if self.convo and self.convo[-1][0] == self.partner.name else ""
 
     def asked_to_stay(self) -> tuple[str, str]:
-        """(who has just asked the character to stay with them, by id, and the words that did); ("", "") when the last thing said did not."""
+        """(who has just asked the character to stay with them, by id, and the sentence that did); ("", "") when the last thing said did not."""
         pid, words = self.spoken_with()
-        return (pid, words) if pid and company.asked(words) else ("", "")
+        return (pid, one) if pid and (one := company.asked(words)) else ("", "")
 
     def keeping_company(self, text: str, plan: list) -> list | None:
-        """The repair: a line that does nothing but sit with somebody, or sits down once asked to, is one wait with them."""
-        if self.combat or not plan or any(a.kind not in READ_AS for a in plan):
+        """The repair: a line that does nothing but sit with somebody, or sits down once asked to, is one wait with them. (f1102) Where nobody may
+        rest it is left as it was read; so is one read as said to somebody else, unless it tells what the character does ("Stay with the clerk")."""
+        if self.combat or not plan or any(a.kind not in READ_AS for a in plan) or self.rest_barred():
             return None
         read = next((a.target for a in plan if a.target), "")
         pid, how = self.sits_with(self.acting, text, read)
+        to = next((a.target for a in plan if a.kind == "talk"), "")
+        if to and pid and to != pid and to in self.company_here(self.acting) and not company.told(text):
+            return None
         if how != company.ONLY:
             pid = self.asked_to_stay()[0] if not how and company.stays(text) else ""
         if not pid:
@@ -127,9 +131,18 @@ class CompanyActions:
         elif intent.kind == "talk" or company.hushes(text):
             self.hush_company(self.acting, company.hushes(text))
 
+    def company_also(self, intent, text: str) -> None:
+        """(f1102) After a step that goes on beside somebody: a line that sat down with them and did some small thing as well has sat down."""
+        from engine import operation
+        if self.combat or self.halted or intent.kind not in READ_AS or not operation.stood():
+            return
+        pid, how = self.sits_with(self.acting, text, intent.target or "")
+        if how == company.ALSO and self.company_of(self.acting).get("with") != pid:
+            self.keep_company(self.acting, pid, quiet=False)
+
     def company_said(self, intent, text: str, asked: tuple[str, str]) -> None:
         """After a talk: a line that sat down as it spoke has, and one that said yes to staying (`asked`, asked_to_stay's before the talk) does,
-        for as long as was asked for when that was said."""
+        for as long as that sentence asked for, or (f1101) a few minutes when it named no length, or one no one could wait."""
         from engine import operation
         who, pid = self.acting, self.spoken_with()[0]
         if self.combat or self.halted or not pid or not operation.stood():
@@ -137,6 +150,6 @@ class CompanyActions:
         if self.sits_with(who, text, pid) == (pid, company.ALSO):
             self.keep_company(who, pid, quiet=False)
         elif asked[0] == pid and company.takes_up(self.words_said(intent, text), asked[1]):
-            self.keep_company(who, pid, quiet=False)
-            if clock.backs(asked[1]) == "length" and (minutes := clock.stated(asked[1], self.minutes)):
-                self.on_wait(intent.model_copy(update={"kind": "wait", "target": pid, "speech": ""}), text, length=minutes)
+            stated = clock.stated(asked[1], self.minutes) if clock.backs(asked[1]) == "length" else 0
+            length = stated if stated and stated <= clock.wait_rule("longest_minutes") else company.R["minutes"]
+            self.on_wait(intent.model_copy(update={"kind": "wait", "target": pid, "speech": ""}), text, length=length)
