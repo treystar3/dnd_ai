@@ -36,23 +36,24 @@ for module in (voice, world, road_actions):
 
 
 def new_game(words):
-    """A game never played, opened with these words: its scene, and the ledger lines the page showed."""
+    """A game never played, opened with these words: the game, its scene, and the ledger lines the page showed."""
     tells(words)
     game = simlib.campaign("narrated_place_1061", cls="mage", seed=5, turn=0)
     lines = []
     console.put("ledger", lambda text, *a, **k: lines.append(str(text)))
     game.scene.opening()
-    return game.scene, lines
+    return game, game.scene, lines
 
 
-ws, lines = new_game("You draw one hard breath. Grain stands over you, and past it the roofs of Parth lie a short walk north.")
+game, ws, lines = new_game("You draw one hard breath. Grain stands over you, and past it the roofs of Parth lie a short walk north.")
 check("a new game whose opening names Parth has Parth on the map", ws.player.heard == ["parth"], ws.player.heard)
 check("...and the page says so, once", [l for l in lines if l.startswith("Heard of")] == ["Heard of: Parth (on your map)."], lines)
 check("...and the save keeps it", ws.store.load_player().heard == ["parth"], ws.store.load_player().heard)
 ws.command("#mapgo parth")
 check("...and it can be walked to from the map", ws.player.location == "parth", ws.player.location)
+game.close()
 
-ws, lines = new_game("You draw one hard breath. Grain stands over you, and past it lie the roofs of a town.")
+game, ws, lines = new_game("You draw one hard breath. Grain stands over you, and past it lie the roofs of a town.")
 check("an opening that names no place puts none on the map", ws.player.heard == [] and not any(l.startswith("Heard of") for l in lines), (ws.player.heard, lines))
 
 name = ws.world.places["sunspire"].name
@@ -79,8 +80,9 @@ ws.remember_narration("She folds her arms.", {"type": "dialogue", "before": "She
 check("a companion's words count as anyone's do, told inside a passage", ws.player.heard == ["whitehaven"], ws.player.heard)
 ws.show_exchange([("Wren", "My mother sold eels at Redstone."), ("Hob", "Mine never left Dustwell.")])
 check("...or in the party's own talk", {"redstone", "dustwell"} <= set(ws.player.heard), ws.player.heard)
+game.close()
 
-ws, _ = new_game("You draw one hard breath.")
+game, ws, _ = new_game("You draw one hard breath.")
 place = ws.world.places["kelpmoor"].name
 tells(f"A milestone leans in the verge, {place} cut deep in it.")
 ws.road_event(["south_fields", "parth"], "south_fields", "parth", 15, 0.5, "I walk on", [])
@@ -99,7 +101,7 @@ with ws.store.character_rows("guest"):
     other.opening_passage("The player is here.")
 check("each character hears of what their own story names", other.player.heard == ["harrowgate"] and "harrowgate" not in ws.store.load_player().heard,
       (other.player.heard, ws.store.load_player().heard))
-
-saves.scratch("narrated_place_1061")
+game.close()
+saves.drop("narrated_place_1061")
 print("ALL PASS" if not bad else "FAILED: " + ", ".join(bad))
 sys.exit(1 if bad else 0)
