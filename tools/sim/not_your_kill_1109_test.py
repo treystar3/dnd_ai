@@ -25,7 +25,7 @@ g.close()
 
 # ---------------------------------------------------------------- the parting
 true = lambda **k: {"stage": "done", "last_day": True, "paid": True, "close": False, "fight": False, "troll": True, "had_draught": True, **k}
-SLOTS = {k: "x" for k in ("who", "fee", "pay", "best", "best_line", "worst", "worst_line", "animal", "animal_a", "animal_why", "animal_line", "e_level", "e_done", "board_active", "hire", "lands", "times")}
+SLOTS = {k: "x" for k in ("who", "fee", "pay", "best", "best_line", "worst", "worst_line", "animal", "animal_a", "animal_why", "animal_line", "e_level", "draught_price", "e_done", "board_active", "hire", "lands", "times")}
 own = lambda said, **k: authored.known_lines(M["npc"], said, true(**k), [], SLOTS)
 check("4. on her last day a word about nothing brings the hug to one she is fond of", own("Nice day.", close=True).brings[0] == "goodbye" and own("Nice day.").brings[0] != "goodbye",
       (own("Nice day.", close=True).brings, own("Nice day.").brings))

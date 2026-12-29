@@ -590,6 +590,9 @@ def converse(
     now_told = told_in(voice, reply)
     seen.told = list(dict.fromkeys([*seen.told, *now_told]))
     seen.drew = list(dict.fromkeys([*seen.drew, *(i for i in now_told if i != voice.brings[0] or i in voice.asked)]))      # (f1123) not what they brought up
+    from npc import authored, voiced
+    if authored.written_as(npc.id)[0]:                                    # (f1145) to be spoken of again, later that day
+        seen.lines = [*seen.lines, player_text.strip()][-int(voiced.V["unasked"]["keeps_lines"]):]
     store.save_npc(npc)
 
     console.debug(

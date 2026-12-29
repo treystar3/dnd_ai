@@ -154,6 +154,12 @@ def asked_in(asks: Asks, passage: str) -> str:
     return next((s for s in reversed(said) if not asks.says or holds_it(spoken(s), asks.says)), "")
 
 
+def sums(words: str, held: str) -> list[str]:
+    """(f1143) The sums of money said aloud that nothing they were told holds: a price of their own making."""
+    from engine.figures import new_figures
+    return [m[0] for m in re.finditer(U["sum"], words, re.I) if new_figures(m[0], held) or not re.search(rf"\b{re.escape(m['coin'][:4])}", held, re.I)]
+
+
 def left_out(moment: Moment, passage: str) -> list[Tell | Asks]:
     """What the words said aloud leave out: a tell none of whose `says` is among them, and the question when they do not ask it."""
     said = spoken(voiced.words(passage))
@@ -285,7 +291,8 @@ def answer(npc, reply, voice, context: dict) -> str:
     names, figures, whole = held([text for _, text in voice.know]), held(know), reply.heard_as in U["plain_for"] and not bears
     if plain := " ".join(s for s in voiced.sentences(reply.speech) if whole or truth.coined(s, names) or new_figures(s, figures)):
         know.append(U["plainly"].format(answer=plain))
-    unknown = U["not_known"] if re.search(U["asks_after"], voice.said, re.I) else ""      # (f1137) nor is it made up
+    unknown = (U["not_known"] if re.search(U["asks_after"], voice.said, re.I) else ""      # (f1137) nor is it made up
+               or (U["not_sure"] if not bears and re.search(U["asks_fact"], voice.said, re.I) else ""))
     asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know or reply.they_answered else U["unsaid"])
     moment = Moment(reply.heard_as, said=voice.said, around="; ".join(near), know=tuple(know), shape=voice.shape or tuple(() if know else U["bare"]),
                     decided=" ".join(entities.gendered(x, voice.pronoun) for x in
@@ -332,7 +339,8 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
         """(what a passage misses, the passage as it would be shown, as it came)."""
         text = _tidy(raw, moment)
         left, wrong = left_out(moment, text), voiced.misses(npc, text, "", given, checks.get("known") or (), [], moment.hands)
-        over = [*each(reply_rules.oversteps(voiced.words(text), *voice.beside)), *authored.miscalled(npc.id, voiced.words(text), voice.theirs)]
+        over = [*each(reply_rules.oversteps(voiced.words(text), *voice.beside)), *authored.miscalled(npc.id, voiced.words(text), voice.theirs),
+                *(U["wrong_sum"].format(sum=s) for s in sums(voiced.words(text), given))]
         missed = ([*_asked_for(left, voice.pronoun), *wrong, *over]
                   or [*([U["echoed"]] if moment.id not in U["said_back"] and echoes(moment.said, text) else []), *voiced.faults(text, voiced.mine(voice), True, voice.label)])
         return missed, _alone(text) if wrong else text, raw

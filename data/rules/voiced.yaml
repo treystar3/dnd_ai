@@ -509,6 +509,9 @@ samples:
 #                 `brings` says so in what it is for
 #   asks_after    (f1137) how a line asks whether something is there, or where: what they know nothing of is not to be made up
 #   not_known     ...what the passage is for, then
+#   asks_fact     (f1143) how a line asks a thing that is so or is not: with nothing of theirs that bears on it, `not_sure` is what the passage is for
+#   sum           ...a sum of money said aloud (its `coin`): one that nothing they were told holds is of their own making, and `wrong_sum` says so
+#   points_back   (f1145) how a line speaks of what was said before: they are told the last things you said to them then (said_before)
 #   wrong_one     (f1134) they call somebody they speak of he who is a she, or the other way round (their block's people_of)
 #   wrong_you     ...or you a boy or a girl that you have not said you are
 #   nearly        their written lines of a moment, when somebody written in data tells it: nearly the words they use
@@ -559,6 +562,14 @@ unasked:
   left_out: "They leave out something you were told to have them say: {left}."
   asks_after: '(?<![iu] )(?<!we )(?<!they )(?<!he )\b(?:is|are|was|were)n?.?t? there\b|\bany\b[^.!?]*\b(?:here|near|nearby|around|about|close|close by)\b|\bdo you (?:see|know of|hear|smell)\b|\bcan you (?:see|hear|smell|show)\b|^\W*show me\b|\bwhere (?:is|are|can|could|do|would)\b'
   not_known: "What you ask after, when KNOW does not hold it, they have not seen and do not know of, and they say so."
+  asks_fact: '\bhow (?:much|many|far|long|big|deep)\b|\b(?:do|does|did|must|should) (?:we|i|they|it|the \w+) (?:have|need|get)\b|\bwhat (?:do|does|did|would|will) [^.!?]*\b(?:cost|pay|get|go for|sell for)\b'
+  not_sure: "What you ask, when KNOW does not hold it, they do not know, and they say so."
+  sum: '\b(?:(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|dozen|\d+)[ -]?)+ ?(?P<coin>coppers?|silvers?|golds?|crowns?|coins?|pence|penn(?:y|ies)|shillings?|marks)\b'
+  wrong_sum: "'{sum}' is a sum that nobody has told them. They name no sum but one that KNOW holds."
+  points_back: '\b(?:i|we) (?:asked|told|said to|promised) (?:you|her|him)\b|\b(?:you|she|he) (?:said|told me|promised)\b|\b(?:asked|told) you\b|\bdo you remember\b|\bremember (?:when|what|that|how)\b|\b(?:like|what|as) i said\b|\b(?:said|asked|told) (?:you )?(?:earlier|before)\b|\bchanged my mind\b'
+  said_before: "You have said to them, before this: {lines}."
+  keeps_lines: 12                         # (f1145) how many lines said to them by one character they keep, and how many of those they are told of when one points back
+  tells_lines: 6
   echoed: "What they say gives your own words back to you. They answer in words of their own."
   again: "Write it again, whole."
   words: "words only; nothing is done or told beside them"

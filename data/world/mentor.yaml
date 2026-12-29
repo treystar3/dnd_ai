@@ -591,6 +591,9 @@ npc:
     - {id: K4, when: {last_day: no, stage: [harvest, done]}, text: "She will not join anyone's party while she waits for her own.",
        says: "I can't. I said I'd wait for mine. I like being asked, though.",
        asked: ["Will you join my party?", "Come with me.", "Can you come along next time?", "Would you work for me?"]}
+    - {id: out_again, when: {last_day: no, stage: done}, text: "She is not coming out there with you again, not even a little way: Dov and Linnet may come in while she is gone, and she has said that she will be here. She will be at her table when you are back, and wants to hear about it.",
+       says: "No. Not this time. Mine might come in while I'm out there. I'll be at that table when you're back, and I want to hear all of it.",
+       asked: ["Would you come a little way with me?", "I'm going back out there. Will you come too?", "Will you walk with me to the Greywood?", "Come out with me again.", "Will you walk me out of town?"]}      # (f1144)
     - {id: come_with, when: {last_day: yes}, text: "No. If Dov and Linnet come in behind her, somebody in Parth has to be able to say which way she went, and she would sooner it was you.",
        says: "No. If they come in behind me, somebody has to tell them which way I went. I want it to be you.",
        asked: ["Can I come with you?", "Take me with you.", "Let me help you look for them.", "Will you join my party?"]}
@@ -752,6 +755,9 @@ npc:
     - {id: draught_buy, text: "The quartermaster at the guild house sells healing draughts, by day. In town the herbalist does too.",
        says: "The quartermaster at the guild house has them, by day. Or the herbalist, in town. Get one before you need one.",
        asked: ["Where do I get another draught?", "Where can I buy a healing draught?", "I drank the draught. Where do I get more?"]}
+    - {id: draught_costs, text: "A healing draught is {draught_price} at the quartermaster's, or near it.",
+       says: "{draught_price}, at the quartermaster's, or near it. It's worth every bit.",
+       asked: ["How much does one of those cost?", "What does a healing draught cost?", "Is a draught expensive?", "What do I owe you for the draught?"]}      # (f1144)
     - {id: draught_later, when: {fight: [wolves, other], draught: yes, low: no}, text: "You are {hurt}, and that is not what the healing draught is for. It is for when you are badly hurt, and then at once.",
        asked: &heal ["Should I heal?", "I'm bleeding!", "Do I drink the potion now?", "When do I use the draught?"]}
     - {id: draught_none, when: {fight: [wolves, other], draught: no}, text: "You are {hurt}, and there is no healing draught left in your pack. What you have lost comes back afterwards, with rest. For now, bring them down, or guard.", asked: *heal}
@@ -819,6 +825,12 @@ npc:
     - {id: next_skin, when: {stage: harvest, troll: no, fight: no}, text: "The hides are worth money once the wolves are skinned. After that it is half an hour back to Parth, and the clerk pays.",
        says: "Skin them. The hides are worth money. Then it's half an hour back to Parth, and the clerk pays you.",
        asked: ["What should I do now?", "What do I do with the dead wolves?", "Are these worth anything?", "Are we done here?", "How far is it back?"]}
+    - {id: skins_yours, when: {stage: [board, hunt, harvest]}, text: "What you skin and cut off the wolves is yours. The guild pays for the wolves, and the hides and the meat you sell for yourself.",
+       says: "They're yours. The guild only wants the wolves dead. Hides, meat, you sell those yourself.",
+       asked: ["Do I get to keep the skins?", "Who gets the hides?", "Can I sell the hides?", "Do we have to hand the skins in?"]}      # (f1144)
+    - {id: troll_left, when: {stage: harvest, troll: yes}, text: "Nobody posted the troll, so nobody pays for it, and nothing of it has to go back to Parth. The contract is for the wolves.",
+       says: "None of it. Nobody posted a troll. The contract's for the wolves, and that's what they'll pay you for.",
+       asked: ["How much of the troll do we have to take back?", "Do we get paid for the troll?", "Should we take its head?", "Do we have to carry the troll?"]}      # (f1144)
     - {id: next_pay, when: {stage: harvest, troll: yes}, text: "The clerk pays for the wolves at the desk in the guild house in Parth, from eight in the morning until six in the evening.",
        says: "You go and get paid! The clerk, at the desk in the guild house in Parth. Eight in the morning till six in the evening.",
        asked: ["What should I do now?", "Who pays me for this?", "Where do I turn in the contract?", "When do I get my money?"]}
@@ -845,6 +857,9 @@ npc:
     - {id: gear, text: "The smith in Parth makes blades and armor to order, by day. The quartermaster at the guild house sells a few pieces, and buys what you bring back.",
        says: "The smith in Parth makes blades and armor, to order, by day. The quartermaster at the guild house has a few pieces too, and buys what you bring back.",
        asked: ["Where can I get some armor?", "Where can I buy a better weapon?", "Where can I sell this?", "Who buys these hides?"]}
+    - {id: by_job, text: "The board pays by the job: one sum for all of it, when it is done, and nothing for a part.",
+       says: "By the job. One sum for the lot, when it's done. Two wolves out of three gets you nothing.",
+       asked: ["Do they pay by the head or by the job?", "What would I get for just some of them?", "Do I get paid for each one?"]}      # (f1144)
     - {id: board, text: "Each posting on the board has the letter of the rank it is written for. The clerk lets you have {board_active} at a time, and pays when it is done.",
        says: "Every posting has a letter on it. That's the rank it's written for. You can have {board_active} at a time, and the clerk pays when it's done.",
        asked: ["How does the board work?", "How many contracts can I take?", "What other jobs are there?"]}

@@ -585,14 +585,14 @@ def problems(D: dict | None = None) -> list[str]:
         for k, slots in {"kept": ["said"], "gift": ["gift"], "handed": ["what"], "tells": ["line"], "marks": [], "retells": ["what"], "judged": ["line"],
                          "empty": [], "unknown": ["name"], "stock": ["words"], "repeats": ["words"], "write": [], "only_do": [], "do": []}.items():
             holds(f"again.{k}", D["again"][k], *slots)
-        for k, slots in {"system": ["manner"], "manner": [], "brings": [], "wrong_one": ["name", "is", "never"], "wrong_you": ["word"], "not_known": [], "asks_after": [], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
+        for k, slots in {"system": ["manner"], "manner": [], "brings": [], "wrong_one": ["name", "is", "never"], "wrong_you": ["word"], "not_known": [], "asks_after": [], "not_sure": [], "asks_fact": [], "sum": [], "wrong_sum": ["sum"], "points_back": [], "said_before": ["lines"], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
                          "again": [], "words": [], "only": ["asks"], "first": [], "before": [], "plainly": ["answer"], "had": [],
                          "takes_up": ["asked"], "unsaid": ["asked"], "echoed": []}.items():
             holds(f"unasked.{k}", D["unasked"][k], *slots)
         for k in ("only_speak", "floor", "fights", "waits", "waits_all", "waits_other", "strikes", "heard"):
             holds(f"unasked.standing_by.{k}", D["unasked"]["standing_by"][k])
         need(D["unasked"]["moods"] and all(map(text, D["unasked"]["moods"])), "unasked.moods: words")
-        for k in ("open_minutes", "answer_chars", "drafts"):
+        for k in ("open_minutes", "answer_chars", "drafts", "keeps_lines", "tells_lines"):
             need(whole(D["unasked"][k]), f"unasked.{k}: a whole number above 0")
         out += [f"voiced.yaml unasked.{x}" for x in unasked.problems(D["unasked"])]
         out += [f"voiced.yaml letters.{x}" for x in letters.problems(D["letters"])]

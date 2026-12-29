@@ -67,7 +67,16 @@ def lines_for(npc, line: str, player, seen, world, minute: int, **around) -> Own
     block, reader = written_as(npc.id)
     if block is None:
         return Own()
-    return reader(line, player, seen, npc, world, minute, **around) if reader else known_lines(block, line, talk=around.get("talk", ()), here=around.get("here", ()))
+    own = reader(line, player, seen, npc, world, minute, **around) if reader else known_lines(block, line, talk=around.get("talk", ()), here=around.get("here", ()))
+    return own._replace(rows=(*(("", x) for x in recalled(line, seen.lines)), *own.rows))
+
+
+def recalled(line: str, lines) -> list[str]:
+    """(f1145) What the character said to them before, when this line points back at it ("that thing I asked you for")."""
+    from npc import unasked
+    U = unasked.U
+    said = [x.replace('"', "'") for x in lines if x.strip()][-int(U["tells_lines"]):] if re.search(U["points_back"], line, re.I) else []
+    return [U["said_before"].format(lines="; ".join(f'"{x}"' for x in said))] if said else []
 
 
 PRONOUNS = {"she": "she", "her": "she", "hers": "she", "herself": "she", "he": "he", "him": "he", "his": "he", "himself": "he"}

@@ -5860,7 +5860,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         state = public_identity.state_for(self, who)
         own = authored.lines_for(npc, speech, state, regard.of(npc, public_identity.visible_ref(state, who)), self.world, self.minutes,
                                  beside=self.combat and self.combat.fighter_in(who), posted=self.posted_for(who) if authored.own_of(npc.id) else (),
-                                 talk=[said for _, said in convo], here=self.names_by(who, npc.id))
+                                 talk=[said for _, said in convo], here=self.names_by(who, npc.id) if authored.own_of(npc.id) else ())
         core, bears = self.npc_context_parts(npc, who)
         core = prompts.written_rows(npc, own) + core
         standing = self.combat.standing_by(npc.id, who).lines if self.combat else []   # (f863) the fight they stand by, as it is for `who`

@@ -28,7 +28,7 @@ check("3. asked by name, he knows what he would not have brought up", "longs" in
 # ---------------------------------------------------------------- hers
 KNOWS = M["npc"]
 hers = lambda said, talk=(), told=(), **now: authored.known_lines(KNOWS, said, {"stage": "harvest", "troll": True, "last_day": False, "keepsake": False, "gave_draught": True, "close": False, "draught": False, "fight": False} | now, told, SLOTS, talk)
-SLOTS = {k: "x" for k in ("who", "fee", "pay", "best", "best_line", "worst", "worst_line", "left_things", "hurt", "unused", "rounds", "bites", "posted", "animal", "animal_a", "animal_why", "animal_line", "e_level", "e_done", "board_active", "hire", "lands", "times")}
+SLOTS = {k: "x" for k in ("who", "fee", "pay", "best", "best_line", "worst", "worst_line", "left_things", "hurt", "unused", "rounds", "bites", "posted", "animal", "animal_a", "animal_why", "animal_line", "e_level", "draught_price", "e_done", "board_active", "hire", "lands", "times")}
 got = hers("What happened to her?", ["Whose sword is that?", "Ansa Pike's. She called it the plank."])
 check("4. of hers: after the sword, what happened to her is what happened to Ansa, not the bridge", got.asked == {"ansa_died"} and "stories" not in [i for i, _ in got.rows], got.rows)
 got = hers("Did he write back?", ["Wilf does accounts.", "Dov is late."])

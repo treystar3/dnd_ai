@@ -65,7 +65,7 @@ KNOWS_WHEN, FIGHTS = (*NOW, *EVENTS["round"], "downs", "touched", "posted"), ("w
 KNOWS_SLOTS = {"who": {}, "fee": {}, "pay": {"stage": ("board", *WALKS)}, **dict.fromkeys(("best", "best_line", "worst", "worst_line"), {"stage": "harvest"}),
                "left_things": {"fight": FIGHTS}, "hurt": {"fight": FIGHTS}, "unused": {"unused": True}, "rounds": {"unused": True}, "bites": {"open": True},
                "posted": {"posted": True}, **dict.fromkeys(("animal", "animal_a", "animal_why", "animal_line"), {"keepsake": True}),
-               **dict.fromkeys(("e_level", "e_done", "board_active", "hire", "lands"), {})}
+               **dict.fromkeys(("e_level", "e_done", "board_active", "hire", "lands", "draught_price"), {})}
 # (f1058) what a line of her letter may ask for: the words of now(), what she has told them, and what is kept of the hunt; and what it may name
 LETTER_WHEN = (*NOW, "told", "gave_draught", "downs")
 # (f1094) what a line of what they have just been through may ask for, and name
@@ -183,7 +183,8 @@ def _ruled() -> dict[str, str]:
     """(f1055) The figures of the rules that she can teach."""
     first, hit = G["ranks"]["E"]["requires"], combat.RULES["hit"]["base"]
     return {"e_level": in_words(first["level"]), "e_done": in_words(first["completed"]), "board_active": in_words(G["base_active"]),
-            "hire": money.words(party.P["hire_base"]), "lands": in_words(round(hit / 10))}
+            "hire": money.words(party.P["hire_base"]), "draught_price": money.words(inventory.GOODS[M["hunt"]["potion"]].price),
+            "lands": in_words(round(hit / 10))}
 
 
 def kept_of_hunt(player) -> dict:
