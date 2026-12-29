@@ -50,7 +50,7 @@ def about_and_free(npc, minutes: int, world) -> bool:
 # (f1055) what a row's `when` may ask for: the words of now(), and (f1056) those that an event brings with it, by event
 NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "owed", "paid", "days", "last_day", "keepsake", "close", "answered")
 EVENTS = {"approach": (), "signed": (), "taken": (), "arrived": (), "fight": ("fight",), "round": ("fight", "phase", "quiet", *noticing.NOTICES),
-          "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught"), "rested": (), "hall": (), "paid": ()}
+          "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught", "drank_draught"), "rested": (), "hall": (), "paid": ()}
 WHEN = ("event", "handed", *NOW, *dict.fromkeys(word for brings in EVENTS.values() for word in brings))
 # what her texts may name, and what the `when` must then say, one value or any of several
 SLOTS = {"who": {}, "fee": {}, "weapon": {"armed": True}, "weapon_a": {"armed": True}, "left_things": {"event": ("fight", "round", "refused")},
@@ -243,11 +243,16 @@ def round_facts(fight, me, player) -> dict:
 
 def won_facts(fight, me, short: int) -> dict:
     """What a fight won brings for `me`, a character's fighter in it: how many wolves the contract is still `short` of, whether they fought it
-    alone, and whether they got a healing draught into her."""
+    alone, and who used a healing draught on whom."""
+    from engine import facts
     draught = inventory.GOODS[M["hunt"]["potion"]].name
+    # (c1146) Only a drink after the hit answers her request. A remaining dose tells us nothing about that choice.
+    hurt = facts.last(fight, 0, "blow", on=combat.MENTOR, results=("hit", "crit", "graze"), first=True)
+    uses = [f for f in fight.facts if (f.kind, f.result, f.by, f.what) == ("item", "used", me.id, draught)]
     return {"fight": fight_facts(fight, me)["fight"], "short": bool(short), "spared_things": things([M["hunt"]["creature"]] * short),
             "alone": not any(x.id != me.id and not battlefield.hostile(me, x) for x in fight.fighters),
-            "gave_draught": any((f.kind, f.by, f.on, f.what) == ("item", me.id, combat.MENTOR, draught) for f in fight.facts)}
+            "gave_draught": any(f.on == combat.MENTOR for f in uses),
+            "drank_draught": hurt is not None and any(f.on == me.id and f.n > hurt.n for f in uses)}
 
 
 def _ground(world, place_id: str) -> str:

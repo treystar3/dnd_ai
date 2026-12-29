@@ -119,11 +119,11 @@ check("(before the first round nothing is waited on)", waiting(f) is False, wait
 f, told, made = played(f)
 odo, hits = f.mentor_ally, [x for x in by(made, "e1") if x.result != "miss"]
 check("1. the bear's blow lands on the ferryman alone, about two fifths of his health, recorded", 0.5 * odo.max_hp < odo.hp < 0.7 * odo.max_hp
-      and [x.on for x in hits] == [odo.id] and HURT in told and all(p.hp == p.max_hp for p in f.player_fighters()), (odo.hp, hits, told))
+      and [x.on for x in hits] == [odo.id] and any(s.startswith(HURT) and "[h" in s for s in told) and all(p.hp == p.max_hp for p in f.player_fighters()), (odo.hp, hits, told))
 check("...and no word is waited on yet", waiting(f) is False and HELD not in told, (waiting(f), told))
 hurt = odo.hp
 f, told, made = played(f)
-check("2. the next round he has it held, and says so", HELD in told and HURT not in told and not by(made, "odo1057"), told)
+check("2. the next round he has it held, and says so", HELD in told and not any(HURT in s for s in told) and not by(made, "odo1057"), told)
 check("...from then on the fight waits on a word, resumed from its row or not", waiting(f) is True and f.enemies(), waiting(f))
 bear = f.get("e1")
 check("...the bear is on him and on nobody else, and has no turn", list(bear.engaged_with) == ["odo1057"] and not any("e1" in p.engaged_with for p in f.player_fighters())
@@ -297,7 +297,8 @@ for _ in range(2):
     w.combat.turn("I set my guard")
     stories.append(list(w.combat.fight.story))
 f = w.combat.fight
-check("...her two rounds are told in her data's words, and she waits on a word", C["hurt_narrate"] in stories[0] and C["held_narrate"] in stories[1]
+check("...her two rounds are told in her data's words, and she waits on a word", any(s.startswith(C["hurt_narrate"]) and "[h" in s for s in stories[0])
+      and C["held_narrate"] in stories[1]
       and waiting(f) is True, stories)
 was = (f.round, f.mentor_stalls, f.mentor_struck)
 f, asked, _ = says(w, "Maren, is it bad?")

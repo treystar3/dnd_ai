@@ -491,12 +491,12 @@ class MentorActions:
             self.mentor_event("won", who, **won)
 
     def mentor_troll_dead(self, f, cast: dict) -> None:
-        """The same for all of them, and said to them together; first of them, if any, the one whose draught she had."""
+        """One remark for the group, addressed to the helper first, otherwise to the drinker (c1146)."""
         won = {who: mentor.won_facts(f, me, 0) for who, me in cast.items()}
         for who, facts in won.items():
             self.player_of(who).mentor.update(troll_done=True, gave_draught=facts["gave_draught"])
             self.mentor_save(who)
             if facts["gave_draught"]:
                 self.mentor_keeps(who, "draught")
-        who = max(won, key=lambda cid: won[cid]["gave_draught"])
+        who = max(won, key=lambda cid: (won[cid]["gave_draught"], won[cid]["drank_draught"]))
         self.mentor_event("won", who, [cid for cid in won if cid != who], **won[who])

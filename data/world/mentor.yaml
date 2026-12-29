@@ -284,13 +284,32 @@ day:
       - {tell: "she has it held", says: "got have hold holding held", line: "I've got it."}
       - {tell: "you are to get clear, and then to shout", says: "clear", line: "Get clear, then shout."}
   - id: trolldead
-    when: {event: won, fight: troll, gave_draught: yes}
-    happened: "The troll is dead: {who} killed it, with one stroke. When both her hands were full you got the draught into her, and that kept her on her feet. Now it is over. She has sat down against a tree, and her hands will not keep still."
+    when: {event: won, fight: troll, gave_draught: yes, drank_draught: yes}
+    happened: "The troll is dead. {who} killed it with one stroke. While she held it off, you drank a healing draught yourself and you also got the draught into her while both her hands were full. She has sat down against a tree, and her hands will not keep still."
     around: &shaking "a dead troll, a tree, a small knife, a half-cut bit of kindling"
     know: &wood ["Her hands always shake after a fight. They stop when there is wood in them, so she has got out the knife and the kindling."]
+    fallback_only: yes
     tells:
-      - {tell: "thank you: it is years since anybody had to get a draught into her", says: "thank thanks owe", line: "You. Thank you. It's years since anybody had to do that for me. I don't know what you say."}
-      - &hour {tell: "she is resting an hour by a fire before she walks anywhere, and so are you", says: "fire hour", line: "We're having a fire. An hour, before I walk anywhere. Sit."}
+      - &thanks {tell: "thank you: it is years since anybody had to get a draught into her", says: "thank thanks owe", line: "You. Thank you. It's years since anybody had to do that for me. I don't know what you say."}
+      - &drink_hour
+        tell: "her reaction to seeing you drink the draught, and that she is resting an hour by a fire before she walks anywhere, and so are you"
+        says: "fire hour"
+        line: &rest_line "We're having a fire. An hour, before I walk anywhere. Sit."
+  - id: trolldead
+    when: {event: won, fight: troll, gave_draught: yes}
+    happened: "The troll is dead: {who} killed it, with one stroke. When both her hands were full you got the draught into her, and that kept her on her feet. Now it is over. She has sat down against a tree, and her hands will not keep still."
+    around: *shaking
+    know: *wood
+    tells:
+      - *thanks
+      - &hour {tell: "she is resting an hour by a fire before she walks anywhere, and so are you", says: "fire hour", line: *rest_line}
+  - id: trolldead
+    when: {event: won, fight: troll, gave_draught: no, drank_draught: yes}
+    happened: "The troll is dead. {who} killed it with one stroke. While she held it off, you drank a healing draught yourself. She managed without one. She has sat down against a tree, and her hands will not keep still."
+    around: *shaking
+    know: *wood
+    fallback_only: yes             # (c1146) Let her respond to what she saw in her own words.
+    tells: [*drink_hour]
   - id: trolldead
     when: {event: won, fight: troll, gave_draught: no, draught: yes}
     happened: "The troll is dead: {who} killed it, with one stroke. The draught that rolled over to you is still in your pack. Now it is over. She has sat down against a tree, and her hands will not keep still."
@@ -379,7 +398,7 @@ day:
     know: ["You told her the first thing you would buy was this: {buy}."]
     asks: {id: bought, what: "whether you ever bought the first thing you said you would: {buy}", keeps: "whether they bought what they said they would", line: "You told me the first thing you'd buy: {buy}. Did you? Tell me you did."}
   - id: mug
-    when: {event: hall, stage: done, paid: yes, days: 1}
+    when: {event: hall, stage: done, paid: yes, days: 1, told: {going: no}}  # (c1147) She has already poured this listener a fresh mug at goodbye.
     happened: "You have come into the guild house. {who} is at the table by the door, with two mugs on it, and nobody has drunk out of the second."
     around: "a table by the door, two mugs, an empty chair, the road outside"
     hands: [mug]

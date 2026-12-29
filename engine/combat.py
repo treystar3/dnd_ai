@@ -1711,7 +1711,7 @@ def kill_outright(combat: Combat, dfn: Fighter, source: Fighter | None, rng: ran
 
 def apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float, label: str, rng: random.Random,
                  can_cleave: bool = True, can_riposte: bool = True, how: str = "", can_flurry: bool = True,
-                 reliable: bool = False, riders=None, weapon: bool = True) -> bool:
+                 reliable: bool = False, riders=None, weapon: bool = True, *, impact: str = "") -> bool:
     """Attack roll, damage and mitigation. Returns True if it landed. A defender with a readied counter meets the first engaged blow:
     it lands weakened, and the defender strikes back (engine/martial.py). riders(landed): what the blow carries besides its damage (a
     family's venom, a slam's stun), run last and as part of the blow, so a floor that held the blow holds them too."""
@@ -1724,7 +1724,7 @@ def apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float, 
     if parent and parent.att is att and not parent.weapon:
         blow.weapon = False
     with in_progress(combat, blow):                        # (f768) the blow in progress, held on the fight and never in its row
-        landed = _apply_damage(combat, att, dfn, multiplier, label, rng, can_cleave, can_riposte, how, can_flurry, reliable, blow=blow)
+        landed = _apply_damage(combat, att, dfn, multiplier, label, rng, can_cleave, can_riposte, how, can_flurry, reliable, blow=blow, impact=impact)
     if blow.fell and not blow.tail:
         credit(combat, blow.by, dfn, rng)                  # (f768) its target fell before its tail (a miss whose riposte met thorns)
     if meet:
@@ -1886,7 +1886,7 @@ def credit(combat: Combat, killer: Fighter | None, fallen: Fighter, rng: random.
 
 def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float, label: str, rng: random.Random,
                   can_cleave: bool = True, can_riposte: bool = True, how: str = "", can_flurry: bool = True,
-                  reliable: bool = False, blow: OpenHarm | None = None) -> bool:
+                  reliable: bool = False, blow: OpenHarm | None = None, *, impact: str = "") -> bool:
     if not reaches(combat, dfn):
         return False                                        # (f763) no blow starts on one who is down or gone: no die, no second fall;
     #                                                         (f772) nor on one a floor held in this striker's earlier strike this action
@@ -2118,7 +2118,7 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
                     logged=lambda d: f"{att.name} is hurt by {dfn.name}'s thorns: {d}", harm="thorns")
     note = {"graze": " (graze)", "crit": " (critical)"}.get(outcome, "")
     soak = f", {round(absorbed)} absorbed" if absorbed >= 1 else ""
-    noun = att.weapon_name if how == weapon_phrase(att) else ""      # (f842) the blow's noun, when it is its weapon's own
+    noun = att.weapon_name if not impact and how == weapon_phrase(att) else ""      # (f842) the blow's noun, when it is its weapon's own
     facts.write(combat, "blow", att, dfn, outcome, what=label, ref=rec["id"] if rec else "",            # (f809) the blow's fact
                 figures={"damage": shown, "absorbed": round(absorbed), **landed},
                 line=damage.held_line(combat, floored, att, dfn, f"{att.name} {label} {dfn.name}: {shown} damage{note}{soak}", shown, noun),
@@ -2126,7 +2126,10 @@ def _apply_damage(combat: Combat, att: Fighter, dfn: Fighter, multiplier: float,
     quality = {"graze": "only a glancing blow", "crit": "a perfect strike, " + severity(taken, dfn.max_hp)}.get(outcome, severity(taken, dfn.max_hp))
     turned = f"; {whose(dfn)} {cover(dfn)} turns part of it" if absorbed > taken * 0.4 else ""
     after = f" - {who(dfn)} {vb(dfn, 'are', 'is')} {condition(dfn)}" if dfn.alive else ""
-    tell(combat, f"{who(att)} {vb(att, 'hit', 'hits')} {who(dfn)} {how}: {quality}{turned}{after}", rec, at=at)
+    # (c1145) A staged hit has its own account of contact, on the same marker as its damage.
+    detail = f"{quality}{turned}{after}"
+    contact = f"{impact} ({detail})" if impact else f"{who(att)} {vb(att, 'hit', 'hits')} {who(dfn)} {how}: {detail}"
+    tell(combat, contact, rec, at=at)
     emult = multiplier * {"graze": 0.5, "hit": 1.0, "crit": crit_multiplier(att)}[outcome]
     for el in elements.ELEMENTS:                         # (f772) what else the blow carries reaches only one it still reaches
         flat = flat_bonus(att, f"{el}_damage", {"always"})
@@ -3348,11 +3351,12 @@ def mentor_script(combat: Combat, rng: random.Random) -> None:
         return
     if combat.mentor_phase == 0:
         combat.mentor_phase = 1
-        tell(combat, combat.mentor_hurt_line or f"the troll's blow lands on {m.name}, not on you")
         probe = raw_damage(troll, 1.0, active_triggers(troll, combat, m), random.Random(0), steady=True)   # a constant, steady: no die (the DICE fence names it)
         one, _ = mitigate(m, probe, troll.damage_type, troll.level, combat, troll)
         held, troll.always_miss = troll.always_miss, False
-        apply_damage(combat, troll, m, max(0.1, m.max_hp * mentor.M["troll_combat"]["takes"] / 100 / max(1.0, one)), "smashes", rng, can_cleave=False, can_riposte=False, can_flurry=False, reliable=True)
+        impact = combat.mentor_hurt_line or f"{who(troll)}'s blow lands on {m.name}, not on you."
+        apply_damage(combat, troll, m, max(0.1, m.max_hp * mentor.M["troll_combat"]["takes"] / 100 / max(1.0, one)), "smashes", rng,
+                     can_cleave=False, can_riposte=False, can_flurry=False, reliable=True, impact=impact)
         troll.always_miss = held
         return
     if combat.waits_on_word:
