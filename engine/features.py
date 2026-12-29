@@ -16,7 +16,6 @@ import re
 from pathlib import Path
 from string import Formatter
 
-import config
 import yaml
 from core import yamlio
 
@@ -80,70 +79,9 @@ def depth(e) -> int:
     return int(e.data.get("depth", 0))
 
 
-def observation(entity, actor_id: str) -> dict | None:
-    """The actor's own inspection of this physical source, including exactly what they read."""
-    return (entity.data.get("observations") or {}).get(actor_id)
-
-
-def tracks_observations(entity) -> bool:
-    # (c157) An enrolled source keeps its readers separate if the pilot is switched off.
-    return config.INVESTIGATION_EVIDENCE or "observations" in entity.data
-
-
-def can_observe(entity, actor_id: str) -> bool:
-    if not entity.data.get("clue") or "confidence_source" in entity.data:
-        return False
-    if tracks_observations(entity):
-        return observation(entity, actor_id) is None
-    return not entity.data.get("read")
-
-
-def can_read(entity, actor_id: str) -> bool:
-    """An enrolled clue can be inspected again without another discovery."""
-    if "confidence_source" in entity.data:
-        return False
-    return can_observe(entity, actor_id) or bool(entity.data.get("clue") and observation(entity, actor_id))
-
-
-def record_of(source, record) -> bool:
-    """Both ends of a witness's permission must identify the same physical record."""
-    if not source or not record or source.kind != "feature" or record.kind != "feature" or record.state in ("unseen", "gone"):
-        return False
-    issuer = source.data.get("interview_contact")
-    terms = source.data.get("confidence")
-    account = record.data.get("private_account")
-    return bool(source.ref != record.ref and isinstance(issuer, str) and issuer.strip() and record.name.strip()
-                and isinstance(terms, dict) and terms.get("record_ref") == record.ref
-                and record.data.get("confidence_source") == source.ref and record.data.get("account_by") == issuer
-                and isinstance(account, str) and account.strip() and not record.data.get("clue"))
-
-
-def has_record_access(row, contact, record_ref, minute):
-    grant = row.get("record_access")
-    return bool(record_ref and isinstance(grant, dict) and grant.get("contact") == contact
-                and grant.get("record_ref") == record_ref and type(grant.get("minute")) is int
-                and 0 <= grant["minute"] <= minute)
-
-
-def account_line(reading: dict) -> str:
-    return f"{reading['by']}: {reading['text']}"
-
-
-def clue_target(entity, seek: str, local_search, clue_names) -> str:
-    """Distinguish a general search here from an inspection of something this particular feature holds."""
-    from engine.relevance import stem
-
-    def terms(text):
-        # (c157) Plural action nouns such as carvings carry two endings.
-        return {stem(stem(w)) for w in re.findall(r"[a-z]+", text.lower()) if w not in STOP}
-
-    target = terms(seek)
-    nearby = terms(" ".join(local_search))
-    if seek.strip().lower() in local_search or (target and target <= nearby):
-        return "spot"
-    source = " ".join([entity.name, entity.data.get("what", ""), entity.data.get("clue", ""), *entity.data.get("tags", []),
-                       *F["kinds"]["marks"]["words"], *clue_names])
-    return "clue" if target and target <= terms(source) | nearby else ""
+def can_read(entity) -> bool:
+    """Whether it holds a clue nobody has read."""
+    return bool(entity.data.get("clue")) and not entity.data.get("read")
 
 
 def journal_clues(store, actor_id: str, minute: int):
@@ -151,14 +89,7 @@ def journal_clues(store, actor_id: str, minute: int):
     from storage.playerstable import FIRST
     primary_id = None
     for entity in store.find_entities(kind="feature"):
-        if "confidence_source" in entity.data or "readings" in entity.data:
-            if saved := entity.data.get("readings", {}).get(actor_id):
-                # (c158) The attribution, name, place and words are those the reader actually saw.
-                yield entity.model_copy(update={"name": saved["name"], "place": saved["place"]}), account_line(saved)
-            continue
-        if acquired := observation(entity, actor_id):
-            yield entity, acquired["text"]
-        elif entity.data.get("read") and entity.data.get("clue"):
+        if entity.data.get("read") and entity.data.get("clue"):
             if primary_id is None:
                 primary_id = store.load_player(FIRST).character.id
             if actor_id == primary_id:
@@ -510,22 +441,9 @@ def candidates(ws, parts=None) -> list[tuple[str, str]]:
 
 
 def reader_position(ws, actor_id, parts):
-    """(c160) The character's present footing and personal leave, independent of any earlier account."""
+    """(c160) The part of this place the character stands at, by name."""
     player = ws.player_of(actor_id)
-    spot = next((p.name for p in parts if p.ref == player.spot), "")
-    permissions = None
-    for record in parts:
-        ref = record.data.get("confidence_source")
-        if not isinstance(ref, str) or not ref:
-            continue
-        source = ws.store.load_entity(ref)
-        if record_of(source, record):
-            if permissions is None:
-                permissions = []
-            holder = source.data["interview_contact"]
-            if has_record_access(observation(source, actor_id) or {}, holder, record.ref, ws.minutes) and ws.store.npc_exists(holder):
-                permissions.append(record.name)
-    return spot, permissions
+    return next((p.name for p in parts if p.ref == player.spot), "")
 
 
 def resolve(ws, ref: str, place_id: str):

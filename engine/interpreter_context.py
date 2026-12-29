@@ -103,14 +103,6 @@ def accumulate(turns, op, actor, submitted=None):
     turn = turns[-1]
     if kind.startswith("action:"):
         turn["single_action"] = kind.partition(":")[2] if "single_action" not in turn else ""
-    if new_turn and kind.startswith("action:") and op.get("inspection_ref"):
-        turn["inspection"] = {"op": op["id"], "ref": op["inspection_ref"]}
-    elif "inspection" in turn:
-        from engine.operation import players_own
-        if kind == "passage" and turn["inspection"]["op"] == op.get("inspection_source"):
-            turn["inspection"]["passage"] = op["id"]
-        elif kind != "passage" and players_own(kind):
-            turn.pop("inspection")
     if kind == "line" or kind.startswith("action:"):
         for row in op["rows"]:
             if row.get("of", actor) != actor or ("visible_to" in row and f"character:{actor}" not in row["visible_to"]) or row.get("proposed"):
@@ -135,14 +127,11 @@ def previous(record, actor):
     return turns
 
 
-def committed(record, op, submitted, decision=None, passage_source=""):
+def committed(record, op, submitted, decision=None):
     actor = op["actor"]
     if not actor:
         return
     turns = previous(record, actor)
-    if passage_source and op["kind"] == "passage" and turns and turns[-1]["steps"] == op["steps"]:
-        if (turns[-1].get("inspection") or {}).get("op") == passage_source:
-            op["inspection_source"] = passage_source
     turn = accumulate(turns, op, actor, submitted)
     if turn is not None:
         if decision and op["kind"] == "action:" + decision["kind"]:
@@ -156,30 +145,16 @@ def committed(record, op, submitted, decision=None, passage_source=""):
 def published(record, actor, steps, op_id, excerpts, replace):
     for turn in record.get("recent_inputs", {}).get(actor, ()):
         if turn["steps"] == steps:
-            focus = turn.get("inspection")
-            from_inspection = focus and op_id and op_id in (focus["op"], focus.get("passage"))
             shown = turn.setdefault("page", [])
             if replace:
                 shown[:] = [entry for entry in shown if entry[0] != op_id]
-                if from_inspection:
-                    focus.pop("shown", None)
             for kind, words in excerpts:
-                if from_inspection and kind in {"ledger", "narration"} and words.strip():
-                    focus["shown"] = True
                 shown.append([op_id, kind, words])
                 same = [i for i, entry in enumerate(shown) if entry[1] == kind]
                 if len(same) > I["recent_inputs"]["excerpts_per_kind"]:
                     del shown[same[0]]
             return True
     return False
-
-
-def inspection_focus(turns, unshown, current):
-    """(c161) Only the preceding submission's acknowledged inspection can resolve a later reference."""
-    if not turns or (current is not None and turns[-1]["steps"] >= current):
-        return ""
-    focus = turns[-1].get("inspection") or {}
-    return focus["ref"] if focus.get("shown") and focus["op"] not in unshown and focus.get("passage") not in unshown else ""
 
 
 def recovered(record, op_id, receipt, excerpts):

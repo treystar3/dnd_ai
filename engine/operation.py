@@ -59,9 +59,6 @@ class Operation:
     submitted: str = ""             # (c160) A clarification can resume earlier text. Keep the new answer for this character's history.
     pack_row_current: bool = True   # (c273) An earlier save inside this step cannot validate an obsolete packing list.
     decision: dict | None = None    # (c160) The acting character's material choice is evidence only if this operation commits.
-    inspection_ref: str = ""        # (c161) The inspection's owner identifies the subject of its public result.
-    passage_source: str = ""        # (c161) A queued passage can be published by an operation of its own.
-    observation_marker: tuple[int, str] | None = None
     deed: dict | None = None
     deed_effect: str = ""
     deed_plan: list = field(default_factory=list)
@@ -84,7 +81,7 @@ class Operation:
                 **({"deed": deed_history.receipt(self)} if self.deed else {}),
                 **({"deed_plan": self.deed_plan} if self.deed_plan else {}),
                 **({"deed_outcomes": self.deed_outcomes} if self.deed_outcomes else {}),
-                "actor": self.actor, **({"inspection_ref": self.inspection_ref} if self.inspection_ref else {})}
+                "actor": self.actor}
 
     def presentation(self) -> list:
         """(f467) What it holds, as the calls the next load can make again through the installed bindings (scenes/world.py

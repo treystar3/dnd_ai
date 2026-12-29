@@ -1,5 +1,7 @@
 # 57. A dungeon master for Meravia
 
+*The investigation described here (c157, c158, c161 to c164) was a trial, off by default. It was taken out with f1150 (Stage 0).*
+
 **Build around the player's method and its consequences.** If I convince a ferryman by showing him what I found upstream, I want him to have his own reasons for listening. I want what he tells me to open a real line of inquiry. When I come back he should know why he trusted me, even if somebody else now owns the ferry. Getting an eloquent paragraph on the first turn is only part of that experience.
 
 The local model interprets the player's method, proposes what the world or a person might do, and writes the scene. Each part of the engine settles the questions it owns. The first opt-in investigation slice now exists on `codex/market-purchase-pilot` at `9bffcfb` with uncommitted changes. In c157/c158, two witnesses granted personal access to real records, and the player could exercise each grant after reload. The same build also published a reading that never occurred. **Next build the shared path from a player's qualified request to the outcome each recipient can see.** Use the witness pilot to reproduce the faults and a physical interaction to test transfer. [Next build and acceptance tests](#next-build-after-live-witness-play)

@@ -71,7 +71,7 @@ def ensure_roster(store, world, place_id: str) -> list[str]:
     return roster
 
 
-def matching(world, roster: list[str], seek: str, *, whole_words: bool = False) -> list[str]:
+def matching(world, roster: list[str], seek: str) -> list[str]:
     """Roster creatures whose name matches what the player is looking for ('wolves' finds wolf, dire wolf...)."""
     def singular(w: str) -> str:
         if w.endswith("ves"):
@@ -79,13 +79,7 @@ def matching(world, roster: list[str], seek: str, *, whole_words: bool = False) 
         if w.endswith("ies"):
             return w[:-3] + "y"
         return w[:-1] if w.endswith("s") and not w.endswith("ss") else w
-    tokens = seek.lower().split()
-    if whole_words:
-        from string import punctuation
-        tokens = [token.strip(punctuation) for token in tokens]
-    words = {singular(w) for w in tokens if len(w) > 2}
-    if whole_words:
-        return [r for r in roster if words.intersection(re.findall(r"[a-z]+", world.bestiary[r].name.lower()))]
+    words = {singular(w) for w in seek.lower().split() if len(w) > 2}
     return [r for r in roster if any(w in world.bestiary[r].name.lower() for w in words)]
 
 

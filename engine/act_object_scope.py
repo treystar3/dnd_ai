@@ -2,7 +2,7 @@
 import re
 
 from engine import objects
-from scenes import material_declaration
+from scenes import markup
 
 
 UNBOUND = "the declaration does not establish that effect on this object"
@@ -24,7 +24,7 @@ def _pattern(ws, targets, target):
 
 def _clauses(text, rules):
     source = " ".join(text.casefold().replace("’", "'").split()).rstrip(".!")
-    if material_declaration.conditional(source) or not re.fullmatch(r"[a-z ,'.-]+", source):
+    if markup.conditional(source) or not re.fullmatch(r"[a-z ,'.-]+", source):
         return []
     # (c201) An order, quote or hypothetical cannot lend its subject to an embedded verb.
     direct = re.fullmatch(r"(?:i|we) (?:first |try to |attempt to )?(.+)", source)

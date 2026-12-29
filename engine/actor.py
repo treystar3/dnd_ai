@@ -187,7 +187,6 @@ OPENING: dict[str, Opening] = {
     **_opens(IN_SAVE, "convo partner stance moves last_spoken",
              "talk: put back once everyone here is present and the one spoken with among them (restore_talk)"),
     **_opens(IN_SAVE, "_hire_last", "talk: the hire who spoke last, by id, while a line could still go on with them (restore_talk)"),
-    **_opens(IN_SAVE, "_conversation_origin", "talk: actor, location and last actual speaker for a continued private address (c162)"),
     **_opens(IN_SAVE, "visitors", "visitors: who came looking, until when and where, read as the scene is made"),
     **_opens(IN_SAVE, "combat", "the fight's row, resumed by the opening, with what the fight is for"),
     **_opens(IN_SAVE, "_worn _said_in_town _after_starts _after_opened _exemplars _framed_hires _partings_heard",

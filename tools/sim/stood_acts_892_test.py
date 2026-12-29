@@ -47,7 +47,6 @@ UNREADABLE = {
     ("engine/observation_answers.py", "happened"): "**beat.sighting: a sighting's own fields, no facts",
     ("engine/results.py", "?"): "result() writes the row its callers name: the scan reads each call of it",
     ("scenes/inventory_actions.py", "given"): "**receipt: the item and its count, no facts",
-    ("scenes/part_actions.py", "found"): "**audience: who may see a clue, no facts",
 }
 WHYS = yaml.safe_load(Path("data/rules/purse.yaml").read_text(encoding="utf-8"))["whys"]
 

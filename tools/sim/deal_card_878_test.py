@@ -1467,14 +1467,14 @@ def refusals(sc) -> list:
 
 def marked(sc, *places):
     """Before the next line's first step runs, the steps at these places carry a mark the look ahead passes over and run_step lets
-    through to on_sell: a focused inspection whose action is other (world.py run_step), so each runs its own sale at its turn."""
+    through to on_sell: a look in the pack read for another character (world.py run_step), so each runs its own sale at its turn."""
     real = sc.w.prepare_step
 
     def marking(i, plan, text):
         if i == 0:
             for k in places:
                 if k < len(plan):
-                    plan[k]._focused_inspection = SimpleNamespace(action="other", settles_time=False)
+                    plan[k]._pack_viewer = "someone else"
         return real(i, plan, text)
     sc.w.prepare_step = marking
     return lambda: sc.w.__dict__.pop("prepare_step", None)
@@ -1583,7 +1583,7 @@ def gated():
                  [sell("bandage", herb, 2), sell("bandages", herb, 2)])
         d = deals(sc)
         check("(the case can tell: the second step carried the mark and ran its own sale step)",
-              len(sc.w.plan_now or ()) == 2 and getattr(sc.w.plan_now[1], "_focused_inspection", None) is not None
+              len(sc.w.plan_now or ()) == 2 and getattr(sc.w.plan_now[1], "_pack_viewer", None) == "someone else"
               and [o.kind for o in sc.w.line_ops].count("action:sell") == 2, [o.kind for o in sc.w.line_ops])
         fact = FACT.format(Buyer=cap_first(herb.label(sc.w.acting)), goods="bandage x2",
                            amount=money.words(price(sc, [("bandage0002", 2)], herb) or 0))
@@ -1608,7 +1608,7 @@ def gated():
         r = line(sc, f"I sell the {a} to the butcher, the {b} to the quartermaster, and the {a} to the quartermaster as well.",
                  [sell(a, butcher, 1), sell(b, quarter, 1), sell(a, quarter, 1)])
         check("(the case can tell: the third step carried the mark and ran its own sale step)",
-              len(sc.w.plan_now or ()) == 3 and getattr(sc.w.plan_now[2], "_focused_inspection", None) is not None
+              len(sc.w.plan_now or ()) == 3 and getattr(sc.w.plan_now[2], "_pack_viewer", None) == "someone else"
               and [o.kind for o in sc.w.line_ops].count("action:sell") == 3, [o.kind for o in sc.w.line_ops])
         said = [t for _, t in r.lines]
         check("[red] a marked step whose goods another buyer's card holds, its own buyer's card written: refused with the short line, "
@@ -1672,7 +1672,7 @@ case("the answer and the line's claims", answer_claims)
 
 
 # ---- 38. [red] ordinary_sale: a sale step carrying any mark the step's way to on_sell reads, or with a social check, is not one the look ahead takes in; AHEAD_GATES is pinned to the marks run_step, prepare_step,
-# material_declaration.blocked and execute_deed read, less those named here as no gate, so a mark added there fails here
+# and execute_deed read, less those named here as no gate, so a mark added there fails here
 NOT_GATES = {"_deed_key": "the deed's key (execute_deed), on every step of a deed's plan",
              "_stock_gift": "a give has already handled its stock before the final contract check (c273)",
              "_named": "the target the reader named (f824), kept before a handler fills one in",
@@ -1685,22 +1685,21 @@ NOT_GATES = {"_deed_key": "the deed's key (execute_deed), on every step of a dee
 
 def step_marks(root) -> set:
     """The marks the step's way to on_sell reads: every name read off the step (getattr with a constant name, or an attribute) in
-    world.py run_step, prepare_step and execute_deed and material_declaration.blocked that is not an ActionIntent field or method."""
+    world.py run_step, prepare_step and execute_deed that is not an ActionIntent field or method."""
     from llm.contracts import ActionIntent
     found = set()
-    for rel, names, steps in (("scenes/world.py", {"run_step", "prepare_step", "execute_deed"}, {"intent"}),
-                              ("scenes/material_declaration.py", {"blocked"}, {"step"})):
-        tree = ast.parse((root / rel).read_text(encoding="utf-8"))
-        for fn in [f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name in names]:
-            def is_step(n):
-                return (isinstance(n, ast.Name) and n.id in steps or isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name)
-                        and n.value.id == "plan")
-            for n in ast.walk(fn):
-                if (isinstance(n, ast.Call) and getattr(n.func, "id", "") == "getattr" and len(n.args) >= 2 and is_step(n.args[0])
-                        and isinstance(n.args[1], ast.Constant)):
-                    found.add(n.args[1].value)
-                elif isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Load) and is_step(n.value):
-                    found.add(n.attr)
+    tree = ast.parse((root / "scenes/world.py").read_text(encoding="utf-8"))
+
+    def is_step(n):
+        return (isinstance(n, ast.Name) and n.id == "intent" or isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name)
+                and n.value.id == "plan")
+    for fn in [f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name in {"run_step", "prepare_step", "execute_deed"}]:
+        for n in ast.walk(fn):
+            if (isinstance(n, ast.Call) and getattr(n.func, "id", "") == "getattr" and len(n.args) >= 2 and is_step(n.args[0])
+                    and isinstance(n.args[1], ast.Constant)):
+                found.add(n.args[1].value)
+            elif isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Load) and is_step(n.value):
+                found.add(n.attr)
     return {m for m in found if m not in ActionIntent.model_fields and not callable(getattr(ActionIntent, m, None))}
 
 

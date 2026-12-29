@@ -121,6 +121,19 @@ GONE_FILES: list[str] = [      # (f962) the action-contract pilot (c208, c209)
     "tools/sim/trade_narration_c132_test.py", "tools/sim/trade_publication_c128_test.py",
     "tools/sim/turn_evidence_pack_c153_test.py", "tools/sim/typed_trade_c132_test.py", "tools/sim/work_barter_c130_test.py",
     "tools/sim/work_consent_c147_test.py",
+    # (f1150) the investigation: a witness told of an inspected thing, a private record, and the inspection's own reader
+    "scenes/investigation.py", "scenes/material_declaration.py", "scenes/physical_request.py", "scenes/witness_confidence.py",
+    "scenes/witness_publication.py", "tools/investigation_start.py", "tools/sim/bystander_witness_c158_test.py",
+    "tools/sim/confidence_start_c158_test.py", "tools/sim/feature_observation_c157_test.py",
+    "tools/sim/grounded_inspection_c161_test.py", "tools/sim/inspection_focus_c161_test.py",
+    "tools/sim/inspection_routing_c161_test.py", "tools/sim/interview_evidence_c157_test.py",
+    "tools/sim/interview_play_c157_test.py", "tools/sim/investigation_start_c157_test.py",
+    "tools/sim/keeper_account_c164_test.py", "tools/sim/material_inspection_c162_test.py",
+    "tools/sim/physical_turn_account_c164_test.py", "tools/sim/private_record_c158_test.py",
+    "tools/sim/prose_materiality_c163_test.py", "tools/sim/record_denial_c158_test.py",
+    "tools/sim/record_exterior_c158_test.py", "tools/sim/record_referent_c158_test.py",
+    "tools/sim/witness_address_c158_test.py", "tools/sim/witness_page_play_c158_test.py",
+    "tools/sim/witness_publication_c158_test.py", "tools/sim/witness_ruling_c158_test.py",
     # (f1059) what filled the slots of Maren's old lines, and the tests of her old script
     "engine/slots.py", "data/rules/slots.yaml", "tools/sim/slots_836_test.py", "tools/sim/mentor_voice_test.py",
     "tools/sim/mercy_first_hunt_c114_test.py",
@@ -137,7 +150,8 @@ GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY"
                             "LOCAL_JOURNEY_AUTHORITY", "SCOPED_JOURNEYS", "SPOKEN_DESTINATIONS", "RESOLVED_JOURNEY_SEQUENCE",
                             "REGISTERED_OPENING",      # (f1085)
                             "BIND_TYPED_TRADES", "BIND_SHOP_CLICKS", "VERIFY_PURCHASE_AUTHORITY", "SELLER_PRODUCT_FACTS",
-                            "CHECKOUT_CHOICE_SHADOW"]      # (f1086)
+                            "CHECKOUT_CHOICE_SHADOW",      # (f1086)
+                            "INVESTIGATION_EVIDENCE", "OBSERVATION_PAGE_TRIAL"]      # (f1150)
 # a cut appends each saved key (kv key, record field) the removed code wrote
 GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the refusal reads it
     "action_contract", "action_program", "action_steps", "contract_pages", "contract_status", "contract_pilot",
@@ -170,6 +184,11 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
     "seller_publication", "read_trade_passage", "barter_receipts", "_shop_offers", "_material_guard", "_work_bargain",
     "_counter_occurrence", "_confirmed_purchase", "_confirmed_offer_ref", "_confirmed_fee", "_purchase_declaration",
     "_market_deed", "_market_question",
+    # (f1150) the investigation's saved questions, what it kept on a part, in the talk and in the telling, and its step marks
+    "material_actor", "inspection_actor", "witness_actor", "witness_words", "interview_contact", "record_access", "confidence_source",
+    "private_account", "account_by", "conversation_origin", "keeper_reply", "keeper_journal", "inspection_ref", "inspection_source",
+    "physical_publication", "_private_delivery", "_presented_observation", "_witness_question", "_witness_listening",
+    "_witness_cited_sources", "_focused_inspection",
     # (f1059) Maren's own model tasks and her contracts; mentor_in, mentor_line and mentor_saved are left out: an older fight's row is read
     "mentor_chat", "mentor_speech", "mentor_voice", "MentorReply", "MentorLines", "MentorSpeech",
 ]
@@ -177,7 +196,8 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
 ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py", "tools/sim/placement_save_984_test.py",
                                     "tools/sim/deed_save_985_test.py", "tools/sim/agreement_save_1030_test.py",
                                     "tools/sim/declaration_save_1049_test.py", "tools/sim/road_save_1050_test.py",
-                                    "tools/sim/journey_save_1085_test.py", "tools/sim/market_save_1086_test.py"]
+                                    "tools/sim/journey_save_1085_test.py", "tools/sim/market_save_1086_test.py",
+                                    "tools/sim/investigation_save_1150_test.py"]
 
 # (f937) The one place of exclusions, from every scan below (the test itself is excluded too); each is history, not live code.
 EXCLUDED_PREFIXES = {

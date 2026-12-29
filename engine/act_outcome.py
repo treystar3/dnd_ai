@@ -79,9 +79,9 @@ def _moment(action, rules, named, argument, self_only):
 def addressed_step(ws, actor_id, targets, source):
     """Recognize what this speaker did with a present listener, independent of any response."""
     from engine import addressing
-    from scenes import material_declaration
+    from scenes import markup
     step = ws.step
-    if step is None or step.kind != "other" or material_declaration.conditional(source):
+    if step is None or step.kind != "other" or markup.conditional(source):
         return ""
     text = " ".join(source.casefold().split()).rstrip(".!")
     parts = re.split(r"(?:,? (?:and then|then) |;\s*)", text)
