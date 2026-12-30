@@ -626,6 +626,9 @@ npc:
     - {id: woke, when: {stage: [new, met, board, hunt]}, text: "The guild asks nobody who they were before, and neither does she. A name will do for the register.",
        says: "Nothing at all? Then you've got nothing to live up to. Half the guild would pay for that. They don't ask who you were, they only want a name for the book.",
        asked: ["I don't remember anything.", "I woke up in a field.", "I don't know who I am.", "I have nothing.", "I've lost everything I had."]}
+    - {id: back_too, when: {last_day: no, stage: harvest}, text: "She is walking back to Parth with you, and stays by you until the clerk has paid you.",
+       says: "Of course. I said there and back. I'll be right there till the clerk's paid you.",
+       asked: ["Will you walk me back?", "Are you coming back with me?", "Will you come to the guild house with me?"]}      # (f1146)
     - {id: here_yet, when: {last_day: no, stage: [harvest, done]}, text: "She is in Parth some days yet, and in the guild house every evening.",
        says: "Yes. Some days yet. And every evening I'm in the guild house, so come and sit down.",
        asked: ["Will I see you again?", "Will you be here tomorrow?", "Are you staying?", "Goodbye, Maren."]}
@@ -834,9 +837,9 @@ npc:
     - {id: next_pay, when: {stage: harvest, troll: yes}, text: "The clerk pays for the wolves at the desk in the guild house in Parth, from eight in the morning until six in the evening.",
        says: "You go and get paid! The clerk, at the desk in the guild house in Parth. Eight in the morning till six in the evening.",
        asked: ["What should I do now?", "Who pays me for this?", "Where do I turn in the contract?", "When do I get my money?"]}
-    - {id: pay, when: {stage: [board, hunt, harvest]}, text: "The wolf hunt pays {pay}.",
+    - {id: pay, when: {stage: [board, hunt, harvest]}, text: "The wolf hunt pays {pay}, for the wolves, and nothing more for anything else that is killed on it.",
        says: "It's {pay}, for the wolves. Spend some of it on something stupid, the first time.",
-       asked: ["What does it pay?", "How much will I get for this?", "Is it worth the money?"]}
+       asked: ["What does it pay?", "How much will I get for this?", "Is it worth the money?", "What do I get for the wolves?"]}
     - {id: next_work, when: {stage: done, posted: yes}, text: "There is a contract up on the board that she would have you take next: {posted}. You do that one without her, and she thinks you can.",
        says: "There's one up on the board I'd have you take. {posted}. You'll do it without me, and you can. I wouldn't say so if I didn't think it.",
        asked: &next ["What should I do now?", "What should I do after this?", "Is there more work?", "What is on the board?"]}

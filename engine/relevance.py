@@ -69,6 +69,14 @@ def asked_for(line: str, asks: dict[str, list[str]], k: int = 8, floor: float | 
     return _nearest(best, k, floor)
 
 
+def asked_in(line: str, asks: dict[str, list[str]]) -> dict[str, float]:
+    """(f1146) As asked_for, of a line that says more than one thing: each sentence of it with enough in it to ask something is read by itself too,
+    and a thing is as near as the nearest of them. "I need to go back out. Would you come a little way?" asks what its second half does."""
+    parts = [s.strip() for s in re.findall(r"[^.!?]+[.!?]*", line or "") if len(s.split()) >= 4]
+    got = [asked_for(x, asks) for x in dict.fromkeys([line, *(parts if len(parts) > 1 else ())])]
+    return _nearest({key: max(g.get(key, 0) for g in got) for g_ in got for key in g_}, 8, 0)
+
+
 def _nearest(best: dict[str, float], k: int, floor: float) -> dict[str, float]:
     return {key: best[key] for key in sorted((key for key, v in best.items() if v >= floor), key=lambda key: -best[key])[:k]}
 

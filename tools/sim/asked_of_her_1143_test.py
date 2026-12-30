@@ -30,6 +30,12 @@ for said, row, now in (("do i get to keep the skins as well", "skins_yours", dic
     check(f"3. she knows: {said}", row in known(said, **now), known(said, **now))
 check("...and going out with you again is none of it before the hunt is paid", "out_again" not in known("would you come a little way with me", stage="harvest"))
 
+for said, row, now in (("maren i need to go straight back out there. would you come a little way", "out_again", dict(stage="done")),
+                       ("That was a long day for me. What does a healing draught cost?", "draught_costs", dict(stage="harvest")),
+                       ("I am so tired of the rain. Will you walk me back?", "back_too", dict(stage="harvest"))):
+    rows = authored.known_lines({**M["npc"]}, said, {**dict.fromkeys(mentor.KNOWS_WHEN, False), "answered": {}, "drew": [], **now}, (), defaultdict(str, who="")).rows
+    check(f"...(f1146) asked in the second half of a line: {said}", rows and rows[0][0] == row, rows)
+
 back = lambda x: bool(authored.recalled(x, ["give me a mark out of ten when we're done"]))
 check("4. points back at what was said", all(map(back, ("hey that thing i asked you for on the way out", "remember what I told you about my brother?", "you promised me something", "ive changed my mind i dont want a mark"))))
 check("...these do not", not any(map(back, ("I ask you to stay", "I said nothing", "whose sword is that", "you say that a lot"))))

@@ -33,7 +33,7 @@ check("...a thing told is not brought up again", own("I could do with a drink.",
 from engine import relevance                                                               # noqa: E402
 real = relevance.asked_for
 NEAR = {"That bottle was mine, you know. You owe me a drink.": {"thanks_even": 0.80, "eat": 0.78}, "You were amazing.": {"thanks_even": 0.80, "hammer": 0.77}, "I could eat a horse.": {"eat": 0.82, "thanks_even": 0.62}}
-relevance.asked_for = lambda line, asks, k=8, floor=None: {i: v for i, v in NEAR[line].items() if i in asks and v >= (floor or 0.6)}
+relevance.asked_for = lambda line, asks, k=8, floor=None: {i: v for i, v in NEAR.get(line, {}).items() if i in asks and v >= (floor or 0.6)}
 NOW = {"gave_draught": True, "troll": True, "fight": "", "last_day": False, "stage": "done", "answered": {}}
 slots = collections.defaultdict(lambda: "x", who="you")
 hers = lambda line: authored.known_lines(mentor.M["npc"], line, NOW, (), slots).brings[0]

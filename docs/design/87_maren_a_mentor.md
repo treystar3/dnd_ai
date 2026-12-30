@@ -507,13 +507,13 @@ Other findings include a boast read as a paid bet, a narrator placing Maren at t
 shown at a shut desk. Help omits stamina, mana and healing. In an ordinary fight “Here, Maren, take it!” can become an attack
 order when the item is unnamed.
 
-## 8. After the troll, nothing is set (f1090 to f1145)
+## 8. After the troll, nothing is set (f1090 to f1146)
 
 **Status.** The owner said yes to building this on 29 December 2026, on a branch of its own (claude/project-thread-xj5ios). It is not merged.
 Six test players have played it on the real model; her words after the troll have still to be read by the owner in whole playthroughs. The goals reviewer and Codex
 each read the first build (f1090 to f1100) and said to hold it, and said so again of the second (f1101 to f1115); f1116 to f1129 answer what they
 found after that (meravia-evidence/2026-12-29_maren_one_plan/stage2: the reviews, and an answer to each finding).
-f1130 to f1145 answer what the test players showed.
+f1130 to f1146 answer what the test players showed.
 
 She is not sat down, no fire is lit and no hour is named. She has been through the troll with you, and Ansa is on her mind. What comes of that
 goes by what you do.
@@ -566,6 +566,7 @@ goes by what you do.
 | f1143 | A sum of money that nobody told her is not hers to name, and asked how much, how far or whether you have to, with nothing of hers on it, she says that she does not know |
 | f1144 | She knows what a draught costs, that the skins are yours, that the troll is on no contract, that the board pays by the job, and that once the hunt is paid she is not coming out again with you |
 | f1145 | She keeps the last twelve things you said to her, and is told of them when a line points back at one ("that thing I asked you for") |
+| f1146 | A question in the second half of a longer line is heard as one: each sentence is read by itself too. She says that she is walking back with you when asked |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 

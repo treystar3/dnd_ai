@@ -197,7 +197,7 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     says = {i: unasked.fill(r["text"], slots or {}) for i, r in rows.items()}
     after, whom = meant(block, line, talk, [says[i] for i in rows if i in told], here)
     asks = {i: [says[i], *(x for x in r["asked"] if not _swaps(line, x))] for i, r in rows.items() if "asked" in r}
-    near = relevance.asked_for(line, asks)
+    near = relevance.asked_in(line, asks)                                    # (f1146) one sentence of it may be what is asked
     about = {i: {*named(block, f"{rows[i]['text']} {rows[i].get('says', '')}")} for i in asks} if after else {}
     outright = max(config.SIM_ASKED, max(near.values(), default=0) - config.SIM_NEARLY)
     asked = {i for i, v in near.items() if v >= outright and not (after and about[i])}
@@ -216,7 +216,7 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     if (now or {}).get("fight"):
         near = {i: v for i, v in near.items() if i in asked or "fight" in (rows[i].get("when") or {})}
     own = next(iter(relevance.asked_for(line, today or mine, 1, 0 if today else config.SIM_BRINGS)), "")
-    if own and not today and own != next(iter(near), ""):                    # (f1098) the line is nearer to something else they know: it is about that
+    if own and not today and own != next(iter(relevance.asked_for(line, asks)), ""):       # (f1098) the line, all of it, is nearer to something else they know: it is about that
         own = ""
     words = {i: unasked.fill(r["says"], slots or {}) for i, r in rows.items() if "says" in r and i not in told}
     had = gendered(unasked.U["had"], GENDER.get(block.get("gender"), "they"))

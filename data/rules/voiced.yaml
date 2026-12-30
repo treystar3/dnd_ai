@@ -580,8 +580,8 @@ unasked:
     waits: "They have it held, and cannot strike it while you stand so close. They strike it once you tell them that you are clear, and not before."
     waits_all: "They have it held, and cannot strike it while anybody stands so close: you do, and you are not the only one. They strike it once all of you are clear, and not before."      # (f1107)
     waits_other: "They have it held, and cannot strike it while somebody stands so close. You are clear of it, and somebody else is not."
-    heard: "You are clear of it, and they have your word for that. Somebody else still stands too close, and they hold it until that one is clear too."
-    strikes: "You are clear of it, and they have your word for that. They strike it now, and what they say goes with the blow."
+    heard: "You have got clear of it, and have told them so. Somebody else still stands too close, and they hold it until that one is clear too."
+    strikes: "You have got clear of it, and have told them so. They strike it now, and what they say goes with the blow."
   shapes: [words_act_words, words_act_words, act_words, words_act]
   bare: [act_words, words_act]                                                  # of an answer with nothing of theirs to tell: they say one thing
   moods: [danger, grave]                                                        # a fight or worse; a loss
