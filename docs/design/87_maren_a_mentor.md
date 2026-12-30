@@ -509,7 +509,7 @@ order when the item is unnamed.
 
 ## 8. After the troll, nothing is set (f1090 to f1149)
 
-**Status.** The owner said yes to building this on 29 December 2026, on a branch of its own (claude/project-thread-xj5ios). It is not merged.
+**Status.** The owner said yes to building this on 29 December 2026, on a branch of its own (claude/project-thread-xj5ios). Merged into main with their yes of 30 December 2026.
 Six test players have played it on the real model; her words after the troll have still to be read by the owner in whole playthroughs. The goals reviewer and Codex
 each read the first build (f1090 to f1100) and said to hold it, and said so again of the second (f1101 to f1115); f1116 to f1129 answer what they
 found after that (meravia-evidence/2026-12-29_maren_one_plan/stage2: the reviews, and an answer to each finding).
