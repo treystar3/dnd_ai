@@ -36,6 +36,7 @@ TELLS_CLEAR = re.compile(rf"(?:i )?(?:{_SAID['tells']})\b.*?\s(?=(?:{_SAID['clea
 CLEAR_AND = re.compile(rf"{_CLEAR}\s+(?:{_SAID['goes_on']}|{_SAID['clear_so']}|{_SAID['clear']})\b.*|(?:(?:{_SAID['before']})\s+)*(?:{_SAID['goes_on']})\b.*\s(?:{_SAID['clear_so']})(?:\s+(?:{_SAID['after']}))*")      # (f1142) run together
 I_AM = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*{combat.RULES['how_i_am']}")
 I_ACT, AT_IT, NOT_CLEAR = (re.compile(combat.RULES[k]) for k in ("how_i_act", "at_it", "not_clear"))
+GETS_AWAY = re.compile(combat.RULES["gets_away"])
 UNSURE = re.compile(rf"\b(?:{_SAID['unsure']})\b")
 A_HAND = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?:{_SAID['hand']})[\s,.!?]*")
 ASKS_ONLY = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?!(?:{_SAID['asks_not']})\s+(?:just\s+)?(?:{_SAID['blows']})\b(?!.*\b(?:you|yourself|and)\b))(?:{_SAID['asks']})(?![\w'])[^.,;!?]*[.!?\s]*")              # (f1131) a whole line
@@ -1053,7 +1054,7 @@ class CombatScene:
         if ally is not None:                                 # the person here whose fighter it is; a hire is none, and answers by their own road
             one = self.person_of(ally)
         elif not one and intent.kind == "talk":
-            one = self.person_of(self.asks_another(intent, text)) if f.waits_on_word and self.asks_another(intent, text) else f.mentor_ally.id if f.waits_on_word else next((n.id for n in [*self.only_hearer(who), *self.fighting_beside()] if n.id == intent.target), "") or (self.beside_alone(who) if f.mentor_troll and not intent.target else "")      # (f1158) said to nobody by name: to the one who has the beast
+            one = self.person_of(self.asks_another(intent, text)) if f.waits_on_word and self.asks_another(intent, text) else f.mentor_ally.id if f.waits_on_word else next((n.id for n in [*self.only_hearer(who), *self.fighting_beside()] if n.id == intent.target), "") or (self.beside_alone(who) if f.mentor_troll and not intent.target and not intent.approach else "")      # (f1158) said to nobody by name: to the one who has the beast; (f1173) an approach is to a foe
         return bool(one) and self.answered_by(one, text)
 
     def beside_alone(self, who: str) -> str:
@@ -1081,6 +1082,8 @@ class CombatScene:
         f = self.fight
         if who != getattr(self.ws, "acting", ""):
             return intent
+        if intent.kind == "move" and intent.move == "high_ground" and GETS_AWAY.search(text.lower()) and self.service.refused(f, RoundIntent(kind="move", move="high_ground", actor=fighter)):
+            intent = self.getting_back(intent, fighter)      # (f1173) "I jump the brambles and land clear on the far side", where there is no height to take
         if f.mentor_troll and not f.mentor_struck:
             clear = intent.kind != "item" and self.says_clear(text)      # (f1158) "I'm clear. Drink the draught": drunk, and then she strikes
             if clear and f.waits_on_word:

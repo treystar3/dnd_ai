@@ -5668,7 +5668,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import reply as reply_rules
         from npc import prompts
         state = public_identity.state_for(self, who)
-        own = authored.lines_for(npc, company.R["apart_as"] if self.lets_be(who, npc.id, speech) == "apart" else speech, state, regard.of(npc, public_identity.visible_ref(state, who)), self.world, self.minutes,
+        own = authored.lines_for(npc, company.R["apart_as"] if authored.own_of(npc.id) and self.lets_be(who, npc.id, speech) == "apart" else speech, state, regard.of(npc, public_identity.visible_ref(state, who)), self.world, self.minutes,
                                  beside=self.combat and self.combat.fighter_in(who), posted=self.posted_for(who) if authored.own_of(npc.id) else (),
                                  talk=[said for _, said in convo], here=self.names_by(who, npc.id) if authored.own_of(npc.id) else ())
         core, bears = self.npc_context_parts(npc, who)

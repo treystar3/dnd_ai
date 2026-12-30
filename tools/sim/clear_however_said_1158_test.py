@@ -64,6 +64,14 @@ for n, (text, hears) in enumerate((("i get right over by the roots and shout acr
         m.fought(ws, text, kind="move")
         check("...and she does not ask for it again", ws.combat is None or f.mentor_clear or f.mentor_struck, ws.combat and (f.mentor_phase, f.mentor_clear))
     g.close()
+for n, (text, back) in enumerate((("i jump the brambles and land clear on the far side", True), ("I scramble up the bank, well away from it", True), ("I climb up to get a better look", False), ("I climb up for a clear view of it", False))):      # (f1173)
+    g, ws = by_the_troll(f"clear1173_{n}")
+    m.fought(ws, "I set my guard.", kind="defend")
+    f = ws.combat.fight
+    was = f.round
+    m.fought(ws, text, kind="move", move="high_ground")
+    check(f"2c. no height to take here, {'and it is a way out of reach all the same' if back else 'and that is all it was for'}: {text}", (ws.combat is None or ws.combat.fight.round > was) == back, (was, ws.combat and ws.combat.fight.round))
+    g.close()
 for n, (text, kind, hears) in enumerate((("IM WELL CLEAR OF THAT SWORD", "defend", True), ("Maren, I've got myself up the bank!", "move", True), ("im hurt", "defend", True),
                                          ("I'm getting behind that tree", "move", False), ("i leg it as fast as i can", "move", False))):
     g, ws = by_the_troll(f"clear1158_say{n}")

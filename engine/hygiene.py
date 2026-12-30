@@ -456,7 +456,7 @@ RECORDS = ("core.models", "core.rules", "engine.actions", "engine.actor", "engin
            "engine.observation_answers", "engine.operation", "engine.outcome_prose", "engine.owned",
            "engine.party_director", "engine.passage_facts", "engine.pools", "engine.reply",
            "engine.trail_writer", "engine.truth", "engine.ways", "llm.backend", "llm.contracts",
-           "llm.observation_reading", "npc.models", "scenes.camp_actions", "scenes.combat_scene",
+           "llm.observation_reading", "npc.models", "npc.unasked", "npc.voiced", "scenes.camp_actions", "scenes.combat_scene",
            "scenes.custody_give", "scenes.custody_return", "scenes.inventory_actions",
            "scenes.part_actions", "scenes.road_reading", "scenes.shop_actions",
            "services.fight", "storage.campaign", "storage.worldrow", "ui.gui.bridge", "ui.gui.handoff",

@@ -591,6 +591,7 @@ goes by what you do.
 | f1170 | "I run for the roots and shout to her that I'm clear" tells her so as "I'm clear" does, whatever they did to get there, unless it was a blow or put them close to it |
 | f1171 | She tells of nobody that nothing handed to her holds: told of your apprentice, she makes up none of her own, and asked whom she first took out she tells no tale; nobody sends her out with beginners, and the guild asks for no proof of the wolves, and she knows both |
 | f1172 | A mark on your own body can be shown to somebody ("I show her the crescent above my wrist"), and more of what is done to nothing but oneself is done |
+| f1173 | In any fight, a move that is for getting out of reach ("i jump the brambles and land clear on the far side") is a step back where the place has no higher ground to take: it was refused every round, and she could not strike. Words put to the beast ("Back off, you brute") are not taken as said to her |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 
