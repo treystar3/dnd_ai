@@ -178,5 +178,32 @@ clear("a climb told as failed", "You get one hand over the orchard wall before t
 clear("a fire that will not take", "The spark dies in the wet tinder, and no flame takes hold.", failed("light a campfire"))
 clear("another wall walked past", "You give up on the wall. You walk past the well to the gate.", failed("climb the orchard wall"))
 
+# ---- (f1198) where a thing ends up says it came, whatever the verb; everything in a list is told; a thing eaten or taken up counts
+tells("a thing that ends up in the pack by a verb of no list", "The lantern swings once and finds a home in your satchel.", record(), "unbacked", "item")
+tells("the second thing of a list", "You stuff the candle and a coil of rope into your pack.", record(bought, [("in", "candle", 1)], pack=["candle"]), "unbacked", "item")
+tells("the thing told of after the first", "The candle drops into your pack along with a brass lamp.", record(bought, [("in", "candle", 1)], pack=["candle"]), "unbacked", "item")
+tells("a thing picked up that nobody recorded", "You bend and pick up the brass lamp.", record(), "unbacked", "item")
+tells("a drink nobody poured", "You drink the cider down to the last drop.", record(), "unbacked", "item")
+clear("a table is not carried off", "You take the table by the window.", record())
+clear("what is not there to find", "You find neither key nor lamp, only dust.", record())
+clear("a thing the record knows is here", "You drink the cider down to the last drop.", record(scene=["Tom Reed set a mug of cider before the player."]))
+tells("by its handle", "Your fingers close around the handle of the lamp and you slide it into your pack.", record(bought, [("in", "candle", 1)], pack=["candle"]), "unbacked", "item")
+
+# ---- (f1198) a number is held to every number the record gives of a thing
+tells("more foes than there are", "All four bandits close in around you.", record(foes=bandits), "contradicts", "count")
+tells("more of a thing than the record says is here", "Five lanterns burn along the wall.", record(scene=["Two lanterns hang on the wall."]), "contradicts", "count")
+clear("some of them", "Two lanterns gutter in the draught.", record(scene=["Four lanterns hang on the wall."]))
+clear("a number of something else", "Five ravens watch from the wall.", record(scene=["Two lanterns hang on the wall."]))
+clear("hours are no things", "Three hours go by.", record(scene=["The walk takes two hours."]))
+
+# ---- (f1198) a refused deed told by its own verb, or by one that means the same; a refused taking named loosely
+refused = lambda step, what: record([{"kind": "refused", "step": step, "what": what, "why": "it cannot be done"}])
+tells("a door the game would not open", "You unlatch the cellar door and pull it wide.", refused("open", "open the cellar door"), "contradicts", "step")
+tells("a blow never struck", "Your fist strikes the clerk square on the chin.", refused("attack", "punch the clerk"), "contradicts", "step")
+tells("both things, whatever they are", "You scoop the lamp off the floor.", refused("take", "take both things on the ground"), "contradicts", "step")
+tells("a stick that was not to be set down", "The crooked stick rests on the ground by your feet.", refused("drop", "set this stick down"), "contradicts", "step")
+clear("the door that stays shut", "You try the cellar door, but it will not open.", refused("open", "open the cellar door"))
+clear("another door", "You open the shutters and let in the light.", refused("open", "open the cellar door"))
+
 print(f"\n{len(bad)} failed" if bad else "\nall passed")
 sys.exit(1 if bad else 0)
