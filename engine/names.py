@@ -209,4 +209,21 @@ def nobody_is_he(text: str, women: list[str], beasts: list[str]) -> str:
     return "".join(out)
 
 
+def first_told(text: str, strangers: list[str]) -> str:
+    """(f1189) A passage in which somebody is told of for the first time, as they are known by sight ("an armored woman", "the flour-dusted baker"):
+    "the armored woman" is "an armored woman" where she is first named in it, and the rest is left. One known by the work alone ("the baker") is left too."""
+    for label in strangers:
+        art, _, known = label.partition(" ")
+        looks, _, head = known.rpartition(" ")
+        if art.lower() not in ("a", "an", "the") or not looks:
+            continue
+        said = rf"(?:[\w'-]+ ){{0,2}}{re.escape(head)}" if art.lower() != "the" else re.escape(known)      # "the broad woman" is her as well
+        m = re.search(rf"\b(the) (?!(?:other|same|only|last|next|first|second)\b)({said})\b", text, re.I)
+        if not m or re.search(rf"\b(?:an?|another|one) (?:[\w'-]+ ){{0,3}}(?:{re.escape(head)}|woman|man|figure|person|stranger)\b", text[:m.start()], re.I):
+            continue
+        a = "an" if m[2][0].lower() in "aeiou" else "a"
+        text = text[:m.start()] + (cap_first(a) if m[1][0].isupper() else a) + text[m.end(1):]
+    return text
+
+
 actor.moved(__name__, {"CAST": "names.set_cast(cast) or names.cast()"})

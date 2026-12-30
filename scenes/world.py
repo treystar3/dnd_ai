@@ -4450,6 +4450,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             shown = voice_rules.mention_once(shown, ("gasp", "gasped", "gasping"))
         shown = self.complete_observation(observed, shown)
         observed.mark_encounter_told()
+        shown = self.first_told(shown)
         console.narrate(shown)
         if told:
             self.told_earlier(earlier, receipts)
@@ -5877,6 +5878,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return text
         kinds = [w for b in self.keep_bodies(self.store.load_place(self.place.id).bodies) if b["creature"] in self.world.bestiary for w in self.world.bestiary[b["creature"]].name.lower().split()]
         return names.nobody_is_he(text, shes, [x for w in kinds for x in (w, quests.plural(w))])
+
+    def first_told(self, text: str) -> str:
+        """(f1189) A passage with whoever is seen for the first time in it told of as a stranger is: "an armored woman", not "the"."""
+        from engine import names, regard
+        read = " ".join(self.recent_narration).lower()
+        new = [label for n in self.present if not regard.of(n, self.acting).met and (label := n.label(self.acting)) != n.name
+               and (getattr(self, "first_arrival", False) or not label.lower().startswith("the ")) and label.partition(" ")[2].lower() not in read]
+        return names.first_told(text, new)
 
     def on_the_ground(self, who: str) -> list[str]:
         """(f1091) What the game holds to be on the ground where the character `who` stands: the fallen, counted, and the things set down."""
