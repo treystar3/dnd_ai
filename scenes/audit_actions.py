@@ -288,7 +288,7 @@ class AuditActions:
             r = generate("clarify", CLARIFY_SYSTEM, req, Clarify, temperature=0.4, retries=1, max_tokens=120)
             asked = " ".join(r.line.split())
             if asked:
-                who = next((n for n in self.present if n.id == r.speaker and n.id not in apart), None) or (self.partner if r.speaker == partner else None)
+                who = next((n for n in self.present if n.id == r.speaker and n.id not in apart), None) or (self.partner if partner and r.speaker == partner else None)
         except Exception as e:
             console.debug(f"clarify: no question ({e})")
 

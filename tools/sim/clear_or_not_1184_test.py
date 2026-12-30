@@ -13,9 +13,10 @@ from npc import unasked                                                         
 A = act.A["private_actions"]
 for said, whole in (("kick the chest open with my boot", ""), ("wipe my mouth on the inside of my shirt", "wipe your mouth on the inside of your shirt"), ("pull the door shut with my foot", ""), ("rub the back of my neck", "rub the back of your neck")):
     check(f"1. {said}", act_outcome._moment(said, A, "", "", False) == whole, act_outcome._moment(said, A, "", "", False))
-for said, body in (("the token in my hand", False), ("the seed in my palm", False), ("the swollen knuckles on my hand", True), ("my blistered palm", True), ("my broken toes", True)):
+for said, body in (("the token in my hand", False), ("the seed in my palm", False), ("the swollen knuckles on my hand", True), ("my bitten hand", True), ("my blistered palm", True), ("my broken toes", True)):
     check(f"1. shown: {said}", bool(act_outcome.on_ones_body(said, A)) == body, act_outcome.on_ones_body(said, A))
 for note, called, told in (("The stranger had an apprentice named Lew and spoke of training them near fire.", "Ivo", "You had an apprentice named Lew and spoke of training Lew near fire."),
+                           ("The stranger taught Lew to protect their wrist.", "Ivo", "You taught Lew to protect Lew's wrist."), ("The stranger has a daughter named May and pays a man to write their letters.", "Davy", "You have a daughter named May and pays a man to write your letters."),
                            ("The stranger is called Ivo and wants me to show them the mark.", "Ivo", "You are called Ivo and want them to show you the mark.")):
     check(f"2. {note}", unasked.meant(NS(remember=note), called) .endswith(told), unasked.meant(NS(remember=note), called))
 
@@ -33,12 +34,13 @@ def by_the_troll(name):
 g, ws = by_the_troll("said1184")
 c = ws.combat
 for text, plain, may in (("I'm clear!", True, True), ("Clear! Are you hurt?", True, True), ("Wait! ... I'm clear.", True, True), ("*I signal that I'm clear*", True, True), ("im well out of it, love", False, True),
-                         ("I'm clear! Wait, don't swing!", False, False), ("I'm not clear! Can you wait?", False, False), ("I try to stab it and shout that I'm clear", False, False), ("Are you clear?", False, True),
+                         ("I'm clear! Wait, don't swing!", False, False), ("I'm not clear! Can you wait?", False, False), ("I'm not clear, hurry up!", False, False), ("I'm clear! Don't swing, okay?", False, False), ("I'm clear! Why don't you swing?", True, True),
+                         ("I drink the draught. Clear!", True, True), ("I dodged it! Swing now!", False, True), ("I shove it back! Are you all right?", False, True), ("I try to stab it and shout that I'm clear", False, False), ("Are you clear?", False, True),
                          ("I try to draw its eye with a shout.", False, False), ("Back off, you brute!", False, False), ("Hit it now, Maren!", False, True), ("Do it!", False, True)):
     check(f"3. {text}", (c.says_clear(text), c.may_be_clear(text)) == (plain, may), (c.says_clear(text), c.may_be_clear(text)))
 g.close()
 
-for n, (text, kind, struck) in enumerate((("*I signal that I'm clear*", "other", True), ("Drink the draught. Clear!", "item", True), ("I'm clear! Wait, don't swing!", "talk", False), ("Clear! Are you hurt?", "talk", True),
+for n, (text, kind, struck) in enumerate((("*I signal that I'm clear*", "other", True), ("Drink the draught. Clear!", "item", True), ("I drink the draught. Clear!", "item", True), ("I'm clear! Wait, don't swing!", "talk", False), ("Clear! Are you hurt?", "talk", True),
                                           ("Stay over there! I'm clear!", "talk", True))):
     g, ws = by_the_troll(f"runs1184_{n}")
     for _ in range(6):

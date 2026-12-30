@@ -45,7 +45,7 @@ private_actions:
   frees: [pull, tug, twist, slip, slide, squeeze]      # (f1180) ...with "out" after a hand or a foot, it was held by something
   # (f1172) what a body bears, which is no thing one could be carrying, and where on it that is
   marks: [scar, scars, bite, bites, brand, rash, cut, cuts, burn, burns, bruise, bruises, blister, blisters, callus, calluses, graze, scratch, scratches, scab, wound, wounds, mark, marks, birthmark, freckle, freckles, mole, tattoo, line, lines, crescent, patch, place, spot, lump, swelling, skin, dent, stain, stains]
-  where: [broken, swollen, frozen, above, below, just, right, left, along, beside, near, that, this, those, these, old, new, red, white, all, how, where]
+  where: [broken, swollen, frozen, bitten, beaten, torn, shaven, above, below, just, right, left, along, beside, near, that, this, those, these, old, new, red, white, all, how, where]
   quality: [distant, near, faint, loud, soft, quiet, rough, smooth, far, tall, low, upper, lower]
 
 # (c201) Only a present physical method on the nominated patient can reach the portable object's writer.

@@ -120,8 +120,8 @@ done_here:
   told: "What the one you are speaking with has lately done here, or tried to do, in front of you, in their own words, the last of it last: {lines}. You saw it, and nothing more of it than this."
   voiced: "What you last did here, or tried to do, in front of them, in your own words: {lines}."
   # (f1185) ...and the last of them, when nothing was said since, right before the line it leads to: "How does it look?" is asked of the hair just taken down
-  just_told: 'THEY HAVE JUST DONE THIS, IN FRONT OF YOU: "{line}"'
-  just_voiced: 'You have just done this, in front of them: "{line}"'
+  just_told: 'THEY HAVE JUST DONE THIS, OR TRIED TO, IN FRONT OF YOU: "{line}"'
+  just_voiced: 'You have just done this, or tried to, in front of them: "{line}"'
 
 # (f863) what someone answering a line in a fight, or beside one, is told of it and of what they do there (combat_scene standing_by)
 standing_by:

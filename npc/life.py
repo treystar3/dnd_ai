@@ -541,6 +541,7 @@ def converse(
     voice=None,
     beside: tuple[str, ...] = (),
     did: str = "",
+    clear: bool | None = None,
 ) -> tuple[NPCReply, list[str]]:
     """One conversation turn. Returns the reply and the ids of facts the player learned. truth_text is this person's view of the moment
     from the truth layer (engine/truth.py, f313): who is here, what the town has, the board, happenings, news; known is the words of the
@@ -565,6 +566,8 @@ def converse(
     if reply.they_are_clear:                                # (f1057) the word they wait on in a fight is said, never asked
         from npc import unasked
         reply.they_are_clear = not unasked.all_questions(player_text if said is None else said)
+    if clear is not None and beside[:1] and beside[0] in ("waits", "waits_all"):      # (f1186) the fight's own reading of the line, before words are found for it
+        reply.they_are_clear = clear
     if voice is not None:                                   # (f1033) decided; the words written before anything reads them
         from npc import voiced
         if voice.own:                                       # (f1055) a fact of the world is theirs to answer from as well

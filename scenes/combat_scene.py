@@ -1064,29 +1064,42 @@ class CombatScene:
         both = list(dict.fromkeys(n.id for n in [*self.only_hearer(who), *self.fighting_beside()]))
         return both[0] if len(both) == 1 else ""
 
-    def unnamed_clauses(self, text: str) -> list[str]:
-        """The clauses of a line, without the name of whoever has the beast; of a question, none."""
+    def unnamed_clauses(self, text: str, asked: bool = False) -> list[str]:
+        """The clauses of a line, without the name of whoever has the beast; of a question, none, unless `asked`."""
         name = "|".join(map(re.escape, self.fight.mentor_ally.name.lower().split()))
-        return [re.sub(r"\bi am\b", "i'm", " ".join(re.sub(rf"\b(?:{name})\b", " ", c.lower().replace("’", "'")).split())) for s in re.findall(r"[^.!?]+[.!?]*", re.sub(r"[\"“”*]", " ", text)) if "?" not in s for c in re.split(r"[.,;:!]+|\band\b", s)]      # (f1184) "Clear! Are you hurt?" tells and asks
+        return [re.sub(r"\bi am\b", "i'm", " ".join(re.sub(rf"\b(?:{name})\b", " ", c.lower().replace("’", "'")).split())) for s in re.findall(r"[^.!?]+[.!?]*", re.sub(r"[\"“”*]", " ", text)) if asked or "?" not in s for c in re.split(r"[.,;:!]+|\band\b", s)]      # (f1184) "Clear! Are you hurt?" tells and asks
 
     def says_clear(self, text: str) -> bool:
         """(f1130) Whether the line tells whoever has the beast that the character is out of the way (combat.yaml said_in_a_fight), and tells of nothing else they do."""
         clauses = [c for c in self.unnamed_clauses(text) if c]
-        if clauses and NOT_CLEAR.search(clauses[-1]):              # (f1184) "I'm clear! Wait, don't swing!": the last word stands
+        if self.taken_back(text):
             return False
         if len(clauses) > 1 and TELLS.match(clauses[-2]):          # (f1180) "I run back and shout, "I'm clear!""
             clauses[-2:] = [" ".join(clauses[-2:])]
         if (told := clauses and TELLS_CLEAR.match(clauses[-1])) and CLEAR.fullmatch(clauses[-1][told.end():]) and not UNSURE.search(told[0]):      # what they did first got them there, unless it was a blow
             return not self.close_to_it(text) and not any(BLOW.match(TRIES.sub("", c)) or AT_IT.search(c) for c in clauses[:-1])
         clear = [bool(CLEAR.fullmatch(c) or CLEAR_AND.fullmatch(c) and not UNSURE.search(c)) for c in clauses]
-        return any(clear) and not self.close_to_it(text) and not any(re.match(r"i\b|i'", c) and not k for c, k in zip(clauses, clear))
+        drunk = [bool(re.search(self.ITEM_VERBS, c) and self.names_consumable(c)) for c in clauses]      # (f1186) "I drink the draught. Clear!"
+        return any(clear) and not self.close_to_it(text) and not any(re.match(r"i\b|i'", c) and not k and not d for c, k, d in zip(clauses, clear, drunk))
+
+    def taken_back(self, text: str) -> bool:
+        """(f1184, f1186) Whether the last of a line says that they are not clear, or to wait, asked or told: "I'm clear! Don't swing, okay?"."""
+        ends = [c for c in self.unnamed_clauses(text, asked=True) if c][-2:]
+        return bool(ends) and bool(NOT_CLEAR.search(ends[-1]) or "?" in ends[-1] and len(ends[-1].split()) < 2 and NOT_CLEAR.search(ends[0]))
+
+    def told_clear(self, text: str) -> bool | None:
+        """(f1186) Whether a line is the word that they are clear, before anybody's words are found for it: None leaves it to the reading."""
+        if not self.fight.mentor_ally or not self.fight.mentor_troll or self.fight.mentor_struck:
+            return None
+        return True if self.says_clear(text) else None if self.may_be_clear(text) else False
 
     def may_be_clear(self, text: str) -> bool:
         """(f1184) Whether a line that was heard as the word that they are clear can be it: not one that takes it back, calls out to the foe, or tells of something
         they do to it ("I try to draw its eye with a shout")."""
         clauses = [c for c in self.unnamed_clauses(text) if c]
-        at_foe = any(CALLS_FOE.search(c) or I_ACT.search(c) and OF_IT.search(c) and not I_AM_IN.search(c) for c in clauses)
-        return self.says_clear(text) or not at_foe and not any(NOT_CLEAR.search(c) for c in clauses)
+        last = self.unnamed_clauses((re.findall(r"[^.!?]*\w[^.!?]*[.!?]*", text) or [""])[-1])
+        at_foe = any(CALLS_FOE.search(c) for c in clauses) or any(I_ACT.search(c) and OF_IT.search(c) and not I_AM_IN.search(c) for c in last)      # "I dodged it! Swing now!" is a word to her
+        return self.says_clear(text) or not (at_foe or self.taken_back(text) or any(NOT_CLEAR.search(c) for c in clauses))
 
     def meant_here(self, intent, text: str, who: str, fighter: str = ""):
         """What a line is in this fight, where the reading of it as a fight's leaves out who is there. (f1130) With somebody who has the beast in
@@ -1272,7 +1285,7 @@ class CombatScene:
         if f.mentor_troll and not f.mentor_struck and who == getattr(self.ws, "acting", "") and (me := (self.fighter_in(who) or (None, None))[1]):      # (f1158) said once, it need not be said again, till they go back in
             if intent.kind not in ("attack", "ability", "talk") and intent.move != "closer" and self.says_clear(text):
                 f.mentor_clear += [me.id] if me.id not in f.mentor_clear else []
-            elif intent.kind not in ("defend", "talk", "item", "flee", "move") and intent.move != "back" or self.close_to_it(text) or any(NOT_CLEAR.search(c) for c in self.unnamed_clauses(text)):
+            elif intent.kind not in ("defend", "talk", "item", "flee", "move") and intent.move != "back" or self.close_to_it(text) or any(NOT_CLEAR.search(c) for c in self.unnamed_clauses(text)) or self.taken_back(text):
                 f.mentor_clear[:] = [x for x in f.mentor_clear if x != me.id]
         if self.heard_by(intent, text, who):
             if f.mentor_troll and not f.mentor_struck and self.says_clear(text) and (me := (self.fighter_in(who) or (None, None))[1]) and me.id not in f.mentor_clear:      # (f1184) in plain words it is heard, whatever the answer made of it

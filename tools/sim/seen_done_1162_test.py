@@ -33,7 +33,7 @@ check("1. with nothing done, nothing is said of it", all("in your own words" not
 does("i squat down and write MAY in the dirt with a stick")
 got = asks("can you read that maren")
 check("2. what was done in front of her is in what she decides from, and in what she speaks from", {t for t, x in got if "write MAY in the dirt" in x} == {"NPCReply", "NPCVoice"}, [(t, "write MAY" in x) for t, x in got])
-just = lambda x: "just done this, in front of" in x.lower()
+just = lambda x: "just done this, or tried to, in front of" in x.lower()
 check("...(f1185) and right beside the line, once, for it was done since anything was said", all(just(x) and x.count("write MAY in the dirt") == 1 and x.index("write MAY") > x.index("KNOW") for _, x in got), [x[-400:] for _, x in got])
 got = asks("it took me a while to learn")
 check("...and once something has been said, among what she has seen", got and all(not just(x) and "write MAY in the dirt" in x for _, x in got), [x[-400:] for _, x in got])
@@ -66,7 +66,7 @@ R = lambda n, kind, text, fate="committed", at=0, by=("p",), **more: {"actor": "
 has = lambda *ops: deed_history.done_here(list(ops), "a", D, "p", ("Maren",), 0)
 right = lambda *ops: deed_history.just_done(list(ops), "a", D, "p", ("Maren",), 0)
 check("5. what was just done is the last of it, and nothing once they have spoken", (right(R(1, "other", "i dig"), R(2, "other", "i wave")), right(R(1, "other", "i dig"), R(2, "talk", "hello")),
-                                                                                       right(R(1, "other", "i dig"), R(2, "talk", "hello"), R(3, "other", "i wave")), right()) == ("i wave", "", "i wave", ""))
+                                                                                       right(R(1, "other", "i dig"), R(2, "talk", "hello"), R(3, "other", "i wave")), right(), right(R(1, "other", "i dig"), R(2, "show", "i show her my wrist"))) == ("i wave", "", "i wave", "", ""))
 check("5. a deed the game did not settle is not told", has(R(1, "other", "i cut the tree down", "refused"), R(2, "other", "i lift the stone", effect="unsettled")) == [])
 two = R(1, "other", "i cut it and carry it")
 two["deed_plan"].append({"submission": 1, "occurrence": 2, "intent": {}})

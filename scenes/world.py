@@ -5457,7 +5457,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import reply as reply_rules
         drawn = lambda d: self.exemplars("speech", self.speech_pool(npc, getattr(self, "stance", "") or "",      # (f726) drawn once decided:
                                                                     [c.text for c in d.candidates if c.kind == "news" and c.id in d.shares]))   # the sound of news only when it is told
-        a = dict(talk.args)
+        a = dict(talk.args, clear=self.combat.told_clear(text) if self.combat else None)
         a["voice"] = self.voice_for(npc, self.acting, talk, said, answer_only=answer_only, decision=decision,      # (f1033)
                                     decided=self.voice_decided(npc, said, check_note, pending_secret))
         reply, revealed = converse(npc, self.store, self.world, self.catalog, a.pop("convo"), a.pop("player_text"), a.pop("extra"), **a,
@@ -5494,7 +5494,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 seen.journal_note = " ".join(reply.journal_note.split())[:240]
                 seen.note_trust, seen.note_mem = seen.trust, kept.memory_total
             self.store.save_npc(kept)
-        if reply.they_are_clear and self.combat.may_be_clear(text):                                             # (f1057) the word they waited on in the fight: the round is the scene's
+        if reply.they_are_clear:                                             # (f1057) the word they waited on in the fight: the round is the scene's
             self.combat.fight.mentor_clear.append(self.combat.fighter_in(self.acting)[1].id)
         self.orenna_named(said)                                              # (f825) her name said aloud
         self.hear_names(reply.speech)

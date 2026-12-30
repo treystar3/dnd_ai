@@ -121,10 +121,10 @@ def done_here(ops, actor_id, rules, person, forms=(), now=None):
 
 
 def just_done(ops, actor_id, rules, person, forms=(), now=None) -> str:
-    """(f1185) The last of those lines (done_here), when the character has said nothing to anybody since: what is said next is most likely about it."""
+    """(f1185) The last of those lines (done_here), when the character has said nothing, shown nothing and gone nowhere since: what is said next is most likely about it."""
     since = []
     for op in reversed(ops):
-        if op.get("actor") == actor_id and op.get("kind", "").removeprefix("action:") == "talk":
+        if op.get("actor") == actor_id and (op.get("deed") or {}).get("role") == "resolve" and op.get("kind", "").removeprefix("action:") not in rules["kinds"]:
             break
         since.append(op)
     return (done_here(since[::-1], actor_id, rules, person, forms, now) or [""])[-1]
