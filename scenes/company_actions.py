@@ -223,9 +223,15 @@ class CompanyActions:
                 self.end_company(who)
         elif intent.kind == "talk" and not company.warns(text, self.company_words(who)):
             to = self.said_to(intent)
-            self.hush(who, to, False)
+            walks_on = to in self.player_of(who).left_be and any(e["intent"].get("kind") in ("move", "explore") for e in self.accepted_deeds)
+            if not walks_on or company.calls_back(text, self.company_words(who)):
+                self.hush(who, to, False)
             if to and (pid := self.company_of(who).get("with")):      # (f1120) a word to anybody is a word said
                 self.keep_company(who, pid, quiet=False)
+
+        elif intent.kind == "move" and company.calls_along(text):
+            for pid in list(self.player_of(who).left_be):
+                self.hush(who, pid, False)
 
     def company_after(self, intent) -> None:
         """(f1154) After a step: one that goes about something else has ended it, and one that came to nothing has not."""

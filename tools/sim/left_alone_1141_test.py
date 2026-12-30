@@ -27,6 +27,13 @@ line(ws, "stop following me", kind="talk", target=HER, speech="stop following me
 check("3. asked, she keeps away where they stand", HER in ws.player.hushed and seen() == apart, (ws.player.hushed, seen()))
 got = line(ws, "I walk off to town on my own", kind="move", destination="parth")
 check("...she comes the same way, since she gave her word, and is seen well off from them", ws.player.location == "parth" and seen() == apart, (ws.player.location, seen(), got))
+m.stub.plan = [{"kind": "talk", "target": HER, "speech": "keep going till im out of sight"}, {"kind": "move", "destination": "greywood"}]
+ws.play("keep going till im out of sight")
+check("...a word as they walk on, with nothing in it for her, does not bring her back", HER in ws.player.hushed and ws.player.left_be == [HER] and seen() in (apart, None), (ws.player.hushed, seen()))
+m.stub.plan = [{"kind": "talk", "target": HER, "speech": "lets go back to town, come on"}, {"kind": "move", "destination": "parth"}]
+ws.play("lets go back to town, come on")
+check("...and one that calls her does", HER not in ws.player.hushed and seen() == M["activities"]["walk"], (ws.player.hushed, seen()))
+line(ws, "leave me alone", kind="talk", target=HER, speech="leave me alone")
 line(ws, "Maren, are you all right?", kind="talk", target=HER, speech="Maren, are you all right?")
 check("...and spoken to, she is with them again", HER not in ws.player.hushed and seen() == M["activities"]["walk"], (ws.player.hushed, seen()))
 line(ws, "be quiet", kind="talk", target=HER, speech="be quiet")

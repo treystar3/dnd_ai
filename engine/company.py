@@ -157,6 +157,16 @@ def warns(line: str, forms=()) -> bool:
     return bool(warned) and not asks
 
 
+def calls_along(line: str) -> bool:
+    """(f1164) Whether the character asks in a line that somebody comes along with them."""
+    return bool(re.search(rf"(?<!\w)(?:{'|'.join(R['calls_along'])})(?!\w)", _low(line)))
+
+
+def calls_back(line: str, forms=()) -> bool:
+    """(f1164) Whether a line has a word in it for somebody who was asked to keep away: one of `calls_back`, or a name of theirs."""
+    return "?" in line or bool(re.search(rf"(?<!\w)(?:{'|'.join([*R['calls_back'], *(re.escape(f.lower()) for f in forms if f)])})(?!\w)", _low(line)))
+
+
 def parts(line: str, forms=()) -> bool:
     """(f1126) Whether the character asks in this line to be by themselves, and not only for no talk."""
     return any(APART.search(c) for c in _hushed(line, forms)[0])
@@ -261,7 +271,7 @@ def problems(rules: dict) -> list[str]:
     """What is wrong with company.yaml."""
     out = [f"company.yaml {k}: needs its words" for k in WORDS if not (isinstance(rules.get(k), list) and rules[k] and all(isinstance(w, str) and w.strip() for w in rules[k]))]
     out += [] if isinstance(rules.get("unmarked"), dict) and all(isinstance(k, str) and isinstance(v, str) and k == v.replace("'", "") for k, v in rules["unmarked"].items()) else ["company.yaml unmarked: each word with no mark, and the same with it"]
-    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with", "invites", "turns_down", "turns_off", "turns_up") for p in rules.get(k) or ()), *((k, rules.get(k) or "(") for k in ("asks_length", "heads", "to_town", "to_else", "to_town_for", "not_going"))]:
+    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with", "invites", "turns_down", "turns_off", "turns_up", "calls_back", "calls_along") for p in rules.get(k) or ()), *((k, rules.get(k) or "(") for k in ("asks_length", "heads", "to_town", "to_else", "to_town_for", "not_going"))]:
         try:
             re.compile(str(pattern))
         except re.error as e:
