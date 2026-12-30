@@ -160,6 +160,11 @@ class CompanyActions:
             me.hushed = dict([*((k, v) for k, v in me.hushed.items() if k != pid), *([(pid, self.minutes)] if quiet else [])][-company.R["hushes_kept"]:])
             self.save_company(who)
 
+    def out_of_hearing(self, who: str, pid: str, text: str) -> bool:
+        """(f1181) Whether this person was asked by the character `who` to keep away, and nothing in the line calls them back or asks it again."""
+        words = self.company_words(who)
+        return pid in self.player_of(who).left_be and not company.calls_back(text, words) and not company.hushes(text, words)
+
     def lets_be(self, who: str, pid: str, text: str) -> str:
         """(f1168) What this line of the character `who` has got from this person, for their words to agree with: apart, quiet, or "" for neither."""
         me, words = self.player_of(who), self.company_words(who)
@@ -230,8 +235,7 @@ class CompanyActions:
                 self.end_company(who)
         elif intent.kind == "talk" and not company.warns(text, self.company_words(who)):
             to = self.said_to(intent)
-            walks_on = to in self.player_of(who).left_be and any(e["intent"].get("kind") in ("move", "explore") for e in self.accepted_deeds)
-            if not walks_on or company.calls_back(text, self.company_words(who)):
+            if to not in self.player_of(who).left_be or company.calls_back(text, self.company_words(who)):      # (f1164, f1181) whether they walk on or stand there
                 self.hush(who, to, False)
             if to and (pid := self.company_of(who).get("with")):      # (f1120) a word to anybody is a word said
                 self.keep_company(who, pid, quiet=False)

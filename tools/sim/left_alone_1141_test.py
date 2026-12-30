@@ -41,4 +41,25 @@ check("4. (f1148) told to be quiet, she says nothing, and stays where she was", 
 line(ws, "leave me alone", kind="talk", target=HER, speech="leave me alone")
 check("...and then to leave them alone, she keeps away", seen() == apart and ws.player.left_be == [HER], (ws.player.left_be, seen()))
 g.close()
+
+# (f1181) A test player asked her to stay on her side of the bank while he practised a proposal where nobody could hear. She said yes, came along, and answered him.
+for said in ("could you stay this side of the bank please? theres something i want to practise on my own where nobody can hear", "Wait over there, would you.", "Stay out of earshot a minute.", "There's a bit I want to say in private."):
+    check(f"5. asks for room: {said}", company.hushes(said, ["maren"]) and company.parts(said, ["maren"]))
+for said in ("Which side of the river is Parth?", "Wait for me.", "Stay with me.", "There's something I want to ask you.", "I want to sit on this side of the fire.", "Is it over there?"):
+    check(f"...does not: {said}", not company.hushes(said, ["maren"]))
+g, ws = m.game("hearing1181")
+m.to_wood(ws)
+ask = "maren could you stay this side of the bank please? theres something i want to practise on my own where nobody can hear"
+line(ws, ask, kind="talk", target=HER, speech=ask)
+check("6. she answers that, and keeps away", ws.player.left_be == [HER] and seen() == apart, (ws.player.left_be, seen()))
+for said in ("i say kit we need to talk", "oh god that sounds like im about to chuck him", "kit will you marry me", "Kit, will you marry me?"):
+    n = len(m.ASKED)
+    got = line(ws, said, kind="talk", target=HER, speech=said)
+    check(f"...and does not hear: {said}", ws.player.left_be == [HER] and not any(k == "says" for k, _, _ in got) and "does not hear" in str(got), got)
+got = line(ws, "ok im done maren", kind="talk", target=HER, speech="ok im done maren")
+check("...until they call her", ws.player.left_be == [] and any(k == "says" for k, _, _ in got) and "does not hear" not in str(got), (ws.player.left_be, got))
+line(ws, ask, kind="talk", target=HER, speech=ask)
+got = line(ws, "what do you think of that?", kind="talk", target=HER, speech="what do you think of that?")
+check("...or ask her something", ws.player.left_be == [] and "does not hear" not in str(got), (ws.player.left_be, got))
+g.close()
 m.finish()

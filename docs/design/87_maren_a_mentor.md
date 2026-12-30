@@ -593,6 +593,7 @@ goes by what you do.
 | f1172 | A mark on your own body can be shown to somebody ("I show her the crescent above my wrist"), and more of what is done to nothing but oneself is done |
 | f1173 | With the beast in her hands, a climb to higher ground that this place has not is getting out of her way ("i jump the brambles and land clear on the far side"): it was refused every round, and she could not strike. Words put to the beast ("Back off, you brute") are not taken as said to her |
 | f1180 | "Tell her to wait until I'm clear" is not "I'm clear", and the word is heard with a full stop or quotes in it. What you do to yourself is done by a list of verbs, so getting free, treating a hurt and throwing gear stay with the ruling. A mark on you is shown however the line puts it, and so is a thing lying here ("i turn the stone round to show her the fluff"); a thing you do not have is not |
+| f1181 | Asked to stay on her side, over there or out of earshot, she keeps away, and does not hear what you say to yourself or to somebody else ("kit will you marry me"). The page says so, and that her name calls her back |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 

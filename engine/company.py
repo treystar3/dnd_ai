@@ -9,7 +9,7 @@ from pathlib import Path
 from core import yamlio
 
 R = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "company.yaml").read_text(encoding="utf-8"))
-WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_less", "asks_with", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes", "hushes_alone", "courtesies", "stays_on", "sits_on", "lets", "apart", "warned", "hush_after", "hush_with", "not_now")
+WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_less", "asks_with", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes", "hushes_alone", "courtesies", "stays_on", "sits_on", "lets", "apart", "warned", "hush_after", "hush_with", "not_now", "calls_plain")
 QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']+[.!?,]'")
 CLAUSE = re.compile(r"[;:,]|\s+(?:and then|then|and|but)\s+")
 SENTENCE = re.compile(r"[^.;!?]+[.;!?]*")
@@ -164,6 +164,8 @@ def calls_along(line: str) -> bool:
 
 def calls_back(line: str, forms=()) -> bool:
     """(f1164) Whether a line has a word in it for somebody who was asked to keep away: one of `calls_back`, or a name of theirs."""
+    if (m := re.fullmatch(R["calls_other"], _low(line).strip(" .!?"))) and m["name"] not in {*R["calls_plain"], *(w for f in forms for w in f.lower().split())}:
+        return False                                          # (f1181) called by another's name
     return "?" in line or bool(re.search(rf"(?<!\w)(?:{'|'.join([*R['calls_back'], *(re.escape(f.lower()) for f in forms if f)])})(?!\w)", _low(line)))
 
 
@@ -271,7 +273,7 @@ def problems(rules: dict) -> list[str]:
     """What is wrong with company.yaml."""
     out = [f"company.yaml {k}: needs its words" for k in WORDS if not (isinstance(rules.get(k), list) and rules[k] and all(isinstance(w, str) and w.strip() for w in rules[k]))]
     out += [] if isinstance(rules.get("unmarked"), dict) and all(isinstance(k, str) and isinstance(v, str) and k == v.replace("'", "") for k, v in rules["unmarked"].items()) else ["company.yaml unmarked: each word with no mark, and the same with it"]
-    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with", "invites", "turns_down", "turns_off", "turns_up", "calls_back", "calls_along") for p in rules.get(k) or ()), *((k, rules.get(k) or "(") for k in ("asks_length", "heads", "to_town", "to_else", "to_town_for", "not_going"))]:
+    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with", "invites", "turns_down", "turns_off", "turns_up", "calls_back", "calls_along") for p in rules.get(k) or ()), *((k, rules.get(k) or "(") for k in ("asks_length", "heads", "to_town", "to_else", "to_town_for", "not_going", "calls_other"))]:
         try:
             re.compile(str(pattern))
         except re.error as e:
