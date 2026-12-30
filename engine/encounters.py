@@ -71,16 +71,20 @@ def ensure_roster(store, world, place_id: str) -> list[str]:
     return roster
 
 
+def forms(word: str) -> set[str]:
+    """A word as written and as one of its kind: 'wolves' and 'wolf', 'harpies' and 'harpy', 'zombies' and 'zombie'."""
+    from engine import inventory as inv
+    return {word, inv._stem(word), *([word[:-3] + "y"] if word.endswith("ies") else [])}
+
+
 def matching(world, roster: list[str], seek: str) -> list[str]:
     """Roster creatures whose name matches what the player is looking for ('wolves' finds wolf, dire wolf...)."""
-    def singular(w: str) -> str:
-        if w.endswith("ves"):
-            return w[:-3] + "f"
-        if w.endswith("ies"):
-            return w[:-3] + "y"
-        return w[:-1] if w.endswith("s") and not w.endswith("ss") else w
-    words = {singular(w) for w in seek.lower().split() if len(w) > 2}
-    return [r for r in roster if any(w in world.bestiary[r].name.lower() for w in words)]
+    from engine import features
+    words = {f for w in re.findall(r"[a-z]+", seek.lower()) if len(w) > 2 and w not in features.STOP for f in forms(w)}
+    # (f1089) a word of the name, never letters inside one ("the" is no panther); a kind also ends a longer word (a werewolf is a wolf)
+    named = lambda rows: {w for r in rows for w in re.findall(r"[a-z]+", world.bestiary[r].name.lower())}
+    ends = tuple(w for w in words & named(world.bestiary) if len(w) > 3)
+    return [r for r in roster if any(forms(w) & words or w.removeprefix("were") in words or ends and w.endswith(ends) for w in named([r]))]
 
 
 _GAME = re.compile(r"\b(?:animals?|beasts?|wildlife|game)\b", re.I)

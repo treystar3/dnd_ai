@@ -118,7 +118,7 @@ CENSUS = {
     "engine/act.py": 1, "engine/actions.py": 4, "engine/brief.py": 1,
     "engine/candidates.py": 2, "engine/combat_improv.py": 1, "engine/convo.py": 2,
     "engine/crafting.py": 2, "engine/discovery.py": 2, "engine/elements.py": 1,
-    "engine/encounters.py": 4, "engine/exits.py": 15, "engine/features.py": 3,
+    "engine/encounters.py": 1, "engine/exits.py": 15, "engine/features.py": 3,
     "engine/intent_audit.py": 3, "engine/inventory.py": 2, "engine/lessons.py": 2,
     "engine/locks.py": 1, "engine/mentor.py": 1, "engine/mounts.py": 1,
     "engine/objects.py": 1, "engine/orenna.py": 1, "engine/partings.py": 2,

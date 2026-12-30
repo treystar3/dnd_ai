@@ -6491,7 +6491,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """(f685) The creature of the roster a line names by whole words: its whole name first ("awakened tree"), else the word it is
         ("tree", "ogres"), each word as one of its kind. Never a part of a word ("the" is no panther)."""
         from engine import inventory as inv
-        said = {inv._stem(w) for w in re.findall(r"[a-z]+", (text or "").lower())}
+        said = {f for w in re.findall(r"[a-z]+", (text or "").lower()) for f in encounters.forms(w)}
         named = [(cid, [inv._stem(w) for w in re.findall(r"[a-z]+", self.world.bestiary[cid].name.lower()) if w not in ("of", "the")])
                  for cid in roster if cid in self.world.bestiary]
         whole = [cid for cid, ws_ in named if ws_ and all(w in said for w in ws_)]

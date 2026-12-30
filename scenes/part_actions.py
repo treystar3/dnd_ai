@@ -280,7 +280,10 @@ class PartActions:
                 self.world.bestiary[e.data["creature"]].name.lower().split()[-1] in low:
             return True
         subject = encounters.search_subject(seek, text)
-        if encounters.hunt_scope(self.world, subject) or seek and encounters.matching(self.world, list(self.world.bestiary), seek):
+        said, name = ([w for w in re.findall(r"[a-z]+", s.lower()) if w not in features.STOP] for s in (seek, e.name))
+        if said and said[-1] == (name or [""])[-1] and set(said) <= set(name):
+            return True                                        # (f1089) the part by its own name, whatever creature shares a word of it
+        if encounters.hunt_scope(self.world, subject) or self.creature_named(list(self.world.bestiary), seek):
             return False
         if not seek.strip() or any(w in low for w in self.SPOT_WORDS):
             return True
