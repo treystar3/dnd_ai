@@ -79,10 +79,12 @@ def _sentence_spans(text: str) -> list[tuple[int, int]]:
 
 
 def untold_falls(text: str, story: list[str]) -> list[str]:
-    """(f1159) The engine's own line for each foe that fell in a round whose telling has nothing of it, neither the fall nor the blow before it."""
-    bare = [TAG_N.sub("", s).strip() for s in story]
-    falls = [i for i, s in enumerate(bare) if re.search(rf"\b{combat.RULES['falls']}$", s)]
-    return [f"{bare[i].rstrip('.')}." for i in falls if not _sense(text) & _sense(" ".join(bare[max(0, i - 1):i + 1]))]
+    """(f1159) The engine's own line for each foe that fell in a round whose telling has no word of a fall or a death (combat.yaml fallen)
+    in a sentence that is of a foe."""
+    falls = [f"{s.rstrip('.')}." for s in (TAG_N.sub("", x).strip() for x in story) if s.endswith(combat.RULES["falls"])]
+    foe = "|".join(re.escape(w) for w in [*combat.RULES["beast_words"], *(w.lower() for s in falls for w in s[:-len(combat.RULES["falls"]) - 1].split() if w.lower() != "the")])
+    told = any(re.search(rf"\b(?:{foe}|it|its|body|bodies)\b", s, re.I) and re.search(rf"\b(?:{'|'.join(combat.RULES['fallen'])})", s, re.I) for s in re.split(r"(?<=[.!?])\s", text))
+    return [] if told else falls
 
 
 def seat_missing(text: str, hits: list[dict], story: list[str]) -> str:
@@ -1069,7 +1071,7 @@ class CombatScene:
         if who != getattr(self.ws, "acting", ""):
             return intent
         if f.mentor_troll and not f.mentor_struck:
-            clear = self.says_clear(text)
+            clear = intent.kind != "item" and self.says_clear(text)      # (f1158) "I'm clear. Drink the draught": drunk, and then she strikes
             if clear and f.waits_on_word:
                 return intent.model_copy(update={"kind": "talk", "target": f.mentor_ally.id, "approach": ""})
             if clear or intent.kind == "flee" and (f.waits_on_word or intent.move == "back"):      # (f1057) held, it is not after them: to run from it is to get out of the way
@@ -1224,9 +1226,9 @@ class CombatScene:
             return
         intent, had = self.meant_here(intent, text, who, fighter), len(f.mentor_clear)
         if f.mentor_troll and not f.mentor_struck and who == getattr(self.ws, "acting", "") and (me := (self.fighter_in(who) or (None, None))[1]):      # (f1158) said once, it need not be said again, till they go back in
-            if intent.kind in ("defend", "move") and intent.move != "closer" and self.says_clear(text):
-                f.mentor_clear.append(me.id)
-            elif intent.kind in ("attack", "ability") or intent.move == "closer":
+            if intent.kind not in ("attack", "ability", "talk") and intent.move != "closer" and self.says_clear(text):
+                f.mentor_clear += [me.id] if me.id not in f.mentor_clear else []
+            elif intent.kind not in ("defend", "talk", "item", "flee") and intent.move != "back":
                 f.mentor_clear[:] = [x for x in f.mentor_clear if x != me.id]
         if self.heard_by(intent, text, who):
             self.stand_clear(text, who, had)
@@ -2048,8 +2050,8 @@ class CombatScene:
             if a.side == "ally" and a is not f.player:
                 by[a.name] = (party.pronoun_of(members[a.id], self.ws.store.meta.seed, self.ws.player.party_used) if a.id in members else entities.identity(self.ws, a.id).pronoun if self.ws.store.npc_exists(a.id)
                               else party.companion_pronoun(pets[a.id]) if a.id in pets else "")
-        others = [c.pronoun for c in self.ws.characters() if c.id != self.viewer(quiet=True)]
-        return names.nobody_is_he(text, by, [x for e in beasts for w in e.name.lower().split() if w.isalpha() for x in (w, quests.plural(w))]) if by and set(by.values()) == {"she"} and "he" not in others else text
+        others = [*(c.pronoun for c in self.ws.characters() if c.id != self.viewer(quiet=True)), *(entities.GENDER.get(n.gender, "they") for n in getattr(self.ws, "present", None) or [])]
+        return names.nobody_is_he(text, [*by], [x for e in beasts for w in e.name.lower().split() if w.isalpha() for x in (w, quests.plural(w))]) if by and set(by.values()) == {"she"} and "he" not in others else text
 
     def aftermath_facts(self, dead: list, skinnable: int) -> str:
         """(f404) What the after-fight passage keeps to: the bodies lie where they fell, whole (a night's play had wolves burnt to ash and

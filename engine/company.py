@@ -222,10 +222,16 @@ def invites(line: str) -> str:
     return found if found and INVITES.search(found) else ""
 
 
+OPENS = re.compile(r"(?:h+m+|well|oh|ah|look|sorry)")
+
+
 def turned_down(words: str, asked_so: str) -> bool:
     """(f1154) Whether what somebody said to being asked to stay a while turns it down. Asked if they mind, a no is a yes."""
+    if re.search(r"\bwhy not\b", _low(words)):
+        return False
+    clauses = [c for c in (" ".join(re.sub(r"[^\w' ]+", " ", x).split()) for x in re.split(r"[.!?,;:]", _low(words))) if c] or [""]
     low, minding = " ".join(re.sub(r"[^\w' ]+", " ", _low(words)).split()), bool(MINDING.search(_low(asked_so)))
-    return bool(TURNS_OFF.search(low) or (re.match(r"(?:yes|yeah|aye) i do\b|i do\b", low) if minding else TURNS_DOWN.match(low)))
+    return bool(TURNS_OFF.search(low) or (re.match(r"(?:yes|yeah|aye) i do\b|i do\b", low) if minding else any(TURNS_DOWN.match(c) for c in clauses[:2] if c == clauses[0] or OPENS.fullmatch(clauses[0]))))
 
 
 def heads_off(line: str) -> str | None:

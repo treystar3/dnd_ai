@@ -68,8 +68,8 @@ minds: ["not at all", "no, not at all", "i don't mind", "of course not", "no, go
 lets: [you can, you may, please do, do, sit down, sit, have a seat, take a seat, be my guest, help yourself, by all means, join me, come on, come here, there's room, i'd like that]     # (f1126) asked if they mind, or if one may
 refuses: ["no", not, "can't", "won't", never, later, rather, but, instead, unless, before, "don't want", "don't need", "don't have"]
 invites: ["(?:can|could|may|might|shall|should) (?:we|i)", "(?:mind|all right|alright|ok|okay) if (?:we|i)", "(?:will|would|can|could) you (?:\\w+ )?(?:sit|stay|rest|wait) .*with me", "(?:sit|stay|rest) with me"]     # (f1154) how a line of the character's own asks somebody to stay with them, and not to sit down by themselves
-turns_down: ["(?:hm+ |well |oh |ah )?no(?! (?:trouble|hurry|problem|matter|harm|need|rush|reason))", nope, "not (?:here|now|yet|today|a chance)", "(?:we |i |you )?can't", "(?:i )?won't", "(?:we'd |i'd |you'd )?(?:better|best) not", "(?:i'd )?rather not", "don't"]     # (f1154) how somebody opens who will not
-turns_off: ["i don't think so", "i'm afraid not", "maybe later", "another time", "not here", "i do mind", "off with you", "move (?:on|along)", "(?:should|must|better) (?:keep|get) (?:moving|going)", "(?:have|got|need) to go"]     # ...or says anywhere in it
+turns_down: ["(?:no|nope|nah)(?: (?:thanks|thank you|we|i|you|not|don't)\\b.*)?$", "not (?:here|now|yet|today|a chance)", "(?:we |i |you )?can't", "(?:i )?won't", "(?:we'd |i'd |you'd )?(?:better|best) not", "(?:i'd )?rather not", "don't"]     # (f1154) how somebody opens who will not
+turns_off: ["i don't think so", "i'm afraid not", "maybe later", "later maybe", "another time", "i do mind", "i'd rather not", "off with you", "(?:should|must|better) (?:keep|get) (?:moving|going)", "(?<!don't )(?:have|got|need) to go"]     # ...or says anywhere in it
 
 # (f1095) what a character says who wants no talk just now. (f1108) A clause of the line is one of these and nothing more than what goes before it
 # (`hush_after`) and with it (`hush_with`, or their name), so "Let me be clear" and "Don't leave me alone" ask nobody for quiet

@@ -421,7 +421,7 @@ def _brief(npc, store, world, convo, player_text, rng, who, decision=None):
 
 
 def _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun, promised=False, exemplars="",
-             face="", plain=False, question=None, waits=False):
+             face="", plain=False, question=None, waits=""):
     """(f487) A townsperson's request for one reply, whichever contract it goes under: the lore for the line, how they talk, what they
     sell, the request itself; promised (f493): what was said may promise them something, so the reply asks what; question (f1055): theirs
     and still open, so it asks what the line answers; waits (f1057): they wait on a word, so it asks whether the line is it. Returns
@@ -471,7 +471,7 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
     promised = brief.promised(player_text) and aloud                   # (f493) only when the line may make one
     npc = perceived or npc
     question = unasked.open_to(regard.of(npc, who), store.meta.minutes) if aloud else {}      # (f1055) theirs, still open to the one who speaks
-    waits = aloud and bool({*beside[:1]} & {"waits", "waits_all", "near"})                                          # (f1057) on a word, and this line may be it
+    waits = next((b for b in beside[:1] if aloud and b in ("waits", "waits_all", "near")), "")                                          # (f1057) on a word, and this line may be it
     prompt, facts, recent = _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun,
                                      promised, exemplars, face=face, plain=voice is not None, question=question, waits=waits)
     context = {"known": known, "recent": [] if beside else recent,       # (f1093) in a fight the same warning may be given twice

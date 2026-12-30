@@ -50,7 +50,7 @@ g, ws = by_the_troll("clear1158_back")
 m.fought(ws, "I'm clear", kind="flee")
 f = ws.combat.fight
 check("...said before it has hit her, it is kept", f.mentor_phase == 1 and len(f.mentor_clear) == 1, (f.mentor_phase, f.mentor_clear))
-m.fought(ws, "I stab the troll", kind="attack", target=f.enemies()[0].id)
+m.fought(ws, "I climb onto the troll's back and hang on", kind="other", summary="climbs onto the troll's back")
 f = ws.combat and ws.combat.fight
 check("...and it is no longer so of one who goes back in: she holds it, and waits", bool(f) and f.waits_on_word and not f.mentor_clear, f and (f.mentor_phase, f.mentor_clear))
 g.close()
@@ -59,17 +59,16 @@ for part in ("near", "heard", "clears", "strikes"):
 
 STORY = ["You set your guard and wait", "Maren lets go of the troll, and her greatsword comes round.", "Maren Holt hits the troll with her greatsword: a devastating blow [h1]", "The troll falls and does not rise"]
 for text, want in (("You pull back into an open stance, breathing through your nose as your hands find a firm grip once more.", ["The troll falls and does not rise."]),
-                   ("Maren's sword comes round, and the brute drops like a felled oak.", []), ("The troll crumples into the mud.", [])):
+                   ("Maren's sword comes round, and the brute drops like a felled oak.", []), ("The brute crumples into the mud and lies still.", []), ("You stumble and fall. The troll's arm sweeps past and Maren braces.", ["The troll falls and does not rise."])):
     check(f"4. a fall the telling leaves out is said: {text[:40]}", combat_scene.untold_falls(text, STORY) == want, combat_scene.untold_falls(text, STORY))
 check("...and a round where nobody fell says nothing", combat_scene.untold_falls("You breathe.", STORY[:3]) == [])
 
 for text, want in (("Maren Holt moves before gravity can take hold. His hand clamps onto your chest, his strength anchoring you.", "Maren Holt moves before gravity can take hold. Her hand clamps onto your chest, her strength anchoring you."),
-                   ("Maren holds the creature against the blade in her grip; trapped there, his mouth no longer threatens.", "Maren holds the creature against the blade in her grip; trapped there, its mouth no longer threatens."),
-                   ("The wolves press in. He snaps at you, and Maren catches him by himself.", "The wolves press in. It snaps at you, and Maren catches it by herself."),
-                   ("You raise his sword.", "You raise his sword."), ("This is the heath.", "This is the heath.")):
-    got = names.nobody_is_he(text, {"Maren Holt": "she"}, ["wolf", "wolves", "troll"])
-
-    check(f"5. nobody there is a he: {text[:45]}", got == want, got)
+                   ("Maren sits beside you, his greatsword propped between his knees. He says nothing.", "Maren sits beside you, her greatsword propped between her knees. She says nothing."),
+                   *((same, same) for same in ("Maren lets go of the troll, and his greatsword comes round.", "Maren drives the beast back, his blade flashing.", "Maren steps in. The hound surges, his teeth in your flank.",
+                                               "The beast abandons his focus on Maren. He lunges forward, snapping those massive jaws.", "Maren falls back. His jaws snap shut.", "You raise his sword.", "This is the heath."))):
+    got = names.nobody_is_he(text, ["Maren Holt"], ["wolf", "wolves", "troll"])
+    check(f"5. hers where only she can be meant, and otherwise as it was told: {text[:45]}", got == want, got)
 for text in ("dont come with me please", "leave me alone, im tired", "i dont want to talk", "im not in the mood to talk", "i need a minute on my own", "Don't follow me."):
     check(f"6. (f1161) asked for in the letters most type, it is asked for: {text}", company.hushes(text))
 for text in ("dont leave me alone", "excuse me a minute", "im all right", "hes a wont of mine"):

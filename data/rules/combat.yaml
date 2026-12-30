@@ -13,7 +13,9 @@ move_ways:               # (f828) how a place offered to the reading is reached,
   step: "a step"
   hard: "a climb or hard going"
 falls: "falls and does not rise"                         # (f1159) how the engine's own line for a foe's death ends
-beast_words: [beast, creature, brute, monster, thing, animal, predator, trophy, carcass, corpse]        # (f1160) what a telling calls a foe that is no person, beside its name
+fallen: [fall, fell, drop, collaps, crumpl, crash, slump, toppl, tumbl, buckl, dead, death, die, dying, lifeless, motionless, "(?:is|are|lies|lie|lay|goes|go|falls|fall|and) still", limp, corpse, carcass, "goes down", "go down", "went down", "gives way", "give way", "no longer mov", "stops mov", "cease", "last breath", "ends the", "ended the", "hits the (?:ground|dirt|mud|floor|earth|loam|leaves)", "to the (?:ground|dirt|mud|floor|earth|loam)"]      # (f1159) how a telling says that a foe fell
+beast_words: [beast, creature, brute, monster, thing, animal, predator, trophy, carcass, corpse, hound, pack, foe, enemy]        # (f1160) what a telling calls a foe that is no person, beside its name
+beast_parts: [jaw, teeth, tooth, fang, maw, muzzle, snout, paw, claw, fur, tail, haunch, hackle, hide]        # ...and what only it has
 said_in_a_fight:         # (f1130, f1131) lines that are words to whoever fights beside the character, however a fight's reading takes them
   before: [ok, okay, "all right", alright, right, now, fine, there, "yes", wait, um, uh, er, hey, so, and, but, love, mate, friend, dear, lass, please, quick, quickly, hurry, look, see]        # what may come first
   clear: [clear, "all clear", "out of your way", "clear of it"]      # alone in its clause
