@@ -5572,9 +5572,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         args = talk.args
         voice = self.voice_of(npc, who, args["stance"], args["convo"])
         doing = markup.hide_names(f"Just now: {npc.activity.rstrip('.')}.", [npc], who) if npc.activity and not beside else ""
+        did, done_here = self.just_did(npc, who), reply_rules.R["done_here"]
         others = [n for n in self.present if n.id != npc.id]
         sights = [" ".join(v.split()) for v in self.place.visible] + [markup.hide_names(f"{n.label(who)}: {n.activity}", others, who) for n in others if n.activity]
-        return dataclasses.replace(voice, said=said, doing=doing, stands=" ".join([*talk.own.stands, *([unasked.of_them(npc.gender, reply_rules.R["done_here"]["voiced"]).format(lines=done)] if (done := self.done_before(npc, who)) else [])]),
+        return dataclasses.replace(voice, said=said, doing=doing, stands=" ".join([*talk.own.stands, *([unasked.of_them(npc.gender, done_here["voiced"]).format(lines=done)] if (done := self.done_before(npc, who, did)) else [])]),
+                                   did=unasked.of_them(npc.gender, done_here["just_voiced"]).format(line=did) if did else "",
                                    around=reach.about(self.place.type, self.place.id, self.player_of(who).spot or "") if voice.own else self.reach_of(npc)[0],
                                    here=self.on_the_ground(who) if voice.own else [], sights=sights,
                                    helpers=self.voice_helpers(npc, args["given_also"], [w for _, w in voice.talk]),
@@ -5583,12 +5585,22 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                    know=(*talk.own.rows, *((("", unasked.standing_by(beside[0], npc.gender, *beside[1:2])),) if beside else ())),
                                    awaits=unasked.open_to(regard.of(args.get("perceived") or npc, who), self.minutes).get("what", ""))
 
-    def done_before(self, npc, who: str) -> str:
-        """(f1162) What the character `who` has lately done in front of this person, quoted, for one written in data; "" for anybody else, and in a fight."""
+    def done_before(self, npc, who: str, but: str = "") -> str:
+        """(f1162) What the character `who` has lately done in front of this person, quoted, for one written in data, without the line `but`; "" for
+        anybody else, and in a fight."""
+        return "; ".join(f'"{x}"' for x in self.seen_done(npc, who, deed_history.done_here) or () if x != but)
+
+    def just_did(self, npc, who: str) -> str:
+        """(f1185) The last of that, when they have said nothing since."""
+        return self.seen_done(npc, who, deed_history.just_done) or ""
+
+    def seen_done(self, npc, who: str, read):
         from engine import reply as reply_rules
         if self.combat or not authored.own_of(npc.id):
-            return ""
-        return "; ".join(f'"{x.replace(chr(34), chr(39))}"' for x in deed_history.done_here(self.store.load_operations()["ops"], who, reply_rules.R["done_here"], npc.id, [npc.name, *npc.name.split()], self.minutes))
+            return None
+        got = read(self.store.load_operations()["ops"], who, reply_rules.R["done_here"], npc.id, [npc.name, *npc.name.split()], self.minutes)
+        plain = lambda x: x.replace(chr(34), chr(39))
+        return plain(got) if isinstance(got, str) else [plain(x) for x in got]
 
     def voice_of(self, npc, who: str, stance: str, convo):
         """(f1054) What this person speaks to the character `who` from, in a reply (voice_for) or unasked (unasked_passage): who they are,
@@ -5681,7 +5693,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         core = prompts.written_rows(npc, own) + core
         standing = self.combat.standing_by(npc.id, who).lines if self.combat else []   # (f863) the fight they stand by, as it is for `who`
         core, bears = core + standing, bears + standing
-        if done := self.done_before(npc, who):                          # (f1162)
+        did = "" if reply_rules.on() else self.just_did(npc, who)       # (f1185) told where the line is, and not here
+        if done := self.done_before(npc, who, did):                     # (f1162)
             core, bears = [*core, reply_rules.R["done_here"]["told"].format(lines=done)], [*bears, reply_rules.R["done_here"]["told"].format(lines=done)]
         observed = public_identity.conversation_view(npc, state, who)
         if state is not None and state.public_persona and public_identity.linked(npc, who):
@@ -5721,6 +5734,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     wares=self.wares_said(npc), who=who,                     # (f418) at the prices the game charges; (f480) to whom
                     decision=decision, story=self.story_object, fair=fair_offer, noted=noted,   # (f808)
                     said=said,                                               # (f825) what a claim is read from
+                    did=reply_rules.R["done_here"]["just_told"].format(line=did) if did else "",
                     beside=self.beside_fight(npc))                           # (f1055) what their words may promise
         if state is not None and state.public_persona:
             args.update(perceived=observed, face=public_identity.visible_ref(state, who))

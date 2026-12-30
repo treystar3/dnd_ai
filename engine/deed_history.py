@@ -120,6 +120,16 @@ def done_here(ops, actor_id, rules, person, forms=(), now=None):
     return list(dict.fromkeys([x["text"] for x in lines if open_to(x)][:rules["last"]]))[::-1]
 
 
+def just_done(ops, actor_id, rules, person, forms=(), now=None) -> str:
+    """(f1185) The last of those lines (done_here), when the character has said nothing to anybody since: what is said next is most likely about it."""
+    since = []
+    for op in reversed(ops):
+        if op.get("actor") == actor_id and op.get("kind", "").removeprefix("action:") == "talk":
+            break
+        since.append(op)
+    return (done_here(since[::-1], actor_id, rules, person, forms, now) or [""])[-1]
+
+
 def problems(rules) -> list[str]:
     """(f1162) What is wrong with reply.yaml done_here."""
     from engine import actions
@@ -129,4 +139,5 @@ def problems(rules) -> list[str]:
     bad += [f"reply.yaml done_here.{k}: needs its words" for k in ("kinds", "ends", "unseen", "hidden_checks") if not words(k)]
     bad += [f"reply.yaml done_here.kinds: {k} is no kind of action" for k in D.get("kinds") or () if k not in actions.KINDS]
     bad += [f"reply.yaml done_here.{k}: its words, with a place for {{lines}}" for k in ("told", "voiced") if "{lines}" not in str(D.get(k))]
+    bad += [f"reply.yaml done_here.{k}: its words, with a place for {{line}}" for k in ("just_told", "just_voiced") if "{line}" not in str(D.get(k))]
     return bad

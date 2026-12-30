@@ -192,7 +192,7 @@ def _asking(row: dict, who: str, they: str, must: str = "") -> str:
     for_ += [_of_them("last" if tells else "only", they, asks=_of_them("asks", they, what=asks))] if asks else []
     for_ += [_of_them("nearly", they, lines=row["lines"])] if row.get("lines") else []
     know, for_ = (voiced.V["nothing"], voiced.V["kept_for"]) if must else (voiced.listed(each(row.get("know"))), " ".join(for_) or answer)
-    said = voiced.line_said(row["said"]) if row.get("said") else U["happened"].format(happened=row["happened"])
+    said = "\n".join(x for x in (row.get("did"), voiced.line_said(row["said"])) if x) if row.get("said") else U["happened"].format(happened=row["happened"])
     shape = U["words"] if row["shape"] == ALONE else voiced.V["shapes"][row["shape"]]["text"]
     return voiced.laid_out(who, row.get("around") or voiced.V["nothing"], know, shape, said, for_, must)
 
@@ -225,7 +225,7 @@ def turns(voice, moment: Moment, dice, kept: bool = False) -> list[tuple[str, st
 
 def request(voice, moment: Moment, dice) -> str:
     """What is asked of this moment, in a shape dealt from its own or from the person's."""
-    row = dict(said=moment.said, decided=moment.decided, happened=moment.happened, around=moment.around, know=moment.know, tells=[t.tell for t in moment.tells],
+    row = dict(said=moment.said, did=voice.did, decided=moment.decided, happened=moment.happened, around=moment.around, know=moment.know, tells=[t.tell for t in moment.tells],
                asks=moment.asks and moment.asks.what, lines=voice.own and not moment.fallback_only and lines_of(moment),
                shape=dice.choice(moment.shape or (voice.own or U)["shapes"]))
     return _asking(row, voice.who(), voice.pronoun)
@@ -307,7 +307,7 @@ def answer(npc, reply, voice, context: dict) -> str:
     from llm.gateway import LLMError
     if voice.let_be:                                         # (f1168) settled, and nothing of theirs is told beside it
         voice, reply.reveals = dataclasses.replace(voice, asked=voice.asked if voice.let_be == "apart" else frozenset(), brings=("", "")), []
-    if voice.doing and at_it(voice.doing, [theirs for _, theirs in voice.talk[-int(U["doing_kept"]):]]):      # (f1182) shown already: something else is nearer to hand
+    if voice.doing and at_it(voice.doing, voiced.mine(voice)[-int(U["doing_kept"]):]):      # (f1182) shown already: something else is nearer to hand; (f1185) by the whole passages, for the talk keeps the words alone
         voice = dataclasses.replace(voice, doing="")
     dice = streams.keyed("voiced", npc.id, npc.id, len(voice.talk))
     near = [*([] if voice.doing else [dice.choice(voice.own["carries"])]), *voiced.dealt(voice, dice)][:int(voiced.V["around"])]
@@ -328,7 +328,7 @@ def answer(npc, reply, voice, context: dict) -> str:
         know.append(U["plainly"].format(answer=plain))
     unknown = (U["not_known"] if re.search(U["asks_after"], voice.said, re.I) else ""      # (f1137) nor is it made up
                or (U["not_sure"] if not bears and re.search(U["asks_fact"], voice.said, re.I) else ""))
-    asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know or reply.they_answered else U["unsaid"])
+    asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know or reply.they_answered or voice.talk and voice.talk[-1][0] else U["unsaid"])      # (f1185) left unanswered once, it is let go: "I didn't say I wanted to stop"
     if voice.let_be:
         know, unknown, asked = bears, "", ""
     moment = Moment(reply.heard_as, said=voice.said, bears=tuple(tells), around="; ".join(near), know=tuple(know), shape=voice.shape or tuple(() if know else U["bare"]),
@@ -386,7 +386,7 @@ def chosen(drafts: list, moment: Moment, voice, npc) -> int:
     fill = lambda text, **k: text.format(they=voice.pronoun, them=them, THEM=them.upper(), **k)
     plain = lambda text: " ".join(text.split())
     talk = "\n".join(ch["turn"].format(said=plain(said), name=voice.label, passage=plain(theirs)) for said, theirs in voice.talk[-int(ch["turns"]):] if said)
-    ask = fill(ch["ask"], true=plain(" ".join([voice.who(), *moment.know])), talk=talk or ch["none"], said=moment.said,
+    ask = fill(ch["ask"], true=plain(" ".join([voice.who(), voice.did, *moment.know])), talk=talk or ch["none"], said=moment.said,
                drafts="\n\n".join(f"{letter}: {plain(d[1])}" for letter, d in zip(letters, drafts)))
     try:
         best = letters.index(generate("npc_choose", fill(ch["system"]), ask, DraftChoice, temperature=0.1, retries=0, max_tokens=20, _quiet=True).best)

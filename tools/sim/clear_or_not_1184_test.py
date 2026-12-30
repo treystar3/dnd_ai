@@ -63,4 +63,34 @@ for away in (False, True):
         ws.ask_back("move", "i walk off into the trees", "no such place")
     check(f"5. the game's question is put by {"nobody" if away else "her"}", (HER in heard[-1]) != away, heard[-1])
 g.close()
+
+# (f1185) in the game's own requests: what she is at is told while no passage of hers on the page shows it, and a question of hers they did not answer, once
+from npc import voiced                                                                                       # noqa: E402
+g, ws = m.game("wood1185")
+m.to_wood(ws)
+m.find(ws)
+m.win(ws)
+m.skin(ws)
+m.end_troll(ws)
+voiced.V["enabled"] = True
+m.SILENT.discard("NPCVoice")
+says = [""]
+m.stub.a_NPCVoice = lambda u, k: {"passage": says[0]}
+from engine import regard                                                                                    # noqa: E402
+with ws.operation("test", ""):
+    her = m.hers(ws)
+    regard.own(her, ws.acting).asked = dict(id="stop", what="whether the two of you can stop here a while", keeps="whether you would stop", minute=ws.minutes)
+    ws.store.save_npc(her)
+    ws.present = [her if p.id == HER else p for p in ws.present]
+WOODEN, OTHER = 'Maren turns the bit of wood over in her fingers. "Aye, number {n} will do."', 'Maren looks along the path. "Quiet out here, says number {n}."'
+got = []
+for n, (text, passage) in enumerate((("Nice morning, this.", WOODEN), ("I had a dog like that once.", OTHER), ("He was brown all over.", OTHER), ("He ate my hat.", OTHER))):
+    m.stub.reply_extra = {"heard_as": "asks_them", "reveals": [], "they_answered": ""}      # nothing of her own to tell beside it
+    says[0], o = passage.format(n=n), len(m.ASKED)
+    m.line(ws, text, kind="talk", target=HER, speech=text)
+    req = next((a.text for a in m.ASKED[o:] if a.title == "NPCVoice"), "")
+    got.append(("Just now: " in req, "you have not told" in req, bool(req)))
+check("6. what she is at is told, is left out while it was just shown, and is told again", [a for a, _, _ in got][1:] == [False, False, True], (got, list(ws.recent_narration)[-5:]))
+check("7. her question that they did not answer is told once, and let go", [b for _, b, _ in got] == [True, False, False, False] and all(c for _, _, c in got), got)
+g.close()
 m.finish()

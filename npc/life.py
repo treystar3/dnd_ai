@@ -421,7 +421,7 @@ def _brief(npc, store, world, convo, player_text, rng, who, decision=None):
 
 
 def _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun, promised=False, exemplars="",
-             face="", plain=False, question=None, waits=""):
+             face="", plain=False, question=None, waits="", did=""):
     """(f487) A townsperson's request for one reply, whichever contract it goes under: the lore for the line, how they talk, what they
     sell, the request itself; promised (f493): what was said may promise them something, so the reply asks what; question (f1055): theirs
     and still open, so it asks what the line answers; waits (f1057): they wait on a word, so it asks whether the line is it. Returns
@@ -443,6 +443,7 @@ def _request(npc, store, world, catalog, convo, player_text, extra, truth_text, 
             plain=plain,                                                                      # (f1033)
             question=question,                                                                # (f1055)
             waits=waits,                                                                      # (f1057)
+            did=did,                                                                          # (f1185)
         )
     return prompt, b.picked, b.recent
 
@@ -458,7 +459,7 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
                   extra: list[str] = (), truth_text: str = "", known=frozenset(), stance: str = "", rng: random.Random | None = None,
                   worn: list[str] = (), house=(), wares: list[str] | None = None, *, who: str, pronoun: str = "", given_also: list[str] = (),
                   exemplars: str = "", noted: bool = False, said: str | None = None, perceived=None, face: str = "", voice=None,
-                  beside: tuple[str, ...] = (), **_):
+                  beside: tuple[str, ...] = (), did: str = "", **_):
     """(f850) The request one reply is asked by, built and not asked (converse asks it): the system prompt, the typed request, the
     contract and the checks' context. voice (f1033): the words are to be written as a passage after, so the reply also says what kind
     of line it answers (npc/voiced.py). beside (f1057): what they do in the fight they are at. The rest of what converse takes (a decision,
@@ -473,7 +474,7 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
     question = unasked.open_to(regard.of(npc, who), store.meta.minutes) if aloud else {}      # (f1055) theirs, still open to the one who speaks
     waits = next((b for b in beside[:1] if aloud and b in ("waits", "waits_all", "near")), "")                                          # (f1057) on a word, and this line may be it
     prompt, facts, recent = _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun,
-                                     promised, exemplars, face=face, plain=voice is not None, question=question, waits=waits)
+                                     promised, exemplars, face=face, plain=voice is not None, question=question, waits=waits, did=did)
     context = {"known": known, "recent": [] if beside else recent,       # (f1093) in a fight the same warning may be given twice
                "last": npc.said[-1] if npc.said else "",                 # (f349) no opener twice running
                "given_also": list(given_also),              # (f486) the town's list, for the checks, given or not
@@ -539,6 +540,7 @@ def converse(
     face: str = "",
     voice=None,
     beside: tuple[str, ...] = (),
+    did: str = "",
 ) -> tuple[NPCReply, list[str]]:
     """One conversation turn. Returns the reply and the ids of facts the player learned. truth_text is this person's view of the moment
     from the truth layer (engine/truth.py, f313): who is here, what the town has, the board, happenings, news; known is the words of the
@@ -554,7 +556,7 @@ def converse(
         return speak(npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who, pronoun,
                      given_also, exemplars, decision, story, fair, promised, said, perceived, face)
     req = reply_request(perceived or npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who=who,
-                        pronoun=pronoun, given_also=given_also, exemplars=exemplars, noted=noted, said=said, face=face, voice=voice, beside=beside)
+                        pronoun=pronoun, given_also=given_also, exemplars=exemplars, noted=noted, said=said, face=face, voice=voice, beside=beside, did=did)
     def draft(reason):
         return draft_reply(req, reason)
 

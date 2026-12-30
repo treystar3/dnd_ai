@@ -104,6 +104,7 @@ class Voice:
     awaits: str = ""                                 # (f1055) what they had asked the one they answer, while it stands open
     shape: tuple[str, ...] = ()                      # the shapes their answer may take; none, one of their own is dealt
     let_be: str = ""                                 # (f1168) apart or quiet, when their line asks for that and the game has given it
+    did: str = ""                                    # (f1185) what the one they answer did right before the line, told beside it
     beside: tuple[str, ...] = ()                     # the fight they stand by (scenes/world.py beside_fight), and nothing for one by none
 
     def who(self, nature: bool = True) -> str:
@@ -323,7 +324,7 @@ def request(reply, voice: Voice, speech: str, free: bool, gift: str, dice) -> st
     more += f"WHAT THEY DO: {V['move'].format(move=V['moves'][dice.choice(V['moved_by'][reply.heard_as])])}\n"
     ask, know = dice.choice(V["asks"]), known(reply, voice) if free else []
     return laid_out(voice.who(not (voice.decided or reply.intent in V["keeps_back"])), "; ".join(near) or V["nothing"], listed(know), shapes[shape]["text"],
-                    line_said(voice.said), _free_for(reply.heard_as, ask) if free else V["kept_for"], must="" if free else speech, gift=gift, more=more)
+                    "\n".join(x for x in (voice.did, line_said(voice.said)) if x), _free_for(reply.heard_as, ask) if free else V["kept_for"], must="" if free else speech, gift=gift, more=more)
 
 
 def held_to(first: str, voice: Voice) -> str:
