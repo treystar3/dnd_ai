@@ -94,7 +94,7 @@ def named(block: dict, text: str) -> list[str]:
     return [called[w.removesuffix("'s")] for w in said if w.removesuffix("'s") in called]
 
 
-CALLS_YOU = re.compile(r"\b(?:my|good|well done|that's|attaboy|come on|easy|steady|sorry|thanks|thank you|right|no|yes),? (?:my |a |good |dear )*(boy|lad|son|girl|lass|lassie|sir|miss)\b(?!'s)|, (boy|lad|son|girl|lass|lassie|sir|miss)[.!?,]|\byou(?:'re| are|'d be) (?:a|the|some) (?:\w+ ){0,2}?(man|woman|boy|lad|girl|lass)\b", re.I)
+CALLS_YOU = re.compile(r"\b(?:my|good|well done|that's|attaboy|come on|easy|steady|sorry|thanks|thank you|right|no|yes),? (?:my |a |good |dear )*(boy|lad|son|girl|lass|lassie|sir|miss)\b(?!'s)|, (boy|lad|son|girl|lass|lassie|sir|miss)[.!?,]|\byou(?:['’]re| are|['’]d be|['’]ll be| will be|['’]d make|['’]ll make|['’]ve been) (?:a|the|some) (?:\w+ ){0,2}?(man|woman|boy|lad|girl|lass)\b", re.I)
 OF_ONE = re.compile(r"\b(?:someone|somebody|anyone|a person|a stranger|a beginner) (?:who|that)\b[^.!?]*?\b(?:(?P<he>he|his|him|himself)|she|hers?|herself)\b", re.I)      # (f1149) you, spoken of as anybody: "for someone who faced a troll and kept his head"
 A_SHE = {"girl", "woman", "lass", "lassie", "miss"}
 

@@ -32,6 +32,12 @@ private_actions:
   posture: [get up, get back up, get to my feet, stand up, stand back up, rise to my feet, sit back down, sit up, lie back, turn around]      # (f1136) whole
   motion: [lean, sit, stand, walk, run, sprint, jog, climb, swing, jump, leap, crawl, duck, swim, wade, kneel, step]
   manner: [carefully, closely, quietly, intently, briefly, slowly, slightly, again, once, twice]
+  # (f1169) what is done to nothing but oneself: a word of doing, then only one's own body and what is worn on it, what comes off them, and small words
+  own: [hair, ribs, neck, throat, ear, ears, chest, belly, stomach, side, sides, hip, hips, knee, knees, leg, legs, foot, feet, toes, heel, heels, elbow, elbows, wrist, wrists, knuckles, tongue, teeth, beard, fringe, plait, braid, fist, fists,
+        shirt, sleeve, sleeves, collar, cuff, cuffs, trousers, skirt, skirts, apron, hem, buttons, button, laces, boot, boots, shoe, shoes, sock, socks, hat, cap, scarf, breath, breaths]
+  comes_off: [dirt, dust, mud, sweat, grit, crumbs, blood, leaves, tears]
+  small: [a, an, the, my, of, "off", "on", "out", up, down, in, into, onto, over, under, across, against, around, round, behind, between, back, with, from, away, both, one, each, bit, little, few, some, good, long, deep, inside, outside, top, end, loose, tight, very, so, by, together, apart, open, closed, shut, straight]
+  not_own: [find, get, search, heal, cure, mend, sew, stitch, bandage, bind, treat, cut, break, burn, stab, slash, slit, tear, rip, pierce, lose, sell, trade, give, hand, buy, grow, enchant, bless, hide, stuff, fill, equip, wield]      # what that would make, cost or change is the ruling's to say
   quality: [distant, near, faint, loud, soft, quiet, rough, smooth, far, tall, low, upper, lower]
 
 # (c201) Only a present physical method on the nominated patient can reach the portable object's writer.

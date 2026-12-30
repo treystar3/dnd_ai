@@ -38,6 +38,21 @@ def private_action(text, targets, rules, *, self_only=False):
     return " and ".join(moments) if all(moments) else ""
 
 
+def _of_oneself(action, rules, named):
+    """(f1169) Something done to one's own body or what is worn on it and to nothing else: "take my hair down", "wipe my mouth on the inside of my shirt".
+    Every word of it but the first is known, and one of them is one's own, so it says nothing of the world; "to her" may end it. "" for any other."""
+    verb, *rest = re.sub(r"\bme(?= (?:[a-z]+ )?(?:%s)\b)" % "|".join(mine := sorted({*rules["own"], *improv_material._body_words("body")})), "my", action).split()
+    words = " ".join(rest)
+    words = re.sub(rf"(?:^| )(?:to|at|towards) (?:her|him|them{'|' + named if named else ''})$", "", words)
+    known = {*mine, *rules["comes_off"], *rules["small"], *rules["manner"], *improv_material._body_words("manner")}
+    breath = re.search(r"\b(?:a|some) (?:[a-z]+ )*breaths?$", words)
+    if verb in rules["not_own"] and not (verb == "get" and set(words.split()) & {*rules["comes_off"]}) or not (breath or re.search(rf"\bmy (?:[a-z]+ ){{0,2}}(?:{'|'.join(mine)})\b", words)):
+        return ""
+    if not all(w in known or re.fullmatch(r"[a-z]+ly", w) for w in words.split()):
+        return ""
+    return re.sub(r"\bmy\b", "your", " ".join((verb, *rest))).replace(" me ", " your ") if rest else ""
+
+
 def _moment(action, rules, named, argument, self_only):
     if gesture := improv_material._body_motion("i " + action):
         return gesture
@@ -47,6 +62,8 @@ def _moment(action, rules, named, argument, self_only):
             return action
     if verb in rules["gesture"] and (mine := re.fullmatch(r"my ([a-z]+)(?: (?:out|a little|a bit))?", rest)) and mine[1] in {*improv_material._body_words("body"), "leg", "legs"}:
         return action
+    if done := _of_oneself(action, rules, named):
+        return done
     if named and (sense := re.fullmatch(rf"(?:hold|press|put|place) my (ear|eye) (?:to|at|against) "
                                         rf"(?:the |a |an )?(?:[a-z]+ )?(?:{named})", action)):
         return "" if self_only else ("listen" if sense[1] == "ear" else "look closely")

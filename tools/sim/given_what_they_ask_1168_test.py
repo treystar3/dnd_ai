@@ -46,6 +46,7 @@ for words, want in (("I have a name for my kid too. I just don't get to see her 
                     ("My brother would hate this.", ""), ("Good work, kid.", ""), ("I never had kids.", ""), ("She's lucky to have a father like you.", ""), ("Is your mother well?", "")):
     got = authored.own_kin(HER, words)
     check(f"4. nobody is hers that nothing written of her holds: {words}", bool(got) == bool(want) and (not want or f" {want} " in got[0]), got)
+check("...nor are you a man by what you will be", authored.miscalled(HER, "A big day for her. You’ll be a fine man to walk her to it.") != [] and authored.miscalled(HER, "You'll be a big help.") == [])
 check("...and nobody the world made is held to it", not authored.own_kin("nobody", "My mother was a washerwoman."))
 g.close()
 m.finish()
