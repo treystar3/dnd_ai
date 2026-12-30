@@ -286,5 +286,31 @@ tells("paid for, when it was a gift", "You paid for that lamp fair and square.",
 tells("delivered, when it was not", "The barley made it to the mill, I saw to it myself.", refused("deliver", "bring the barley to the mill"), "contradicts", "step", speaker="Tom Reed")
 clear("not delivered yet", "The barley has not made it to the mill.", refused("deliver", "bring the barley to the mill"), speaker="Tom Reed")
 
+# ---- (f1212) the other ways a passage tells it: coin by the purse and the price, a thing by who has it now, a death by its last sign
+tells("coin told by the purse", "You step back into the street with a purse that is noticeably lighter.", record(), "unbacked", "coin")
+tells("the bill settled", "With the bill settled, you climb the stairs.", record(), "unbacked", "coin")
+clear("a bill still open", "The bill is still to be settled in the morning.", record())
+clear("a coin nobody dropped", "A coin glints between the planks of the pier.", record())
+tells("tied onto you", "The boatman ties a red scarf around your neck.", record(), "unbacked", "item")
+tells("walked off with", "You walk away with a new kettle under your arm.", record(), "unbacked", "item")
+clear("what somebody else wears", "The boatman ties a red scarf around his own neck.", record())
+tells("a thing of two looks, tossed", "Tom Reed lifts a dull, dented lantern from the shelf. He tosses it to you.", record(), "unbacked", "item")
+two = [("the first jackal", "standing"), ("the second jackal", "standing")]
+tells("a death by its last sign", "The first jackal breathes no more.", record(foes=two), "contradicts", "creature")
+tells("two of them running", "The jackals scatter into the reeds.", record(foes=two), "contradicts", "creature")
+clear("hurt and still up", "The first jackal limps back a pace, breathing hard.", record(foes=two))
+tells("taken in chains", "The watch leads the poacher away in irons.", record(foes=[("the poacher", "standing")]), "contradicts", "creature")
+tells("the only one, of two", "The lone jackal watches you from the bank.", record(foes=two), "contradicts", "count")
+tells("a pair, of three", "A pair of wooden stools stands by the hearth.", record(scene=three), "contradicts", "count")
+tells("the yielded one, slain", "Where the poacher knelt in surrender there is only a lifeless heap.", {**record(foes=[("the poacher", "yielded")]),
+      "rows": [{"kind": "happened", "say": "The player spares the poacher, who had yielded; the poacher goes off alive."}]}, "contradicts", "creature")
+tells("seen by nobody, when it failed", "The clerk never looks up as you slip behind the shelves.", failed("sneak past the clerk"), "contradicts", "step")
+clear("caught at it", "The clerk looks up at once, and you stop where you are.", failed("sneak past the clerk"))
+tells("the far bank, when it failed", "You stand on the far bank, wringing out your sleeves.", failed("swim across the mill race"), "contradicts", "step")
+tells("the prize of a failed errand", "You carry a jug of milk taken from the dairy.", failed("get milk from the dairy"), "contradicts", "step")
+offer = {**record(pack=["lantern", "rope"]), "rows": [{"kind": "not_done", "say": "Tom Reed has been offered the lantern for 4 copper. Nothing has changed hands."}]}
+tells("an open offer told as closed", "Tom Reed nods. He gathers up the lot and turns to his shelves.", offer, "contradicts", "item")
+clear("an open offer looked at", "Tom Reed gathers up the lot, frowns, and pushes them back to you.", offer)
+
 print(f"\n{len(bad)} failed" if bad else "\nall passed")
 sys.exit(1 if bad else 0)
