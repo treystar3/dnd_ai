@@ -113,9 +113,9 @@ done_here:
   ends: [move, explore, delve, leave_dungeon, round, aftermath]      # what was done before one of these is left behind
   hidden_checks: [stealth, deception]      # a line read as a try at not being seen
   # words with which a line is hidden or only thought. When in doubt it is left out: she then knows only what is said to her, as before
-  unseen: [secretly, "in secret", secret, sneak, sneakily, hide, hiding, hidden, quietly, silently, "under my breath", "unseen", "unnoticed", conceal, stash, palm, pocket, slip, slyly, discreetly, steal, swipe, pinch,
+  unseen: [secretly, "in secret", secret, sneak, sneakily, "(?:i|we|to|and|then) hide", hiding, hidden, quietly, silently, "under my breath", "unseen", "unnoticed", conceal, stash, palm, pocket, slip, slyly, discreetly, steal, swipe, pinch,
            "behind (?:her|his|their|{them}(?:'s)?) back", "back is turned", "back's turned", "(?:not|n't|nobody|no one|no-one|nobody's|no one's|isnt|arent) (?:is |are )?(?:looking|watching|about|around)", "(?:can't|cannot|cant|won't|wont|doesn't|doesnt|don't|dont) (?:see|notice|know)",
-           "(?:before|without|so) (?:she|he|they|her|him|them|anyone|anybody|{them}) (?:sees?|seeing|notices?|noticing|knows?|knowing|can)", "out of (?:her|his|their) sight", whisper, mutter,
+           "(?:before|without|so) (?:she|he|they|her|him|them|anyone|anybody|{them}) (?:sees?|seeing|notices?|noticing|knows?|knowing|can)", "(?:look|looks|looking|turns?|turned) away", "out of (?:her|his|their) sight", whisper, mutter,
            think, thinking, thought, wonder, remember, imagine, pretend, wish, hope, decide, curse, trust, pray, swear to, "in my head", "in my mind", "to myself"]
   told: "What the one you are speaking with has lately done here, or tried to do, in front of you, in their own words, the last of it last: {lines}. You saw it, and nothing more of it than this."
   voiced: "What you last did here, or tried to do, in front of them, in your own words: {lines}."

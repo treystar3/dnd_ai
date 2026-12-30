@@ -563,6 +563,16 @@ def fell(ws, actor_id: str, j, degree: str) -> str:
             f"and come away {body.word(took)}. Show the landing as that hard, never softer.")
 
 
+def _done_to(ws, npc_id: str, text) -> bool:
+    """(f1166) Whether a deed was done to a person with a voice of their own, for how fond they are to move by it: the line names them, or says her or him.
+    True of anybody else, and where the line is not known."""
+    from npc import authored
+    n = ws.npc_by_id(npc_id)
+    if not text or n is None or not authored.own_of(npc_id):
+        return True
+    return bool(re.search(rf"\b(?:{'|'.join(map(re.escape, [*n.name.lower().split(), *A['earned_by']]))})\b", text.lower()))
+
+
 def _chain(ws, actor_id: str, T, r, *, source=None) -> tuple[list, list]:
     from engine import act_object_scope, entities, features, situation_parts, targets, world_improv
     store, world = ws.store, ws.world
@@ -605,6 +615,8 @@ def _chain(ws, actor_id: str, T, r, *, source=None) -> tuple[list, list]:
             why = "a companion is moved by their own story, never by a ruling"
         elif t.kind == "person" and not t.code.startswith("s") and ch.becomes not in A["outside_situation"]:
             why = "one outside a situation is moved only in what they believe and how they feel"
+        elif t.kind == "person" and not t.code.startswith("s") and ch.becomes in A["earned"] and not _done_to(ws, t.ref, source):
+            why = "it was not done to them"
         elif t.kind == "object":
             e = store.load_entity(t.ref)
             was = now.get(t.ref, e.state if e is not None else "")
@@ -697,6 +709,8 @@ def problems() -> list[str]:
     bad += [f"act.yaml carried_goods: '{g}' is no good of goods.yaml" for g in A.get("carried_goods") or () if g not in inv.GOODS]
     from engine import situation_parts
     words = set(situation_parts.S["rulings"]["changes"])
+    if not (isinstance(A.get("earned"), list) and set(A["earned"]) <= words and isinstance(A.get("earned_by"), list) and all(isinstance(w, str) for w in A["earned_by"])):
+        bad.append("act.yaml earned and earned_by: lists, the first of words of changes.yaml")
     if not (isinstance(A.get("outside_situation"), list) and set(A["outside_situation"]) <= words):
         bad.append("act.yaml outside_situation: needs a list of the situation ruling's words")
     P_ = A.get("pending") or {}

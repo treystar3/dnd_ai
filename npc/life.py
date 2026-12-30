@@ -583,9 +583,11 @@ def converse(
     step, seen = apply_answer(npc, store, reply.answers(who)[0], who, player_text, reply.intent, reply.told_own_name, reply.speech, said, face=face,
                               earlier=[words for h, words in convo if h == "Stranger"])
     now_told = told_in(voice, reply)
-    seen.told = list(dict.fromkeys([*seen.told, *now_told]))
-    seen.drew = list(dict.fromkeys([*seen.drew, *(i for i in now_told if i != voice.brings[0] or i in voice.asked)]))      # (f1123) not what they brought up
+    from engine.convo import is_question
     from npc import authored, voiced
+    seen.told = list(dict.fromkeys([*seen.told, *now_told]))
+    asks = is_question(authored.uncalled(player_text, npc.name))      # (f1166) what they asked for, and neither what was told beside it nor what a word that asks nothing brought out
+    seen.drew = list(dict.fromkeys([*seen.drew, *(i for i in now_told if asks and (i in voice.asked or i in reply.reveals and i != voice.brings[0]))]))      # (f1123) not what they brought up
     if authored.written_as(npc.id)[0] and (aloud := voiced.aloud(player_text if said is None else said, player_text, npc.name)):      # (f1145) to be spoken of again, later that day
         seen.lines = [*seen.lines, aloud][-int(voiced.V["unasked"]["keeps_lines"]):]
     store.save_npc(npc)
@@ -701,7 +703,7 @@ def apply_answer(npc: NPC, store: CampaignStore, ans, who: str, words: str, inte
         regard.own(npc, who).name_known = True
     heard = words if said is None else said                 # (f825) a claim is the player's only in the words said aloud
     claimed = (ans.learned_name or "").strip()
-    if claimed and claimed.lower() in (heard or "").lower():
+    if len(claimed) > 1 and re.search(rf"(?<!\w){re.escape(claimed.lower())}(?!\w)", (heard or "").lower()):      # (f1166) a letter of a guessing game is no name
         seen.knows_as, seen.knows_as_source = claimed, "self"
         from engine import memory                            # (f482) what they were told, by whom: a claim, never a fact
         memory.keep(npc, f"{{them}} told me their name is {claimed}.", day=clock.day(store.meta.minutes), turn=store.meta.turn, kind="told",

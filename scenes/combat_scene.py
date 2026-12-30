@@ -34,7 +34,7 @@ _CLEAR = rf"(?:(?:{_SAID['before']})\s+)*(?:{_SAID['clear_so']}|{_SAID['clear']}
 CLEAR = re.compile(_CLEAR)                                    # (f1130) a clause of a line
 CLEAR_AND = re.compile(rf"{_CLEAR}\s+(?:{_SAID['goes_on']}|{_SAID['clear_so']}|{_SAID['clear']})\b.*|(?:(?:{_SAID['before']})\s+)*(?:{_SAID['goes_on']})\b.*\s(?:{_SAID['clear_so']})(?:\s+(?:{_SAID['after']}))*")      # (f1142) run together
 I_AM = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*{combat.RULES['how_i_am']}")
-I_ACT, AT_IT = re.compile(combat.RULES["how_i_act"]), re.compile(combat.RULES["at_it"])
+I_ACT, AT_IT, NOT_CLEAR = (re.compile(combat.RULES[k]) for k in ("how_i_act", "at_it", "not_clear"))
 UNSURE = re.compile(rf"\b(?:{_SAID['unsure']})\b")
 A_HAND = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?:{_SAID['hand']})[\s,.!?]*")
 ASKS_ONLY = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?!(?:{_SAID['asks_not']})\s+(?:just\s+)?(?:{_SAID['blows']})\b(?!.*\b(?:you|yourself|and)\b))(?:{_SAID['asks']})(?![\w'])[^.,;!?]*[.!?\s]*")              # (f1131) a whole line
@@ -85,7 +85,9 @@ def untold_falls(text: str, story: list[str]) -> list[str]:
     in a sentence that is of a foe."""
     falls = [f"{s.rstrip('.')}." for s in (TAG_N.sub("", x).strip() for x in story) if s.endswith(combat.RULES["falls"])]
     foe = "|".join(re.escape(w) for w in [*combat.RULES["beast_words"], *(w.lower() for s in falls for w in s[:-len(combat.RULES["falls"]) - 1].split() if w.lower() != "the")])
-    told = any(re.search(rf"\b(?:{foe}|it|its|body|bodies)\b", s, re.I) and re.search(rf"\b(?:{'|'.join(combat.RULES['fallen'])})", s, re.I) for s in re.split(r"(?<=[.!?])\s", text))
+    fell = rf"\b(?:{'|'.join(combat.RULES['fallen'])})"
+    of_you = rf"\b(?:{combat.RULES['fells_you']})\b[^,;.!?]*|\byou(?:r \w+)? (?:\w+ )?{fell}\w*[^,;.!?]*"         # (f1166) you go down, and not the beast
+    told = any(re.search(rf"\b(?:{foe}|it|its|body|bodies)\b", s, re.I) and re.search(fell, re.sub(of_you, "", s, flags=re.I), re.I) for s in re.split(r"(?<=[.!?])\s", text))
     return [] if told else falls
 
 
@@ -1246,7 +1248,7 @@ class CombatScene:
         if f.mentor_troll and not f.mentor_struck and who == getattr(self.ws, "acting", "") and (me := (self.fighter_in(who) or (None, None))[1]):      # (f1158) said once, it need not be said again, till they go back in
             if intent.kind not in ("attack", "ability", "talk") and intent.move != "closer" and self.says_clear(text):
                 f.mentor_clear += [me.id] if me.id not in f.mentor_clear else []
-            elif intent.kind not in ("defend", "talk", "item", "flee") and intent.move != "back" or self.close_to_it(text):
+            elif intent.kind not in ("defend", "talk", "item", "flee", "move") and intent.move != "back" or self.close_to_it(text) or any(NOT_CLEAR.search(c) for c in self.unnamed_clauses(text)):
                 f.mentor_clear[:] = [x for x in f.mentor_clear if x != me.id]
         if self.heard_by(intent, text, who):
             self.stand_clear(text, who, had)
@@ -1267,6 +1269,8 @@ class CombatScene:
             return
         if self.refusal(intent, text):
             return
+        if intent.kind == "move" and intent.move != "back" and (me := (self.fighter_in(who) or (None, None))[1]):      # (f1166) a step that came to nothing takes nothing back
+            f.mentor_clear[:] = [x for x in f.mentor_clear if x != me.id or self.says_clear(text)]
         self.fought(self.aim(intent, text), text, who, fighter)
 
     def fought(self, intent, text: str, who: str, fighter: str = "") -> None:

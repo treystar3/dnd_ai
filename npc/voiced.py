@@ -426,6 +426,8 @@ def misses(npc, text: str, gift: str, given: str, known_, tells: list[str], hand
         out.append(A["retells"].format(what=m[0]))
     if m := _lands().search(done):
         out.append(A["lands"].format(what=m[0]))
+    if m := re.search(V["for_you"], done, re.I):
+        out.append(A["for_you"].format(what=m[0]))
     if untold := misses_shown(text):
         out.append(A["retells"].format(what=", ".join(untold)))
     if stranger := truth.coined(done, given, set(known_) | set(re.findall(r"\w+", npc.name.lower()))):
@@ -604,7 +606,7 @@ def problems(D: dict | None = None) -> list[str]:
         for k, slots in {"reads": ["kinds", "needs"], "speech": ["kinds"], "said": ["said"], "must_say": ["said"], "must_do": ["gift"], "move": ["move"], "system": [], "nothing": [], "only": [],
                          "kept_for": [], "free_for": [], "own_trade": ["role"], "called": ["name"]}.items():
             holds(k, D[k], *slots)
-        for k, slots in {"kept": ["said"], "gift": ["gift"], "handed": ["what"], "lands": ["what"], "tells": ["line"], "marks": [], "retells": ["what"], "judged": ["line"],
+        for k, slots in {"kept": ["said"], "gift": ["gift"], "handed": ["what"], "lands": ["what"], "for_you": ["what"], "tells": ["line"], "marks": [], "retells": ["what"], "judged": ["line"],
                          "empty": [], "unknown": ["name"], "stock": ["words"], "repeats": ["words"], "write": [], "only_do": [], "do": []}.items():
             holds(f"again.{k}", D["again"][k], *slots)
         for k, slots in {"system": ["manner"], "manner": [], "brings": [], "wrong_one": ["name", "is", "never"], "wrong_you": ["word"], "not_known": [], "asks_after": [], "not_sure": [], "asks_fact": [], "sum": [], "wrong_sum": ["sum"], "points_back": [], "thinks": [], "said_before": ["lines"], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
@@ -638,7 +640,7 @@ def problems(D: dict | None = None) -> list[str]:
         need(number(D["style"]["repeats"]) and 0 < D["style"]["repeats"] <= 1, "style.repeats: a share, above 0 and at most 1")
         need(type(D["style"]["within"]) is int and D["style"]["within"] > 0, "style.within: a whole number, above 0")
         for where, pattern in [("plain", p) for p in (*D["plain"]["whole"], *(D["plain"][k].replace("{spot}", "x") for k in ("clause", "asked", "sent")), D["plain"]["no_question"].replace("{clause}", D["plain"]["clause"]), *(p for k in kinds.values() for p in k.get("says", ())))] \
-                + [("retells", D["retells"]), ("style.stock", D["style"]["stock"])] + [("plain.new", D["plain"]["new"]), ("tag", D["tag"]), ("lands", D["lands"]), ("shown", D["shown"]), *((f"passing.{k}", D["passing"][k]) for k in ("own_place", "lets_go", "says_take")), ("plain.asserts", D["plain"]["asserts"]), ("plain.open", D["plain"]["open"].replace("{spot}", "x")), ("side_told", D["side_told"].replace("{side}", "left")), ("plain.never_asked", D["plain"]["never_asked"])] + [(t, p) for t in ("loosen", "swaps", "unslur") for p, _ in D[t]]:
+                + [("retells", D["retells"]), ("style.stock", D["style"]["stock"])] + [("plain.new", D["plain"]["new"]), ("tag", D["tag"]), ("lands", D["lands"]), ("for_you", D["for_you"]), ("shown", D["shown"]), *((f"passing.{k}", D["passing"][k]) for k in ("own_place", "lets_go", "says_take")), ("plain.asserts", D["plain"]["asserts"]), ("plain.open", D["plain"]["open"].replace("{spot}", "x")), ("side_told", D["side_told"].replace("{side}", "left")), ("plain.never_asked", D["plain"]["never_asked"])] + [(t, p) for t in ("loosen", "swaps", "unslur") for p, _ in D[t]]:
             try:
                 re.compile(pattern)
             except re.error as e:

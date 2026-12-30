@@ -584,6 +584,7 @@ goes by what you do.
 | f1163 | What somebody does beside their words never shows a blow landing on a foe: who strikes whom is the game's to decide and to tell |
 | f1164 | Asked to keep away, she stays away while you walk on, unless you say something to her or ask her along; and Ansa was already dead when they found her, said so plainly, since she told a player that Ansa was still breathing |
 | f1165 | Her name in a line only calls to her. "Goodbye, Maren." is among what may be asked of her, so any line with her name in it was near to it, and she was handed that she is in Parth some days yet |
+| f1166 | What Codex found in eight whole days: "I am not clear" takes "I am clear" back and a step that came to nothing does not; what is done while she keeps away she did not see; a letter of a guessing game is no name; only what a player asks for counts as asked; a fall of yours is not told for the troll's; wiping your mouth does not make her colder; and beside her words you do nothing you have not typed |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 

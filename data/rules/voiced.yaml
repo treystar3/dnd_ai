@@ -170,7 +170,9 @@ shown: '\b(north|south|east|west)(?:ern|ward|wards)?\b|\b(?:points?|pointing|jab
 # what an action may not do beside the words: tell something in the teller's own voice. A bare tag ("she says,") is none
 retells: '\b(?:says|saying|tells|telling|asks|asking|mutters|muttering|whispers|whispering|murmurs|murmuring|explains|explaining|admits|admitting|announces|announcing|replies|answers|promises|promising|warns|warning|claims|claiming|insists|insisting|swears|swearing|confesses|denies|denying|mentions|mentioning|hints|speaks|speaking|talks (?:about|of)|talking (?:about|of)|mouths|mouthing|recalls|agrees|offers to|calls out|adds that|adding that|lets you know|points out)\b(?!\s*(?:[,.:;!?]|$|(?:as|and|while|with|without|before)\b(?![^.!?]*\b(?:that|about|how|whether|why|where|words? of)\b)))'
 # (f1163) ...or land a blow on a foe: who strikes whom is the game's to decide, and to tell
-lands: '\b(?:sword|greatsword|blade|steel|edge|axe|knife|dagger|spear|mace|hammer|staff|arrow|fist|blow|swing|strike)\b[^.!?]*\b(?:bit(?:es?|ing)|cut(?:s|ting)?|sinks?|sinking|sank|slic\w+|slash\w+|carv\w+|crash\w+|slam\w+|smash\w+|thud\w*|plung\w+|bur(?:y|ies|ied|ying)|tear\w*|rip\w*|hack\w*|cleav\w+|driv\w+|connect\w*|land\w*|strik\w+|hit\w*|pierc\w+|stab\w*)\b[^.!?]*?\b(?:the|its|a|his|her) (?:[\w-]+ ){0,2}(?:{foe})\b'
+lands: '\b(?:sword|greatsword|blade|steel|edge|axe|knife|dagger|spear|mace|hammer|staff|arrow|fist|blow|swing|strike)\b[^.!?]*\b(?:bit(?:es?|ing)|cut(?:s|ting)?|sinks?|sinking|sank|slic\w+|slash\w+|carv\w+|crash\w+|slam\w+|smash\w+|thud\w*|plung\w+|bur(?:y|ies|ied|ying)|tear\w*|rip\w*|hack\w*|cleav\w+|driv\w+|connect\w*|land\w*|strik\w+|hit\w*|pierc\w+|stab\w*)\b[^.!?]*?\b(?:the|its|a|his|her) (?:[\w-]+ ){0,2}(?:{foe})\b|\b(?:bit(?:es?|ing)|cut(?:s|ting)?|sinks?|sinking|sank|slic\w+|slash\w+|carv\w+|crash\w+|slam\w+|smash\w+|thud\w*|plung\w+|bur(?:y|ies|ied|ying)|tear\w*|rip\w*|hack\w*|cleav\w+|driv\w+|connect\w*|land\w*|strik\w+|hit\w*|pierc\w+|stab\w*)(?: \w+){0,2} (?:her|his|their|the) (?:[\w-]+ )?(?:sword|greatsword|blade|steel|edge|axe|knife|dagger|spear|mace|hammer|staff|arrow|fist|blow|swing|strike)\b (?:\w+ ){0,2}(?:in|into|through|across|against|on|onto) (?:the|its|a|his|her) (?:[\w-]+ ){0,2}(?:{foe})\b'
+# (f1166) ...or have the stranger do what they have not done: what "you" do is typed, and the game's to tell
+for_you: '\b(?:until|till|once|after) you(?: are|''re|''ve| have)? (?:\w+ly )?(?:mov\w+|step\w*|back\w*|shift\w*|scrambl\w+|retreat\w*|get|got|gone|go|well|safe\w*|clear|behind|out of|far|nod\w*|tak\w+)\b'
 asks:
   - "what the one who is gone was called"
   - "whether the stranger has somebody with them"
@@ -236,6 +238,7 @@ again:                                 # what the second asking says
   marks: "Quotation marks stand round what they say aloud, and nowhere else."
   retells: "What they do tells nothing they said. Without this: \"{what}\"."
   lands: "No blow has landed, and here one does: \"{what}\". They do not strike it."
+  for_you: "The stranger has not done it, and here they do: \"{what}\". Leave out what they do."
   judged: "Not \"{line}\": that only judges it."
   empty: "Nothing they said would do."
   unknown: "Leave the name {name} out."

@@ -1821,7 +1821,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     op.road_permissions = road_aid_writes.Permissions()
                 if not world and self.active_deed and op.actor == mover:
                     submission, occurrence, role = self.active_deed
-                    by = [] if self.sneaking else [n.id for n in self.present if authored.own_of(n.id)]      # (f1162) who saw it done, and when
+                    by = [] if self.sneaking else [n.id for n in self.present if authored.own_of(n.id) and n.id not in self.player_of(mover).left_be]      # (f1162) who saw it done, and when
                     op.deed = dict(actor=mover, submission=submission, occurrence=occurrence, role=role, **({"before": by, "minute": self.minutes} if by else {}))
                     if not any(prior.deed_plan for prior in self.line_ops):
                         op.deed_plan = self.accepted_deeds
