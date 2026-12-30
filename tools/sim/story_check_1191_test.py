@@ -398,5 +398,21 @@ tells("led off, and still yours", "Two guards march Oswin away toward the cells.
 clear("still beside you", "Oswin glares at the guards and says nothing.", record(scene=["Oswin still stands bound beside you."]))
 tells("a lesson nobody gave", "For two hours he corrects your stance and your grip.", refused("learn", "take a lesson in the sword"), "contradicts", "step")
 
+# ---- (f1216) what somebody says they gave or were given, and what this very line offered
+drover = record(scene=["Tom Reed is a drover."])
+tells("pay nobody knows of", "I paid you nine silver for the droving.", drover, "unbacked", "coin", speaker="Tom Reed")
+tells("pay of another sum", "I paid you nine silver for the droving.", record(scene=["Tom Reed paid the player 4 silver for the droving."]), "contradicts", "coin", speaker="Tom Reed")
+clear("a price is no payment", "For the stall and the hay it is nine silver a week.", drover, speaker="Tom Reed")
+clear("a promise is no payment", "If the herd comes in whole I will have paid you nine silver by spring.", drover, speaker="Tom Reed")
+tells("a gift put to use that never came", "That rope was useful, I can tell you.", drover, "unbacked", "item", speaker="Tom Reed")
+tells("offered, and theirs already", "I have the rope now, and I thank the gods for it.", record(line="I give Tom my rope."), "unbacked", "item", speaker="Tom Reed")
+clear("offered, and not taken", "I have no use for rope, friend.", record(line="I give Tom my rope."), speaker="Tom Reed")
+tells("their work, and it was refused", "You mended the nets as well as I could.", record([{"kind": "refused", "step": "work", "what": "mend the nets with Tom Reed", "why": "there is no work"}]), "contradicts", "step", speaker="Tom Reed")
+tells("a hire refused, told as signed", "She signs her name under the others.", refused("hire", "hire Ada Finch"), "contradicts", "step")
+tells("another sum laid down", "Twelve copper pieces clatter onto the counter.", record([{"kind": "received", "amount": 30, "say": "The cook has paid the player 30 copper."}]), "contradicts", "coin")
+clear("the sum that was paid", "Thirty copper pieces clatter onto the counter.", record([{"kind": "received", "amount": 30, "say": "The cook has paid the player 30 copper."}]))
+tells("many names, and there are none", "There are plenty of names on it already.", record(scene=["The petition needs 6 names; it has none."]), "contradicts", "count", speaker="Ada Finch")
+clear("a wolf down on its belly", "The wolf collapses onto its belly, snarling.", record(foes=[("the wolf", "standing")]))
+
 print(f"\n{len(bad)} failed" if bad else "\nall passed")
 sys.exit(1 if bad else 0)
