@@ -572,10 +572,10 @@ goes by what you do.
 | f1149 | You are nobody's "he" or "she" to her by the back door either ("someone who faced a troll and kept his head"), until you have said which you are |
 | f1152 | Hurt by the troll, she asks to stop a while only of somebody who has asked about her on the way. Of anyone else she asks nothing. How often she caught you is no tally past a few ("again and again"), and her hands do not go on shaking for hours |
 | f1153 | A second reading of a line may change what is done, and never the words said: she hears what you typed, as anyone does |
-| f1154 | A small thing that comes to nothing does not end a sitting. "Can we just stay here a bit", said to anyone, begins one unless they turn it down |
+| f1154 | A small thing that comes to nothing does not end a sitting. "Can we just stay here a bit", asked of anyone, begins one when they do not turn it down; "sit down" by itself asks nobody |
 | f1155 | Of drafts as good, the one that says what she was asked is hers. When the same words tell two things of hers, the one you asked about is the one she has told |
 | f1156 | What you said before, once it is pointed at, is with her for the next two lines as well |
-| f1157 | "I'm clear. Drink the draught" drinks it, and "I am clear" is as good as "I'm clear" |
+| f1157 | "I am clear" is as good as "I'm clear" |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 

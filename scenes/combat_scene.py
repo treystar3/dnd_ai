@@ -1050,7 +1050,7 @@ class CombatScene:
     def says_clear(self, text: str) -> bool:
         """(f1130) Whether the line tells whoever has the beast that the character is out of the way (combat.yaml said_in_a_fight), and tells of nothing else they do."""
         name = "|".join(map(re.escape, self.fight.mentor_ally.name.lower().split()))
-        clauses = [re.sub(r"^i am\b", "i'm", " ".join(re.sub(rf"\b(?:{name})\b", " ", c.lower().replace("’", "'")).split())) for c in re.split(r"[.,;:!?]+|\band\b", text)]
+        clauses = [re.sub(r"\bi am\b", "i'm", " ".join(re.sub(rf"\b(?:{name})\b", " ", c.lower().replace("’", "'")).split())) for c in re.split(r"[.,;:!?]+|\band\b", text)]
         clear = [bool(CLEAR.fullmatch(c) or CLEAR_AND.fullmatch(c) and not UNSURE.search(c)) for c in clauses]
         return any(clear) and "?" not in text and not any(re.match(r"i\b|i'", c) and not k for c, k in zip(clauses, clear))
 
@@ -1062,7 +1062,7 @@ class CombatScene:
         if who != getattr(self.ws, "acting", ""):
             return intent
         if f.mentor_troll and not f.mentor_struck:
-            clear = self.says_clear(text) and intent.kind != "item"      # (f1157) "I'm clear. Drink the draught" drinks it
+            clear = self.says_clear(text)
             if clear and f.waits_on_word:
                 return intent.model_copy(update={"kind": "talk", "target": f.mentor_ally.id, "approach": ""})
             if clear or intent.kind == "flee" and (f.waits_on_word or intent.move == "back"):      # (f1057) held, it is not after them: to run from it is to get out of the way

@@ -9,7 +9,7 @@ from pathlib import Path
 from core import yamlio
 
 R = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "rules" / "company.yaml").read_text(encoding="utf-8"))
-WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_less", "asks_with", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes", "hushes_alone", "courtesies", "stays_on", "sits_on", "lets", "apart", "warned", "hush_after", "hush_with", "not_now", "turns_down")
+WORDS = ("keeps", "rises", "stays", "joins", "between", "beside", "opening", "going", "quiet", "asks", "asks_less", "asks_with", "asks_after", "accepts", "small", "names", "refuses", "minds", "hushes", "hushes_alone", "courtesies", "stays_on", "sits_on", "lets", "apart", "warned", "hush_after", "hush_with", "not_now")
 QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']+[.!?,]'")
 CLAUSE = re.compile(r"[;:,]|\s+(?:and then|then|and|but)\s+")
 SENTENCE = re.compile(r"[^.;!?]+[.;!?]*")
@@ -53,7 +53,7 @@ HEADS = re.compile(R["heads"])
 TO_TOWN = re.compile(R["to_town"])
 TO_ELSE, TO_TOWN_FOR, NOT_GOING = (re.compile(R[k]) for k in ("to_else", "to_town_for", "not_going"))
 NOT_NOW = re.compile(rf"(?<![\w'])(?:{_alt('not_now')})(?![\w'])")
-TURNS_DOWN = re.compile(rf"(?:{_alt('turns_down')})(?![\w'])")
+INVITES, TURNS_DOWN, TURNS_OFF = (re.compile(rf"(?<![\w'])(?:{'|'.join(R[k])})(?![\w'])") for k in ("invites", "turns_down", "turns_off"))
 REFUSES = re.compile(rf"\b(?:{_alt('refuses')})\b")
 
 
@@ -211,10 +211,17 @@ def takes_up(line: str, words: str = "", forms=()) -> bool:
     return stays(line) or bool(ACCEPTS.search(low)) and not rest
 
 
+def invites(line: str) -> str:
+    """(f1154) What in a character's own line asks somebody to stay a while with them ("can we just stay here a bit"); "" when it asks nobody, or
+    only that they sit down themselves ("You should rest", "will you wait here a while")."""
+    found = asked(line)
+    return found if found and INVITES.search(found) else ""
+
+
 def turned_down(words: str, asked_so: str) -> bool:
     """(f1154) Whether what somebody said to being asked to stay a while turns it down. Asked if they mind, a no is a yes."""
-    low = " ".join(re.sub(r"[^\w' ]+", " ", _low(words)).split())
-    return bool(low) and bool((OBJECTS.fullmatch if MINDING.search(_low(asked_so)) else TURNS_DOWN.match)(low))
+    low, minding = " ".join(re.sub(r"[^\w' ]+", " ", _low(words)).split()), bool(MINDING.search(_low(asked_so)))
+    return bool(TURNS_OFF.search(low) or (re.match(r"(?:yes|yeah|aye) i do\b|i do\b", low) if minding else TURNS_DOWN.match(low)))
 
 
 def heads_off(line: str) -> str | None:
@@ -243,7 +250,7 @@ def to_town(words: str) -> bool:
 def problems(rules: dict) -> list[str]:
     """What is wrong with company.yaml."""
     out = [f"company.yaml {k}: needs its words" for k in WORDS if not (isinstance(rules.get(k), list) and rules[k] and all(isinstance(w, str) and w.strip() for w in rules[k]))]
-    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with") for p in rules.get(k) or ()), *((k, rules.get(k) or "(") for k in ("asks_length", "heads", "to_town", "to_else", "to_town_for", "not_going"))]:
+    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with", "invites", "turns_down", "turns_off") for p in rules.get(k) or ()), *((k, rules.get(k) or "(") for k in ("asks_length", "heads", "to_town", "to_else", "to_town_for", "not_going"))]:
         try:
             re.compile(str(pattern))
         except re.error as e:

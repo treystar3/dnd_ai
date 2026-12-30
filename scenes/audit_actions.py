@@ -194,11 +194,12 @@ class AuditActions:
             kinds = ", ".join(s.get("kind", "?") if isinstance(s, dict) else s.kind for s in (raw_plan or plan))
             res.status, res.reason = "failed", f"{ia.LONE_LOOK}: the line was first read as {kinds}, and the second reading kept none of it"
             told = "; ".join(ia.problems(ia.fix(plan), sit)) or UNSURE_WHY       # (f843) the step that could not happen; never the verdict on the first plan
+        if res.status == "changed":
+            ia.own_words(text, plan, res.plan)
         self.log_turn(text, sit, raw_plan, res, time.perf_counter() - start)
         if res.dropped:
             console.debug(f"audit dropped its own unasked additions: {'; '.join(res.dropped)}")    # (f707)
         if res.status == "changed":
-            ia.own_words(text, plan, res.plan)
             console.debug(f"audit changed the plan: {res.verdict or res.reason}")
         if res.status == "repeated":
             console.debug(f"audit said no and the second reading repeated the plan: {res.verdict}")

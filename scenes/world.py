@@ -3623,7 +3623,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     if not degree:
                         return  # (c210) A held or refused selection spends nothing through the generic action tail.
                 else:
-                    asked = self.asked_to_stay(answered=True)
+                    asked, self.answered_with = self.asked_to_stay(answered=True), ""
                     getattr(self, f"on_{intent.kind}")(intent, text)
                     if intent.kind == "talk":
                         self.company_said(intent, text, asked)      # (f1092) sat down as they spoke, or said yes to staying
@@ -5527,6 +5527,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             reply.intent = "small_talk"            # someone who has just asked a question has not walked away
         if reply.intent == "leave" and npc.role in ("guild_clerk",):
             reply.intent = "small_talk"            # the clerk stays at the desk: the guild must stay reachable
+        self.answered_with = reply.intent                 # (f1154) of the talk just done: whether they said yes
         if reply.intent == "leave" and npc.id not in self.player.prisoners:
             console.narrate(f"{cap_first(npc.label(self.acting))} lets the talk end there and steps away.")        # (f325) fiction, not a system note
             npc.away_until = self.minutes + 30

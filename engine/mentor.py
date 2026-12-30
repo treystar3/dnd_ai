@@ -128,7 +128,7 @@ def seen_in(rows: list[dict], saw: dict | None) -> dict[str, str]:
     fights she saw nothing of, the last row's, which asks nothing."""
     seen = noticing.words(saw) if saw else {}
     row = next(r for r in rows if unasked.holds(r, seen))
-    figures = {"times": times(seen.get("downs", 0)), "killed_with": seen.get("killed_with") or "", "unused": seen.get("unused", "")}
+    figures = {"times": often(seen.get("downs", 0)), "killed_with": seen.get("killed_with") or "", "unused": seen.get("unused", "")}
     return {k: unasked.fill(v, figures) for k, v in row.items() if k != "when"}
 
 
@@ -222,10 +222,15 @@ def knows(line: str, player, seen, npc, world, minute: int, beside=None, posted=
     return own._replace(rows=(*(("", T["ails"].format(status=k, does=does[k])) for k in ails), *own.rows), stands=(*stands(player, seen, minute, true["last_day"]), *lately(true)))
 
 
+def often(n: int) -> str:
+    """(f1152) How often she caught them, as she says it: a long fight is no tally."""
+    return M["uncounted"]["text"] if n >= M["uncounted"]["from"] else times(n)
+
+
 def lately(true: dict) -> list[str]:
     """(f1094) What this character has just been through with her (mentor.yaml lately), every line of it that is `true`: her answers, whatever
     is asked, are those of somebody who was there."""
-    return [unasked.fill(r["text"], {"times": times(true.get("downs") or 0)}) for r in M["lately"] if unasked.holds(r, true)]
+    return [unasked.fill(r["text"], {"times": often(true.get("downs") or 0)}) for r in M["lately"] if unasked.holds(r, true)]
 
 
 def stands(player, seen, minute: int, last_day: bool = False) -> list[str]:
@@ -480,7 +485,7 @@ TEXTS = {"keepsake_item.name": {"animal"}, "keepsake_item.description": {"animal
          "troll.narrate_arrive": {"opening"}, **{f"troll.openings.{k}": set() for k in ("skinned", "leaving", "resting", "searching")},
          **{f"troll_combat.{k}": set() for k in ("how", "hurt_narrate", "held_narrate", "strike_narrate", "shove_narrate")},
          **{f"letter.{k}": set() for k in ("found", "item.name", "item.description")}}                    # (f1058) what it says is npc/letters.py's to check
-COUNTS = {"": ("fresh",), "stays": ("met", "done"), "troll_combat": ("waits", "takes")}                                 # days, rounds, and a share of her health
+COUNTS = {"": ("fresh",), "uncounted": ("from",), "stays": ("met", "done"), "troll_combat": ("waits", "takes")}                                 # days, rounds, and a share of her health
 
 
 def problems(D: dict) -> list[str]:

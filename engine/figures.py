@@ -18,8 +18,7 @@ def in_words(n: int) -> str:
 
 
 def times(n: int) -> str:
-    """How often, as somebody says it: (f1152) past a few, nobody has counted."""
-    return {1: "once", 2: "twice"}.get(n) or (f"{in_words(n)} times" if n <= 4 else "again and again")
+    return {1: "once", 2: "twice"}.get(n) or f"{in_words(n)} times"
 
 
 TEENS = {"thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19}

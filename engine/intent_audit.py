@@ -388,6 +388,8 @@ def own_words(text: str, first: list, second: list) -> None:
     if len(was) != 1 or len(now) != 1 or was[0].target != now[0].target or len(second) > len(first):
         return
     typed = lambda s: bool(plain(s.speech)) and plain(s.speech) in line
+    if plain(was[0].speech) != line and len(plain(was[0].speech).split()) < len(plain(now[0].speech).split()) and plain(was[0].speech):
+        return                                             # the second heard more of the line than the first did
     if typed(was[0]) and not typed(now[0]) or not plain(was[0].speech) and len(first) == len(second) == 1 and not typed(now[0]):
         now[0].speech = was[0].speech
 

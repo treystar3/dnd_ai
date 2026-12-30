@@ -32,6 +32,7 @@ stands:
 
 # (f1094) What this character has just been through with her, told her at every answer while it is `fresh` (minutes since the troll fell): each that is true.
 fresh: 360
+uncounted: {from: 5, text: "again and again"}      # (f1152) as often as this, she has stopped counting how many times she caught them
 lately:
   - {when: {stage: harvest, downs: yes}, text: "The wolves had you down {times}, and she caught the blow each time."}
   - {when: {stage: harvest, downs: no, touched: hardly}, text: "The wolves hardly touched you."}
@@ -638,7 +639,7 @@ npc:
     - {id: mistaken, when: {stage: met}, text: "She took you for one of her own two because you walked as if you had somewhere to be, and nobody in Parth does.",
        says: "You walked like you had somewhere to be. Nobody here does. That should have told me, Dov's never walked like that in his life.",
        asked: ["Who did you think I was?", "Who were you hoping I was?", "Who did you take me for?", "Do I know you?", "Do I look like your friends?", "Why did you wave at me?"]}
-    - {id: want, shown: [somebody else, someone else, thought you, took you, mistook you], when: {stage: [new, met]}, text: "She wants nothing of you. She took you for somebody else, and that is all it was.",
+    - {id: want, when: {stage: [new, met]}, text: "She wants nothing of you. She took you for somebody else, and that is all it was.",
        says: "Nothing. I thought you were somebody else. Now I'm just talking to you.",
        asked: ["What do you want from me?", "What do you want?", "Why did you stop me?"]}
     - {id: woke, when: {stage: [new, met, board, hunt]}, text: "The guild asks nobody who they were before, and neither does she. A name will do for the register.",
@@ -662,7 +663,7 @@ npc:
     - {id: needed, when: {stage: [harvest, done], downs: no}, text: "You say that you did not need her with the wolves. You are right, and she could not be prouder of it.",
        says: "No, you didn't. I've been grinning about it since the second wolf. Don't tell anybody, I'm supposed to be frightening.",
        asked: &alone_too ["I didn't need you.", "I could have done that alone.", "I didn't need your help."]}
-    - {id: needed_caught, shown: [you did, caught, a bit, a little], when: {stage: [harvest, done], downs: yes}, text: "You did need her with the wolves, a little: they had you down, and she caught the blow. She says so, and minds it not at all, for that is what she was there for. The rest of it was yours.",
+    - {id: needed_caught, when: {stage: [harvest, done], downs: yes}, text: "You did need her with the wolves, a little: they had you down, and she caught the blow. She says so, and minds it not at all, for that is what she was there for. The rest of it was yours.",
        says: "A bit, you did. That's all right, it's what I was there for. The rest of it was all you.", asked: *alone_too}
     - {id: control, when: {stage: [harvest, done], touched: [some, badly]}, text: "You say that you had the fight in hand. You did, nearly the whole way, and it is the rest of it that she minds.",
        says: "You did, nearly the whole way. It's the nearly that frightens me. Sit down a minute and let me look at you. You can tell me how you had it while I do.",
@@ -752,11 +753,11 @@ npc:
        asked: ["How did you come to have her sword?", "Did she give you the sword?", "Why do you carry her sword?", "Why do you use a dead woman's sword?"]}
     - {id: taught, shown: [ansa taught, pike taught, she taught, ansa teacher, pike teacher, my teacher, both packs], text: "Ansa Pike taught her this work. Ansa came up to Maren's shoulder, made her carry both their packs for a year before she could touch the sword, and sang on the road all day, badly.",
        asked: ["Who taught you to fight?", "How did you learn this?", "Did you have a teacher?", "What was Ansa like?", "Who was Ansa Pike?", "Who was Ansa?", "Can I hold your sword?"]}
-    - {id: ansa_died, shown: [ansa died, ansa dead, she died, she dead, teacher died, teacher dead, found belt, saving belt, full belt, draught belt found], text: "Ansa Pike is dead. Maren was not there when it happened. Others found Ansa, with a full healing draught still on her belt: she had been saving it.",
+    - {id: ansa_died, shown: [ansa died, ansa dead, she died, she dead, teacher died, teacher dead, draught belt found, found belt, saving belt, saved belt, full belt, died full, dead full, died saving, dead saving, died saved, dead saved, died draught, dead draught, died flask, dead flask, died bottle, dead bottle], text: "Ansa Pike is dead. Maren was not there when it happened. Others found Ansa, with a full healing draught still on her belt: she had been saving it.",
        asked: ["What happened to Ansa?", "What happened to your teacher?", "How did she die?", "Where is your teacher now?", "Is Ansa dead?"]}
-    - {id: why_drink, shown: [found belt, saving belt, saved belt, full belt, died full, dead full, died saving, dead saving, died saved, dead saved, died draught, dead draught, died flask, dead flask, died bottle, dead bottle], text: "Ansa Pike, who taught her this work, was found dead with a full healing draught on her belt, saved for something worse. That is why Maren told you that yours was for drinking, and why she does not save things for later.",
+    - {id: why_drink, shown: [found belt, saving belt, saved belt, full belt, died full, dead full, died saving, dead saving, died saved, dead saved, died draught, dead draught, died flask, dead flask, died bottle, dead bottle, why drink, why tell, why told], text: "Ansa Pike, who taught her this work, was found dead with a full healing draught on her belt, saved for something worse. That is why Maren told you that yours was for drinking, and why she does not save things for later.",
        asked: ["Why did you give me the draught?", "Why do you tell me to drink it?", "Why do you care so much if I drink it?", "Why shouldn't I save the draught?", "Why don't you save things for later?"]}
-    - {id: misses, when: {heard: [sword, sword_hers, taught, ansa_died, why_drink]}, shown: [sings, sang, singing, miss her, miss ansa, nobody sing, her songs, her tunes, hear her, every mile, quiet miles, quiet ones], text: "She misses Ansa most on a long road, because nobody sings.",
+    - {id: misses, when: {heard: [sword, sword_hers, taught, ansa_died, why_drink]}, shown: [sings, sang, singing, miss her, miss ansa, nobody sing, her songs, her tunes, hear her], text: "She misses Ansa most on a long road, because nobody sings.",
        asked: ["Do you miss her?", "I'm sorry about Ansa.", "Were the two of you close?", "I'm sorry about your teacher."]}
     - {id: sorry_draught, shown: [counting, counted, managed, got by, did without], when: {troll: yes, had_draught: no}, text: "She got by without the draught, and is not counting.",
        asked: &sorry_for_it ["I'm sorry.", "I'm sorry I kept the draught.", "I should have given you the draught.", "Are you angry with me?", "Are you angry?"]}
@@ -837,7 +838,7 @@ npc:
     - {id: next_walk, when: {stage: hunt, place: [street, room, hall, afield]}, text: "The Greywood is half an hour's walk, northwest of Parth. She goes when you go.",
        says: "The Greywood. It's half an hour, northwest. I go when you go.",
        asked: ["What should I do now?", "Where are we going?", "How far is it?", "Which way to the wolves?"]}
-    - {id: next_look, shown: [tracks, track, prints, print, fur, palm], when: {stage: hunt, place: wood, fight: no}, text: "You are there: this is the Greywood. The wolves have still to be found: tracks where the ground is soft, fur caught on bark. A print is as wide as your palm, and wet at the edge if it is fresh. Nobody has found one yet. She has none to show you, and it is you who has to look.",
+    - {id: next_look, when: {stage: hunt, place: wood, fight: no}, text: "You are there: this is the Greywood. The wolves have still to be found: tracks where the ground is soft, fur caught on bark. A print is as wide as your palm, and wet at the edge if it is fresh. Nobody has found one yet. She has none to show you, and it is you who has to look.",
        says: "We look for them. They're in here somewhere. Tracks where the ground's soft, fur on the bark. If a print's as wide as your palm and wet at the edge, it's fresh.",
        asked: ["What should I do now?", "How do we find the wolves?", "What do tracks look like?", "Where do I look?", "How far is it?", "Are we there yet?"]}
     - {id: skin, when: {stage: [hunt, harvest]}, text: "There is not much to it: a knife, the belly first, and then you pull. She scraped hides for years, and she is not going near another.",
@@ -849,7 +850,7 @@ npc:
     - {id: next_skin, when: {stage: harvest, troll: no, fight: no}, text: "The hides are worth money once the wolves are skinned. After that it is half an hour back to Parth, and the clerk pays.",
        says: "Skin them. The hides are worth money. Then it's half an hour back to Parth, and the clerk pays you.",
        asked: ["What should I do now?", "What do I do with the dead wolves?", "Are these worth anything?", "Are we done here?", "How far is it back?"]}
-    - {id: skins_yours, shown: [are yours, they yours, it's yours, all yours, you keep, keep them, sell yourself], when: {stage: [board, hunt, harvest]}, text: "What you skin and cut off the wolves is yours. The guild pays for the wolves, and the hides and the meat you sell for yourself. It takes no share of them.",
+    - {id: skins_yours, when: {stage: [board, hunt, harvest]}, text: "What you skin and cut off the wolves is yours. The guild pays for the wolves, and the hides and the meat you sell for yourself. It takes no share of them.",
        says: "They're yours. The guild only wants the wolves dead. Hides, meat, you sell those yourself.",
        asked: ["Do I get to keep the skins?", "Who gets the hides?", "Can I sell the hides?", "Do we have to hand the skins in?"]}      # (f1144)
     - {id: troll_left, when: {stage: harvest, troll: yes}, text: "Nobody posted the troll, so nobody pays for it, and nothing of it has to go back to Parth. The contract is for the wolves.",

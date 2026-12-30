@@ -77,7 +77,7 @@ class CompanyActions:
         read = next((a.target for a in ([waits] if waits else plan) if a.target), "")
         pid, how = self.sits_with(self.acting, text, read)
         apart = company.rises(text) or company.parts(text, self.company_words(self.acting))       # (f1126) they go off by themselves
-        now = "" if how or apart else self.company_of(self.acting).get("with", "") or self.asks_to_stay(text, plan)      # (f1120) or with whom they sit already
+        now = "" if how or apart else self.company_of(self.acting).get("with", "")               # (f1120) or with whom they sit already
         if how != company.ONLY and not (not how and not apart and company.stays(text) and (pid := self.asked_to_stay()[0] or now)):
             called = waits and not how and waits.target in self.company_here(self.acting) and company.beside_somebody(text)      # by a name of the reader's own
             if waits and (with_ := waits.target if called else pid or now):
@@ -93,7 +93,7 @@ class CompanyActions:
 
     def asks_to_stay(self, text: str, plan: list) -> str:
         """(f1154) Whom the character asks in this line to stay with them a while ("can we just stay here a bit"), by id; "" when it asks nobody here."""
-        if not company.asked(text) or company.rises(text) or company.parts(text, self.company_words(self.acting)):
+        if not company.invites(text) or company.rises(text) or company.parts(text, self.company_words(self.acting)):
             return ""
         pid = next((a.target for a in plan if a.kind == "talk" and a.target), "") or self.spoken_with()[0]
         return pid if pid in self.company_here(self.acting) else ""
@@ -285,8 +285,11 @@ class CompanyActions:
         by, words = self.spoken_with()
         if self.sits_with(who, text, pid) == (pid, company.ALSO):
             self.keep_company(who, pid, quiet=False)
-        elif self.asks_to_stay(text, [intent]) == pid == by and not company.turned_down(words, text):      # (f1154) asked, and not told no
-            self.keep_company(who, pid, quiet=False)
+        elif self.asks_to_stay(text, [intent]) == pid == by and words and self.answered_with not in ("refuse", "leave", "threaten") and not company.turned_down(words, text):
+            self.keep_company(who, pid, quiet=False)                            # (f1154) asked, and not told no: what the line goes on to wait is with them
+            for step in self.plan_now or ():
+                if step.kind == "wait" and not step.target:
+                    step.target = step._beside = pid
             self.answered_by_deed(who, "wait", *(n for n in self.present if n.id == pid))
         elif asked[0] == pid and company.takes_up(self.words_said(intent, text), asked[1], self.company_here(who)[pid][0] if pid in self.company_here(who) else ()):
             said = self.words_said(intent, text)

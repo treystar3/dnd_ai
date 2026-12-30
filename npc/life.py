@@ -739,7 +739,7 @@ def told_in(voice, reply) -> list[str]:
     knew = dict(voice.know)                                  # (f1133) said in words of their own, it is told by what it is
     answers = [voice.marks[i] for i in reply.reveals if i in voice.marks]      # (f1155) the same words tell two things: it is the one they answered with
     shared = lambda ways: any(unasked.holds_it(aloud, {*ways} & {*mine}) for mine in answers)
-    return [*(i for i in own if any(unasked.told_so(aloud, x) for x in (voice.says.get(i), brought.get(i), knew.get(i)) if x)), *(i for i, ways in voice.marks.items() if unasked.holds_it(aloud, ways) and (i in reply.reveals or not shared(ways)))]
+    return [*(i for i in own if any(unasked.told_so(aloud, x) for x in (voice.says.get(i), brought.get(i), knew.get(i)) if x)), *(i for i, ways in voice.marks.items() if unasked.holds_it(aloud, ways) and (i in reply.reveals or not shared(ways) or unasked.holds_it(aloud, {*ways}.difference(*answers))))]
 
 
 def converse_many(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, convo: list[tuple[str, str]], speakers: list,
