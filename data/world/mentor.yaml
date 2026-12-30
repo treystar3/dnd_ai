@@ -273,7 +273,7 @@ day:
   - id: troll
     when: {event: fight, fight: troll}
     shape: act_words
-    happened: "A troll has come out of the trees at you. There should be no trolls in the Greywood. {who} is already stepping in front of you, drawing her sword."
+    happened: "A troll has come out of the trees at you. There should be no trolls in the Greywood. {who} is already stepping in front of you, drawing her sword. It has not reached her yet, and nobody has struck a blow."
     around: "a troll, tree trunks, her greatsword"
     mood: danger
     tells:

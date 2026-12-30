@@ -95,7 +95,7 @@ check("...and that they are clear, run together with the rest, is getting clear:
 for text in ("Maren, get away from it!", "Get out of the way, Maren!", "Out of the way!", "you hold it while i get clear", "maren you have to wait im nearly clear", "do your thing im nowhere near clear",
              "get Odly out of the way", "Swing at its leg and get clear", "Attack the troll and get out of the way"):
     check(f"5. (f1148) told to somebody else, or not yet so: {text}", not scene.says_clear(text))
-for text in ("I am clear you can hit it now", "ok i am clear hit it", "i am clear", "im clear maren hit it", "I'm out of your way maren go on", "im out of the way maren im clear", "you can hit it now, im clear", "you can hit it now im clear", "ok love I'm clear"):
+for text in ("All yours Maren, i'm out the way", "I am clear you can hit it now", "ok i am clear hit it", "i am clear", "im clear maren hit it", "I'm out of your way maren go on", "im out of the way maren im clear", "you can hit it now, im clear", "you can hit it now im clear", "ok love I'm clear"):
     check(f"5. says that they are clear: {text}", scene.says_clear(text))
 for text in ("hit it when im clear", "am I clear", "do you think im clear", "im not clear you fool", "clear the brush away", "I'm clear about what you said", "you clear the way", "is it clear", "take care im out of draughts"):
     check(f"...does not: {text}", not scene.says_clear(text))
