@@ -36,6 +36,7 @@ asked_outside: [npc_conversation, npc_decide, npc_profile, work_offer_read, dial
                 act_ruling,                                                                                  # (f594) an act's ruling
                 event_judge,                                                                                 # (f597) a situation's ruling
                 npc_voice,                                                                                   # (f1033) a reply's words as a passage; (f1054) what is said unasked
+                npc_choose,                                                                                  # (f1167) which draft of it is said
                 npc_letter,                                                                                  # (f1058) a letter somebody leaves
                 npc_remark,
                 relief_check]                                                                                # (c210) whether a line could relieve a road need
@@ -81,6 +82,7 @@ tasks:
   persona_details:          {need: optional, later: deferred, answer_tokens: 350}
   moment:                   {need: optional, later: dropped, answer_tokens: 200}
   npc_parting:              {need: optional, later: dropped, answer_tokens: 120}
+  npc_choose:               {need: optional, later: dropped, answer_tokens: 12}      # (f1167) dropped, the freshest draft is said
   npc_voice:                {need: optional, later: dropped, answer_tokens: 90}      # (f1033) dropped, the draft is shown; (f1054) the written lines are
   npc_letter:               {need: optional, later: dropped, answer_tokens: 130}     # (f1058) dropped, its lines stand as written: a first estimate, to measure
   npc_remark:               {need: optional, later: dropped, answer_tokens: 120}     # (f850) a moment passed is worse than none: never put off

@@ -2357,6 +2357,11 @@ class Extracted(BaseModel):
 _RELIEF_QUOTE_CHARS = int(((__import__("engine.roads", fromlist=["R"]).R.get("relief_check") or {}).get("quote_chars")) or 300)
 
 
+class DraftChoice(BaseModel):
+    """(f1167) Which of several drafts of one reply is the one to say, by its letter."""
+    best: Literal["A", "B", "C", "D"]
+
+
 class ReliefCheck(BaseModel):
     """(c210) Whether the player's line could relieve a road need: first the words of the line that act on it, then yes or no. The engine
     counts a yes only when the quote is a run of the line's own words (engine/road_relief.py allowed); a bad quote is a no, never a retry."""

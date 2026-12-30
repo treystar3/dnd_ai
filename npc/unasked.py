@@ -275,6 +275,16 @@ def passage(npc, moment: Moment, voice, context: dict, intent: str = "") -> str:
     return text
 
 
+def meant(reply, called: str = "") -> str:
+    """(f1167) What the reply made of the line, told to the one who said it: "The stranger wants to learn to write" is "You want to learn to write"."""
+    who = "|".join(["the stranger", *([re.escape(called)] if called else [])])
+    agrees = {"is": "are", "was": "were", "has": "have", "does": "do", "seems": "seem", "wants": "want", "asks": "ask", "needs": "need", "thinks": "think", "says": "say"}
+    text = re.sub(rf"\b(?:{who})(?:'s|’s)", "your", re.sub(r"^They\b", "The stranger", getattr(reply, "remember", "").strip()), flags=re.I)
+    text = re.sub(rf"\b(?:{who}) ({'|'.join(agrees)})\b", lambda m: f"you {agrees[m[1].lower()]}", text, flags=re.I)
+    text = re.sub(rf"\b(?:{who})\b", "you", text, flags=re.I)
+    return re.sub(r"(?:^|(?<=[.!?] ))you", "You", text)
+
+
 def answer(npc, reply, voice, context: dict) -> str:
     """(f1055) What one written in data answers: the reply decided it and picked what bears on it (`reveals`, of voice.know); its words are found in
     their own voice from that and from what was asked for outright. Of the reply's own, plain, what is handed over is each sentence with a name
@@ -305,7 +315,8 @@ def answer(npc, reply, voice, context: dict) -> str:
     asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know or reply.they_answered else U["unsaid"])
     moment = Moment(reply.heard_as, said=voice.said, bears=tuple(tells), around="; ".join(near), know=tuple(know), shape=voice.shape or tuple(() if know else U["bare"]),
                     decided=" ".join(entities.gendered(x, voice.pronoun) for x in
-                                     (U["brings"] if brings else "", asked.format(asked=voice.awaits), U["decides"].get(reply.intent, ""), unknown) if x))
+                                     (U["brings"] if brings else "", asked.format(asked=voice.awaits), U["decides"].get(reply.intent, ""), unknown,
+                                      U["takes"].format(meant=meant(reply, voice.calls)) if getattr(reply, "remember", "").strip() and not reply.they_are_clear else "") if x))
     try:
         return passage(npc, moment, voice, context, reply.intent)
     except LLMError:
@@ -327,6 +338,25 @@ def worn(passage: str, voice, npc) -> float:
     old = [r["passage"] for r in (voice.own or {}).get("exchanges", ())] + [theirs for _, theirs in voice.talk]
     seen = {p for x in old for p in pairs(voiced.level(voiced.words(x) or x))} | {p for x in npc.said for p in pairs(voiced.level(x))}
     return len(mine & seen) / len(mine) if mine else 1.0
+
+
+def chosen(drafts: list, moment: Moment, voice, npc) -> int:
+    """(f1167) Which of several drafts of an answer is said, by its place: read by the model, against what is true and the talk before. The first, when it
+    cannot be asked: they come in the order of the tables."""
+    from llm.contracts import DraftChoice
+    from llm.gateway import LLMError, generate
+    ch, letters = U["chooses"], "ABCD"
+    them = {"she": "her", "he": "him"}.get(voice.pronoun, "them")
+    fill = lambda text, **k: text.format(they=voice.pronoun, them=them, THEM=them.upper(), **k)
+    plain = lambda text: " ".join(text.split())
+    talk = "\n".join(ch["turn"].format(said=plain(said), name=voice.label, passage=plain(theirs)) for said, theirs in voice.talk[-int(ch["turns"]):] if said)
+    ask = fill(ch["ask"], true=plain(" ".join([voice.who(), *moment.know])), talk=talk or ch["none"], said=moment.said,
+               drafts="\n\n".join(f"{letter}: {plain(d[1])}" for letter, d in zip(letters, drafts)))
+    try:
+        best = letters.index(generate("npc_choose", fill(ch["system"]), ask, DraftChoice, temperature=0.1, retries=0, max_tokens=20, _quiet=True).best)
+    except LLMError:
+        return 0
+    return best if best < len(drafts) else 0
 
 
 def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[str, str]:
@@ -369,7 +399,9 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
         if not drafts:
             break
         rank = lambda d: (len(d[0]), unsaid(d[1]), worn(d[1], voice, npc))
-        better = min(drafts, key=rank)
+        better, *others = sorted(drafts, key=rank)
+        if moment.said and (even := [d for d in others if rank(d)[:2] == rank(better)[:2] and d[1] != better[1] and rank(d)[2] < U["chooses"]["stale"]]):
+            better = [better, *even][chosen([better, *even], moment, voice, npc)]
         if best is None or rank(better) <= rank(best):      # (f1125) as good but staler is no better
             best, came = better, voiced.nth(n)
         missed, text, raw = best

@@ -564,10 +564,21 @@ unasked:
   said_back: [greeting, leaving]
   open_minutes: 60
   drafts: 3                               # (f1096) how many passages are asked for at first of one written in data, the best of them shown; one where their words are given them
+  takes: "They take it so: {meant}"       # (f1167) what the reply made of the line, as it noted it, for the words to be found from
+  chooses:                                # (f1167) of drafts with as little wrong with them, the model itself reads which one is said, by what no table can tell
+    system: |-
+      Drafts of one reply in a story are put to you. Pick the one to print.
+      A reply must take what was just said to {them} in the sense it was meant, by the talk before it, and answer that. It must say nothing false: nothing about {them}, the work, what anybody wants of it, or what happened, that is not in what is TRUE or in the talk, and nothing handed over that {they} was never said to have. Of those that do both, pick the one that is kindest to the point and plainest.
+      best: the letter of the draft.
+    ask: "TRUE: {true}\n\nTHE TALK BEFORE:\n{talk}\n\nJUST SAID TO {THEM}: \"{said}\"\n\n{drafts}"
+    turn: "Stranger: \"{said}\"\n{name}: {passage}"
+    none: "(nothing yet)"
+    turns: 3                              # how many of the exchanges before it are shown
+    stale: 0.4                            # a draft with this much of its words said already is not among them while a fresher one is
   answer_chars: 120
   happened: "WHAT HAS HAPPENED: {happened}"
   left_out: "They leave out something you were told to have them say: {left}."
-  asks_after: '(?<![iu] )(?<!we )(?<!they )(?<!he )\b(?:is|are|was|were)n?.?t? there\b|\bany\b[^.!?]*\b(?:here|near|nearby|around|about|close|close by)\b|\bdo you (?:see|know of|hear|smell)\b|\bcan you (?:see|hear|smell|show)\b|^\W*show me\b|\bwhere (?:is|are|can|could|do|would)\b'
+  asks_after: '(?<![iu] )(?<!we )(?<!they )(?<!he )\b(?:is|are|was|were)n?.?t? there\b|\bany\b[^.!?]*\b(?:here|near|nearby|around|about|close|close by)\b|\bdo you (?:see|know of|hear|smell)\b|\bcan you (?:see|hear|smell)\b(?! me\b)|\bcan you show\b(?! (?:me |us )?how\b)|^\W*show me\b(?! how\b)|\bwhere (?:is|are|can|could|do|would)\b'
   not_known: "What you ask after, when KNOW does not hold it, they have not seen and do not know of, and they say so. What is theirs to say, of themselves and their own people, they say as themselves."
   asks_fact: '\bhow (?:much|many|far|long|big|deep)\b|\b(?:do|does|did|must|should) (?:we|i|they|it|the \w+) (?:have|need|get)\b|\bwhat (?:do|does|did|would|will) [^.!?]*\b(?:cost|pay|get|go for|sell for)\b'
   not_sure: "What you ask, when KNOW does not hold it, they do not know, and they say so. What is theirs to say, of themselves and their own people, they say as themselves."

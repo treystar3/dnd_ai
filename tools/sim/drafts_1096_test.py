@@ -27,7 +27,15 @@ def check(n, ok, x=""):
 ASKED, COMES = [], []
 
 
+CHOICE = []                                                      # (f1167) what the reading of the drafts answers, and what it was asked
+
+
 def generate(task, system, ask, schema, **k):
+    if task == "npc_choose":
+        CHOICE.append(system + "\n" + ask)
+        if not CHOICE[0]:
+            raise LLMError("the model server cannot be reached")
+        return schema(best=CHOICE[0])
     ASKED.append(ask)
     text = COMES.pop(0) if COMES else None
     if text is None:
@@ -68,8 +76,25 @@ slots = {"who": "Maren", "left_things": "", "times": ""}
 check("...which a row says by keeping her lines from the call, or not", unasked.moment(fight, slots).worded and not unasked.moment(dead, slots).worded)
 check("3. fresh words are worn by nothing, her own said again wholly", unasked.worn('"Turnips, mostly."', voice(), npc) == 0 and unasked.worn('"I like being asked."', voice(), npc) == 1
       and unasked.worn("She nods.", voice(), npc) == 1)
+ANSWER = unasked.Moment("asks_them", said="what happened to her?", know=("Ansa was dead when others found her.",), shape=("words_act",))
+TRUE, FALSE = '"She died. They found her." Maren puts the wood down.', '"They said she was breathing still." Maren looks at the wood.'
+
+
+def picks(letter, *comes, of=ANSWER, **k):
+    CHOICE[:] = [letter]
+    return said(*comes, of=of, **k), CHOICE[1:]
+
+
+got, asked = picks("B", FALSE, TRUE, FALSE, talk=[("whose sword is that", '"Ansa Pike\'s."')])
+check("4. (f1167) of drafts as good, an answer is the one the reading of them picks", len(asked) == 1 and got == asked[0].split("\n\nB: ")[1].strip(), (got, asked))
+check("...which is shown what is true, the talk before and what was said", all(x in asked[0] for x in ("Ansa was dead when others found her.", "whose sword is that", 'JUST SAID TO HER: "what happened to her?"', "said to her in the sense")), asked)
+check("...the freshest, when it cannot be asked", picks("", FALSE, TRUE, TRUE)[0] in (TRUE, FALSE) and len(ASKED) == 3)
+check("...a letter that no draft has is the first", picks("D", FALSE, TRUE, TRUE)[0] in (TRUE, FALSE))
+check("...a draft with something wrong is not put to it", all('"What." Maren hands you an iron key.' not in x for x in picks("A", FALSE, TRUE, WORSE)[1]))
+check("...nor is one that is all said before", all("I like being asked" not in x for x in picks("A", FALSE, TRUE, '"I like being asked." Maren sits.')[1]))
+check("...what nobody asked for is chosen as it was, and one draft is nothing to choose from", picks("B", *THREE, of=IT)[1] == [] and picks("B", TRUE, TRUE, TRUE)[1] == [])
 D = copy.deepcopy(voiced.V)
 D["unasked"]["drafts"] = 0
-check("4. the number of drafts is one of the table's", data_check.check() == [] and any("drafts" in x for x in voiced.problems(D)), voiced.problems(D))
+check("5. the number of drafts is one of the table's", data_check.check() == [] and any("drafts" in x for x in voiced.problems(D)), voiced.problems(D))
 print(f"\n{'FAILED: ' + str(len(BAD)) if BAD else 'ALL PASS'}", file=sys.__stdout__)
 sys.exit(1 if BAD else 0)

@@ -24,6 +24,8 @@ def check(n, ok, x=""):
 
 
 def generate(task, system, ask, schema, **k):
+    if task == "npc_choose":                         # (f1167) which draft is said: the first
+        return schema(best="A")
     ASKED.append(ask)
     return NPCVoice.model_construct(passage=COMES[(len(ASKED) - 1) % len(COMES)])
 
