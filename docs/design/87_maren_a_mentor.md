@@ -600,6 +600,7 @@ goes by what you do.
 | f1185 | What a character did right before a line, with nothing said between, is told right beside the line, to the call that reads it and to the one that finds her words, and not among what she knows. What she is at is left out by the whole passages on the page: f1182 looked for it in her words alone, where it never is. A question of hers left unanswered is told once and let go |
 | f1186 | What the word that you are clear is, is settled by the fight's own reading before her words are found for it, so what she says and what she does agree. "I'm clear! Don't swing, okay?" takes it back, "I drink the draught. Clear!" gives it, "I dodged it! Swing now!" is a word to her. What was just done is told as done or tried, and no longer once something was shown or somewhere gone. Who you taught keeps their own wrist |
 | f1187 | What she knows of the pay says whose it is and when it is paid, and what she knows of the hunt says that you can set out at once. Asked by a player with rent due, she had it split between them and the leaving at dawn, with mules |
+| f1188 | Asked to keep away, somebody comes when they are called for without their name too: "i call out for her", "I wave at him" |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 
