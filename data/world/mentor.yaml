@@ -832,12 +832,12 @@ npc:
     - {id: where_wood, when: {place: wood}, text: "This is the Greywood, half an hour's walk northwest of Parth.",
        says: "The Greywood. Parth's half an hour back. I counted the turnings, don't worry.",
        asked: ["Where am I?", "What is this place?", "Where are we?"]}
-    - {id: next_board, when: {stage: board}, text: "The one to take is the wolf hunt: three wolves in the Greywood. Nothing else on the board in the guild house is for a first day. She comes along, if you take it.",
+    - {id: next_board, when: {stage: board}, text: "The one to take is the wolf hunt: three wolves in the Greywood. Nothing else on the board in the guild house is for a first day. She comes along, if you take it, and there is nothing to wait for or to pack: you can set out as soon as it is taken.",
        says: "The wolf hunt. Three of them, in the Greywood. Nothing else on that board is for a first day, I looked. Take it and I'm coming with you.",
-       asked: ["What should I do now?", "Which job should I take?", "Which one should I take?", "What is on the board?", "Where do we start?"]}
-    - {id: next_walk, when: {stage: hunt, place: [street, room, hall, afield]}, text: "The Greywood is half an hour's walk, northwest of Parth. She goes when you go.",
+       asked: ["What should I do now?", "Which job should I take?", "Which one should I take?", "What is on the board?", "Where do we start?", "When do we leave?"]}
+    - {id: next_walk, when: {stage: hunt, place: [street, room, hall, afield]}, text: "The Greywood is half an hour's walk, northwest of Parth. She goes when you go, and is ready now.",
        says: "The Greywood. It's half an hour, northwest. I go when you go.",
-       asked: ["What should I do now?", "Where are we going?", "How far is it?", "Which way to the wolves?"]}
+       asked: ["What should I do now?", "Where are we going?", "How far is it?", "Which way to the wolves?", "When do we leave?"]}
     - {id: next_look, when: {stage: hunt, place: wood, fight: no}, text: "You are there: this is the Greywood. The wolves have still to be found: tracks where the ground is soft, fur caught on bark. A print is as wide as your palm, and wet at the edge if it is fresh. Nobody has found one yet. She has none to show you, and it is you who has to look.",
        says: "We look for them. They're in here somewhere. Tracks where the ground's soft, fur on the bark. If a print's as wide as your palm and wet at the edge, it's fresh.",
        asked: ["What should I do now?", "How do we find the wolves?", "What do tracks look like?", "Where do I look?", "How far is it?", "Are we there yet?"]}
@@ -859,9 +859,9 @@ npc:
     - {id: next_pay, when: {stage: harvest, troll: yes}, text: "The clerk pays for the wolves at the desk in the guild house in Parth, from eight in the morning until six in the evening.",
        says: "You go and get paid! The clerk, at the desk in the guild house in Parth. Eight in the morning till six in the evening.",
        asked: ["What should I do now?", "Who pays me for this?", "Where do I turn in the contract?", "When do I get my money?"]}
-    - {id: pay, when: {stage: [board, hunt, harvest]}, text: "The wolf hunt pays {pay}, for the three wolves, and nothing more for anything else that is killed on it.",
+    - {id: pay, when: {stage: [board, hunt, harvest]}, text: "The wolf hunt pays {pay}, for the three wolves, and nothing more for anything else that is killed on it. All of it is yours, and she takes no share. The clerk pays it out at the desk the same day, as soon as the wolves are dead and you are back in Parth, until six in the evening.",
        says: "It's {pay}, for the wolves. Spend some of it on something stupid, the first time.",
-       asked: ["What does it pay?", "How much will I get for this?", "Is it worth the money?", "What do I get for the wolves?"]}
+       asked: ["What does it pay?", "How much will I get for this?", "Is it worth the money?", "What do I get for the wolves?", "When do I get paid?", "Do you take a share of it?", "How much of that is mine?"]}      # (f1187)
     - {id: next_work, when: {stage: done, posted: yes}, text: "There is a contract up on the board that she would have you take next: {posted}. You do that one without her, and she thinks you can.",
        says: "There's one up on the board I'd have you take. {posted}. You'll do it without me, and you can. I wouldn't say so if I didn't think it.",
        asked: &next ["What should I do now?", "What should I do after this?", "Is there more work?", "What is on the board?"]}
