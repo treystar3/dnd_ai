@@ -12,7 +12,7 @@ from collections import Counter
 from engine import actor, combat, crashlog, ledger, operation
 
 _COUNTED = re.compile(r"\s+x(\d+)$")
-_SAID = re.compile(r'(?m)^([^\n:"]{1,60}): (?=")')                      # how the turn log writes a person's words (engine/turnlog.py)
+_SAID = re.compile(r'(?m)^([^\n:"]{1,60}): (?=\S)')                     # how the turn log writes a person's words, quoted or not (engine/turnlog.py)
 
 
 def position(ws, phase: str) -> None:
@@ -48,7 +48,8 @@ def finds(told: list[dict], rec: dict) -> list[dict]:
     for shown in told:
         text, speaker = shown["text"], ""
         if shown["kind"] == "speech" and (said := _SAID.search(text)):
-            text, speaker = text[:said.start()] + text[said.end():], said[1]
+            words = text[said.end():]
+            text, speaker = text[:said.start()] + (words if '"' in words else f'"{words}"'), said[1]      # (f1217) a companion's line comes with no marks
         out += passage_checks.story(text, rec, speaker=speaker)
     return out
 
@@ -108,13 +109,13 @@ def _fight(ws, before: dict) -> dict | None:
     return {"over": not ws.combat, "foes": row("enemy"), "allies": row("ally")}
 
 
-def _place(ws):
-    return ws.store.load_place(ws.player_of(ws.acting).location)
+def _place(ws, who: str):
+    return ws.store.load_place(ws.player_of(who).location)
 
 
 def _scene(ws, who: str) -> list[str]:
     """Who and what is here, so that nobody and nothing the game holds is taken for made up."""
-    place = _place(ws)
+    place = _place(ws, who)
     fallen = [b["name"] for b in place.bodies] + [str(c["creature"]).replace("_", " ") for c in place.carcasses]
     out = [f"Place: {ws.world.places[place.id].name}." if place.id in ws.world.places else "",
            "People here: " + ", ".join(n.label(who) for n in ws.present) + "." if ws.present else "",
