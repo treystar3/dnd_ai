@@ -312,5 +312,33 @@ offer = {**record(pack=["lantern", "rope"]), "rows": [{"kind": "not_done", "say"
 tells("an open offer told as closed", "Tom Reed nods. He gathers up the lot and turns to his shelves.", offer, "contradicts", "item")
 clear("an open offer looked at", "Tom Reed gathers up the lot, frowns, and pushes them back to you.", offer)
 
+# ---- (f1213) numbers by what they are of: work done and still wanted, what is held, a level, a band first seen
+posts = ["Dell Hart is cutting posts. She has 1 of the 4 lots needed."]
+tells("more done than is", "Three lots are ready, near enough.", record(scene=posts), "contradicts", "count", speaker="Dell Hart")
+tells("fewer wanted than are", "I only need one more lot and I can rest.", record(scene=posts), "contradicts", "count", speaker="Dell Hart")
+clear("the work as it stands", "One lot is ready, and I need three more lots.", record(scene=posts), speaker="Dell Hart")
+clear("what is meant to be done", "I want to have four lots ready by the frost.", record(scene=posts), speaker="Dell Hart")
+tells("more held than is", "You have four coils of rope in your pack.", record(pack=["rope x2"]), "contradicts", "count")
+clear("some taken out of more", "You take one coil of rope from your pack.", record(pack=["rope x2"]))
+tells("another level", "They are level 2, by the book.", record(scene=["Tom Reed is level 5."]), "contradicts", "count", speaker="Dell Hart")
+three_up = [("the first jackal", "standing"), ("the second jackal", "standing"), ("the third jackal", "standing")]
+tells("fewer than came", "Two shapes step out of the reeds ahead.", record(foes=three_up), "contradicts", "count")
+clear("two of them named so", "Two shapes step out of the reeds ahead, and a third follows.", record(foes=three_up))
+
+# ---- (f1213) what somebody says the player did, and the facts deny
+idle = ["The player refused to help Dell Hart with the posts."]
+tells("thanks for help never given", "Your help with those posts earlier saved my back.", record(scene=idle), "contradicts", "step", speaker="Dell Hart")
+clear("help still wanted", "I could use your help with those posts.", record(scene=idle), speaker="Dell Hart")
+tells("a fee never paid", "You've already paid the toll, so go on through.", record(scene=["The player has not paid the toll. They have paid no coin today."]), "contradicts", "coin", speaker="Tom Reed")
+tells("thanks for a thing nobody knows of", "Thank you for the lantern, it lights the whole shed.", record(scene=["Tom Reed is a drover."]), "unbacked", "item", speaker="Tom Reed")
+
+# ---- (f1213) a death told now, when this moment's blow left its mark standing and another fell before
+wounded = {**record(foes=[("the first jackal", "standing"), ("the second jackal", "dead")]), "rows": [{"kind": "happened", "say": "You hit the first jackal: the first jackal is badly wounded."}]}
+tells("the struck one told as dying", "The jackal crumples to the mud and stays there.", wounded, "contradicts", "creature")
+clear("the one that fell before", "The dead jackal lies where it fell.", wounded)
+clear("down but fighting", "The fallen man kicks out at your shins and rolls to his feet.", record(foes=[("the poacher", "standing")]))
+tells("a thing sunk in the river", "You drop the brass key into the river.", record(), "unbacked", "item")
+clear("one pair of boots", "A pair of boots stands by the door.", record(moves=[("in", "boots", 1)], pack=["boots"]))
+
 print(f"\n{len(bad)} failed" if bad else "\nall passed")
 sys.exit(1 if bad else 0)
