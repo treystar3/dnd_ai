@@ -507,13 +507,13 @@ Other findings include a boast read as a paid bet, a narrator placing Maren at t
 shown at a shut desk. Help omits stamina, mana and healing. In an ordinary fight “Here, Maren, take it!” can become an attack
 order when the item is unnamed.
 
-## 8. After the troll, nothing is set (f1090 to f1148)
+## 8. After the troll, nothing is set (f1090 to f1149)
 
 **Status.** The owner said yes to building this on 29 December 2026, on a branch of its own (claude/project-thread-xj5ios). It is not merged.
 Six test players have played it on the real model; her words after the troll have still to be read by the owner in whole playthroughs. The goals reviewer and Codex
 each read the first build (f1090 to f1100) and said to hold it, and said so again of the second (f1101 to f1115); f1116 to f1129 answer what they
 found after that (meravia-evidence/2026-12-29_maren_one_plan/stage2: the reviews, and an answer to each finding).
-f1130 to f1148 answer what the test players showed.
+f1130 to f1149 answer what the test players showed.
 
 She is not sat down, no fire is lit and no hour is named. She has been through the troll with you, and Ansa is on her mind. What comes of that
 goes by what you do.
@@ -569,6 +569,7 @@ goes by what you do.
 | f1146 | A question in the second half of a longer line is heard as one: each sentence is read by itself too. She says that she is walking back with you when asked |
 | f1147 | A word or two ("ah. trousers") no longer sets her off on an old story, and asked where the troll hit her she says that it hurts, and nothing of the lesson on wounds |
 | f1148 | From the third review: a blow typed beside an order to her is struck; "get out of the way!" and "nearly clear" are not "I'm clear"; "let's go back and look for the tracks" goes nowhere, and a place is gone to only when it is; told to be quiet she stays where she was, and keeps away only when asked to; what is thought and not said is not remembered as said; asked of her own life she never says that she has not seen it; fifty silver is not fifty copper; and four things she knows are held to the time and place where they are so |
+| f1149 | A name said last with no comma ("kill the troll maren", "cover me bram") calls the one it names, in any fight |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 

@@ -9,7 +9,7 @@ sys.path.insert(0, ".")
 sys.path.insert(0, "tools/sim")
 import maren_day as m                                                                                        # noqa: E402
 from maren_day import HER, M, check, line                                                                    # noqa: E402
-from engine import data_check, mentor                                                                        # noqa: E402
+from engine import figures, data_check, mentor                                                                        # noqa: E402
 from npc import authored, unasked, voiced                                                                    # noqa: E402
 
 HELD = "The wolf hunt pays 7 silver and 50 copper. You say: is that all?"
@@ -21,16 +21,19 @@ check("...nor is 'a coin', of no amount, a price: 'I haven't a coin on me'", una
 
 for said in ("I haven't a coin on me.", "She had a gold tooth.", "Dov lost two silver rings.", "There are three marks on the bark.", "It's seven silver, and fifty copper on top."):
     check(f"...(f1148) no price at all, or the right one: {said}", unasked.sums(said, HELD) == [], unasked.sums(said, HELD))
+for said in ("Nine silver up front.", "nine silver apiece", "Seven gold this time.", "fourteen silver", "nine silver buys you a bed"):
+    check(f"...and a price is one whatever is said after it: {said}", unasked.sums(said, HELD) != [])
+check("...a number comes to what it says", [figures.amount(w) for w in ("two thousand five hundred", "two dozen", "fourteen", "a hundred and fifty", "7")] == [2500, 24, 14, 150, 7])
 check("...the figures of a sum the other way round are another sum", unasked.sums("Fifty silver and seven copper.", HELD) != [])
 
 fact = lambda x: bool(re.search(unasked.U["asks_fact"], x, re.I))
 check("2. asks a thing that is so or is not", all(map(fact, ("how much of that troll do we have to take back", "how far is the sea", "do i need a permit", "what does a horse cost here", "How many of them are there?"))))
 check("...these do not", not any(map(fact, ("how are you", "do you miss her", "what do you want", "I have to go", "what are you making"))))
 
-own_life = lambda x: bool(re.search(unasked.U["of_them"], x, re.I))
-for x in ("Where are you from?", "Do you see what I mean?", "Can you show me how to hold a sword?", "Do you have any regrets about her?", "How long have you known Dov?", "Did I have you worried?", "how much do you miss her?", "Is there anything you want to tell me about her?"):
+own_life = unasked.of_themselves
+for x in ("Where are you from?", "Do you see what I mean?", "Can you show me how to hold a sword?", "Do you have any regrets about her?", "How long have you known Dov?", "Did I have you worried?", "how much do you miss her?", "Is there anything you want to tell me?", "How many brothers do you have?", "Is there anyone waiting for you at home?"):
     check(f"...(f1148) asked of herself, she is not to say that she has not seen it: {x}", own_life(x) or not fact(x) and not re.search(unasked.U["asks_after"], x, re.I))
-check("...asked of the world she is", not any(map(own_life, ("do you see any tracks", "is there a stream near here", "how much does a horse cost", "how far is the sea", "do we have to take it back", "any mushrooms around here?"))))
+check("...asked of the world she is", not any(map(own_life, ("do you see any tracks", "is there a stream near here", "how much does a horse cost", "how far is the sea", "do we have to take it back", "any mushrooms around here?", "Can you tell me how far the sea is?", "Do you remember how much the inn costs?", "How long have we got before dark?", "How many wolves did you see?", "can you show me what is there past the ridge"))))
 
 known = lambda said, **now: [i for i, _ in authored.known_lines({**M["npc"]}, said, {**dict.fromkeys(mentor.KNOWS_WHEN, False), "answered": {}, "drew": [], **now}, (), defaultdict(str, who="")).rows if i]
 for said, row, now in (("do i get to keep the skins as well", "skins_yours", dict(stage="hunt")), ("do we get paid for the troll", "troll_left", dict(stage="harvest", troll=True)),
@@ -61,8 +64,10 @@ check("...and she is told of it when a line points back", any("mark out of ten" 
 for n in range(20):
     line(ws, f"line number {n}", kind="talk", target=HER, speech=f"line number {n}")
 check("...no more of it than the table keeps", len(kept()) == voiced.V["unasked"]["keeps_lines"], len(kept()))
-for x in ("I stare at Maren and wonder if she is lying to me", "I wonder if she likes me"):
-    check(f"...(f1148) nothing was said in: {x}", voiced.aloud(x, x) == "")
+for x in ("I stare at Maren and wonder if she is lying to me", "I wonder if she likes me", "I think she is lying to me", "My hand shakes. I wonder whether she sees"):
+    check(f"...(f1148) nothing was said in: {x}", voiced.aloud(x, x, "Maren Holt") == "")
+for x in ("I give you my word, I'll come back for you", "I killed three of them by myself", "I come from the north", "I think we did well"):
+    check(f"...and this was: {x}", voiced.aloud(x, x, "Maren Holt") == x)
 check("...what was said in a line that does more is", voiced.aloud("I owe you one.", 'I shake her hand. "I owe you one."') == "I owe you one." and voiced.aloud("i want a mark out of ten", "i want a mark out of ten") != "")
 check("...and a long speech is kept by its beginning", len(voiced.aloud("word " * 900, "")) <= voiced.V["unasked"]["line_chars"] + 3)
 g.close()

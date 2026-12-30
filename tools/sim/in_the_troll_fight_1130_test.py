@@ -71,9 +71,15 @@ foe = ws.combat.fight.enemies()[0].id
 who, went, got = said(ws, "Maren, kill it!", kind="attack", target=foe)
 check("4. (f1142) told to do what she is at, it is a word to her: no blow of theirs, and no order", (who, went) == ([HER], 0) and "You tell" not in m.words(got), (who, went, got))
 fresh = lambda text: ws.combat.meant_here(CombatIntent(kind="attack", target=foe), text, ws.acting).kind
-for text in ("Maren, guard me. Attack the troll.", "Maren, attack! Stab the troll in the leg."):
+for text in ("Maren, guard me. Attack the troll.", "Maren, attack! Stab the troll in the leg.", "Maren, guard me, attack troll", "Stab it. Maren, guard me!", "Maren keep it busy. I stab the troll"):
     check(f"...(f1148) with a blow of their own beside it, the blow is struck: {text}", fresh(text) == "attack", fresh(text))
-check("...and called by name first, it is all hers", fresh("Maren! Kill it!") == "talk", fresh("Maren! Kill it!"))
+for text in ("Maren! Kill it!", "Maren, kill it! Now!", "Maren, kill it! It's getting up!", "Oh god. Maren, kill it!", "Maren, hit it! Hit it now!", "Come on, Maren! Kill it!", "Please, Maren. Kill it.",
+             "Maren, attack! Go for the legs!", "Maren, kill it. You can do it.", "Maren, attack the troll!", "kill the troll maren", "Hit it! Maren, hit it!"):
+    check(f"...and a cry or a word more beside the order leaves it hers: {text}", fresh(text) == "talk", fresh(text))
+for text in ("im clear hit it while its down", "im clear hit it while you can"):
+    check(f"...and what she is to do while it is so is no doubt of it: {text}", ws.combat.says_clear(text))
+for text in ("what if i miss?", "why not help me", "why don't i have a sword"):
+    check(f"...and a question with no blow in it is a question: {text}", fresh(text) == "talk", fresh(text))
 who, went, got = said(ws, "do your job", kind="talk", target=foe)
 check("...asking for a hand is for her, whomever the reading has it said to", who == [HER] and "talked out of" not in m.words(got), (who, went, got))
 for n in range(4):

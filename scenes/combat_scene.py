@@ -35,7 +35,8 @@ CLEAR = re.compile(_CLEAR)                                    # (f1130) a clause
 CLEAR_AND = re.compile(rf"{_CLEAR}\s+(?:{_SAID['goes_on']}|{_SAID['clear_so']}|{_SAID['clear']})\b.*|(?:(?:{_SAID['before']})\s+)*(?:{_SAID['goes_on']})\b.*\s(?:{_SAID['clear_so']})(?:\s+(?:{_SAID['after']}))*")      # (f1142) run together
 UNSURE = re.compile(rf"\b(?:{_SAID['unsure']})\b")
 A_HAND = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?:{_SAID['hand']})[\s,.!?]*")
-ASKS_ONLY = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?!(?:{_SAID['asks_not']})\b)(?:{_SAID['asks']})(?![\w'])[^.,;!?]*[.!?\s]*")              # (f1131) a whole line
+ASKS_ONLY = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?!(?:{_SAID['asks_not']})\s+(?:{_SAID['blows']})\b)(?:{_SAID['asks']})(?![\w'])[^.,;!?]*[.!?\s]*")              # (f1131) a whole line
+BLOW = re.compile(rf"\b(?:{_SAID['blows']})\b")                                    # (f1148) what a blow opens on
 OF_IT = re.compile(r"\b(?:it|it's|its|that|that's|thats|this|these|those|he|he's|him|they|them)\b", re.I)                     # (f1131) spoken of, or to
 TO_IT = re.compile(r"\b(?:you|you're|youre|your|yours|yourself)\b", re.I)
 SELF = ("", "self", "me", "myself", "you")                    # (f1057) the reader's words for the character's own use
@@ -1005,19 +1006,17 @@ class CombatScene:
         left = combat.in_the_way(self.fight)
         return "waits" if not left or left == [me] else "waits_all" if me in left else "waits_other"
 
-    def said_to(self, text: str, who: str, named: bool = False) -> str:
+    def said_to(self, text: str, who: str) -> str:
         """(f847) The one to whom every clause of a line is said, with nothing in it of the player's own (own_part): a person here who is not
-        fighting (bystanders) or (f1057) an ally in the fight, by their id in it; "" for none. (f1148) `named`: by name, each clause
-        of it, and not because an order's word follows what was said to them: "Maren, guard me. Attack the troll." may be a blow."""
+        fighting (bystanders) or (f1057) an ally in the fight, by their id in it; "" for none."""
         from engine import addressing
         allies = [a for a in self.fight.allies() if combat.takes_orders(a)]
         every = {**self.addressees(allies, self.known_forms(allies, who)), **self.bystanders(who)}
         line = addressing.without(text, self.own_names()).replace(addressing.APOS, "'")
         foes, asks = [e.name for e in self.fight.enemies()], (lambda s: bool(self.order_kind(f" {s} ")))
-        found = addressing.addressed(line, every, others=foes, asks=None if named else asks)
+        found = addressing.addressed(line, every, others=foes, asks=asks)
         whom, spoken = {i for a in found for i in a.who}, {a.clause for a in found}
-        called = {w for forms in every.values() for f in forms for w in re.findall(r"[\w']+", f.lower())}      # (f1148) "Maren! Kill it!": a name by itself is no deed
-        if len(whom) != 1 or any(c not in spoken and not {*re.findall(r"[\w']+", c.lower())} <= called for c in addressing.clauses(line)) or self.own_part(text, (), every):
+        if len(whom) != 1 or any(c not in spoken for c in addressing.clauses(line)) or self.own_part(text, (), every):
             return ""                                        # (f847) a clause said to no one stays the reader's ("Maren, watch this. Stab wolf 1.")
         return next(iter(whom))
 
@@ -1070,13 +1069,34 @@ class CombatScene:
                 back = intent.model_copy(update={"kind": "move", "move": "back", "target": "", "ability": "", "item": "", "step": ""})
                 return intent.model_copy(update={"kind": "defend", "target": ""}) if self.service.refused(f, RoundIntent(kind="move", move="back", actor=fighter)) else back
             told = next((o for o in self.orders_in(text, who=who, hers=True) if f.mentor_ally in o[0]), None) if f.mentor_ally else None
-            if told and intent.kind not in ("talk", "item") and self.said_to(text, who, named=True) == f.mentor_ally.id:       # (f1142) "Maren, kill it!" is no blow of theirs
+            if told and intent.kind not in ("talk", "item") and not self.own_part(text, told[0], who=who) and not self.blow_beside(text):       # (f1142) "Maren, kill it!" is no blow of theirs
                 return intent.model_copy(update={"kind": "talk", "target": f.mentor_ally.id, "approach": ""})
         asks = intent.kind not in ("talk", "flee") and bool(ASKS_ONLY.fullmatch(" ".join(text.lower().split())))
         lost = intent.kind == "talk" and combat.way_barred(f, "talk") and f.get(intent.target) in f.enemies() and (OF_IT.search(text) and not TO_IT.search(text) or self.asks_a_hand(text))
         if (asks or lost) and (one := self.beside_alone(who)):
             return intent.model_copy(update={"kind": "talk", "target": one, "approach": ""})
         return intent
+
+    def blow_beside(self, text: str) -> bool:
+        """(f1148) Whether a line that gives an ally an order holds a blow told of nobody: a sentence of its own before they are called, or, once they have
+        their order, words that open on another blow and say over again whom it is at ("Maren, guard me. Attack the troll."). "Hit it now!" goes on with the order."""
+        words = lambda side: {w for x in side for w in re.findall(r"[a-z']+", x.name.lower()) if len(w) > 2 and w != "the"}
+        names, foes = words(a for a in self.fight.allies() if combat.takes_orders(a)), words(self.fight.enemies())
+        called, given, before, first = False, False, set(), set()
+        for sentence in re.split(r"[.;!?]+", text.lower().replace("’", "'")):
+            for clause in re.split(r"[,:]+|\b(?:and|then)\b", sentence):
+                clause = re.sub(rf"^\s*(?:(?:{_SAID['before']})\s+)*", "", clause).strip()
+                said, blow = {*re.findall(r"[a-z']+", clause)}, BLOW.match(clause)
+                hers = bool(names & said)
+                if blow and not hers and not called and not names & {*re.findall(r"[a-z']+", sentence)}:
+                    first.add(blow[0])
+                    continue
+                if blow and not hers and blow[0] not in before and given and foes & said:
+                    return True
+                called = called or hers
+                given = called and (given or bool(BLOW.search(clause) or self.order_kind(f" {clause} ")))
+                before |= said | ({blow[0]} if blow else set())
+        return bool(first - before)                          # "Hit it! Maren, hit it!" is one thing said twice
 
     def asks_a_hand(self, text: str) -> bool:
         """(f1142) Whether the line only asks for a hand ("do your job", "Maren, help me!": combat.yaml said_in_a_fight), as no foe is asked."""

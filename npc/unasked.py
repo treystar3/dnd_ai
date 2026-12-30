@@ -154,6 +154,11 @@ def asked_in(asks: Asks, passage: str) -> str:
     return next((s for s in reversed(said) if not asks.says or holds_it(spoken(s), asks.says)), "")
 
 
+def of_themselves(said: str) -> bool:
+    """(f1148) Whether a question is of the one it is put to, what leads up to it aside: "where are you from?", never "can you tell me how far the sea is?"."""
+    return bool(re.search(U["of_them"], re.sub(U["asks_so"], " ", said, flags=re.I), re.I))
+
+
 def sums(words: str, held: str) -> list[str]:
     """(f1143) The sums of money said aloud that nothing they were told holds: a price of their own making. (f1148) So much of one coin is not so much of another."""
     from engine.figures import amount
@@ -293,7 +298,7 @@ def answer(npc, reply, voice, context: dict) -> str:
     names, figures, whole = held([text for _, text in voice.know]), held(know), reply.heard_as in U["plain_for"] and not bears
     if plain := " ".join(s for s in voiced.sentences(reply.speech) if whole or truth.coined(s, names) or new_figures(s, figures)):
         know.append(U["plainly"].format(answer=plain))
-    of_them = re.search(U["of_them"], voice.said, re.I)                                     # (f1148) asked of themselves: theirs to say
+    of_them = of_themselves(voice.said)                                     # (f1148) asked of themselves: theirs to say
     unknown = "" if of_them else (U["not_known"] if re.search(U["asks_after"], voice.said, re.I) else ""      # (f1137) nor is it made up
                                   or (U["not_sure"] if not bears and re.search(U["asks_fact"], voice.said, re.I) else ""))
     asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know or reply.they_answered else U["unsaid"])

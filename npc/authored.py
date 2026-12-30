@@ -107,8 +107,9 @@ def miscalled(npc_id: str, said: str, you: str = "") -> list[str]:
         by = {"she": "he", "he": "she"}.get(people.get(whom, {}).get("is", ""))
         if by and re.search(rf"\b{by}\b", s, re.I) and not re.search(rf"\b{people[whom]['is']}\b", s, re.I) and not _somebody_else().search(s) and not any(people[k]["is"] == by for k in every):
             out.append(unasked.U["wrong_one"].format(name=people[whom]["called"][0].capitalize(), **{"is": people[whom]["is"], "never": by}))
-    of_you = [s for s in voiced.sentences(said) if re.search(r"\byou\b", s, re.I) or not named(block or {}, s) and not re.search(r"\b(?:he|she|was|were)\b", s, re.I)]     # (f1148) "Wilf was a good boy" is of Wilf
-    if m := next(filter(None, map(CALLS_YOU.search, of_you)), None):
+    others = "|".join(re.escape(c) for p in people.values() for c in p["called"]) or "(?!)"
+    of_them = re.compile(rf"\b(?:he|she|{others})(?:'s| is| was| were)(?: (?:a|an|the|always|such|not|only|just|still))*\s*$", re.I)      # (f1148) "Wilf was a good boy" is of Wilf
+    if m := next((m for s in voiced.sentences(said) for m in CALLS_YOU.finditer(s) if not of_them.search(s[:m.start()])), None):
         word = next(filter(None, m.groups())).lower()
         if you != ("she" if word in A_SHE else "he"):
             out.append(unasked.U["wrong_you"].format(word=word))
