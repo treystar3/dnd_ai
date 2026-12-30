@@ -326,7 +326,7 @@ NOT_DONE_TO = ("anyone", "settles", "heals")                                    
 
 def problems(rules: dict | None = None) -> list[str]:
     """Start-up check of data/rules/reply.yaml."""
-    from engine import voice_rules, voices
+    from engine import deed_history, voice_rules, voices
     D = R if rules is None else rules
     bad = []
     if not isinstance(D.get("decide_then_speak"), bool):
@@ -396,6 +396,7 @@ def problems(rules: dict | None = None) -> list[str]:
         return f"reply.yaml {where}: never a line of what they must say ({DECIDED}...)" if DECIDED in v else ""
 
     SB = D.get("standing_by") if isinstance(D.get("standing_by"), dict) else {}
+    bad += deed_history.problems(D.get("done_here"))                                             # (f1162)
     bad += [f"reply.yaml standing_by.{k}: no such line (one of {', '.join(STANDING)})" for k in SB if k not in STANDING]
     bad += [p for k, fields in STANDING.items() if (p := told_words(f"standing_by.{k}", SB.get(k), fields))]   # (f863) by a fight
     OW = D.get("owed") if isinstance(D.get("owed"), dict) else {}            # (f910) what is owed between them, and not done

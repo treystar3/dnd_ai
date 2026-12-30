@@ -4426,7 +4426,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                        temperature=0.9, worn=self.worn_words("prose"), said=player_text or "",
                        outcome_feedback=outcome_feedback,
                        **({"context": {"passage_check": checks}} if checks else {}))
-        shown, told = self.unnamed(result.text), True
+        shown, told = self.hers_alone(self.unnamed(result.text)), True
         if self.show_conflict(observed, shown):
             return
         if strict and voice_rules.contradicts_nothing(shown):
@@ -4437,7 +4437,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                            "tries: no coins, no objects appearing, no work completed, no change to their purse or pack.",
                                  Narration, temperature=0.2, max_tokens=config.PROSE_MAX_TOKENS,
                                  **({"validation_context": {"passage_check": checks}} if checks else {}))
-                shown = self.unnamed(retry.text)
+                shown = self.hers_alone(self.unnamed(retry.text))
                 if self.show_conflict(observed, shown):
                     return
             if voice_rules.contradicts_nothing(shown):
@@ -5553,6 +5553,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         their own has it here too, from what they know (talk.own), and where they stand by a fight, in words alone."""
         import dataclasses
         from engine import reach
+        from engine import reply as reply_rules
         from npc import unasked, voiced
         own, beside = authored.own_of(npc.id), self.beside_fight(npc)
         said = re.sub(r"\s*\(said in parting[^)]*\)", "", said)
@@ -5566,7 +5567,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         doing = markup.hide_names(f"Just now: {npc.activity.rstrip('.')}.", [npc], who) if npc.activity and not beside else ""
         others = [n for n in self.present if n.id != npc.id]
         sights = [" ".join(v.split()) for v in self.place.visible] + [markup.hide_names(f"{n.label(who)}: {n.activity}", others, who) for n in others if n.activity]
-        return dataclasses.replace(voice, said=said, doing=doing, stands=" ".join(talk.own.stands),
+        return dataclasses.replace(voice, said=said, doing=doing, stands=" ".join([*talk.own.stands, *([unasked.of_them(npc.gender, reply_rules.R["done_here"]["voiced"]).format(lines=done)] if (done := self.done_before(npc, who)) else [])]),
                                    around=reach.about(self.place.type, self.place.id, self.player_of(who).spot or "") if voice.own else self.reach_of(npc)[0],
                                    here=self.on_the_ground(who) if voice.own else [], sights=sights,
                                    helpers=self.voice_helpers(npc, args["given_also"], [w for _, w in voice.talk]),
@@ -5574,6 +5575,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                    gift=self.voice_gift(npc), asked=talk.own.asked, brings=talk.own.brings, says=talk.own.says, marks=talk.own.marks, shape=(unasked.ALONE,) if beside else (),
                                    know=(*talk.own.rows, *((("", unasked.standing_by(beside[0], npc.gender, *beside[1:2])),) if beside else ())),
                                    awaits=unasked.open_to(regard.of(args.get("perceived") or npc, who), self.minutes).get("what", ""))
+
+    def done_before(self, npc, who: str) -> str:
+        """(f1162) What the character `who` has lately done in front of this person, quoted, when they go along with them; "" for anybody else, and in a fight."""
+        from engine import reply as reply_rules
+        if self.combat or not authored.own_of(npc.id):
+            return ""
+        return "; ".join(f'"{x.replace(chr(34), chr(39))}"' for x in deed_history.done_here(self.store.load_operations()["ops"], who, reply_rules.R["done_here"]))
 
     def voice_of(self, npc, who: str, stance: str, convo):
         """(f1054) What this person speaks to the character `who` from, in a reply (voice_for) or unasked (unasked_passage): who they are,
@@ -5666,6 +5674,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         core = prompts.written_rows(npc, own) + core
         standing = self.combat.standing_by(npc.id, who).lines if self.combat else []   # (f863) the fight they stand by, as it is for `who`
         core, bears = core + standing, bears + standing
+        if done := self.done_before(npc, who):                          # (f1162)
+            core, bears = [*core, reply_rules.R["done_here"]["told"].format(lines=done)], [*bears, reply_rules.R["done_here"]["told"].format(lines=done)]
         observed = public_identity.conversation_view(npc, state, who)
         if state is not None and state.public_persona and public_identity.linked(npc, who):
             names = public_identity.known_names(self, npc, who, public_identity.alias_ref(who))
@@ -5836,6 +5846,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         """The text with the real name of anyone the player has not been told hidden behind how the player knows them."""
         people = list(self.present) + ([self.partner] if getattr(self, "partner", None) else []) + [x for x in extra if x]
         return markup.hide_names(text, people, self.acting)
+
+    def hers_alone(self, text: str) -> str:
+        """(f1160) A passage told out in the wild, where everybody there is a she: "he" and "his" in it are hers, where only she can be meant."""
+        from engine import features, names
+        shes = [n.name for n in self.present if n.gender == "female"]
+        if not shes or len(shes) < len(self.present) or not features.grows_here(self.place) or any(c.pronoun == "he" for c in self.characters()):
+            return text
+        kinds = [w for b in self.keep_bodies(self.store.load_place(self.player.location).bodies) if b["creature"] in self.world.bestiary for w in self.world.bestiary[b["creature"]].name.lower().split()]
+        return names.nobody_is_he(text, shes, [x for w in kinds for x in (w, quests.plural(w))])
 
     def on_the_ground(self, who: str) -> list[str]:
         """(f1091) What the game holds to be on the ground where the character `who` stands: the fallen, counted, and the things set down."""

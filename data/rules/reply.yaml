@@ -102,6 +102,18 @@ tells:
   gather: "You ask their help with a need of yours: to bring you {count} {what}."
   deliver: "You ask their help with a need of yours: to carry {item} to {to}."
 
+# (f1162) What the character has just done in front of somebody who goes along with them, in the words it was typed in: a name written in the dirt is
+# read by whoever is asked to read it. Only a deed the game took as done, and nothing hidden or only thought (`unseen`)
+done_here:
+  last: 3                   # so many lines at most,
+  inputs: 8                 # out of so many before this one
+  kinds: [other, use, drop, discard, pick_up, craft, forage, pray]
+  ends: [move, explore, delve, leave_dungeon, round, aftermath]      # what was done before one of these is left behind
+  unseen: [secretly, "in secret", sneak, sneakily, hide, hiding, hidden, quietly, "unseen", "unnoticed", "behind (?:her|his|their|maren's) back", "(?:when|while) (?:she|he|they)(?:'s|'re| is| are)?(?: not| n't|n't) (?:looking|watching)",
+           "without (?:her|him|them|anyone|maren) (?:seeing|noticing|knowing)", think, thinking, wonder, remember, imagine, pretend, wish, hope, feel, "in my head", "to myself"]
+  told: "What the one you are speaking with has just done here, or tried to do, in front of you, in their own words, the last of it last: {lines}. You saw it, and nothing more of it than this."
+  voiced: "What you last did here, or tried to do, in front of them, in your own words: {lines}."
+
 # (f863) what someone answering a line in a fight, or beside one, is told of it and of what they do there (combat_scene standing_by)
 standing_by:
   round: "A fight is going on around you. It is in round {round}."

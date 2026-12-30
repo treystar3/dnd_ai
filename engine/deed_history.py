@@ -1,4 +1,5 @@
 """(c175) Join an actor's accepted steps to the operations that actually ran for each one."""
+import re
 
 
 def accept(plan, actor_id, submission):
@@ -87,3 +88,37 @@ def recent(ops, actor_id, submission):
                 fresh["operations"] = [*previous["operations"], *fresh["operations"]]
             result.append(fresh)
     return result
+
+
+def done_here(ops, actor_id, rules):
+    """(f1162) What a character has lately done where they still are, for somebody who stood by, in the words it was typed in, the oldest first
+    (reply.yaml done_here): the last few lines with a deed in them that anyone there could see, all of whose steps were done."""
+    lines = []
+    for op in reversed(ops):
+        if op.get("actor") != actor_id:
+            continue
+        r, kind = op.get("deed") or {}, op.get("kind", "").removeprefix("action:")
+        if kind in rules["ends"]:
+            break
+        if r.get("role") != "resolve":
+            continue
+        if not lines or lines[-1]["n"] != r["submission"]:
+            if len(lines) == rules["inputs"]:
+                break
+            lines.append({"n": r["submission"], "text": " ".join(op.get("text", "").split()), "steps": []})
+        lines[-1]["steps"].append((kind, r["fate"], r.get("effect", "")))
+    seen = [x["text"] for x in lines if all(k in rules["kinds"] and fate == "committed" and effect != "unsettled" for k, fate, effect in x["steps"])
+            and not re.search(rf"\b(?:{'|'.join(rules['unseen'])})\b", x["text"].lower().replace("\u2019", "'"))]
+    return list(dict.fromkeys(seen[:rules["last"]]))[::-1]
+
+
+def problems(rules) -> list[str]:
+    """(f1162) What is wrong with reply.yaml done_here."""
+    from engine import actions
+    D, bad = rules if isinstance(rules, dict) else {}, []
+    words = lambda k: isinstance(D.get(k), list) and D[k] and all(isinstance(w, str) and w for w in D[k])
+    bad += [f"reply.yaml done_here.{k}: a number above 0" for k in ("last", "inputs") if not isinstance(D.get(k), int) or D[k] < 1]
+    bad += [f"reply.yaml done_here.{k}: needs its words" for k in ("kinds", "ends", "unseen") if not words(k)]
+    bad += [f"reply.yaml done_here.kinds: {k} is no kind of action" for k in D.get("kinds") or () if k not in actions.KINDS]
+    bad += [f"reply.yaml done_here.{k}: its words, with a place for {{lines}}" for k in ("told", "voiced") if "{lines}" not in str(D.get(k))]
+    return bad

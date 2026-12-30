@@ -196,6 +196,12 @@ def _asking(row: dict, who: str, they: str, must: str = "") -> str:
     return voiced.laid_out(who, row.get("around") or voiced.V["nothing"], know, shape, said, for_, must)
 
 
+def of_them(gender: str, text: str) -> str:
+    """(f1162) A line about a person, with "they" made what they are."""
+    from engine.entities import GENDER, gendered
+    return gendered(text, GENDER.get(gender, "they"))
+
+
 def standing_by(part: str, gender: str, foe: str = "beast") -> str:
     """What somebody beside a fight does in it, as they are told it: `part` is combat_scene.part_of's, `foe` the word for what is fought."""
     from engine.entities import GENDER, gendered

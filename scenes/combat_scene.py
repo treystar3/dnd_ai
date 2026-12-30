@@ -2039,7 +2039,7 @@ class CombatScene:
         return self.fight.felled_by.get(f"ally_{mid}", "")
 
     def whose_hand(self, text: str) -> str:
-        """(f1160) A passage of a fight in which nobody is a he: "he" and "his" in it are hers who fights beside them, or the beast's, whichever was named last."""
+        """(f1160) A passage of a fight in which nobody is a he: "he" and "his" in it are hers who fights beside them, where only she can be meant."""
         f = self.fight
         beasts = [e for e in f.fighters if e.side == "enemy"]
         if any(e.category in arcs.A["people_categories"] or not e.category for e in beasts):
