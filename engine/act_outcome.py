@@ -44,7 +44,8 @@ def on_ones_body(words, rules):
     mine = "|".join(sorted({*rules["own"], *improv_material._body_words("body")}, key=len, reverse=True))
     own = rf"\b(?:my|me|mine)(?= (?:[a-z]+ ){{0,2}}(?:{mine})\b)"
     said = " ".join(words.lower().split()).strip(" .!")
-    if not (at := re.search(own, said)) or not set(said[:at.start()].split()) <= {*rules["small"], *rules["marks"], *rules["where"]}:
+    plain = {*rules["small"], *rules["marks"], *rules["where"], *rules["own"], *improv_material._body_words("body"), "me", "mine"}
+    if not re.search(own, said) or any(w not in plain and not re.fullmatch(r"[a-z]+(?:ed|en|ly)", w) for w in said.split()):      # (f1180) every word of it: "my hand axe" is a thing
         return ""
     return re.sub(r"\bmy\b", "their", re.sub(own, "their", said))
 
@@ -58,10 +59,15 @@ def _of_oneself(action, rules, named):
     words = re.sub(rf"(?:^| )(?:to|at|towards) (?:her|him|them{'|' + named if named else ''})$", "", words)
     known = {*mine, *rules["comes_off"], *rules["small"], *rules["manner"], *improv_material._body_words("manner")}
     breath = re.search(r"\b(?:a|some) (?:[a-z]+ )*breaths?$", words)
-    if verb in rules["not_own"] and not (verb == "get" and set(words.split()) & {*rules["comes_off"]}) or not (breath or re.search(rf"\bmy (?:[a-z]+ ){{0,2}}(?:{'|'.join(mine)})\b", words)):
+    does = {*rules["does"], *(w.removesuffix("s") for w in improv_material._body_words("transitive"))}      # (f1180) what is done so, by name: any other may free, treat or cost them something
+    off = "|".join(rules["comes_off"])
+    if (re.search(rf"\b(?:out of|from) (?:the |a |some )?(?:{off})\b", words)                    # out of the mud, which has hold of it
+            or verb in rules["frees"] and re.search(rf"\b(?:{'|'.join(mine)}) out$", words)):
+        return ""
+    if verb not in does and not (verb == "get" and re.search(rf"\b(?:{off})\b", words)) or not (breath or re.search(rf"\bmy (?:[a-z]+ ){{0,2}}(?:{'|'.join(mine)})\b", words)):
         return ""
     if two := re.match(r"and ([a-z]+) (?=my\b)", words):       # (f1172) "open and close my hands"
-        if two[1] in rules["not_own"]:
+        if two[1] not in does:
             return ""
         words = words[two.end():]
     if not all(w in known or re.fullmatch(r"[a-z]+ly", w) for w in words.split()):
@@ -71,10 +77,10 @@ def _of_oneself(action, rules, named):
 
 def _moment(action, rules, named, argument, self_only):
     if gesture := improv_material._body_motion("i " + action):
-        return gesture
+        return re.sub(r"\bmy\b", "your", gesture)
     verb, _, rest = action.partition(" ")
     for whole in rules["posture"]:                           # (f1136)
-        if action == whole or action.startswith(whole + " ") and action[len(whole) + 1:] in {*rules["manner"], *improv_material._body_words("manner")}:
+        if action == whole or action.startswith(whole + " ") and (action[len(whole) + 1:] in {*rules["manner"], *improv_material._body_words("manner")} or re.fullmatch(r"very [a-z]+", action[len(whole) + 1:])):
             return action
     if verb in rules["gesture"] and (mine := re.fullmatch(r"my ([a-z]+)(?: (?:out|a little|a bit))?", rest)) and mine[1] in {*improv_material._body_words("body"), "leg", "legs"}:
         return action

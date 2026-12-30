@@ -38,10 +38,13 @@ private_actions:
   fastened: [cuff, cuffs, button, buttons, sleeve, sleeves, collar, laces, hem]      # (f1172) ...of which "the" is as good as "my", after one of these
   fastens: [do, undo, turn, roll, tuck, pull, tug, fasten, unfasten, straighten, smooth, button, unbutton, lace, tie, loosen]
   comes_off: [dirt, dust, mud, sweat, grit, crumbs, blood, leaves, tears]
-  small: [a, an, the, my, of, "off", "on", "out", up, down, in, into, onto, over, under, across, against, around, round, behind, between, back, with, from, away, both, one, each, times, bit, little, few, some, good, long, deep, inside, outside, top, end, loose, tight, very, so, by, together, apart, open, closed, shut, straight]
-  not_own: [find, get, search, heal, cure, mend, sew, stitch, bandage, bind, treat, cut, break, burn, stab, slash, slit, tear, rip, pierce, lose, sell, trade, give, hand, buy, grow, enchant, bless, hide, stuff, fill, equip, wield]      # what that would make, cost or change is the ruling's to say
+  small: [a, an, the, my, of, "off", "on", "out", up, down, in, into, onto, over, under, across, against, around, round, behind, between, back, with, from, away, both, one, each, times, bit, little, few, some, good, long, deep, inside, outside, top, end, tight, very, so, by, together, apart, open, closed, shut, straight]
+  does: [take, draw, let, turn, roll, tuck, wipe, rub, scratch, comb, brush, smooth, straighten, untie, tie, button, unbutton, fasten, unfasten, loosen, tighten, lace, unlace, do, undo, pull, push, lift, raise, lower, shake, wave, waggle, wiggle, flex, stretch, bend, curl, uncurl,
+         open, close, shut, clench, unclench, spread, cross, uncross, fold, unfold, cup, hold, put, lay, rest, press, bring, move, lean, tilt, tip, cock, twist, stamp, tap, drum, pat, slap, clap, wring, crack, blow, suck, lick, bite, chew, pick, clean, wash, dry, dust,
+         plait, braid, feel, touch, run, catch, hitch, tug, show, jam, shove, slip, slide, stick, poke, kick, squeeze, knead, adjust, hug, stroke, pinch, trace]      # (f1180) and by no other: what would free, treat, cost or throw something is the ruling's to say
+  frees: [pull, tug, twist, slip, slide, squeeze]      # (f1180) ...with "out" after a hand or a foot, it was held by something
   # (f1172) what a body bears, which is no thing one could be carrying, and where on it that is
-  marks: [scar, scars, cut, cuts, burn, burns, bruise, bruises, blister, blisters, callus, calluses, graze, scratch, scratches, scab, wound, wounds, mark, marks, birthmark, freckle, freckles, mole, tattoo, line, lines, crescent, patch, place, spot, lump, swelling, skin, dent, stain, stains]
+  marks: [scar, scars, bite, bites, brand, rash, cut, cuts, burn, burns, bruise, bruises, blister, blisters, callus, calluses, graze, scratch, scratches, scab, wound, wounds, mark, marks, birthmark, freckle, freckles, mole, tattoo, line, lines, crescent, patch, place, spot, lump, swelling, skin, dent, stain, stains]
   where: [above, below, just, right, left, along, beside, near, that, this, those, these, old, new, red, white, all, how, where]
   quality: [distant, near, faint, loud, soft, quiet, rough, smooth, far, tall, low, upper, lower]
 

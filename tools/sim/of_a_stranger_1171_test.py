@@ -22,6 +22,9 @@ for words, handed, talk, wrong in (
         ("She wanted two packs carried, and she paid me for one.", "Then a woman came through who wanted two packs carried.", "How did you start?", False)):
     got = authored.of_a_stranger(HER, words, handed, talk)
     check(f"1. {'nobody she was handed did that' if wrong else 'said as it may be'}: {words}", bool(got) == wrong, got)
+check("1b. of a beast the line names she may tell", not authored.of_a_stranger(HER, "He got me in the ribs. He went down hard.", "", "Did the troll hurt you?", "Did the troll hurt you?"))      # (f1180)
+for words, wrong in (("I had a kid last spring who wouldn't let go of the sword.", False), ("I had two kids follow me out of Parth once.", False), ("I've a child's knife somewhere.", False), ("I have a name for my kid too.", True), ("I had a son.", True)):
+    check(f"1c. {'a child of hers, whom nothing gives her' if wrong else 'no child of hers'}: {words}", bool(authored.own_kin(HER, words)) == wrong, authored.own_kin(HER, words))
 check("2. nobody the world made is held to it", not authored.of_a_stranger("nobody", "He was fast.", "", ""))
 check("3. what is asked for again says what is wrong", authored.of_a_stranger(HER, "He was fast.", "", LEW) == [unasked.U["no_stranger"]])
 

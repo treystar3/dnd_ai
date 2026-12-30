@@ -32,11 +32,11 @@ TAG_N = re.compile(r"\s*(?:\(\s*[\[\{]\s*#?\s*h(\d+)\s*[\]\}]\s*\)|[\[\(\{]\s*#?
 _SAID = {k: "|".join(re.escape(w) for w in sorted(v, key=len, reverse=True)) for k, v in combat.RULES["said_in_a_fight"].items()}
 _CLEAR = rf"(?:(?:{_SAID['before']})\s+)*(?:{_SAID['clear_so']}|{_SAID['clear']})(?:\s+(?:{_SAID['after']}))*"
 CLEAR = re.compile(_CLEAR)                                    # (f1130) a clause of a line
+TELLS = re.compile(rf"(?:i )?(?:{_SAID['tells']})\b")
 TELLS_CLEAR = re.compile(rf"(?:i )?(?:{_SAID['tells']})\b.*?\s(?=(?:{_SAID['clear_so']})\b)")     # (f1170)
 CLEAR_AND = re.compile(rf"{_CLEAR}\s+(?:{_SAID['goes_on']}|{_SAID['clear_so']}|{_SAID['clear']})\b.*|(?:(?:{_SAID['before']})\s+)*(?:{_SAID['goes_on']})\b.*\s(?:{_SAID['clear_so']})(?:\s+(?:{_SAID['after']}))*")      # (f1142) run together
 I_AM = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*{combat.RULES['how_i_am']}")
 I_ACT, AT_IT, NOT_CLEAR = (re.compile(combat.RULES[k]) for k in ("how_i_act", "at_it", "not_clear"))
-GETS_AWAY = re.compile(combat.RULES["gets_away"])
 UNSURE = re.compile(rf"\b(?:{_SAID['unsure']})\b")
 A_HAND = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?:{_SAID['hand']})[\s,.!?]*")
 ASKS_ONLY = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?!(?:{_SAID['asks_not']})\s+(?:just\s+)?(?:{_SAID['blows']})\b(?!.*\b(?:you|yourself|and)\b))(?:{_SAID['asks']})(?![\w'])[^.,;!?]*[.!?\s]*")              # (f1131) a whole line
@@ -1054,7 +1054,7 @@ class CombatScene:
         if ally is not None:                                 # the person here whose fighter it is; a hire is none, and answers by their own road
             one = self.person_of(ally)
         elif not one and intent.kind == "talk":
-            one = self.person_of(self.asks_another(intent, text)) if f.waits_on_word and self.asks_another(intent, text) else f.mentor_ally.id if f.waits_on_word else next((n.id for n in [*self.only_hearer(who), *self.fighting_beside()] if n.id == intent.target), "") or (self.beside_alone(who) if f.mentor_troll and not intent.target and not intent.approach else "")      # (f1158) said to nobody by name: to the one who has the beast; (f1173) an approach is to a foe
+            one = self.person_of(self.asks_another(intent, text)) if f.waits_on_word and self.asks_another(intent, text) else f.mentor_ally.id if f.waits_on_word else next((n.id for n in [*self.only_hearer(who), *self.fighting_beside()] if n.id == intent.target), "") or (self.beside_alone(who) if f.mentor_troll and not intent.target and not (intent.approach and TO_IT.search(text)) else "")      # (f1158) said to nobody by name: to the one who has the beast; (f1173) "Back off, you brute" is to it
         return bool(one) and self.answered_by(one, text)
 
     def beside_alone(self, who: str) -> str:
@@ -1065,12 +1065,14 @@ class CombatScene:
     def unnamed_clauses(self, text: str) -> list[str]:
         """The clauses of a line, without the name of whoever has the beast; of a question, none."""
         name = "|".join(map(re.escape, self.fight.mentor_ally.name.lower().split()))
-        return [re.sub(r"\bi am\b", "i'm", " ".join(re.sub(rf"\b(?:{name})\b", " ", c.lower().replace("’", "'")).split())) for c in re.split(r"[.,;:!]+|\band\b", text) if "?" not in text]
+        return [re.sub(r"\bi am\b", "i'm", " ".join(re.sub(rf"\b(?:{name})\b", " ", c.lower().replace("’", "'")).split())) for c in re.split(r"[.,;:!]+|\band\b", re.sub(r"[\"“”*]", " ", text)) if "?" not in text]
 
     def says_clear(self, text: str) -> bool:
         """(f1130) Whether the line tells whoever has the beast that the character is out of the way (combat.yaml said_in_a_fight), and tells of nothing else they do."""
-        clauses = self.unnamed_clauses(text)
-        if (told := clauses and TELLS_CLEAR.match(clauses[-1])) and CLEAR.fullmatch(clauses[-1][told.end():]):      # what they did first got them there, unless it was a blow
+        clauses = [c for c in self.unnamed_clauses(text) if c]
+        if len(clauses) > 1 and TELLS.match(clauses[-2]):          # (f1180) "I run back and shout, "I'm clear!""
+            clauses[-2:] = [" ".join(clauses[-2:])]
+        if (told := clauses and TELLS_CLEAR.match(clauses[-1])) and CLEAR.fullmatch(clauses[-1][told.end():]) and not UNSURE.search(told[0]):      # what they did first got them there, unless it was a blow
             return not self.close_to_it(text) and not any(BLOW.match(c.removeprefix("i ")) or AT_IT.search(c) for c in clauses[:-1])
         clear = [bool(CLEAR.fullmatch(c) or CLEAR_AND.fullmatch(c) and not UNSURE.search(c)) for c in clauses]
         return any(clear) and not self.close_to_it(text) and not any(re.match(r"i\b|i'", c) and not k for c, k in zip(clauses, clear))
@@ -1082,9 +1084,9 @@ class CombatScene:
         f = self.fight
         if who != getattr(self.ws, "acting", ""):
             return intent
-        if intent.kind == "move" and intent.move == "high_ground" and GETS_AWAY.search(text.lower()) and self.service.refused(f, RoundIntent(kind="move", move="high_ground", actor=fighter)):
-            intent = self.getting_back(intent, fighter)      # (f1173) "I jump the brambles and land clear on the far side", where there is no height to take
         if f.mentor_troll and not f.mentor_struck:
+            if intent.kind == "move" and intent.move == "high_ground" and not AT_IT.search(text.lower()) and self.no_height(fighter):
+                intent = self.getting_back(intent, fighter)      # (f1173, f1180) "I jump the brambles and land clear on the far side", "I go sliding down the bank": told to get clear, that is what it is
             clear = intent.kind != "item" and self.says_clear(text)      # (f1158) "I'm clear. Drink the draught": drunk, and then she strikes
             if clear and f.waits_on_word:
                 return intent.model_copy(update={"kind": "talk", "target": f.mentor_ally.id, "approach": ""})
@@ -1107,6 +1109,11 @@ class CombatScene:
         them close to it is no such word."""
         clauses = [c for c in self.unnamed_clauses(text) if c]
         return any(I_AM.match(c) for c in clauses) and not self.close_to_it(text) and not any(I_ACT.search(c) for c in clauses)
+
+    def no_height(self, fighter: str) -> bool:
+        """(f1180) Whether this place has no higher ground to take, which is the one thing a climb is refused for here."""
+        why = self.service.refused(self.fight, RoundIntent(kind="move", move="high_ground", actor=fighter))
+        return why.lower().startswith(combat.no_high_ground(self.fight.get(fighter) or self.fight.player).lower())
 
     def close_to_it(self, text: str) -> bool:
         """(f1158) Whether the line puts the character close to the beast in so many words ("I'm on its back now")."""

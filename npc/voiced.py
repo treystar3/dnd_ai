@@ -622,6 +622,7 @@ def problems(D: dict | None = None) -> list[str]:
             holds(f"unasked.chooses.{k}", D["unasked"]["chooses"][k], *slots)
         for k in ("apart", "known", "quiet"):
             holds(f"unasked.let_be.{k}", D["unasked"]["let_be"][k])
+        need(isinstance(D["unasked"].get("beasts"), list) and D["unasked"]["beasts"] and all(map(text, D["unasked"]["beasts"])), "voiced.yaml unasked.beasts: the words for a beast")      # (f1180)
         need(D["unasked"]["kin"] and all(isinstance(g, list) and g and all(map(text, g)) for g in D["unasked"]["kin"]), "unasked.kin: groups of words")
         need(whole(D["unasked"]["chooses"]["turns"]) and 0 < D["unasked"]["chooses"]["stale"] <= 1, "unasked.chooses: turns, a whole number above 0, and stale, a share")
         need(D["unasked"]["moods"] and all(map(text, D["unasked"]["moods"])), "unasked.moods: words")

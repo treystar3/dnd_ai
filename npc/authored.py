@@ -136,11 +136,11 @@ def own_kin(npc_id: str, said: str) -> list[str]:
                       else [t for v in x for t in ours(v)] if isinstance(x, (list, tuple)) else [])      # what is asked of them says nothing of what is so
     held = " ".join(ours(block)).lower()
     has = lambda words: re.search(rf"\b(?:her|his|their|my) (?:\w+ ){{0,2}}?(?:{'|'.join(map(re.escape, words))})\b", held)      # hers, and not what she calls you
-    out = []
+    out, every = [], "|".join(re.escape(w) for g in unasked.U["kin"] for w in g)
     for group in unasked.U["kin"]:
         one = "|".join(sorted(map(re.escape, group), key=len, reverse=True))
         some = r"(?:\w+ ){0,2}?"
-        m = re.search(rf"\b(?:my|our) {some}({one})\b|\bI(?:'ve| have| had|'d| lost| left)(?: got| had| lost)? (?:an?|one|two|three|four) {some}({one})\b", " ".join(voiced.sentences(said)), re.I)
+        m = re.search(rf"\b(?:my|our) {some}({one})\b(?! (?:{every})\b)|\bI(?:'ve| have| had|'d| lost| left)(?: got| had| lost)? (?:an?|one|two|three|four) {some}({one})\b(?!['’]s\b|(?: \w+){{0,3}} (?:who|that)\b|(?: \w+)? (?:follow|ask|come|tell|run|stop|try)\b)", " ".join(voiced.sentences(said)), re.I)      # (f1180) not "I had a kid last spring who"
         if m and not has(group):
             out.append(unasked.U["no_kin"].format(kin=(m[1] or m[2]).lower()))
     return out
@@ -150,13 +150,13 @@ DID = re.compile(r"(?:^|[.!?,;:] |\b(?:and|but|then|because|so) )(?:he|she) (?:n
                  r"(was|had|did|didn['’]t|wasn['’]t|couldn['’]t|thought|took|went|came|got|kept|left|ran|told|said|made|knew|fell|lost|broke|\w+ed)\b", re.I)
 
 
-def of_a_stranger(npc_id: str, said: str, handed: str, talk: str) -> list[str]:
+def of_a_stranger(npc_id: str, said: str, handed: str, talk: str, now: str = "") -> list[str]:
     """(f1171) Whether a person written in data tells what somebody did whom nothing `handed` to them holds: told of an apprentice of yours, "He was
     fast. He ended up in the dirt". `handed` holds what they said themselves before this; what you said of somebody (`talk`) they may say after
-    you, and ask about, and to you they may speak of you."""
+    you, and ask about, and to you they may speak of you. (f1180) Of a beast that the line put to them (`now`) names, they may tell."""
     from npc import unasked, voiced
     block, _ = written_as(npc_id)
-    if not block or named(block, " ".join((said, handed, talk))) or _somebody_else().search(handed) or re.search(r"\b(?:wo)?m[ae]n\b", handed, re.I):
+    if not block or named(block, " ".join((said, handed, talk))) or _somebody_else().search(handed) or re.search(r"\b(?:wo)?m[ae]n\b", handed, re.I) or re.search(rf"\b(?:{'|'.join(unasked.U['beasts'])})s?\b", now, re.I):
         return []
     yours = set(voiced.level(talk)) - {"was", "had", "did"}
     told = (m for s in voiced.sentences(said) if "?" not in s and not re.search(r"\byou", s, re.I) for m in DID.finditer(s))
