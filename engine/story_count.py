@@ -25,6 +25,7 @@ def position(ws, phase: str) -> None:
             playing["story_before"] = opened(ws, ws.acting)
         elif before := playing.pop("story_before", None):
             before["fight"] = playing.pop("story_fight", None)
+            before["line"] = next((str(r["text"]) for r in playing["rows"] if r.get("text") and not str(r["text"]).startswith("#")), "")      # (f1210)
             told = [s for s in playing["shown"] if s["kind"] in turnlog.PROSE]
             if told:
                 playing["story_check"] = {"read": len(told), "finds": finds(told, record(ws, ws.acting, before))}
@@ -57,7 +58,7 @@ def record(ws, who: str, before: dict) -> dict:
     rows = ledger.last() if ledger.last() is not before["last"] else ledger.this_turn()[before["rows"]:]     # a line's rows are the last turn's by now
     rows = [_named(r) for r in rows if r.get("of", who) == who]
     pack = _pack(ws, who)
-    return {"player_line": "", "rows": rows, "moves": _moves(ws, who, before["pack"], pack),
+    return {"player_line": before.get("line", ""), "rows": rows, "moves": _moves(ws, who, before["pack"], pack),
             "pack": [name if n == 1 else f"{name} x{n}" for name, n in pack.items()], "fight": _fight(ws, before), "scene": _scene(ws, who)}
 
 

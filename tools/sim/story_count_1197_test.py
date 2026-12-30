@@ -77,6 +77,11 @@ check("a new person and a rumour are nothing to flag", (r.get("story_check") or 
 r = played("I drop my golden crown.", [{"kind": "drop", "item": "golden crown"}, *LOOK], "You set the golden crown down on the cobbles.")
 check("a refused drop told as done", ("contradicts", "step") in kinds(r), (r.get("story_check"), r.get("shown")))
 
+r = played("I sell my barley to Tam Reed.", LOOK, "Tam Reed takes the sack of barley and heaves it onto a cart.")
+check("(f1210) what the line asked for, told as done with nothing recorded: the count has the line", ("unbacked", "item") in kinds(r), r.get("story_check"))
+r = played("I sell my barley to Tam Reed.", LOOK, "Tam Reed eyes the sack of barley and says nothing.")
+check("(f1210) ...and is clear when it is not told as done", not kinds(r), r.get("story_check"))
+
 # ---- a person's reply: the speaker is who the find names
 said = story_count.finds([{"kind": "speech", "text": '(Tam Reed pushes a clay cup across to you.)\nTam Reed: "Drink up."'}],
                          {"rows": [], "moves": [], "pack": [], "fight": None, "scene": []})
