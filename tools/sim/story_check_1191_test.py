@@ -205,5 +205,36 @@ tells("a stick that was not to be set down", "The crooked stick rests on the gro
 clear("the door that stays shut", "You try the cellar door, but it will not open.", refused("open", "open the cellar door"))
 clear("another door", "You open the shutters and let in the light.", refused("open", "open the cellar door"))
 
+# ---- (f1199) coin by where it ends up and whose it was; a body nobody recorded; out of hands it never came into; unnamed packs counted
+tells("coin that drops into the palm", "Six coppers tumble into your open palm.", record(), "unbacked", "coin")
+tells("coin lying in the hand already", "You feel the weight of nine silver coins in your palm.", record(), "unbacked", "coin")
+tells("they take the coins", "The ferryman scoops up the three silver coins and nods you aboard.", record(), "unbacked", "coin")
+tells("coin that changed hands", "A few coppers change hands, and the ferryman nods you aboard.", record(), "unbacked", "coin")
+clear("what they count of their own", "The ferryman takes a coin from his own pouch and rolls it over his knuckles.", record())
+clear("the coin the player offers for news", "The porter looks at the coin in your palm and shakes his head.",
+      record([{"kind": "refused", "say": "The porter will not talk for a single coin."}]))
+tells("a body no record knows", "Behind the mill a dead peddler lies face down in the reeds.", record(), "unbacked", "creature")
+tells("a death told of", "The old watchman breathes his last on the gatehouse floor.", record(), "unbacked", "creature")
+clear("a body the game told of", "Behind the mill a dead peddler lies face down in the reeds.", record(scene=["A peddler's body lies in the reeds."]))
+clear("a wreck is no body", "The carcass of a wagon rots by the ford.", record())
+tells("a tray set down that nobody gave", "You set the bowl down by the bed and pull off your boots.", record(pack=["rope"]), "unbacked", "item")
+tells("two packs for the one that was bought", "Tom hands over two paper-wrapped packs and wishes you well.", record([paid, pie], [("in", "apple pie", 1)]), "contradicts", "count")
+clear("a thing said by what was done to it", "Tom hands over a candle wrapped in brown paper.", record(bought, [("in", "candle", 1)], pack=["candle"]))
+
+# ---- (f1199) a way not gone told as gone; more people than are here; what is still in view told as gone; a hire that was refused
+tells("a journey refused, told as made", "Your boots carry you across the last field and you step into Elmford at dusk.", refused("go", "walk to Elmford"), "contradicts", "step")
+clear("still on the road there", "The roofs of Elmford show far ahead, and you walk on.", refused("go", "walk to Elmford"))
+clear("the name of the place alone", "Nobody goes to Elmford by this road tonight.", refused("go", "walk to Elmford"))
+here = ["People here: Tom Reed, a drover."]
+tells("a crowd where two people are", "Eleven other villagers crowd the taproom.", record(scene=here), "contradicts", "count")
+clear("the two who are there", "Two others share the taproom.", record(scene=here))
+clear("a crowd nobody counted", "Eleven other villagers crowd the taproom.", record())
+tells("so many of so many", "I have four of the six posts cut.", record(scene=["Tom Reed has cut 2 of the 6 posts."]), "contradicts", "count", speaker="Tom Reed")
+tells("one where there are three", "A lone goat stands by the gate.", record(scene=["Three goats stand by the gate."]), "contradicts", "count")
+tells("what is still there told as flown", "The heron takes flight over the reeds.", record(scene=["In view: a heron."]), "contradicts", "creature")
+clear("another animal", "A rabbit bolts into the hedge.", record(scene=["In view: a heron."]))
+tells("a hire refused, told as made", "The drover joins you at the gate, bound to follow wherever you lead.", refused("hire", "hire the drover"), "contradicts", "step")
+tells("a rest refused, told as taken", "Two hours pass, and you wake with stiff shoulders.", refused("rest", "sleep here"), "contradicts", "step")
+
 print(f"\n{len(bad)} failed" if bad else "\nall passed")
 sys.exit(1 if bad else 0)

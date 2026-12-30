@@ -269,7 +269,15 @@ def _each(c: Claim, after: str) -> list[Claim]:
     first, *more = _JOINED.split(c.thing)
     more += [m["thing"] for m in _WITH.finditer(after.split(" while ")[0]) if m["thing"] not in c.thing]
     more = [t.strip() for t in more if t.strip() and not _bodily(t) and not t.strip().startswith("your ")]
-    return [replace(c, thing=first.strip() or c.thing), *(replace(c, thing=t) for t in more)]
+    return [replace(c, thing=_noun(first.strip() or c.thing)), *(replace(c, thing=_noun(t)) for t in more)]
+
+
+def _noun(told: str) -> str:
+    """The thing without what was done to it after its name: "a torch draped" (in soot) is a torch."""
+    words = told.split()
+    while len(words) > 2 and re.search(r"(?:ed|ing|ly|wrapped|bound|worn)$", words[-1]) and not _portable(" ".join(words)):
+        words.pop()
+    return " ".join(words) if _portable(" ".join(words)) else told
 
 
 _WEAPON = set("sword longsword shortsword greatsword blade dagger knife axe hatchet spear mace hammer staff club arrow bolt weapon".split())
@@ -291,17 +299,29 @@ def _one(verb: str, clause: str, who: str, yours: bool, sentence: str, before: s
     thing = re.sub(r"^(?:the|its|their) (?:[\w-]+ )?(?:weight|bulk|heft|warmth|chill) of (?=\w)", "", thing)
     if not thing and re.match(r"\s*(?:to|toward|towards|across to) you\s+(.+)", tail):       # "slides toward you a metal disc"
         given, thing, tail = True, re.match(r"\s*(?:to|toward|towards|across to) you\s+(.+)", tail)[1], ""
+    down = yours and verb in _IS["drop"] and (re.match(r"\s*down\b", tail) or re.search(r"\saside$", thing))
+    thing = re.sub(r"\saside$", "", thing) if down else thing
     if not thing:
         return []
     words = objects._words(thing)
     if not yours and verb in _IS["take"] and re.fullmatch(r"(?:your|the) (?:\w+ )?(?:offer|deal|terms|bargain|price)", thing):
         return [Claim("deal", thing, who, sentence, before)]
-    if _bodily(thing) and not _coin(thing) or thing.split()[0] in ("neither", "no", "nothing", "none", "and", "you", "yourself", "him", "himself", "herself", "itself", "themselves"):
+    if _bodily(thing) and not _coin(thing) or thing.split()[0] in ("neither", "no", "nothing", "none", "and", "you", "yourself", "him", "himself", "herself", "itself", "themselves") or objects._head(thing) in ("offering", "offer") and not _COIN_WORD.search(clause):
         return []
     if _HOW.search(thing) and not _coin(thing):
         return []
     make = lambda flow, firm=True: [Claim(flow, thing, who, sentence, before, firm)]
     into_bag = bool(_INTO_BAG.search(tail)) or bool(_AWAY.search(clause)) and verb not in ("throw", "toss", "push", "shove", "pull", "drop")
+    own = re.search(r"\b(?:from|out of|of)\s+(?:(?:his|her|their|its|your)\s+(?:own\s+)?|a\s+)(?:[\w-]+\s+){0,2}(?:purse|pouch|pocket|apron|belt|satchel|till|box|robes?|coat|cloak|pack|bag|coins?|stack|pile)\b", clause)
+    if _coin(thing) and not own and not _into_yours(tail):
+        if not yours and verb in _IS["take"] - {"hold", "pull"} and re.match(rf"(?:the|your|those|these|both|payment|coins?|\d+|{'|'.join(list(wages.SMALL_NUMBERS)[1:])})\b", thing):
+            return make("out")                                             # they take the coins
+        if yours and (verb in _IS["give"] and re.match(r"\s*(?:on|onto|across|before|beside|near|into|in)\b", tail) or verb == "hand"):
+            return make("out")                                             # you lay the coins before them
+        if yours and verb in _IS["lift"]:
+            return make("in")
+    if yours and verb == "hand" and re.match(r"\s*(?:\w+\s+)?over\b", after):
+        return make("out")
     if not yours:
         if verb in _IS["give"] and (given or _TO_YOU.search(tail)) or (verb == "hand" and re.match(r"\s*(?:over|it over|them over)", " " + after.strip())
                                                                        and not _TO_OTHER.search(tail)):
@@ -323,7 +343,7 @@ def _one(verb: str, clause: str, who: str, yours: bool, sentence: str, before: s
         return make("out")
     if verb in _IS["use"]:
         return make("use")
-    if verb in _IS["drop"] and _GROUND.search(tail):
+    if verb in _IS["drop"] and (down or _GROUND.search(tail)):
         return make("left")
     if verb == "let" and re.search(r"\b(?:fall|drop|go)\b", clause):
         return [Claim("left", re.split(r"\b(?:fall|drop|go)\b", clause)[0].strip(), who, sentence, before)]
@@ -333,6 +353,11 @@ def _one(verb: str, clause: str, who: str, yours: bool, sentence: str, before: s
     return make("wear", False) if verb in _IS["wear"] else []
 
 
+def _into_yours(tail: str) -> bool:
+    return bool(_TO_YOU.search(tail) or _INTO_BAG.search(tail) and re.search(r"\byour\b", tail))
+
+
+_CHANGED = re.compile(r"\b(?:chang(?:e|es|ed|ing) hands|pass(?:es|ed)? (?:between you|from your|into (?:his|her|their))|(?:is|has been|have been) (?:paid|settled|counted out))\b")
 _ON_BODY = re.compile(r"\b(?:around|about|over|across|on|onto) your (?:\w+ )?(?:waist|neck|shoulders?|head|arms?|wrists?|chest|finger|body|hips?|legs?|feet)\b")
 _YOUR_HAND = r"your\s+(?:[\w-]+\s+){0,2}(?:hands?|fingers|palms?|grip)"
 _NOUNS = rf"(?:{_DET}|\d+|{'|'.join(list(wages.SMALL_NUMBERS)[1:])})\s+(?:[\w'-]+\s+){{0,5}}?[\w'-]+"
@@ -378,6 +403,8 @@ def _ends_up(sentence: str, before: str) -> list[Claim]:
                     if not re.match(r"(?:your|his|her|their|its)\b", words) and not _coin(words):
                         out.append(Claim("in", words, "", sentence, before, bool(m["bag"] or m["pack"]), lying))
                     break
+        if _COIN_WORD.search(part) and m["hand"] and (_sum(low) or re.search(r"\b(?:into|onto)\b", m[0]) or re.search(r"\bcoins\b", part)) and not re.search(r"\b(?:purse|pouch|pocket|belt|your (?:own|coins?|money|payment|silver|copper))\b", f"{before} {low}".lower()):
+            out.append(Claim("in", _COIN_WORD.search(part)[0], "", sentence, before))
     return out
 
 
@@ -400,6 +427,10 @@ def _moves_itself(sentence: str, before: str) -> list[Claim]:
         elif re.search(rf"\b(?:into|in|inside|within|at the bottom of|home into|to)\s+(?:the\s+\w+\s+of\s+)?(?:your\s+{_WORDS}{_BAG}|the pack)\b", tail) \
                 and not stem.startswith(("leav", "left", "chang", "stay")) and not _bodily(thing):
             out.append(Claim("in", thing, "", sentence, before))
+    if (m := re.search(rf"({_COIN_WORD.pattern})[^,;:|]{{0,20}}?\s(?:from|out of) your\s+{_WORDS}(?:{_HAND})\b", low)) and not re.search(r"\byou\b", low[:m.start()]) and not _TRIED.search(low[:m.start()]):
+        out.append(Claim("out", m[1], "you", sentence, before))
+    if _COIN_WORD.search(low) and (m := _CHANGED.search(low)) and not _TRIED.search(low[:m.start()]):
+        out.append(Claim("out", _COIN_WORD.search(low)[0], "you", sentence, before))
     for m in _CLOSES.finditer(low):
         if not _TRIED.search(low[max(0, m.start() - 30):m.end()]) and not _bodily(m["thing"]):
             out.append(Claim("in", m["thing"].strip(), "you", sentence, before, False))
@@ -570,6 +601,8 @@ def _coin_claim(c: Claim, thing: str, who: str, rec: Record) -> dict | None:
     flow = "in" if c.flow == "in" else "out"
     if flow == "in" and re.search(r"\b(?:from|out of|into|in) your (?:own )?(?:\w+ )?(?:purse|pouch|pocket|belt|pack|bag)\b", c.words.lower()) and not c.firm:
         return None                                                      # their own coin, taken out
+    if not c.who and _COIN_WORD.search(" ".join([rec.line, *(str(r.get("say") or "") for r in rec.rows)]).lower()):
+        return None                                                      # coin in the hand may be what the player holds out
     if step := _stepped(thing, rec, f"coin_{flow}") or next((r for r in rec.undone if flow in _step_flows(r) and _COIN_WORD.search(_named(r))), None):
         return _find("contradicts", "step", who, step.get("what") or thing, c.words)
     amounts = rec.came if flow == "in" else rec.went
@@ -599,6 +632,8 @@ def _item_claim(c: Claim, thing: str, who: str, rec: Record) -> dict | None:
     step = _stepped(thing, rec, flow, handed=c.firm and not rec.of(flow) and not thing.startswith("your ")) or (_stepped(thing, rec, "stow") if flow == "in" else None)
     if step and (c.firm or _after_it(step, thing)):
         return _find("contradicts", "step", who, step.get("what") or thing, c.words)
+    if flow != "in" and re.search(r"\byou\b", c.words.lower()) and c.who.lower() == "you" and rec.pack is not None and _portable(thing) and not thing.startswith("your ") and not rec.knows(thing):
+        return _find("unbacked", "item", who, thing, c.words)              # out of hands it never came into
     if not c.firm or flow == "left":
         return None
     if flow == "in":
@@ -642,7 +677,7 @@ def _counts(sentences: list[str], claims: list[Claim], rec: Record) -> list[dict
                 words = n[2]
                 if any(o is not m and objects._head(str(o.get("what"))) in _stems(words) for o in rec.of(m["flow"])) and objects._head(what) not in _stems(words):
                     continue                                               # "two leaves of silverleaf" are no yarrow
-                if _same(words, what) or handing and _generic(words) and len(rec.of(m["flow"])) == 1 and not _coin(words):
+                if _same(words, what) or handing and (_generic(words) or objects._head(words) in ("pack", "wrap")) and len(rec.of(m["flow"])) == 1 and not _coin(words):
                     told.append((_number(n[1]), handing, stowed, sentence, words))
         numbers = [n for n, *_ in told if n != SEVERAL]
         for n, handing, stowed, sentence, words in told:
@@ -659,6 +694,43 @@ _TIME = _any("hour hours minute minutes day days night nights week weeks month m
 
 
 _MANY_OF = re.compile(rf"\b(\d+|both|{'|'.join(list(wages.SMALL_NUMBERS)[1:])})\s+((?:(?!of\b|and\b|or\b)[a-z'-]+\s+){{0,3}}?(?:[a-z-]+[^s\W]s|wolves|men|women|people|children|sheep|fish|deer|thieves|loaves|knives))\b(?!')")
+
+
+_FOLKS = _any("people locals residents others townsfolk townspeople villagers folk onlookers bystanders strangers patrons souls figures citizens")
+_CROWD = re.compile(rf"\b(\d+|(?:a |another |half a )?dozen|{'|'.join(list(wages.SMALL_NUMBERS)[2:])})\s+(?:or so\s+)?(?:other\s+)?(?:[a-z-]+\s+)?(?:{_FOLKS})\b")
+_OF_ALL = re.compile(rf"\b(\d+|{'|'.join(list(wages.SMALL_NUMBERS)[1:])}) of (?:the |our |her |his |their )?(\d+|{'|'.join(list(wages.SMALL_NUMBERS)[1:])}) ([a-z-]+)\b")
+_LONE = re.compile(r"\b(?:a (?:single|lone|solitary)|one (?:single|lone))\s+((?:[a-z-]+\s+){0,2}?[a-z-]+)\b")
+
+
+def _about(rec: Record) -> int:
+    """How many people the record has here."""
+    listed = next((len(m[1].split(",")) for f in rec.scene if (m := re.match(r"People here: (.+)", f))), 0)
+    more = next((int(m[1]) for f in rec.scene if (m := re.search(r"\b(\d+) other (?:people|persons?) (?:are|is) here", f))), 0)
+    return listed + more + (sum(1 for f in rec.scene if re.search(r"\bis (?:here|speaking with the player|with the player)\b", f) and not f.startswith("The player") and not re.match(r"\d", f)) if more else 0)
+
+
+def _others(sentences: list[str], spoken: list[str], rec: Record) -> list[dict]:
+    """More people about than the record has; so many of so many that are not those numbers; a single one where there are several."""
+    out, here = [], _about(rec)
+    parts = {(objects._head(m[3]), _number(m[1]), _number(m[2])) for f in rec.scene for m in _OF_ALL.finditer(f.lower())}
+    single = lambda w: next((f for f in (w[:-1], w[:-2]) if w.endswith("s") and len(f) > 2), w)
+    many = {k: _number(m[1]) for f in rec.scene for m in _MANY_OF.finditer(f.lower()) for k in {objects._head(m[2]), single(objects._head(m[2]))}}
+    for sentence in sentences + spoken:
+        low = sentence.lower()
+        for m in _CROWD.finditer(low) if here and sentence not in spoken else ():
+            told = 6 if m[1].startswith("half") else 12 if "dozen" in m[1] else _number(m[1]) or 0
+            if told > here + (not re.search(r"\bothers?\b", m[0])):          # the player may be one of "three people"
+                out.append(_find("contradicts", "count", "", m[0], sentence))
+        for m in _OF_ALL.finditer(low):
+            same = {(a, b) for head, a, b in parts if head == objects._head(m[3])}
+            if same and (_number(m[1]), _number(m[2])) not in same:
+                out.append(_find("contradicts", "count", "", m[0], sentence))
+        for m in _LONE.finditer(low) if sentence not in spoken else ():
+            for words in (m[1], " ".join(m[1].split()[:2]), m[1].split()[0]):
+                if many.get(objects._head(words), 0) > 1:
+                    out.append(_find("contradicts", "count", "", words, sentence))
+                    break
+    return out
 
 
 def _numbers(sentences: list[str], rec: Record) -> list[dict]:
@@ -787,6 +859,8 @@ def _creatures(sentences: list[str], spoken: list[str], rec: Record) -> list[dic
     rows = [f for f in rec.fight.get("foes") or () if isinstance(f, dict)]
     foes = [Creature(f, rows) for f in rows] or _unmet(sentences, rec)
     out = _captives(sentences, rec)
+    if not rows and (body := _bodies(sentences, rec)):
+        return out + body
     if not foes:
         return out
     friends = {w for a in rec.fight.get("allies") or () for w in str(a.get("name") or "").split()[:1]}
@@ -841,6 +915,47 @@ def _creatures(sentences: list[str], spoken: list[str], rec: Record) -> list[dic
     return out
 
 
+_FOLK = (r"(?:man|woman|boy|girl|child|guard|bandit|thief|figure|sentry|knight|priest|clerk|pilgrim|(?!(?:river|water|timber|ember|flower|winter|summer|weather|corner|matter|"
+         r"paper|leather|shutter|lantern|air|floor|door|clover|cover|centre|center|letter|ladder|rafter|embers?)\b)[a-z]{2,}(?:er|or|man|woman|smith|herd|ller))")
+_A_BODY = re.compile(rf"\b(?:(?P<of>[\w-]+)(?:'s|s')\s+(?:[\w-]+\s+)?(?:carcass|corpse|dead body|remains)|(?:carcass(?:es)?|corpses?|dead bod(?:y|ies)|remains) of (?:a|an|the|two|three|several)\s+(?:[\w-]+\s+){{0,2}}?[\w-]+"
+                     rf"|(?:the|a|an|two|three|several|both)\s+(?:[\w-]+\s+)?(?:carcass(?:es)?|corpses?|dead bod(?:y|ies))|(?:dead|slain|murdered|lifeless|drowned)\s+(?:{_FOLK}|{_BEASTS})s?)\b(?!\s+of\b)")
+_KILLED = re.compile(rf"\b(?P<who>(?:the|a|an)\s+(?:[\w-]+\s+)?(?:{_FOLK}|{_BEASTS}))\s+(?:(?:is|lies|falls?|drops?)\s+(?:\w+\s+)?(?:dead|killed|slain|lifeless)|dies\b(?! (?:away|out|down))|breathes? (?:his|her|its|their) last)")
+_DEATH = re.compile(r"\b(?:dead|die[sd]?|kill\w*|slain|corpses?|carcass(?:es)?|bod(?:y|ies)|remains|fallen|skinn\w+|butcher\w*|slaughter\w*)\b")
+
+
+def _bodies(sentences: list[str], rec: Record) -> list[dict]:
+    """Outside a fight, a body lying here or a death told of, when no fact the game gave speaks of anything dead."""
+    if _DEATH.search(" ".join([rec.said, *rec.scene, *(_named(r) for r in rec.undone)]).lower()):
+        return []
+    for sentence in sentences:
+        m = _KILLED.search(sentence.lower()) or _A_BODY.search(sentence.lower())
+        if m and not _TRIED.search(sentence.lower()[:m.start()]) and not re.search(r"\b(?:wagon|cart|ship|boat|building|house|tree|beetle|insect|fly|flies)\b", m[0]):
+            return [_find("unbacked", "creature", m[0], m[0], sentence)]
+    return []
+
+
+_BIRDS = set("raven crow rook lark sparrow finch quail pigeon starling gull dove owl hawk jackdaw magpie heron thrush partridge pheasant wren swallow".split())
+_FLIES = re.compile(r"\b(?:tak(?:e|es|ing) (?:flight|wing|off)|(?:burst|erupt|scatter|explode|flutter|rise|lift|startle)s?\b[^.;:|]{0,30}?\b(?:up|upward|from|into|away|off|suddenly)|fl(?:y|ies) (?:off|away)|bounds? (?:off|away))\b")
+
+
+def _wild(sentences: list[str], rec: Record) -> list[dict]:
+    """What the record says is still in view, told as gone off."""
+    out = []
+    for fact in rec.scene:
+        m = re.match(r"In view[^:]*:\s*(.+?)(?:[,.;]|$)", fact)
+        if not m or re.search(r"\b(?:startl\w+|flew|flown off|fled|gone)\b", re.sub(r"\b(?:not|nothing|none|never)\b[^.]*", "", " ".join(rec.scene) + rec.said).lower()):
+            continue
+        names = _stems(m[1]) - {"flock", "swarm", "herd", "pack", "covey", "group"} - _LOOK
+        names |= {"bird", "birds", "flock"} if any(n in _BIRDS for n in names) else set()
+        for sentence in sentences:
+            low = sentence.lower()
+            gone = _FLIES.search(low) or _FLED.search(low)
+            if gone and names & _stems(low[:gone.end()]) and not _TRIED.search(low[:gone.start()]):
+                out.append(_find("contradicts", "creature", "", m[1], sentence))
+                break
+    return out
+
+
 def _captives(sentences: list[str], rec: Record) -> list[dict]:
     """Someone the record has bound still, told as gone."""
     out, last = [], ""
@@ -868,8 +983,13 @@ _ENDS = [(set(words.split()), re.compile(told), named) for words, told, named in
     ("heal mend cure treat bandage tend bind stitch staunch save",
      r"\b(?:wounds?|gash(?:es)?|cuts?|flesh|skin|bleeding|bone|leg|arm)\b[^.;:|]{0,30}?\b(?:closes?|knits?|seals?|mends?|stops|heals?)\b|\bcolou?r (?:returns|floods back)\b", False),
     ("light fire kindle ignite burn torch campfire", r"\b(?:flames?|fire|kindling|tinder|wick|torch|spark)\b[^.;:|]{0,30}?\b(?:catch(?:es)?|takes? hold|takes?|leaps?|crackles?|blooms?|flares?|roars?|burns?)\b(?! no\b)", False),
+    ("hire recruit employ engage enlist", r"\b(?:is|are) yours now\b|\b(?:bound|sworn|agrees?|agreed|ready) to (?:accompany|follow|join|serve)\b|\b(?:joins|follows|accompanies) you\b"
+     r"|\bfalls in(?:to step)? (?:beside|behind|with|alongside) you\b|\b(?:at|by) your side now\b", False),
+    ("wait rest sleep nap doze camp", r"\b(?:minutes?|hours?|the night) (?:pass(?:es)?|slips? (?:by|past|away)|goe?s? by|later)\b|\byou (?:wake|awaken|sleep|doze)\b", False),
     ("repair fix mend", r"\b(?:good as new|holds firm again|whole again|mended|repaired|fixed)\b", False))]
 
+
+_ENDS_OF = {w for of, _, _ in _ENDS for w in of}
 
 # deeds that are no trade and no try of the kinds above: any word of a row is that deed
 _DEEDS = [set(row.split()) for row in (
@@ -877,7 +997,7 @@ _DEEDS = [set(row.split()) for row in (
     "light kindle ignite", "break smash shatter split snap crack", "push shove heave shift roll move", "pull drag haul tug", "cut slice sever saw hack chop carve",
     "read study decipher", "tie bind lash knot tether", "untie free release loosen unbind", "strike hit attack stab slash punch kick shoot swing", "catch seize tackle grapple",
     "swim wade cross ford", "jump leap vault", "sneak creep slip steal", "sleep rest doze nap camp", "calm soothe tame pet stroke", "repair mend fix patch",
-    "cook roast boil bake", "wash clean scrub rinse", "bury inter", "enter step walk go head", "leave exit depart", "ride mount saddle", "ring sound blow play", "sit kneel stand",
+    "cook roast boil bake", "wash clean scrub rinse", "bury inter", "leave exit depart", "ride mount saddle", "ring sound blow play", "sit kneel stand",
     "write sign scratch draw", "throw hurl toss lob", "draw unsheathe ready", "sheathe", "fill empty pour", "burn torch", "dig", "sharpen hone whet", "sing hum chant", "pray kneel")]
 _DEED_FORMS = {f: v for row in _DEEDS for v in row for f in _forms(v)} | {"broke": "break", "cut": "cut", "shot": "shoot", "hit": "hit", "slept": "sleep", "rode": "ride", "sat": "sit",
                                                                            "wrote": "write", "drew": "draw", "swam": "swim", "went": "go", "left": "leave", "shut": "shut"}
@@ -916,19 +1036,49 @@ _UNDONE = re.compile(r"\b(?:before|but|only to|only for|until|back (?:down|again
 def _tries(sentences: list[str], rec: Record) -> list[dict]:
     out = []
     for row in rec.undone:
-        if _step_flows(row) or row.get("kind") == "not_done":
-            continue
+        flows = _step_flows(row)
         tried = _stems(str(row.get("what") or "")) - _LOOK - _BODY - _GENERIC
         for sentence in sentences:
             low = sentence.lower()
-            told = next((t for t in _YIELDS.finditer(low) if not re.match(r"\s+of\b", low[t.end():]) and not re.search(r"\b(?:a|the|any|or)\s+$", low[:t.start()])), None)
+            told = next((t for t in _YIELDS.finditer(low) if not flows and row.get("kind") != "not_done" and not re.match(r"\s+of\b", low[t.end():]) and not re.search(r"\b(?:a|the|any|or)\s+$", low[:t.start()])), None)
             if told and not _TRIED.search(low[:told.start()]) and not _HOLDS.search(low) and _stems(low[:told.start()]) & (tried | {"object", "thing"}):
                 out.append(_find("contradicts", "step", "you", str(row.get("what") or ""), sentence))
                 break
-            words = set(re.findall(r"[a-z]+", str(row.get("what") or "").lower()))
+            words = set(re.findall(r"[a-z]+", str(row.get("what") or "").lower())) & ({"hire", "recruit", "employ", "engage", "enlist"} if flows else _ENDS_OF)
             if any(words & of and (m := ends.search(low)) and not _TRIED.search(low) and not _HOLDS.search(low) and not _UNDONE.search(low[m.end():])
                    and (not named or _stems(low[m.end():][:60]) & tried) for of, ends, named in _ENDS):
                 out.append(_find("contradicts", "step", "you", str(row.get("what") or ""), sentence))
+                break
+    return out
+
+
+_GOING = _any("go walk travel head enter step return march ride run climb cross move journey visit leave approach")
+_PLACED = r"(?:into|at|in|onto|to|inside|through|across|of|upon|on|by|beside|near|enter|enters|entering|reach|reaches|reaching|leaving|as)"
+_NOT_THERE = re.compile(r"\b(?:toward|towards|ahead|distan\w+|far|farther|further|still|yet|beyond|away|road to|path to|way to|leads? to|short walk|from here|out of reach|back (?:to|at)|name of|word (?:of|from)|news)\b")
+
+
+def _arrived(sentences: list[str], rec: Record) -> list[dict]:
+    """A way not gone, told as gone: the player told as being at the place the step was to reach."""
+    out = []
+    for row in rec.undone:
+        what = str(row.get("what") or "")
+        m = re.search(rf"^\W*(?:the player\s+)?(?:{_GOING})\b(.*)$", what, re.I)
+        to = m and re.search(r"\b(?:to|into|toward|towards|inside|onto|through|at|in|enter|visit|reach)\s+(?:the\s+|a\s+|an\s+)?([^,.;]+)$", what, re.I)
+        if not to:
+            continue
+        name = re.split(r"\s+(?:with|and|while|to|for|by|on)\s+", to[1])[0]
+        place = {w for w in re.findall(r"[a-z]{3,}", name.lower())} - _LOOK - {"north", "south", "east", "west", "outside", "other", "side", "the"}
+        if not place:
+            continue
+        at = rf"(?:{'|'.join(sorted(map(re.escape, place)))})\b"
+        here = re.compile(rf"\b{_PLACED}\s+(?:the\s+|a\s+)?(?:[\w'-]+\s+){{0,3}}?{at}|\b{at}[^.;:|]{{0,40}}\b(?:around|surrounds|about) you\b", re.I)
+        for sentence in sentences:
+            low = sentence.lower()
+            told = here.search(low)
+            you = re.search(r"\b(?:you|your (?:boots?|feet|steps?|arrival|soles|path|weight))\b(?!')", low)
+            if told and you and re.search(r"\b(?:steps?|stepped|enter\w*|reach\w*|arriv\w+|stand|stood|cross\w*|walk|pass|come|emerge|find|settles?|slip|duck|stride|opens?|push|sticks?|clings?|into)\b", low) \
+                    and not _NOT_THERE.search(low) and not _TRIED.search(low[:told.start()]) and not _HOLDS.search(low):
+                out.append(_find("contradicts", "step", "you", what, sentence))
                 break
     return out
 
@@ -949,7 +1099,8 @@ def read(text: str, record: dict, speaker: str = "") -> list[dict]:
         then = sentences[i + 1] if i + 1 < len(sentences) else ""
         if c.flow == "in" and (_sum(then) or re.search(r"\b(?:coins?|coppers)\b", c.words.lower() + then.lower())) and _coin(then + c.words.replace("pouch", "")):
             c.thing, c.words = "coins", f"{c.words} {then}" if _sum(then) else c.words
-    finds = _hands(claims, rec, speaker) + (_counts(sentences, claims, rec) or _numbers(sentences, rec)) + _creatures(sentences, spoken, rec) + _tries(sentences, rec) + _did(sentences, rec)
+    finds = _hands(claims, rec, speaker) + (_counts(sentences, claims, rec) or _numbers(sentences, rec)) + _creatures(sentences, spoken, rec) + _wild(sentences, rec) \
+        + _others(sentences, spoken, rec) + _tries(sentences, rec) + _did(sentences, rec) + _arrived(sentences, rec)
     out, seen = [], set()
     for f in finds:
         key = (f["verdict"], f["kind"], f["words"])
