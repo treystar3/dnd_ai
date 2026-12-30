@@ -12,6 +12,8 @@ position_passage: "off"  # (c149) count uncertain position claims first; retry s
 move_ways:               # (f828) how a place offered to the reading is reached, by its Way (engine/ways.py by): read by the model only
   step: "a step"
   hard: "a climb or hard going"
+falls: "falls and does not rise"                         # (f1159) how the engine's own line for a foe's death ends
+beast_words: [beast, creature, brute, monster, thing, animal, predator, trophy, carcass, corpse]        # (f1160) what a telling calls a foe that is no person, beside its name
 said_in_a_fight:         # (f1130, f1131) lines that are words to whoever fights beside the character, however a fight's reading takes them
   before: [ok, okay, "all right", alright, right, now, fine, there, "yes", wait, um, uh, er, hey, so, and, but, love, mate, friend, dear, lass, please, quick, quickly, hurry, look, see]        # what may come first
   clear: [clear, "all clear", "out of your way", "clear of it"]      # alone in its clause

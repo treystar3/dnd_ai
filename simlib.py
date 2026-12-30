@@ -99,6 +99,8 @@ class Stub:
         if fn is None and t in ("ObservedActionPlan", "ObservedEncounterPlan", "ObservedCampIntent"):
             fn = getattr(self, f"a_{t.removeprefix('Observed')}")
         out = fn(u, k) if fn else _fill(k["format"], k["format"])
+        if t == "NPCReply" and "they_are_clear" in k["format"].get("properties", {}) and isinstance(out, dict):      # (f1158) asked of whoever has the beast in a fight
+            out.setdefault("they_are_clear", False)
         if t == "NPCReply" and "heard_as" in k["format"].get("properties", {}) and isinstance(out, dict):      # (f1033) the kind of line it answers
             out = {"heard_as": "other", "need": "none", **out}
         if k.get("plain"):                          # (f793) a plain-text request: the passage alone

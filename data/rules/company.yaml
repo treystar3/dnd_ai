@@ -1,6 +1,8 @@
 # (f1092) Keeping somebody company (engine/company.py): the deed of sitting, resting or staying with a person, anyone's, told from a line's own
 # words; what a person says that asks somebody to stay with them; and the words that take it up.
 
+unmarked: {dont: "don't", doesnt: "doesn't", didnt: "didn't", cant: "can't", couldnt: "couldn't", wont: "won't", wouldnt: "wouldn't", shouldnt: "shouldn't", isnt: "isn't", arent: "aren't", wasnt: "wasn't", im: "i'm", ive: "i've",
+           youre: "you're", youve: "you've", youd: "you'd", youll: "you'll", theyre: "they're", thats: "that's", theres: "there's", whats: "what's", hes: "he's", shes: "she's"}      # (f1161) as many type them; read as what they are
 minutes: 10                             # what goes by when the line, or the one who asked, states no length
 lasts: 90                               # minutes with nothing said or done together after which it is over
 
@@ -72,7 +74,7 @@ turns_off: ["i don't think so", "i'm afraid not", "maybe later", "another time",
 # (f1095) what a character says who wants no talk just now. (f1108) A clause of the line is one of these and nothing more than what goes before it
 # (`hush_after`) and with it (`hush_with`, or their name), so "Let me be clear" and "Don't leave me alone" ask nobody for quiet
 hushes: ["give (?:me|us) (?:\\w+ ){1,3}(?:minutes?|hours?|moments?|while|bit) (?:alone|in peace|to myself|to ourselves|of (?:quiet|peace|silence))", "(?:leave|let) me (?:alone|be|in peace)", "go away", "(?:stop|quit) following (?:me|us)(?: around)?", "(?:don't|do not) (?:follow|come with|come after) (?:me|us)", "give me (?:some|a little|a bit of) (?:space|peace|quiet|room|time)(?: alone| to myself)?", "not another word", "no (?:more )?(?:talking|talk)",
-         "i (?:want|need|would like|would love|just want|just need|only want) (?:to be (?:left )?(?:alone|by myself|on my own)|(?:some|a little|a bit of) (?:quiet|peace|silence|space|time alone|time to myself)|(?:quiet|peace|silence)|a (?:minute|moment|while) (?:alone|to myself|of quiet))",
+         "i (?:want|need|would like|would love|just want|just need|only want) (?:to be (?:left )?(?:alone|by myself|on my own)|(?:some|a little|a bit of) (?:quiet|peace|silence|space|time alone|time to myself)|(?:quiet|peace|silence)|a (?:minute|moment|while) (?:alone|to myself|by myself|on my own|of quiet))",
          "i'd like (?:to be (?:left )?alone|some (?:quiet|peace|silence|time alone|time to myself))", "i (?:don't|do not|really don't) (?:want|feel like|want any|feel like any|need) (?:to |a |any )?(?:talk|talking|company|speak|speaking|chat|chatting|conversation)(?: about it| about this| about that)?",
          "i'm not in the mood (?:to|for) (?:a |any )?(?:talk|talking|chat|chatting|speak|company|conversation)", "(?:i'd|i would) rather (?:not talk|not speak|be alone|be left alone|sit in silence|sit quietly|be quiet)(?: about it)?",
          "(?:don't|do not|stop) (?:talk|talking|speak|speaking|say anything|chattering)(?: to me)?", "not (?:talk|speak)"]

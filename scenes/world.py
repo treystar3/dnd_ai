@@ -1738,7 +1738,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                        self.player.character.name: self.player.character.id})      # (f480) the character by their id ("player" with one)
         canon.bind_journal(lambda kind, actor, target, text, data: self.store.journal(self.minutes, kind, actor, target, text, data, self.last_text[:80]))
         from engine import names, party as rules                # (f412) each companion's pronoun, for what reaches the screen
-        names.set_cast({m["name"].split()[0]: rules.pronoun_of(m) for m in self.player.party if m.get("name") and m.get("permanent")})
+        from engine import along, entities
+        going = [self.store.load_npc(i) for i in along.kept(self.store) if self.store.npc_exists(i)]       # (f1160) and of whoever goes along with one of them
+        names.set_cast({**{n.name.split()[0]: entities.GENDER.get(n.gender, "they") for n in going if n.name},
+                        **{m["name"].split()[0]: rules.pronoun_of(m) for m in self.player.party if m.get("name") and m.get("permanent")}})
 
     def new_input(self, text: str, story: bool) -> None:
         """(f439) A new input, a typed line or a pane's command: the campaign counts it, inside the turn's transaction (a turn rolled back
@@ -5569,7 +5572,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                    helpers=self.voice_helpers(npc, args["given_also"], [w for _, w in voice.talk]),
                                    decided=decided, things=[w.name for w in self.wares_of(npc)] + [re.split(r"[:(]", x)[0] for x in args["wares"] or () if not x.startswith("commissions:")],
                                    gift=self.voice_gift(npc), asked=talk.own.asked, brings=talk.own.brings, says=talk.own.says, marks=talk.own.marks, shape=(unasked.ALONE,) if beside else (),
-                                   know=(*talk.own.rows, *((("", unasked.standing_by(beside[0], npc.gender)),) if beside else ())),
+                                   know=(*talk.own.rows, *((("", unasked.standing_by(beside[0], npc.gender, *beside[1:2])),) if beside else ())),
                                    awaits=unasked.open_to(regard.of(args.get("perceived") or npc, who), self.minutes).get("what", ""))
 
     def voice_of(self, npc, who: str, stance: str, convo):
@@ -5613,7 +5616,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from npc import unasked
         if not (beside := self.beside_fight(npc)):
             return moment
-        return dataclasses.replace(moment, shape=moment.shape or (unasked.ALONE,), know=(*moment.know, unasked.standing_by(beside[0], npc.gender)))
+        return dataclasses.replace(moment, shape=moment.shape or (unasked.ALONE,), know=(*moment.know, unasked.standing_by(beside[0], npc.gender, *beside[1:2])))
 
     def voice_decided(self, npc, said: str, check_note: str, secret) -> bool:
         """(f1033) Whether the game decided anything of the reply asked for now: an outcome under THE GAME HAS DECIDED, a secret opened, a

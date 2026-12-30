@@ -187,4 +187,27 @@ def mend_pronouns(text: str) -> str:
     return out
 
 
+ITS = {"he": "it", "him": "it", "his": "its", "himself": "itself"}
+HERS = {"he": "she", "him": "her", "his": "her", "himself": "herself"}
+
+
+def nobody_is_he(text: str, women: dict[str, str], beasts: list[str]) -> str:
+    """(f1160) A passage in which nobody is a he, with each "he" and "his" of it made hers or the beast's: whichever of them it names last before it."""
+    from engine import combat
+    alt = lambda ws: "|".join(sorted({re.escape(w) for w in ws if w}, key=len, reverse=True)) or "(?!)"
+    hers, last = alt([n for x in women for n in (x, x.split()[0])]), None
+    at = 0
+    pat = re.compile(rf"\b(?:(?P<her>{hers})|(?P<it>(?i:{alt([*beasts, *combat.RULES['beast_words']])}))(?:'s|s)?|(?P<he>[Hh](?:e|im|is|imself)))\b")
+
+    def fix(m: re.Match) -> str:
+        nonlocal last, at
+        if not m["he"]:
+            last, at = HERS if m["her"] else ITS, m.end()
+            return m[0]
+        way = ITS if last is HERS and m["he"].lower() == "him" and not re.search(r"[.!?]", text[at:m.start()]) else last      # "Maren catches him": not herself
+        right = way[m["he"].lower()] if way else m["he"]
+        return cap_first(right) if m["he"][0].isupper() else right
+    return pat.sub(fix, text)
+
+
 actor.moved(__name__, {"CAST": "names.set_cast(cast) or names.cast()"})

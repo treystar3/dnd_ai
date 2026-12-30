@@ -576,6 +576,10 @@ goes by what you do.
 | f1155 | Of drafts as good, the one that says what she was asked is hers. When the same words tell two things of hers, the one you asked about is the one she has told |
 | f1156 | What you said before, once it is pointed at, is with her for the next two lines as well |
 | f1157 | "I am clear" is as good as "I'm clear" |
+| f1158 | Whether you are out of her way is hers to hear, however it is said, from the troll's first blow on; and said once, it is not asked for again unless you go back in |
+| f1159 | When the telling of a round leaves out that a foe fell, the game says it in its own line |
+| f1160 | In a fight where nobody is a he, "he" and "his" in the telling are made hers or the beast's, whichever was named last |
+| f1161 | "dont", "im" and the like are read as "don't" and "I'm" wherever somebody is asked for company or to be left alone |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 

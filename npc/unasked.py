@@ -196,10 +196,10 @@ def _asking(row: dict, who: str, they: str, must: str = "") -> str:
     return voiced.laid_out(who, row.get("around") or voiced.V["nothing"], know, shape, said, for_, must)
 
 
-def standing_by(part: str, gender: str) -> str:
-    """What somebody beside a fight does in it, as they are told it: `part` is combat_scene.part_of's."""
+def standing_by(part: str, gender: str, foe: str = "beast") -> str:
+    """What somebody beside a fight does in it, as they are told it: `part` is combat_scene.part_of's, `foe` the word for what is fought."""
     from engine.entities import GENDER, gendered
-    return gendered(U["standing_by"][part], GENDER.get(gender, "they"))
+    return gendered(fill(U["standing_by"][part], {"foe": foe}), GENDER.get(gender, "they"))
 
 
 def turns(voice, moment: Moment, dice, kept: bool = False) -> list[tuple[str, str]]:
@@ -289,7 +289,7 @@ def answer(npc, reply, voice, context: dict) -> str:
     bears = list(tells.values())                             # (f1133) what they know, and never their words for it
     know = [*bears, *(text for i, text in voice.know if not i)]
     if reply.they_are_clear:                                 # all else they knew of it was true until that word
-        know = [standing_by("heard" if voice.beside[:1] == ("waits_all",) else "strikes", npc.gender)]      # (f1107) one clear, another not
+        know = [standing_by({"waits_all": "heard", "near": "clears"}.get(voice.beside[0], "strikes") if voice.beside else "strikes", npc.gender, *voice.beside[1:2])]      # (f1107) one clear, another not
     held = lambda rows: voiced.held_to(" ".join([voice.who(), voice.said, npc.concern, *rows]), voice)
     names, figures, whole = held([text for _, text in voice.know]), held(know), reply.heard_as in U["plain_for"] and not bears
     if plain := " ".join(s for s in voiced.sentences(reply.speech) if whole or truth.coined(s, names) or new_figures(s, figures)):

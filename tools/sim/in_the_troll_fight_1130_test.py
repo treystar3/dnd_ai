@@ -52,6 +52,7 @@ who, went, got = said(ws, "I run for it!", kind="flee")
 check("2. there is no running from it before she has it held", went == 0 and "can't run" in m.words(got), (went, got))
 who, went, got = said(ws, "I'm clear", kind="flee")
 check("...but \"I'm clear\" before anybody waits on it is getting out of the way: a round goes by, and nothing is refused", went == 1 and "can't run" not in m.words(got), (who, went, got))
+m.put(ws, lambda f: f.mentor_clear.clear())                 # (f1158) else it need not be said again
 for _ in range(3):
     if ws.combat.fight.waits_on_word:
         break
@@ -85,12 +86,12 @@ for text in ("what if i miss?", "why not help me", "why don't i have a sword", "
     check(f"...and a question with no blow in it is a question: {text}", fresh(text) == "talk", fresh(text))
 who, went, got = said(ws, "do your job", kind="talk", target=foe)
 check("...asking for a hand is for her, whomever the reading has it said to", who == [HER] and "talked out of" not in m.words(got), (who, went, got))
+scene = ws.combat
 for n in range(4):
     who, went, got = said(ws, "maren love im clear you can hit it now", kind="attack", target=foe)
     if ws.combat is None or ws.combat.fight.waits_on_word:
         break
 check("...and that they are clear, run together with the rest, is getting clear: rounds go by, till she waits on it", went > 0 and (ws.combat is None or ws.combat.fight.waits_on_word), (n, who, went, got))
-scene = ws.combat
 for text in ("Maren, get away from it!", "Get out of the way, Maren!", "Out of the way!", "you hold it while i get clear", "maren you have to wait im nearly clear", "do your thing im nowhere near clear",
              "get Odly out of the way", "Swing at its leg and get clear", "Attack the troll and get out of the way"):
     check(f"5. (f1148) told to somebody else, or not yet so: {text}", not scene.says_clear(text))

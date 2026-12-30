@@ -292,8 +292,8 @@ def says(w, line, kind="talk"):
 g, w = her_fight("troll1057")
 f, asked, _ = says(w, "Maren, what is that thing?")
 S = __import__("engine.reply", fromlist=["R"]).R["standing_by"]
-check("...before she has it held she fights, and is told so when she answers; nobody asks her whether they are clear",
-      f.round == 1 and len(asked) == 1 and S["fights"] in asked[0][3] and not asked[0][1] and not asked[0][2], (f.round, [a[:3] for a in asked]))
+check("...before she has it held she fights, and is told so when she answers; she is asked whether they are clear (f1158)",
+      f.round == 1 and len(asked) == 1 and S["near"] in asked[0][3] and asked[0][1] and asked[0][2], (f.round, [a[:3] for a in asked]))
 stories = []
 for _ in range(2):
     w.combat.fight.story = []

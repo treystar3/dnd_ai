@@ -118,6 +118,7 @@ standing_by:
   waits: "You have it held, and you cannot strike it while they stand so close. What the game has decided you do in the fight: you hold it, and you strike it once they tell you that they are clear. You do not strike before that."
   waits_all: "You have it held, and you cannot strike it while they stand so close, and they are not the only one who does. What the game has decided you do in the fight: you hold it, and you strike it once every one of them is clear. You do not strike before that."
   waits_other: "You have it held, and you cannot strike it while somebody stands so close. The one you are speaking with is clear of it, and somebody else is not. What the game has decided you do in the fight: you hold it, and you strike it once they are clear too. You do not strike before that."
+  near: "You are fighting it yourself, and you do not have it held yet. What the game has decided you do in the fight: you keep it off them, and you strike it once they are out of your way. You do not strike before that."      # (f1158)
 
 # (f1055) What someone standing by a fight may not say they will do in it, for what they do there is the game's to decide (the last lines above;
 # engine/reply.py oversteps). Words said aloud that do are sent back once, with `again`, and what is said then stands.
@@ -169,6 +170,7 @@ oversteps:
     waits: [leads]
     waits_all: [leads]
     waits_other: [leads]
+    near: [leads]
   again: 'What anyone does in the fight is the game''s to decide, and these words promise to act in it: "{words}". Say it without them.'
 
 # (f910) what someone about to speak with a character is told of what is still owed between them, and of what this turn did not do

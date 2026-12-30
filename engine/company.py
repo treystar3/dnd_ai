@@ -21,8 +21,12 @@ def _alt(key: str) -> str:
     return "|".join(re.escape(w) for w in sorted(R[key], key=len, reverse=True))
 
 
+UNMARKED = re.compile(rf"(?<![\w'])(?:{'|'.join(R['unmarked'])})(?![\w'])")
+
+
 def _low(text: str) -> str:
-    return " ".join((text or "").lower().replace("’", "'").split())
+    """The line as the words here are matched to it: (f1161) "dont" and "im" are "don't" and "I'm"."""
+    return UNMARKED.sub(lambda m: R["unmarked"][m[0]], " ".join((text or "").lower().replace("’", "'").split()))
 
 
 _OWN = rf"(?:(?:{_alt('opening')})\s+)*(?:(?:i|we)(?:'ll| will| shall| would like to|'d like to| want to)?\s+|let me\s+|let's\s+|to\s+)?(?:(?:{_alt('going')})\s+)*"
@@ -250,6 +254,7 @@ def to_town(words: str) -> bool:
 def problems(rules: dict) -> list[str]:
     """What is wrong with company.yaml."""
     out = [f"company.yaml {k}: needs its words" for k in WORDS if not (isinstance(rules.get(k), list) and rules[k] and all(isinstance(w, str) and w.strip() for w in rules[k]))]
+    out += [] if isinstance(rules.get("unmarked"), dict) and all(isinstance(k, str) and isinstance(v, str) and k == v.replace("'", "") for k, v in rules["unmarked"].items()) else ["company.yaml unmarked: each word with no mark, and the same with it"]
     for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with", "invites", "turns_down", "turns_off") for p in rules.get(k) or ()), *((k, rules.get(k) or "(") for k in ("asks_length", "heads", "to_town", "to_else", "to_town_for", "not_going"))]:
         try:
             re.compile(str(pattern))
