@@ -277,12 +277,21 @@ def passage(npc, moment: Moment, voice, context: dict, intent: str = "") -> str:
 
 
 def meant(reply, called: str = "") -> str:
-    """(f1167) What the reply made of the line, told to the one who said it: "The stranger wants to learn to write" is "You want to learn to write"."""
+    """(f1167) What the reply made of the line, told to the one who said it: "The stranger wants to learn to write" is "You want to learn to write". (f1183) "Their" there is the
+    stranger's, who is told of so, and "I" and "my" are the one who keeps it: "checking their gear" was told as checking hers."""
     who = "|".join(["the stranger", *([re.escape(called)] if called else [])])
     agrees = {"is": "are", "was": "were", "has": "have", "does": "do", "seems": "seem", "wants": "want", "asks": "ask", "needs": "need", "thinks": "think", "says": "say"}
-    text = re.sub(rf"\b(?:{who})(?:'s|’s)", "your", re.sub(r"^They\b", "The stranger", getattr(reply, "remember", "").strip()), flags=re.I)
-    text = re.sub(rf"\b(?:{who}) ({'|'.join(agrees)})\b", lambda m: f"you {agrees[m[1].lower()]}", text, flags=re.I)
-    text = re.sub(rf"\b(?:{who})\b", "you", text, flags=re.I)
+    note = re.sub(rf"\s*\((?:{who})\)", "", getattr(reply, "remember", "").strip(), flags=re.I)
+    asked = rf"((?:{'|'.join(U['said_to_them'])}) )them\b"      # (f1183) in what they keep of a stranger, "their" is the stranger's; only one asked or told is them
+    note = re.sub(asked, r"\1<them>", note, flags=re.I)
+    for theirs, yours in (("themselves|themself", "yourself"), ("theirs", "yours"), ("their", "your"), ("them", "you"), ("they", "you")):
+        note = re.sub(rf"\b(?<!<)(?:{theirs})\b(?!>)", yours, note, flags=re.I)
+    for mine, theirs in (("i'm|i’m|i am", "they are"), ("i've|i’ve|i have", "they have"), ("i", "they"), ("me", "them"), ("my", "their"), ("myself", "themselves")):
+        note = re.sub(rf"\b(?:{mine})\b(?!')", theirs, note, flags=re.I)
+    text = re.sub(rf"\b(?:{who})(?:'s|’s)", "your", note.replace("<them>", "them"), flags=re.I)
+    text = re.sub(rf"(?<!is )(?<!named )(?<!called )\b(?:{who})\b", "you", text, flags=re.I)
+    text = re.sub(rf"\b(you|and)( [a-z]+ly)? ({'|'.join(agrees)})\b", lambda m: f"{m[1]}{m[2] or ''} {agrees[m[3].lower()]}", text, flags=re.I)
+    text = re.sub(r"\byou (?!always|perhaps|sometimes|besides|towards|yours)([a-z]{2,}?)(ies|(?<=sh)es|(?<=ch)es|(?<=ss)es|(?<=x)es|(?<![su])s)\b", lambda m: f"you {m[1]}{'y' if m[2] == 'ies' else ''}", text, flags=re.I)
     return re.sub(r"(?:^|(?<=[.!?] ))you", "You", text)
 
 

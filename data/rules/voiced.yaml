@@ -573,6 +573,7 @@ unasked:
     apart: "You have asked to be by yourself, and they give you that at once. They stay behind or go a little way off, and a word or two is enough. They do not argue, warn you, give a reason, or say that they are staying with you."
     known: "You have asked to be by yourself. What they do about it is settled, and KNOW has it: they say it in a few words, and they leave it there. They do not argue or warn you."
     quiet: "You have asked for no talk, and they give you that at once: a word or two at most, or only a nod."
+  said_to_them: [asked, asks, asking, told, tells, telling, thanked, thanks, offered, offers, invited, invites, promised, promises, warned, showed, shows, called, calls, wants, wanted, needs]      # (f1183) of what a reply kept of the stranger: after one of these, "them" is who was spoken to
   doing_kept: 2                           # (f1182) what they are at is told again only when none of their last passages, this many, showed it
   doing_plain: [her, his, him, she, one, two, its, bit, out, just, now, small, little, close, beside, behind, watching, standing, hands, hand, with, your, their, give, something, steps, away, back, keeping, over, near]      # words of it that tell nothing
   # (f1182) a thing the stranger holds out to be looked at is theirs still

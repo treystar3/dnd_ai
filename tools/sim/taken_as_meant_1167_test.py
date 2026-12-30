@@ -19,10 +19,15 @@ def check(n, ok, x=""):
 
 
 for text, want, name in (("The stranger wants to learn how to write 'proud'.", "You want to learn how to write 'proud'.", ""),
-                         ("The stranger's daughter wrote to them; the stranger is glad.", "Your daughter wrote to them; you are glad.", ""),
+                         ("The stranger's daughter wrote to them; the stranger is glad.", "Your daughter wrote to you; you are glad.", ""),
                          ("Jo wants space after the fight.", "You want space after the fight.", "Jo"),
                          ("Jo has a brother. Jo wants him home.", "You have a brother. You want him home.", "Jo"),
-                         ("They asked about keeping the skins.", "You asked about keeping the skins.", ""), ("John owes Jo a drink.", "John owes you a drink.", "Jo"), ("", "", "")):
+                         ("They asked about keeping the skins.", "You asked about keeping the skins.", ""), ("John owes Jo a drink.", "John owes you a drink.", "Jo"), ("", "", ""),
+                         ("The stranger is checking their gear for damage.", "You are checking your gear for damage.", ""), ("The stranger's sister gave them a hat they like.", "Your sister gave you a hat you like.", ""),      # (f1183)
+                         ("The stranger asked them to hold the rope.", "You asked them to hold the rope.", ""), ("The stranger wants me to look at my net.", "You want them to look at their net.", ""),
+                         ("The stranger is curious about my rank and why I'm paired with them.", "You are curious about their rank and why they are paired with you.", ""),
+                         ("The stranger is named Jo; they carry a bow and have a cold.", "You are named Jo; you carry a bow and have a cold.", "Jo"), ("The stranger always carries bread and is tired.", "You always carries bread and are tired.", ""),
+                         ("The stranger watches the river and fishes.", "You watch the river and fishes.", "")):
     got = unasked.meant(NS(remember=text), name)
     check(f"1. told to the one who said it: {text}", got == want, got)
 
