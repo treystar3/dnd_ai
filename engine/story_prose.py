@@ -96,7 +96,7 @@ _KIN = [set(x.split()) for x in (
     "ale beer cider wine mead mug tankard cup drink", "bandage linen cloth dressing wrap wrapping strip", "candle taper wax", "torch light",
     "ration bread loaf food jerky", "paper parchment contract letter page sheet note scroll document", "badge token disc disk emblem medallion insignia",
     "staff quarterstaff stick", "rope cord line twine hemp coil", "knife dagger blade", "bow longbow shortbow crossbow weapon", "carving figure figurine statuette wood",
-    "jar pot vessel urn", "shield buckler", "bag sack satchel", "gem stone jewel", "axe hatchet greataxe", "arrow shaft bolt")]
+    "jar pot vessel urn", "belt strap buckle sash", "shield buckler", "bag sack satchel", "gem stone jewel", "axe hatchet greataxe", "arrow shaft bolt")]
 _KINDS = {"herb": "herb plant sprig leaf leaves petal stem root bulb stalk flower forage", "food": "food meal"}
 _GENERIC = set("bundle item object thing package parcel good goods find haul load prize trinket gear supply supplies belongings piece remain remains rest "
                "content purchase it them one weight wrap weapon container vessel gift treasure spoil spoils lot stuff ware wares material".split())
@@ -190,6 +190,8 @@ def _subject(before: str, whose: str) -> str:
         return near[-1] if near else "you" if near == [] and _LED.search(before.lower()) and _YOURS.search(before) else ""
     if _YOURS.search(before):
         return "you"
+    if whose == "ing" and re.match(r"\s*your\s+(?:[\w-]+\s+)?(?:hands?|fingers?|grip|palms?|arms?)\b", re.split(r"\b(?:as|while)\b", before)[-1], re.I):
+        return "you"                                                       # "your hands close on the jar, lifting it"
     last = ""
     for m in _WHO.finditer(before):
         if re.search(rf"\b{_NOT_SUBJECT}\s+$", before[:m.start()].lower()):
@@ -237,12 +239,14 @@ def _one(verb: str, clause: str, who: str, yours: bool, sentence: str, before: s
         clause = clause[given.end():]
     p = _PREP.search(clause)
     thing, tail = (clause[:p.start()], clause[p.start():]) if p else (clause, "")
-    thing = thing.strip()
+    thing = re.sub(r"^(it|them)\b.*", r"\1", thing.strip())
     if not thing and re.match(r"\s*(?:to|toward|towards|across to) you\s+(.+)", tail):       # "slides toward you a metal disc"
         given, thing, tail = True, re.match(r"\s*(?:to|toward|towards|across to) you\s+(.+)", tail)[1], ""
     if not thing:
         return []
     words = objects._words(thing)
+    if not yours and verb in _IS["take"] and re.fullmatch(r"(?:your|the) (?:\w+ )?(?:offer|deal|terms|bargain|price)", thing):
+        return [Claim("deal", thing, who, sentence, before)]
     if words & _BODY and not _coin(thing) or thing.split()[0] in ("you", "yourself", "him", "himself", "herself", "itself", "themselves"):
         return []
     make = lambda flow, firm=True: [Claim(flow, thing, who, sentence, before, firm)]
@@ -256,6 +260,8 @@ def _one(verb: str, clause: str, who: str, yours: bool, sentence: str, before: s
         if verb in _IS["take"] and (re.search(r"\b(?:from|off|out of)\b", tail) and _FROM_YOU.search(tail) or thing.startswith("your ")):
             return make("out")
         return make("taken", False) if verb in _IS["take"] else []
+    if verb in _IS["wear"] and _ON_BODY.search(tail):
+        return make("wear", False)
     if verb in ("pocket", "receive", "earn", "win", "buy"):
         return make("in")
     if verb in _IS["stow"] and into_bag:
@@ -273,6 +279,11 @@ def _one(verb: str, clause: str, who: str, yours: bool, sentence: str, before: s
     return make("wear", False) if verb in _IS["wear"] else []
 
 
+_ON_BODY = re.compile(r"\b(?:around|about|over|across|on|onto) your (?:\w+ )?(?:waist|neck|shoulders?|head|arms?|wrists?|chest|finger|body|hips?|legs?|feet)\b")
+_TASTED = re.compile(rf"\b(?P<thing>{_DET}\s+(?:[\w'-]+\s+){{0,4}}?[\w'-]+)\s+(?:\w+ly\s+)?(?:burns?|slides?|goes|leaves?|runs?|settles?|coats?|warms?|stings?|flows?|is|tastes?|spreads?|hits?)\b"
+                     r"[^,;:.|]*\byour (?:throat|tongue|mouth|lips|stomach|belly|gullet)\b")
+_LANDS = re.compile(rf"\b(?P<thing>{_DET}\s+(?:[\w'-]+\s+){{0,5}}?[\w'-]+)\s+(?:\w+ly\s+)?(?:hits?|strikes?|lands?|clatters?|thuds?|falls?|drops?|settles?|tumbles?|slips?)\b"
+                    r"(?P<tail>[^,;:.|]*)")
 _ITSELF = re.compile(rf"\b(?P<thing>(?:{_DET}|\d+|[a-z]+)\s+(?:[\w'-]+\s+){{0,6}}?[\w'-]+?)\s+(?:now\s+|then\s+|\w+ly\s+)?"
                      rf"(?P<verb>(?:slid|settl|nestl|disappear|vanish|drop|fall|go|rest|sit|join|land|thud|clink|clatter|spill|leav|tumbl|chang|pass|add|find|stay)"
                      rf"(?:e|es|s|ing)?|fell|went|sat|slid|left|dropp(?:ed|ing))\b(?P<tail>[^,;:.|]*)")
@@ -294,9 +305,11 @@ def _moves_itself(sentence: str, before: str) -> list[Claim]:
                 out.append(Claim("in", thing, "", sentence, before))
             elif _TO_OTHER.search(tail) and _coin(thing):
                 out.append(Claim("out", thing, "you", sentence, before))
-        elif re.search(rf"\b(?:into|in|inside|within|at the bottom of|home into|to)\s+(?:the\s+\w+\s+of\s+)?your\s+{_WORDS}{_BAG}\b", tail) \
+        elif re.search(rf"\b(?:into|in|inside|within|at the bottom of|home into|to)\s+(?:the\s+\w+\s+of\s+)?(?:your\s+{_WORDS}{_BAG}|the pack)\b", tail) \
                 and not stem.startswith(("leav", "left", "chang", "stay")) and not _stems(thing) & _BODY:
             out.append(Claim("in", thing, "", sentence, before))
+    out += [Claim("use", m["thing"], "you", sentence, before) for m in _TASTED.finditer(low)]
+    out += [Claim("left", m["thing"], "you", sentence, before) for m in _LANDS.finditer(low) if _GROUND.search(m["tail"])]
     return out
 
 
@@ -341,9 +354,13 @@ _DENIES = re.compile(r"\b(?:has not|nothing goes|not (?:anything|picked|taken)|l
 
 
 def _mentions(fact: str, thing: str) -> bool:
-    head = objects._head(thing)
-    near = _kin(head) | _herbs().get(head, set()) | {h for h, k in _herbs().items() if head in k}
-    return bool(head) and bool(near & _stems(fact))
+    """Whether a fact speaks of this thing, by the noun it is named with: of "the handle of your blade" the blade too, of "the yarrow
+    bundle" the yarrow."""
+    heads = {objects._head(part) for part in thing.split(" of ")}
+    if heads & _GENERIC:
+        heads |= _stems(thing) - _LOOK - _GENERIC
+    said = _stems(fact)
+    return any(h and (_kin(h) | _herbs().get(h, set()) | {n for n, k in _herbs().items() if h in k}) & said for h in heads - {""})
 
 
 # ---- what a refused or failed step was to do
@@ -365,12 +382,16 @@ def _named(row: dict) -> str:
     return f"{row.get('what') or ''} {row.get('say') or ''}"
 
 
-def _stepped(claim: Claim, rec: Record, flow: str) -> dict | None:
-    """The refused or failed step this claim tells as done."""
+_DEAL = re.compile(r"\b(?:buy|sell|trade|barter)\b")
+
+
+def _stepped(thing: str, rec: Record, flow: str, handed: bool = False) -> dict | None:
+    """The refused or failed step that is told as done when this thing is told of so. Of a deal that did not happen, whatever is told as
+    changing hands is the thing, by whatever name."""
     for row in rec.undone:
         flows = _step_flows(row)
         if flow in flows or flow == "in" and "stow" in flows:
-            if flow.startswith("coin") or _generic(claim.thing) or _mentions(_named(row), claim.thing) or not rec.of("in" if flow == "stow" else flow):
+            if flow.startswith("coin") or _generic(thing) or _mentions(_named(row), thing) or handed and _DEAL.search(str(row.get("step") or "")):
                 return row
     return None
 
@@ -419,7 +440,7 @@ def _coin_claim(c: Claim, thing: str, who: str, rec: Record) -> dict | None:
     flow = "in" if c.flow == "in" else "out"
     if flow == "in" and re.search(r"\b(?:from|out of|into|in) your (?:own )?(?:\w+ )?(?:purse|pouch|pocket|belt|pack|bag)\b", c.words.lower()) and not c.firm:
         return None                                                      # their own coin, taken out
-    if step := _stepped(c, rec, f"coin_{flow}"):
+    if step := _stepped(thing, rec, f"coin_{flow}") or next((r for r in rec.undone if flow in _step_flows(r) and _COIN_WORD.search(_named(r))), None):
         return _find("contradicts", "step", who, step.get("what") or thing, c.words)
     amounts = rec.came if flow == "in" else rec.went
     told = _sum(c.words)
@@ -432,15 +453,18 @@ def _coin_claim(c: Claim, thing: str, who: str, rec: Record) -> dict | None:
 
 def _item_claim(c: Claim, thing: str, who: str, rec: Record) -> dict | None:
     flow = c.flow
+    if flow == "deal":
+        step = next((r for r in rec.undone if _DEAL.search(str(r.get("step") or ""))), None)
+        return _find("contradicts", "step", who, step.get("what") or thing, c.words) if step else None
     if flow == "taken":
         step = next((r for r in rec.undone if _step_flows(r) & {"out"} and (_generic(thing) or _mentions(_named(r), thing))), None)
         return _find("contradicts", "step", who, step.get("what") or thing, c.words) if step and not rec.of("out") else None
     if flow in ("use", "wear"):
-        step = _stepped(c, rec, flow)
+        step = _stepped(thing, rec, flow)
         return _find("contradicts", "step", who, step.get("what") or thing, c.words) if step and (flow == "use" or _mentions(_named(step), thing)) else None
     if rec.moved(flow, thing) or flow == "in" and rec.tells(thing):
         return None
-    step = _stepped(c, rec, flow) or (_stepped(c, rec, "stow") if flow == "in" else None)
+    step = _stepped(thing, rec, flow, handed=c.firm and not rec.of(flow) and not thing.startswith("your ")) or (_stepped(thing, rec, "stow") if flow == "in" else None)
     if step and (c.firm or _mentions(_named(step), thing)):
         return _find("contradicts", "step", who, step.get("what") or thing, c.words)
     if not c.firm or flow == "left":
@@ -648,7 +672,7 @@ def _tries(sentences: list[str], rec: Record) -> list[dict]:
         for sentence in sentences:
             low = sentence.lower()
             told = next((t for t in _YIELDS.finditer(low) if not re.match(r"\s+of\b", low[t.end():]) and not re.search(r"\b(?:a|the|any|or)\s+$", low[:t.start()])), None)
-            if told and not _TRIED.search(low[:told.start()]) and not _HOLDS.search(low) and _stems(low[:told.start()]) & tried:
+            if told and not _TRIED.search(low[:told.start()]) and not _HOLDS.search(low) and _stems(low[:told.start()]) & (tried | {"object", "thing"}):
                 out.append(_find("contradicts", "step", "you", str(row.get("what") or ""), sentence))
                 break
     return out

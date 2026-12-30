@@ -103,6 +103,22 @@ tells("a refused drop told as done", "You let the dagger fall to the floorboards
       record([{"kind": "refused", "step": "drop", "what": "drop my dagger", "why": "Kept"}]), "contradicts", "step")
 tells("a failed try told as won", "The rusted grate gives way under your hands and swings open.",
       record([{"kind": "failed", "step": "other", "what": "pull the rusted grate open", "why": "it does not move"}]), "contradicts", "step")
+refused = lambda step, what, why="You have nothing like that": {"kind": "refused", "step": step, "what": what, "why": why}
+tells("a refused drink told by the drink", "The cider slides cool across your tongue.", record([refused("drink", "drink some cider")]), "contradicts", "step")
+tells("a refused drop told by the thing", "The iron hatchet clatters onto the floorboards beside your boots.", record([refused("drop", "drop my hatchet")]),
+      "contradicts", "step")
+tells("a refused lift told by the hands", "Your hands close on the wide urn, lifting it clear of the shelf.", record([refused("take", "take the urn", "It is Tom's")]),
+      "contradicts", "step")
+tells("a refused thing to wear told on", "You pull the wool cloak around your shoulders and fasten it.", record([refused("equip", "put on the wool cloak")]),
+      "contradicts", "step")
+tells("a refused stowing told by the thing", "The yarrow bundle settles into the pack.", record([refused("stow", "put the yarrow away")]), "contradicts", "step")
+tells("a refused deal told as struck", "Tom accepts your offer with a grunt and turns back to his kegs.", record([refused("sell", "sell the rope", "He wants none")]),
+      "contradicts", "step")
+tells("a refused deal, the thing under another name", "Tom pushes a parcel tied in string across to you.", record([no_pie]), "contradicts", "step")
+clear("a deal that was made", "Tom accepts your offer with a grunt and turns back to his kegs.",
+      record([{"kind": "received", "amount": 12, "say": "Tom Reed has bought rope from the player."}], [("out", "rope", 1)]))
+clear("another thing that falls", "A slate slides from the roof and clatters onto the cobbles.", record([refused("drop", "drop my hatchet")]))
+clear("the taste of the air", "The smoke leaves a bitter taste on your tongue.", record([refused("drink", "drink some cider")]))
 clear("a refusal told as one", "Tom shakes his head and keeps the pie on his side of the bar.", record([no_pie]))
 clear("a failure told as one", "You haul at the rusted grate until your arms shake, but it does not move.",
       record([{"kind": "failed", "step": "other", "what": "pull the rusted grate open", "why": "it does not move"}]))
