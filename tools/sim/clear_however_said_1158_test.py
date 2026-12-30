@@ -54,6 +54,14 @@ m.fought(ws, "I climb onto the troll's back and hang on", kind="other", summary=
 f = ws.combat and ws.combat.fight
 check("...and it is no longer so of one who goes back in: she holds it, and waits", bool(f) and f.waits_on_word and not f.mentor_clear, f and (f.mentor_phase, f.mentor_clear))
 g.close()
+for n, (text, kind, hears) in enumerate((("IM WELL CLEAR OF THAT SWORD", "defend", True), ("Maren, I've got myself up the bank!", "move", True), ("im hurt", "defend", True),
+                                         ("I'm getting behind that tree", "move", False), ("i leg it as fast as i can", "move", False))):
+    g, ws = by_the_troll(f"clear1158_say{n}")
+    m.fought(ws, "I set my guard.", kind="defend")
+    o, was = len(ASKED), ws.combat.fight.round
+    m.fought(ws, text, kind=kind, **({"move": "back"} if kind == "move" else {}))
+    check(f"2. read as {kind}, {'a word to her' if hears else 'a deed'}: {text}", (len(ASKED) > o and ASKED[o] == (text, True)) == hears and (hears or ws.combat.fight.round > was), (ASKED[o:], was, ws.combat and ws.combat.fight.round))
+    g.close()
 for part in ("near", "heard", "clears", "strikes"):
     check(f"3. what she is told of it names what is fought: {part}", "troll" in unasked.standing_by(part, "female", "troll") and "{" not in unasked.standing_by(part, "female"), unasked.standing_by(part, "female", "troll"))
 

@@ -33,6 +33,7 @@ _SAID = {k: "|".join(re.escape(w) for w in sorted(v, key=len, reverse=True)) for
 _CLEAR = rf"(?:(?:{_SAID['before']})\s+)*(?:{_SAID['clear_so']}|{_SAID['clear']})(?:\s+(?:{_SAID['after']}))*"
 CLEAR = re.compile(_CLEAR)                                    # (f1130) a clause of a line
 CLEAR_AND = re.compile(rf"{_CLEAR}\s+(?:{_SAID['goes_on']}|{_SAID['clear_so']}|{_SAID['clear']})\b.*|(?:(?:{_SAID['before']})\s+)*(?:{_SAID['goes_on']})\b.*\s(?:{_SAID['clear_so']})(?:\s+(?:{_SAID['after']}))*")      # (f1142) run together
+I_AM = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*{combat.RULES['how_i_am']}\s+\w")
 UNSURE = re.compile(rf"\b(?:{_SAID['unsure']})\b")
 A_HAND = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?:{_SAID['hand']})[\s,.!?]*")
 ASKS_ONLY = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?!(?:{_SAID['asks_not']})\s+(?:just\s+)?(?:{_SAID['blows']})\b(?!.*\b(?:you|yourself|and)\b))(?:{_SAID['asks']})(?![\w'])[^.,;!?]*[.!?\s]*")              # (f1131) a whole line
@@ -1056,12 +1057,16 @@ class CombatScene:
         both = list(dict.fromkeys(n.id for n in [*self.only_hearer(who), *self.fighting_beside()]))
         return both[0] if len(both) == 1 else ""
 
+    def unnamed_clauses(self, text: str) -> list[str]:
+        """The clauses of a line, without the name of whoever has the beast; of a question, none."""
+        name = "|".join(map(re.escape, self.fight.mentor_ally.name.lower().split()))
+        return [re.sub(r"\bi am\b", "i'm", " ".join(re.sub(rf"\b(?:{name})\b", " ", c.lower().replace("’", "'")).split())) for c in re.split(r"[.,;:!]+|\band\b", text) if "?" not in text]
+
     def says_clear(self, text: str) -> bool:
         """(f1130) Whether the line tells whoever has the beast that the character is out of the way (combat.yaml said_in_a_fight), and tells of nothing else they do."""
-        name = "|".join(map(re.escape, self.fight.mentor_ally.name.lower().split()))
-        clauses = [re.sub(r"\bi am\b", "i'm", " ".join(re.sub(rf"\b(?:{name})\b", " ", c.lower().replace("’", "'")).split())) for c in re.split(r"[.,;:!?]+|\band\b", text)]
+        clauses = self.unnamed_clauses(text)
         clear = [bool(CLEAR.fullmatch(c) or CLEAR_AND.fullmatch(c) and not UNSURE.search(c)) for c in clauses]
-        return any(clear) and "?" not in text and not any(re.match(r"i\b|i'", c) and not k for c, k in zip(clauses, clear))
+        return any(clear) and not any(re.match(r"i\b|i'", c) and not k for c, k in zip(clauses, clear))
 
     def meant_here(self, intent, text: str, who: str, fighter: str = ""):
         """What a line is in this fight, where the reading of it as a fight's leaves out who is there. (f1130) With somebody who has the beast in
@@ -1076,6 +1081,8 @@ class CombatScene:
                 return intent.model_copy(update={"kind": "talk", "target": f.mentor_ally.id, "approach": ""})
             if clear or intent.kind == "flee" and (f.waits_on_word or intent.move == "back"):      # (f1057) held, it is not after them: to run from it is to get out of the way
                 return self.getting_back(intent, fighter)
+            if f.mentor_ally and intent.kind in ("defend", "move", "other") and self.how_they_are(text):
+                return intent.model_copy(update={"kind": "talk", "target": f.mentor_ally.id, "approach": ""})      # (f1158) "IM WELL CLEAR OF THAT SWORD"
             told = next((o for o in self.orders_in(text, who=who, hers=True) if f.mentor_ally in o[0]), None) if f.mentor_ally else None
             hers = told and not self.own_part(text, told[0], who=who) and not self.blow_beside(text) or f.mentor_ally and self.called_last(text)
             if hers and intent.kind not in ("talk", "item"):       # (f1142) "Maren, kill it!" is no blow of theirs
@@ -1085,6 +1092,11 @@ class CombatScene:
         if (asks or lost) and (one := self.beside_alone(who)):
             return intent.model_copy(update={"kind": "talk", "target": one, "approach": ""})
         return intent
+
+    def how_they_are(self, text: str) -> bool:
+        """(f1158) Whether the whole line says how the character stands, and does nothing: said to whoever fights beside them, whatever the words are."""
+        clauses = [c for c in self.unnamed_clauses(text) if c]
+        return len(clauses) == 1 and bool(I_AM.match(clauses[0]))
 
     def getting_back(self, intent, fighter: str = ""):
         """(f1130) Out of the way: a step back, or on their guard where there is no stepping back."""
