@@ -145,6 +145,8 @@ def end(rolled_back: bool = False, command: dict | None = None, failure: str = "
         rows[-1]["voiced"] = t["voiced"]                       # (f1033) how each townsperson's passage ended
     if t.get("observations"):
         rows[-1]["observations"] = t["observations"]
+    if t.get("story_check"):
+        rows[-1]["story_check"] = t["story_check"]             # (f1197) what was told as done and not recorded (engine/story_count.py)
     if stood:
         rows[-1]["stood"] = stood                              # (f463) all, part or none of what the line asked was done (f644: by its operations)
     if stand_in:

@@ -859,6 +859,8 @@ def summarise(run_dir: Path) -> str:
     if game_turns:
         handled = collections.Counter(r.get("handled_by", "?") for r in game_turns)
         lines += ["", "Lines by what read them: " + ", ".join(f"{k} {n}" for k, n in handled.most_common())]
+        import turn_counts
+        lines += ["", "## Told as done (counted, nothing sent back)", ""] + turn_counts.told_as_done(game_turns)      # (f1197)
     lines += ["", "## Play", ""] + play_table(turns, info, pulse) if turns else []
     if turns:
         lines += ["", "## Consistency", ""] + consistency_table(turns, calls, info)

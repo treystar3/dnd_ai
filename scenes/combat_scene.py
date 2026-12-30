@@ -130,8 +130,10 @@ class Standing(NamedTuple):
     held: str
 
 
-def ended(ws) -> None:
+def ended(ws, fight) -> None:
     """(f910) A fight ended in this turn: the turn's `ran` says so, for what reads only the turn's rows (engine/owed.py fought)."""
+    from engine import story_count
+    story_count.fight_ended(fight)                       # (f1197) as it was left, for what the input told of it
     if isinstance(getattr(type(ws), "ran", None), actor.TurnField):
         actor.turn_of(ws).add("ran", "fight")
 
@@ -1538,7 +1540,7 @@ class CombatScene:
         ending = self.service.close(f)
         for note in ending.notes:
             console.note(note)
-        ended(ws)
+        ended(ws, f)
         ws.combat = None
         console.combat_state(self.pane_data())                  # (f813) the end always carries the fight's last pane, with the figure
         console.combat_state(None)
@@ -1558,7 +1560,7 @@ class CombatScene:
             mercy.remember(ws, ws.acting, f)
         from engine import quarry_evidence
         quarry_evidence.after_fight(ws, ws.acting, f.fighters, f)
-        ended(ws)
+        ended(ws, f)
         ws.combat = None                                     # minutes it took, who fell; FightEnded published
         console.combat_state(self.pane_data())                  # (f813) the end always carries the fight's last pane, with the figure
         console.combat_state(None)

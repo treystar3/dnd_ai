@@ -116,7 +116,7 @@ time, a register), it is a field added to the same entries and no call site is t
 | | What | Size |
 |---|---|---|
 | 0 | f806: what came and what left, from the input's rows, for the coin check (the direction in the prose set aside) | Small |
-| 1 | The one fact pass: the send-backs that exist joined into one, under the budget, naming every mismatch; `contradicts_nothing`'s fixed line gone once the coin check stands | Medium |
+| 1 | The one fact pass: the send-backs that exist joined into one, under the budget, naming every mismatch; `contradicts_nothing`'s fixed line gone once the coin check stands. *Counting built, f1190 to f1197: coin, item, item count, creature dead or fled, and a step not done, each find sorted as recorded otherwise or as told with nothing recorded, in the turn log only; no send-back joined yet* | Medium |
 | 2 | The prompt said back (the "JSON only" class) | Medium |
 | 3 | Events to rows by one subscriber; rows for an item lost and a lock; the aftermath's heads from the rows; stand-in lines for the owner to read | Medium, several features |
 | 4 | The checks those rows allow: items, foes and the fallen, the opening's foe, hour and sky; town talk where there is no town | Small each |
