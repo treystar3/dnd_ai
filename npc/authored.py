@@ -187,6 +187,16 @@ def _unheard(row: dict) -> dict:
     return {**row, "when": {k: v for k, v in (row.get("when") or {}).items() if k != "heard"}}
 
 
+def uncalled(line: str, name: str) -> str:
+    """(f1165) What is said to somebody without their name where it only calls to them: "Goodbye, Maren." is near to nothing else with a Maren in it."""
+    who = "|".join(map(re.escape, sorted({name, *name.split()} - {""}, key=len, reverse=True)))
+    if not who:
+        return line
+    at = rf"(?:{who})(?![\w'’])"
+    out = re.sub(rf"(^|[.!?]\s*){at}[,\s]*", lambda m: m[1], line or "", flags=re.I)
+    return re.sub(rf"(?<!\bis)(?<!\bto)(?<!\bof)(?<!\bfor)(?<!\bare)(?<!\babout)(?<!\bwith)(?<!\bnamed)(?<!\bcalled)(?<!\byou're)(?<!\bthe)(?<!\band)[,\s]+{at}(?=\s*(?:[.!?,]|$))", "", out, flags=re.I).strip()
+
+
 def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots: dict[str, str] | None = None, talk=(), here=()) -> Own:
     """(f861) What a person written in data knows of their own (their block's `knows`) that may bear on `line`, what was said to them: a row
     without `asked` always, and with no id; then those with it that the line may ask for, as the lines in `asked` do (engine/relevance.py
@@ -203,17 +213,18 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     from engine import relevance
     from engine.entities import GENDER, gendered
     from npc import unasked, voiced
+    line, own_name = uncalled(line, block.get("name", "")), block.get("name", "")
     spoken_of = {*named(block, line)}
     rows = {r["id"]: r for r in block.get("knows") or () if unasked.holds(r, now or {}, told) or spoken_of & {*named(block, r["text"])} and unasked.holds(_unheard(r), now or {}, told)}
     says = {i: unasked.fill(r["text"], slots or {}) for i, r in rows.items()}
     after, whom = meant(block, line, talk, [says[i] for i in rows if i in told], here)
-    asks = {i: [says[i], *(x for x in r["asked"] if not _swaps(line, x))] for i, r in rows.items() if "asked" in r}
+    asks = {i: [says[i], *(uncalled(x, own_name) for x in r["asked"] if not _swaps(line, x))] for i, r in rows.items() if "asked" in r}
     near = relevance.asked_in(line, asks)                                    # (f1146) one sentence of it may be what is asked
     about = {i: {*named(block, f"{rows[i]['text']} {rows[i].get('says', '')}")} for i in asks} if after else {}
     outright = max(config.SIM_ASKED, max(near.values(), default=0) - config.SIM_NEARLY)
     asked = {i for i, v in near.items() if v >= outright and not (after and about[i])}
     asks_so = [voiced.level(s) for s in re.findall(r"[^.!?]+\??", line)]
-    in_so_many = {i for i in asks if any(voiced.level(x) in asks_so for x in rows[i]["asked"])}
+    in_so_many = {i for i in asks if any(voiced.level(uncalled(x, own_name)) in asks_so for x in rows[i]["asked"])}
     asked = asked & in_so_many or asked                                      # (f1124) asked in its very words, it is that and nothing near it
     if whom:                                                                 # "Who was she?" is asked as "Who was Ansa?" is, the nearest of it alone
         same = [i for i in asks if about[i] and whom not in about[i] and i in in_so_many]

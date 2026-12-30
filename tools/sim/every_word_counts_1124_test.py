@@ -23,7 +23,7 @@ for said in ("that was my drink you know", "you owe me a new one", "hey, I want 
         got, first_of = known(said, troll=True, draught=left), near(said, troll=True, draught=left)
         check(f"...and she knows whose it was, and that she had none of it: {said} ({row})", row in got.asked and first_of == row, (first_of, got.asked))      # (f1139)
 for said in ("im sorry. I drank it", "I already drank mine"):
-    got = [i for i, _ in known(said, troll=True, draught=True).rows if i]
+    got = [i for i, _ in known(said, troll=True, draught=True, stage="harvest").rows if i]
     check(f"4. told that yours is drunk, she knows that it was for drinking: {said}", "drank_own" in got, got)      # (f1140)
 check("...a drink offered is still hers to take", near("Can I buy you a drink?") == "eat")
 finish()
