@@ -376,5 +376,27 @@ tells("no more than an empty bag", "Your pack hangs empty at your side.", record
 tells("hours that were not let pass", "Two hours slip by before the rain stops.", refused("wait", "wait for the rain to stop"), "contradicts", "step")
 tells("none begun, and one is ready", "We haven't started on any yet.", record(scene=["Tom Reed is preparing rope for the mill. 1 of the 3 lots needed are ready."]), "contradicts", "count", speaker="Tom Reed")
 
+# ---- (f1215) a work's three numbers, needed, ready and wanted, from any fact that gives two of them
+rope = record(scene=["Tom Reed is plaiting rope for the mill.", "6 lots of rope are needed; 4 are set aside."])
+tells("more wanted than are", "Just three more and I can rest.", rope, "contradicts", "count", speaker="Tom Reed")
+clear("as many wanted as are", "Just two more and I can rest.", rope, speaker="Tom Reed")
+tells("another whole", "It is a long way from the nine we need.", rope, "contradicts", "count", speaker="Tom Reed")
+clear("a wish is no count", "If I had three more hands I would be done by dusk.", rope, speaker="Tom Reed")
+names = record(line="How many names have you got?", scene=["Ada Finch is asking for names on a petition.", "The petition needs 8 signatures; it has 5."])
+tells("the whole answer a number", "Two.", names, "contradicts", "count", speaker="Ada Finch")
+clear("the whole answer, and right", "Five.", names, speaker="Ada Finch")
+tells("an empty sheet that is not", "The sheet is still blank, I am sorry to say.", names, "contradicts", "count", speaker="Ada Finch")
+
+# ---- (f1215) coin by where it goes, a thing the record has shut, somebody still in the player's charge, time that never passed
+tells("coin laid on the wood", "You set three silver coins on the counter.", record(), "unbacked", "coin")
+clear("coin of somebody else's", "The drover sets three silver coins on the counter and asks for ale.", record())
+tells("paid another sum", "I gave you ten copper, fair and square.", record(line="How much did you pay me?", scene=["Tom Reed paid the player 25 copper for the work."]), "contradicts", "coin", speaker="Tom Reed")
+clear("paid that sum", "I gave you twenty-five copper, fair and square.", record(line="How much did you pay me?", scene=["Tom Reed paid the player 25 copper for the work."]), speaker="Tom Reed")
+tells("shut, and told as opening", "The hatch swings up and cold air rolls out.", {**failed("knock on the storeroom"), "scene": ["The storeroom hatch stays shut."]}, "contradicts", "step")
+clear("another door than the shut one", "A tavern door opens across the lane.", {**failed("knock on the storeroom"), "scene": ["The storeroom hatch stays shut."]})
+tells("led off, and still yours", "Two guards march Oswin away toward the cells.", record(scene=["Oswin still stands bound beside you."]), "contradicts", "creature")
+clear("still beside you", "Oswin glares at the guards and says nothing.", record(scene=["Oswin still stands bound beside you."]))
+tells("a lesson nobody gave", "For two hours he corrects your stance and your grip.", refused("learn", "take a lesson in the sword"), "contradicts", "step")
+
 print(f"\n{len(bad)} failed" if bad else "\nall passed")
 sys.exit(1 if bad else 0)
