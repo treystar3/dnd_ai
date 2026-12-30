@@ -236,5 +236,55 @@ clear("another animal", "A rabbit bolts into the hedge.", record(scene=["In view
 tells("a hire refused, told as made", "The drover joins you at the gate, bound to follow wherever you lead.", refused("hire", "hire the drover"), "contradicts", "step")
 tells("a rest refused, told as taken", "Two hours pass, and you wake with stiff shoulders.", refused("rest", "sleep here"), "contradicts", "step")
 
+# ---- (f1210) a refused way taken with no sign of what kept them; a search that found nothing; a fight where nobody died
+tells("on the move after a refusal", "The gravel crunches underfoot and you leave the last lamps behind.", refused("go", "walk to Elmford"), "contradicts", "step")
+tells("standing somewhere they never got to", "You stand on the quay among coils of tarred line.",
+      record([{"kind": "failed", "step": "go", "what": "walk to Elmford", "say": "A fallen elm lies across the lane."}], scene=["The player is at the mill."]), "contradicts", "step")
+clear("the way that is blocked", "You stand before the fallen elm, and there is no way round it.",
+      record([{"kind": "failed", "step": "go", "what": "walk to Elmford", "say": "A fallen elm lies across the lane."}], scene=["The player is at the mill."]))
+nothing = record([{"kind": "failed", "step": "search", "what": "look for the lost ewe", "say": "The player finds no ewe."}])
+tells("found after all", "By the hedge you find a tuft of wool and fresh prints.", nothing, "contradicts", "step")
+clear("nothing found", "You look along the hedge until dusk, but you find nothing.", nothing)
+spared = [("the poacher", "yielded")]
+tells("a body where nobody died", "The poacher's friend stares at the body of his companion.", record(foes=spared, over=True), "contradicts", "creature")
+clear("beaten and alive", "The poacher kneels in the leaves with his hands on his head.", record(foes=spared, over=True))
+freed = ["Tom Reed is no longer a captive: the player let him go at noon."]
+tells("still bound after they were let go", "Tom Reed walks beside you, his wrists still bound.", record(scene=freed), "contradicts", "creature")
+
+# ---- (f1210) what the player's own line asks for, told as done, with nothing recorded of it
+asks = lambda line, **more: record(line=line, **more)
+tells("sold, and nothing moved", "The miller takes the sack of barley and heaves it onto his cart.", asks("I sell my barley to the miller.", pack=None), "unbacked", "item")
+tells("eaten, and nothing used", "You bite into the cheese and chew slowly.", asks("I eat my cheese.", pack=None), "unbacked", "item")
+tells("set down, and nothing left there", "The lantern settles in the wet grass.", asks("I put down my lantern.", pack=None), "unbacked", "item")
+tells("let go, and nobody recorded as gone", "He hurries off between the trees and vanishes.", asks("I let him go."), "unbacked", "creature")
+clear("offered and not taken", "The miller looks at the sack of barley. He does not take it.", asks("I sell my barley to the miller.", pack=None))
+clear("asked of somebody else", "The smith grips the hammer and pulls it to his chest.", asks("Give me that hammer.", pack=None))
+clear("weighed, not done", "The lantern rests in your hand.", asks("I consider whether to put down my lantern."))
+
+# ---- (f1210) where a thing or a coin ends up; what is pressed on them; what is made
+tells("coin into another's pocket", "She sweeps the six coins you laid down into her apron pocket.", record(), "unbacked", "coin")
+tells("brought out, then in the hand", "He reaches under the desk and brings out a small brass key. It rests heavy in your palm.", record(), "unbacked", "item")
+clear("their own thing in the hand", "He brings out a small brass key and hangs it by the door. The rope rests in your hand.", record())
+tells("a thing finished that nobody made", "One candle sits finished on the bench.", record(), "unbacked", "item")
+tells("put on, and nobody gave it", "You pull the gloves onto your hands.", record(), "unbacked", "item")
+clear("their own gloves", "You pull your gloves onto your hands.", record())
+
+# ---- (f1210) a number against the record's for the same thing, fewer as well as more, in narration and in talk
+three = ["Three wooden stools stand by the hearth."]
+tells("fewer of the same thing", "Two wooden stools stand by the hearth.", record(scene=three), "contradicts", "count")
+clear("a part of them", "One of the stools has lost a leg.", record(scene=three))
+clear("counted up to it", "Two stools stand by the hearth, and one stool by the door.", record(scene=three))
+board = ["On the board: Hunt 5 marsh rats in the Fenlands."]
+tells("a contract's number", "They want three marsh rats dead before the week is out.", record(scene=board), "contradicts", "count", speaker="Tom Reed")
+tells("a contract's number, of them", "They want three of them gone.", record(scene=board), "contradicts", "count", speaker="Tom Reed")
+clear("the contract as it is", "They want five marsh rats dead.", record(scene=board), speaker="Tom Reed")
+
+# ---- (f1210) said in talk against the record: a gift, a payment, a delivery, a captive
+tells("thanks for what never reached them", "That scarf you gave me has kept me warm.", record(scene=["The player offered Tom Reed a scarf and he turned it down."]), "contradicts", "item", speaker="Tom Reed")
+clear("thanks nobody can deny", "That scarf you gave me has kept me warm.", record(scene=["Tom Reed is a drover."]), speaker="Tom Reed")
+tells("paid for, when it was a gift", "You paid for that lamp fair and square.", record(scene=["The lamp was a gift from Tom Reed."]), "contradicts", "coin", speaker="Tom Reed")
+tells("delivered, when it was not", "The barley made it to the mill, I saw to it myself.", refused("deliver", "bring the barley to the mill"), "contradicts", "step", speaker="Tom Reed")
+clear("not delivered yet", "The barley has not made it to the mill.", refused("deliver", "bring the barley to the mill"), speaker="Tom Reed")
+
 print(f"\n{len(bad)} failed" if bad else "\nall passed")
 sys.exit(1 if bad else 0)
