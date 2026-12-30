@@ -70,6 +70,18 @@ two = [{"kind": "gathered", "say": "The player spends half an hour foraging and 
 tells("more than were gathered", "You tuck five sprigs of yarrow into your pack.", record(two, [("in", "yarrow", 2)]), "contradicts", "count")
 clear("as many as were gathered", "Two sprigs of yarrow go into your pack.", record(two, [("in", "yarrow", 2)]))
 
+bought = [{"kind": "gained", "say": "candle went into the player's pack."}, {"kind": "paid", "amount": 6, "say": "The player has paid Tom Reed for a candle."}]
+tells("two handed over where one was bought, the pack holding two", "Tom hands you two candles tied with string.",
+      record(bought, [("in", "candle", 1)], pack=["candle x2"]), "contradicts", "count")
+tells("three set down where one was", "You set three candles down on the bench.",
+      record([{"kind": "left", "say": "Left here: candle."}], [("left", "candle", 1)]), "contradicts", "count")
+tells("a seller brings out more than were sold", "The chandler produces four candles from under the cloth.", record(bought, [("in", "candle", 1)]), "contradicts", "count")
+tells("a number told a sentence after the pack", "The meat goes into your pack first. Three pelts follow them.",
+      record([{"kind": "gathered", "say": "The player takes boar meat x2, boar hide."}], [("in", "boar meat", 2), ("in", "boar hide", 1)]), "contradicts", "count")
+clear("the whole told in parts", "You find one sprig of yarrow by the wall, then two more sprigs of yarrow by the gate, and tuck them into your pack.",
+      record([{"kind": "gathered", "say": "The player gathers 3 yarrow."}], [("in", "yarrow", 3)]))
+clear("what the pack holds in all", "The one new candle joins the other; two candles lie in your pack now.", record(bought, [("in", "candle", 1)], pack=["candle x2"]))
+
 # ---- creatures
 bandits = [("the first bandit", "dead"), ("the second bandit", "standing")]
 tells("a standing foe told dead", "The second bandit crumples to the road and lies still.", record(foes=bandits), "contradicts", "creature")

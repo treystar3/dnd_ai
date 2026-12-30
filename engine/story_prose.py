@@ -485,33 +485,35 @@ def _item_claim(c: Claim, thing: str, who: str, rec: Record) -> dict | None:
 # ---- how many
 _NUMBERED = re.compile(rf"\b(\d+|both|several|{'|'.join(list(wages.SMALL_NUMBERS)[1:])})\s+(?!of\b)((?:[\w'-]+\s+){{0,6}}?[\w'-]+)(?=\s*(?:[,.;:|(]|$)|\s+(?:"
                        + _PREP.pattern[5:-3] + r"|and|as|while|that|which|who|is|are|before|until|so|but|remain\w*|follow\w*|rest|sit|lie|go|come|emerge|appear)\b)")
+_PRODUCED = re.compile(r"\b(?:he|she|they|[a-z]+(?:er|or|ist|man|woman|smith|keeper))\s+(?:\w+ly\s+)?(?:produces?|fetch(?:es)?|brings? out|counts? out|wraps?|bundles? up)\b")
 _GOT = re.compile(rf"\b{_any('pack bag satchel pouch pocket kit gear belt belongings supplies')}\b")
 
 
 def _counts(sentences: list[str], claims: list[Claim], rec: Record) -> list[dict]:
     """A number told of what came or went that is not the number recorded. What was gathered is told over the whole passage; of what was
-    handed over, only a sentence that tells the handing counts. A smaller number is part of the whole when the numbers told add up."""
+    handed over or set down, only a sentence that tells the handing counts, and it is held to what moved, not to what the pack holds in
+    all. A smaller number is part of the whole when the numbers told add up."""
     out = []
-    for m in rec.of("in") + rec.of("out"):
+    for m in rec.of("in") + rec.of("out") + rec.of("left"):
         what, count = str(m.get("what")), int(m.get("count") or 1)
         gathered = m["flow"] == "in" and any(r.get("kind") == "gathered" for r in rec.done)
         total = next((int(n[1]) for p in rec.pack or () if _same(what, str(p)) and (n := re.search(r"x(\d+)$", str(p)))), count)
         spoilt = sum(int(n) for part in re.findall(r"\bruin\b([^.]*)", rec.said) for name, n in re.findall(r"the ([\w ]+?) from (\d+) of", part) if _same(what, name))
-        told = []
-        for i, sentence in enumerate(sentences):
-            handing = any(c.words == sentence and c.flow == m["flow"] for c in claims)
+        told, stowed = [], False
+        for sentence in sentences:
+            handing = any(c.words == sentence and c.flow == m["flow"] and c.firm for c in claims) or m["flow"] == "in" and bool(_PRODUCED.search(sentence.lower()))
             if not gathered and not handing or _TRIED.search(sentence.split(",")[0]) and not handing:
                 continue
-            stowed = bool(_GOT.search(sentence.lower()))
+            stowed = bool(_GOT.search(sentence.lower())) or stowed and bool(re.search(r"\b(?:them|these|those|at the bottom|on top)\b", sentence.lower()))
             for n in _NUMBERED.finditer(sentence.lower()):
                 words = n[2]
                 if any(o is not m and objects._head(str(o.get("what"))) in _stems(words) for o in rec.of(m["flow"])) and objects._head(what) not in _stems(words):
                     continue                                               # "two leaves of silverleaf" are no yarrow
                 if _same(words, what) or handing and _generic(words) and len(rec.of(m["flow"])) == 1 and not _coin(words):
-                    told.append((_number(n[1]), stowed or handing, sentence, words))
+                    told.append((_number(n[1]), handing, stowed, sentence, words))
         numbers = [n for n, *_ in told if n != SEVERAL]
-        for n, kept, sentence, words in told:
-            fits = {count, total} | (set() if kept else {count + spoilt, spoilt})
+        for n, handing, stowed, sentence, words in told:
+            fits = {count} | (set() if handing else {total}) | (set() if handing or stowed else {count + spoilt, spoilt})
             if n == SEVERAL and max(fits) > 1 or n in fits or n == 1 or 0 < n < count and (count in numbers or sum(numbers) == count):
                 continue
             out.append(_find("contradicts", "count", "you", words, sentence))
