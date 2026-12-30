@@ -508,7 +508,7 @@ _SLAIN = re.compile(r"\blife (?:\w+ )?(?:leaves|leaving|left|has left|is gone|go
                     r"|\beyes?\b[^,;:|]{0,30}\b(?:go(?:es)?|going|turns?|turning|falls?)\s+(?:dark|dull|dim|blank|glassy|vacant|empty)\b|\beyes? glaz(?:e|es|ing) over\b"
                     r"|\b(?:corpses?|carcass(?:es)?)\b|\b(?:dies|died|dying instantly|is slain|slain|kill(?:s|ed)|is dead|are dead|lies? dead)\b"
                     r"|\bstruggle (?:ceases|ends|stops)\b|\b(?:last|final) (?:breath|shudder)\b|\bnever (?:to )?rise\b")
-_FLED = re.compile(r"\b(?:flees?|fleeing|fled|bolts|bolted|turn(?:s|ing) tail|takes? (?:to its heels|flight)|runs? off|escapes|slips? away|slinks? (?:away|off)|scrambles? away"
+_FLED = re.compile(r"\b(?:flees?|fleeing|fled|bolts|bolted|turn(?:s|ing) tail|takes? (?:to its heels|flight)|runs? off|escapes (?:into|through|toward|towards)|slips? away|slinks? (?:away|off)|scrambles? away"
                    r"|scurr(?:y|ies) (?:away|off)|(?:retreat|vanish|disappear|melt)(?:s|es|ing|ed)? (?:into|toward|towards)|break(?:s|ing)? into a (?:\w+ )?(?:sprint|run)"
                    r"|abandon(?:s|ed)? the (?:fray|fight)|have abandoned their positions)\b")
 _CLAUSE = re.compile(r"[,;:|]|\s(?:as|while|before|until|but|when|where|then|because|after|and)\s")
@@ -523,67 +523,112 @@ class Creature:
         self.mark = words[0] if len(words) > 1 and len(twins) > 1 else ""
 
 
-def _whom(clause: str, foes: list[Creature], last: list[Creature] | None) -> tuple[list[Creature] | None, bool]:
-    """(the foes a clause can be of, whether it names one): None when it is of someone else."""
+_ALL_OF = re.compile(rf"\b(both|neither|a pair of|the pair of|all {_any('three four five')}|{_any('two three four five')})\b")
+
+
+def _all_of(words: str) -> int:
+    return 2 if words in ("both", "neither") or "pair" in words else wages.SMALL_NUMBERS[words.split()[-1]]
+
+
+_FRIEND: list[Creature] = []                                              # the one last told of is no foe
+
+
+def _whom(clause: str, foes: list[Creature], last: list[Creature] | None, friends: set[str]) -> tuple[list[Creature] | None, bool]:
+    """(the foes a clause is of, whether by one's own mark): None when it names nobody, _FRIEND when it is of someone else."""
     low = clause.lower()
-    marked = [f for f in foes if f.mark and re.search(rf"\b{re.escape(f.mark)}\b", low)]
+    marked = [(m.start(), f) for f in foes if f.mark for m in re.finditer(rf"\b{re.escape(f.mark)}\b", low)]
     if marked:
-        return marked[-1:], True
+        return [max(marked, key=lambda x: x[0])[1]], True
     kinds = "|".join(re.escape(k) + "s?" for k in {f.kind for f in foes if f.kind})
-    if kinds and re.search(rf"\b(?:{kinds})\b", low) or re.search(rf"\b{_BEASTS}\b", low):
+    if kinds and re.search(rf"\b(?:{kinds})\b", low) or re.search(rf"\b(?:{_BEASTS}|{_PEOPLE})s?\b", low):
         return foes, False
-    if last is not None and re.search(r"\b(?:it|its|he|his|she|her|him|they|their|them)\b", low):
+    if re.search(r"\byou\b|\byour\b", low) or friends & set(re.findall(r"[A-Z][a-z]+", clause)):
+        return _FRIEND, False
+    if last and re.search(r"\b(?:it|its|he|his|she|her|him|they|their|them)\b", low):
         return last, False
     return None, False
 
 
+def _strangers(sentences: list[str], foes: list[Creature]) -> bool:
+    """Whether a passage tells of more people than the fight has foes: a man and a woman, or several fighters, where there was one."""
+    low = " ".join(sentences).lower()
+    of_it = " ".join(s.lower() for s in sentences if re.search(rf"\b{re.escape(foes[0].kind)}\b", s.lower()))
+    he, she = re.search(r"\b(?:he|his|him)\b", of_it), re.search(r"\b(?:she|her)\b", of_it)
+    return len(foes) == 1 and (bool(re.search(r"\bm[ae]n\b", low) or he) + bool(re.search(r"\bwom[ae]n\b", low) or she) > 1
+                               or bool(re.search(r"\b(?:fighters|raiders|warriors|outlaws|men)\b", low)))
+
+
+def _unmet(sentences: list[str], rec: Record) -> list[Creature]:
+    """The creatures a passage shows that the record says nothing of, by the names of the bestiary (engine/phantoms.py)."""
+    from engine import phantoms
+    known = " ".join([rec.said, *rec.scene, *(str(p) for p in rec.pack or ()), *(_named(r) for r in rec.undone)])
+    text, every = " ".join(sentences), list(phantoms._bestiary())
+    names = phantoms.named(text, every)
+    names += [n for n in phantoms.named(text, every, strict=False) if n not in names and re.search(rf"\b(?:{_ORDINAL}|last|other|remaining) {re.escape(n.lower())}", text.lower())]
+    names = [n for n in names if not _mentions(known, n)]
+    return [Creature({"name": n, "state": "unknown"}, []) for n in names]
+
+
 def _creatures(sentences: list[str], spoken: list[str], rec: Record) -> list[dict]:
-    """A foe told dead or fled that the fight has otherwise. When only a common word names it ("the creature") and one of its kind is dead,
-    the telling is that one's, unless the one still standing is the one the fight tells as struck."""
-    rows = rec.fight.get("foes") or []
-    foes = [Creature(f, rows) for f in rows if isinstance(f, dict)]
+    """A foe told dead or fled that the fight has otherwise, or one no record knows. When only a common word names it ("the creature") and
+    one of its kind is dead, the telling is that one's, unless the one still up is the one this moment's record speaks of."""
+    rows = [f for f in rec.fight.get("foes") or () if isinstance(f, dict)]
+    foes = [Creature(f, rows) for f in rows] or _unmet(sentences, rec)
+    out = _captives(sentences, rec)
     if not foes:
-        return []
+        return out
     friends = {w for a in rec.fight.get("allies") or () for w in str(a.get("name") or "").split()[:1]}
-    spared = lambda f: any(f.name.lower() in str(r.get("say") or "").lower() and re.search(r"\b(?:spares|lets? go|let go)\b", str(r.get("say"))) for r in rec.done)
-    struck = [f for f in foes if f.state == "standing" and any(f.name.lower() in x.lower() and re.search(r"\b(?:wounded|barely standing)\b", x) for x in rec.scene)]
-    named = {f.name for f in foes for x in sentences if f.mark and re.search(rf"\b{re.escape(f.mark)}\b", x.lower())}
-    out, last = [], None
+    spared = [f for f in foes if any(f.name.lower() in str(r.get("say") or "").lower() and re.search(r"\b(?:spares|lets? go)\b", str(r.get("say"))) for r in rec.done)]
+    tested = spared + [f for f in foes if f.state == "standing" and any(f.name.lower() in x.lower() and re.search(r"\b(?:wounded|barely standing)\b", x) for x in rec.scene)]
+    many, seen, last = _strangers(sentences, foes), None, None
     for sentence in sentences:
-        begin = 0
+        begin, here = 0, None
         for part in [*(m.start() for m in _CLAUSE.finditer(sentence)), len(sentence)]:
             clause, begin = sentence[begin:part], part
-            if not clause.strip(" ,;:|"):
-                continue
-            who, exact = _whom(clause, foes, last)
-            last = who if who else last
             low = clause.lower()
             dead, gone = _STILL.search(low) or _SLAIN.search(low), _FLED.search(low)
             told = dead or gone
-            if not told or re.search(r"\b(?:if|as if|like|would|could|might|almost|nearly|not yet|before it can)\b", low[:told.start()]):
-                continue
-            head = clause[:told.start()]
-            if re.search(r"\b(?:you|your)\b[^,;:|]*$", head.lower()) or any(w in friends for w in re.findall(r"[A-Z][a-z]+", head)):
-                continue
-            who = who or last
-            if not who:
+            who, exact = _whom(clause[:told.start()] if told else clause, foes, last, friends)
+            if who is None and dead:
+                who, exact = _whom(clause, foes, last, friends)
+            here = who if who is not None else here if here is not None or not (dead and _SLAIN.search(low)) else last
+            last = here or last
+            seen = who[0] if exact else seen
+            if not told or not here or re.search(r"\b(?:if|as if|like|would|could|might|almost|nearly|not yet|before it can)\b", low[:told.start()]):
                 continue
             strong = bool(_SLAIN.search(low))
-            if dead:
-                wrong = [f for f in who if f.state == "standing" or f.state in ("yielded", "fled", "down") and strong]
-            else:
-                wrong = [f for f in who if f.state == "standing" or f.state == "yielded" and not spared(f)]
-            right = [f for f in who if f.state == ("dead" if dead else "fled")] or (not dead and [f for f in who if spared(f)])
-            if exact and right or not wrong:
+            fits = {"dead"} | (set() if strong else {"yielded", "fled", "down"}) if dead else {"fled"}
+            right = [f for f in here if f.state in fits or gone and not dead and f in spared]
+            wrong = [f for f in here if f not in right]
+            if dead and (n := _ALL_OF.search(low)):
+                right = right if len(right) >= _all_of(n[1]) else []
+            if not wrong or len(here) == 1 and right:
                 continue
-            if right and not (len(struck) == 1 and struck[0] in wrong and not named):
+            if right and (seen in right or not any(f in tested for f in wrong)):
                 continue
-            out.append(_find("contradicts", "creature", wrong[-1].name, wrong[-1].name, sentence))
+            verdict = "unbacked" if many or wrong[-1].state == "unknown" else "contradicts"
+            whose = next((f for f in wrong if f in tested), wrong[-1])
+            out.append(_find(verdict, "creature", whose.name, whose.name, sentence))
     dead = sum(1 for f in foes if f.state == "dead")
-    for line in spoken:
+    for sentence in sentences if rows else ():
+        if (n := re.search(rf"{_ALL_OF.pattern}\s+(?:\w+\s+)?(?:corpses|carcasses|dead)\b", sentence.lower())) and _all_of(n[1]) > dead:
+            out.append(_find("contradicts", "creature", foes[-1].name, n[0], sentence))
+    for line in spoken if rows else ():
         for n in re.findall(r"\b(one|two|three|four|\d+) (?:down|dead)\b", line.lower()):
             if _number(n) and _number(n) > dead:
                 out.append(_find("contradicts", "creature", foes[0].kind, line, line))
+    return out
+
+
+def _captives(sentences: list[str], rec: Record) -> list[dict]:
+    """Someone the record has bound still, told as gone."""
+    out, last = [], ""
+    held = {w for s in rec.scene if re.search(r"\b(?:captives?|prisoners?|bound|tied up)\b", s) for w in re.findall(r"\b[A-Z][a-z]+\b", s)[:6]}
+    for sentence in sentences if held else ():
+        named = [w for w in re.findall(r"\b[A-Z][a-z]+\b(?!')", sentence) if w in held]
+        last = named[0] if named else last if re.search(r"\b(?:he|she|they)\b", sentence, re.I) else ""
+        if last and (m := _FLED.search(sentence.lower())) and not _TRIED.search(sentence[:m.start()]):
+            out.append(_find("contradicts", "creature", last, last, sentence))
     return out
 
 

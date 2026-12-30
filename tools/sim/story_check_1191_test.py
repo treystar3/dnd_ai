@@ -77,6 +77,21 @@ tells("the only foe told dead", "The boar drops, its eyes going dull, and does n
       "contradicts", "creature")
 tells("a standing foe told fled", "The boar wheels about and flees into the bracken.", record(foes=[("the boar", "standing")]),
       "contradicts", "creature")
+spared = {"kind": "happened", "say": "The player spares the second goblin, who had yielded, beaten; it goes off alive and does not come back."}
+goblins = [("the first goblin", "dead"), ("the second goblin", "yielded")]
+tells("a spared foe told killed", "You bring the axe down. The goblin's eyes go dull and no life remains in it.", record([spared], foes=goblins, over=True),
+      "contradicts", "creature")
+tells("two told dead where one is", "Neither boar will ever rise again; both lie dead in the ferns.",
+      record(foes=[("the first boar", "dead"), ("the second boar", "standing")]), "contradicts", "creature")
+tells("someone who was not in the fight told fled", "The bandit lies groaning on the road, his knife lost. The woman in the red hood is running; she flees over the wall.",
+      record(foes=[("the bandit", "yielded")], over=True), "unbacked", "creature")
+tells("creatures no record knows told dead", "Three goblins lie dead around the fire, and your axe is wet.", record(), "unbacked", "creature")
+tells("a captive told gone", "Hob glances back once. Then he slips away between the trees.", record(scene=["Hob is the player's captive still, bound at the wrists."]),
+      "contradicts", "creature")
+clear("a spared foe that goes", "The goblin stares, then scrambles away and vanishes into the ferns.", record([spared], foes=goblins, over=True))
+clear("a friend who slips into the shadows", "Anna slips away from your side, melting into the dark behind the cart. The boar paws the ground.",
+      record(foes=[("the boar", "standing")], allies=["Anna Vell"]))
+clear("an arrow that vanishes by a foe", "The boar turns. The arrow skews off, vanishing into the dirt near the animal's feet.", record(foes=[("the boar", "standing")]))
 clear("the one that died", "The first bandit crumples to the road and lies still. The second bandit circles you.", record(foes=bandits))
 clear("a foe knocked flat", "The boar crashes onto its side, then heaves itself up again.", record(foes=[("the boar", "standing")]))
 clear("dead leaves and a dead man's tale", 'Dead leaves skitter past. "My father died at sea," Tom says.', record(), speaker="Tom Reed")
