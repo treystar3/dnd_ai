@@ -169,6 +169,8 @@ side_told: '\b(?:the|your|my|go|turn|keep|bear|head|then|take|first|to) {side}\b
 shown: '\b(north|south|east|west)(?:ern|ward|wards)?\b|\b(?:points?|pointing|jabs?|nods?|waves?)\b[^.!?,]*\b(left|right)\b(?! (?:hand|arm|side|at|in|by|behind)\b)|\b(?:holds?|holding|puts?|putting|raises?|raising|lifts?|lifting|shows?|showing) (?:up )?(two|three|four|five|six|seven|eight|nine|ten) (?:\w+ )?fingers?\b'
 # what an action may not do beside the words: tell something in the teller's own voice. A bare tag ("she says,") is none
 retells: '\b(?:says|saying|tells|telling|asks|asking|mutters|muttering|whispers|whispering|murmurs|murmuring|explains|explaining|admits|admitting|announces|announcing|replies|answers|promises|promising|warns|warning|claims|claiming|insists|insisting|swears|swearing|confesses|denies|denying|mentions|mentioning|hints|speaks|speaking|talks (?:about|of)|talking (?:about|of)|mouths|mouthing|recalls|agrees|offers to|calls out|adds that|adding that|lets you know|points out)\b(?!\s*(?:[,.:;!?]|$|(?:as|and|while|with|without|before)\b(?![^.!?]*\b(?:that|about|how|whether|why|where|words? of)\b)))'
+# (f1163) ...or land a blow on a foe: who strikes whom is the game's to decide, and to tell
+lands: '\b(?:sword|greatsword|blade|steel|edge|axe|knife|dagger|spear|mace|hammer|staff|arrow|fist|blow|swing|strike)\b[^.!?]*\b(?:bit(?:es?|ing)|cut(?:s|ting)?|sinks?|sinking|sank|slic\w+|slash\w+|carv\w+|crash\w+|slam\w+|smash\w+|thud\w*|plung\w+|bur(?:y|ies|ied|ying)|tear\w*|rip\w*|hack\w*|cleav\w+|driv\w+|connect\w*|land\w*|strik\w+|hit\w*|pierc\w+|stab\w*)\b[^.!?]*?\b(?:the|its|a|his|her) (?:[\w-]+ ){0,2}(?:{foe})\b'
 asks:
   - "what the one who is gone was called"
   - "whether the stranger has somebody with them"
@@ -233,6 +235,7 @@ again:                                 # what the second asking says
   tells: "They tell the stranger nothing, and here they do: \"{line}\". A plain word, something asked of the stranger, or a seat or a drink offered."
   marks: "Quotation marks stand round what they say aloud, and nowhere else."
   retells: "What they do tells nothing they said. Without this: \"{what}\"."
+  lands: "No blow has landed, and here one does: \"{what}\". They do not strike it."
   judged: "Not \"{line}\": that only judges it."
   empty: "Nothing they said would do."
   unknown: "Leave the name {name} out."

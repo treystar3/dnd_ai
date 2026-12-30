@@ -581,6 +581,7 @@ goes by what you do.
 | f1160 | In a fight where nobody is a he, "he" and "his" in the telling are made hers or the beast's, whichever was named last |
 | f1161 | "dont", "im" and the like are read as "don't" and "I'm" wherever somebody is asked for company or to be left alone |
 | f1162 | What you have just done in front of her is told her, in the words you typed, so that she can read what you wrote in the dirt: only what the game took as done, and nothing hidden or only thought |
+| f1163 | What somebody does beside their words never shows a blow landing on a foe: who strikes whom is the game's to decide and to tell |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 
