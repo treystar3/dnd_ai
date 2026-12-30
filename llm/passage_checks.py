@@ -28,3 +28,10 @@ def inspect(result, callbacks, can_retry: bool, sent: bool, earlier: str) -> tup
         rows.append({"check": name, "mode": mode, "reason": issue, "decision": outcome})
     return rows, " ".join(dict.fromkeys(reasons))
 
+
+
+def story(text: str, record: dict, speaker: str = "") -> list[dict]:
+    """(f1191) What this passage, or this person's reply, tells as done that the engine did not record (engine/story_prose.py). It counts
+    only: no draft is sent back for it, and the player sees no change."""
+    from engine import story_prose
+    return story_prose.read(text, record, speaker)

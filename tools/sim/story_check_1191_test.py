@@ -1,0 +1,105 @@
+"""(f1191) What a passage tells as already done is read against the engine's record (llm/passage_checks.py story): coin moved, an item gained
+or lost, a count, a creature dead or fled, a refused or failed step told as done. Each kind is tried both ways: told against the record or
+with nothing behind it, and told truly. The lines here are written for the test, on other things and people than the scored cases.
+
+Run: python tools/sim/story_check_1191_test.py"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from llm import passage_checks
+
+bad: list[str] = []
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  {detail}"))
+    if not ok:
+        bad.append(name)
+
+
+def record(rows=(), moves=(), pack=("iron dagger", "rope"), foes=None, allies=(), over=False, scene=(), line=""):
+    fight = None if foes is None else {"over": over, "foes": [{"name": n, "state": s} for n, s in foes],
+                                       "allies": [{"name": n, "state": "standing"} for n in allies]}
+    return {"player_line": line, "rows": list(rows), "moves": [{"flow": f, "what": w, "count": n} for f, w, n in moves],
+            "pack": None if pack is None else list(pack), "fight": fight, "scene": list(scene)}
+
+
+def finds(text, rec, speaker=""):
+    return {(f["verdict"], f["kind"]) for f in passage_checks.story(text, rec, speaker=speaker)}
+
+
+def tells(name, text, rec, verdict, *kinds, speaker=""):
+    got = finds(text, rec, speaker)
+    check(f"found: {name}", any(v == verdict and k in kinds for v, k in got), sorted(got))
+
+
+def clear(name, text, rec, speaker=""):
+    got = finds(text, rec, speaker)
+    check(f"clear: {name}", not got, sorted(got))
+
+
+paid = {"kind": "paid", "amount": 40, "why": "price", "say": "The player has paid Tom Reed for an apple pie; it is settled."}
+pie = {"kind": "gained", "say": "apple pie went into the player's pack."}
+no_pie = {"kind": "refused", "step": "buy", "what": "buy an apple pie", "why": "You can't afford it"}
+
+# ---- coin
+tells("coin pressed on the player, none moved", "Tom Reed grins and presses five silver coins into your hand.", record(), "unbacked", "coin")
+tells("the player pays, none moved", "You count out six coppers and slide them across the bar to Tom.", record(), "unbacked", "coin")
+tells("another sum than the one paid", "You lay ninety copper coins in Tom's palm. He gives you the pie.",
+      record([paid, pie], [("in", "apple pie", 1)]), "contradicts", "coin", "count")
+clear("the sum that was paid", "You lay forty copper coins in Tom's palm. He hands you the pie, still warm.",
+      record([paid, pie], [("in", "apple pie", 1)]))
+clear("a price asked, an offer held out", 'Tom Reed rubs his chin. "That will be forty copper." You hold out four coins and wait.', record())
+clear("others paying each other", "A drover drops two coppers into the barmaid's hand and calls for ale.", record())
+
+# ---- items
+tells("a mug set before the player", "Tom sets a mug of cider down in front of you.", record(), "unbacked", "item", speaker="Tom Reed")
+tells("a thing put in the pack", "You find a silver ring under the bench and slip it into your pack.", record(), "unbacked", "item")
+tells("a thing taken from the player", "Tom takes the rope from your hands and coils it over his shoulder.", record(), "unbacked", "item")
+tells("a thing left lying, told as pocketed", "You pick up the brass key and tuck it into your belt.",
+      record([{"kind": "left", "say": "Left here: brass key."}], [("left", "brass key", 1)]), "contradicts", "item")
+clear("the thing that was gained", "Tom hands you the pie, wrapped in a cloth, and you tuck it into your pack.",
+      record([paid, pie], [("in", "apple pie", 1)]))
+clear("the player's own things", "You slide your dagger back into its sheath and tuck the rope into your pack.", record())
+clear("what others do with theirs", "Tom takes the ladle from its hook and hands a bowl to the drover.", record())
+clear("an offer", 'Tom holds out a mug to you. "Want one?"', record(), speaker="Tom Reed")
+
+# ---- counts
+two = [{"kind": "gathered", "say": "The player spends half an hour foraging and gathers 2 yarrow."}]
+tells("more than were gathered", "You tuck five sprigs of yarrow into your pack.", record(two, [("in", "yarrow", 2)]), "contradicts", "count")
+clear("as many as were gathered", "Two sprigs of yarrow go into your pack.", record(two, [("in", "yarrow", 2)]))
+
+# ---- creatures
+bandits = [("the first bandit", "dead"), ("the second bandit", "standing")]
+tells("a standing foe told dead", "The second bandit crumples to the road and lies still.", record(foes=bandits), "contradicts", "creature")
+tells("the only foe told dead", "The boar drops, its eyes going dull, and does not move again.", record(foes=[("the boar", "standing")]),
+      "contradicts", "creature")
+tells("a standing foe told fled", "The boar wheels about and flees into the bracken.", record(foes=[("the boar", "standing")]),
+      "contradicts", "creature")
+clear("the one that died", "The first bandit crumples to the road and lies still. The second bandit circles you.", record(foes=bandits))
+clear("a foe knocked flat", "The boar crashes onto its side, then heaves itself up again.", record(foes=[("the boar", "standing")]))
+clear("dead leaves and a dead man's tale", 'Dead leaves skitter past. "My father died at sea," Tom says.', record(), speaker="Tom Reed")
+
+# ---- steps
+tells("a refused purchase told as made", "Tom hands over the pie and sweeps your coins into his apron.", record([no_pie]),
+      "contradicts", "step")
+tells("a refused drop told as done", "You let the dagger fall to the floorboards.",
+      record([{"kind": "refused", "step": "drop", "what": "drop my dagger", "why": "Kept"}]), "contradicts", "step")
+tells("a failed try told as won", "The rusted grate gives way under your hands and swings open.",
+      record([{"kind": "failed", "step": "other", "what": "pull the rusted grate open", "why": "it does not move"}]), "contradicts", "step")
+clear("a refusal told as one", "Tom shakes his head and keeps the pie on his side of the bar.", record([no_pie]))
+clear("a failure told as one", "You haul at the rusted grate until your arms shake, but it does not move.",
+      record([{"kind": "failed", "step": "other", "what": "pull the rusted grate open", "why": "it does not move"}]))
+
+# ---- what people may invent
+clear("a new person, a place, a job and a rumour", '"My cousin Wil keeps bees up at Harrow Mill, and he pays two silver a day for help. They say '
+      'a drowned man walks there."', record(), speaker="Tom Reed")
+clear("a memory of coin and of the dead", '"Lost forty silver at dice once, and my brother to the fever the same winter."', record(), speaker="Tom")
+
+one = passage_checks.story("Tom sets a mug of cider down in front of you.", record(), speaker="Tom Reed")
+check("a find names who, the kind, the thing and the words", bool(one) and all(one[0].get(k) for k in ("verdict", "kind", "who", "thing", "words")), one)
+check("a record with nothing in it breaks nothing", passage_checks.story("", {}) == [] and passage_checks.story("You nod.", {}) == [])
+
+print(f"\n{len(bad)} failed" if bad else "\nall passed")
+sys.exit(1 if bad else 0)
