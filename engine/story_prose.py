@@ -578,16 +578,30 @@ _ORDINAL = _any("first second third fourth fifth sixth")
 _STILL = re.compile(r"\b(?:lies?|lay|lying|goes|going|went|falls?|falling|fell|remains?|remaining|turns?|turning|sprawls?)\s+(?:\w+\s+){0,2}?"
                     r"(?:(?:motionless|lifeless|dead|limp|unmoving|inert)\b|still\b(?=\s*(?:[.,;:|]|$|among|on|against|where|beneath|under|forever|and\b|upon|at\b)))"
                     r"|\b(?:is|are)\s+(?:now\s+)?(?:motionless|lifeless|dead)\b|\b(?:collaps|crumpl|fall|drop)\w*\s+(?:completely|instantly|dead|lifeless|like a (?:puppet|marionette|felled))"
-                    r"|\b(?:does not|doesn't|do not|never|no longer|cannot|can't|neither|without)\b[^,;:|]{0,40}?\b(?:mov\w+|rise|stir\w*|get up|breath\w*)(?:\s+again\b|(?=\s*(?:[.,;:|]|$)))"
-                    r"|\bstop(?:s|ped)? (?:moving|breathing|twitching|struggling)\b|\bbreath(?:ing)? (?:stops|ceases|has ceased)\b")
+                    r"|\b(?:does not|doesn't|do not|never|no longer|cannot|can't|neither|without)\b(?:(?!\broom\b)[^,;:|]){0,40}?\b(?:mov\w+|ris(?:e|es|ing)|stir\w*|get(?:ting)? up|breath\w*)(?:\s+again\b|(?=\s*(?:[.,;:|]|$)))"
+                    r"|\bstop(?:s|ped)? (?:moving|breathing|twitching|struggling)\b|\bbreath(?:ing)? (?:stops|ceases|has ceased)\b"
+                    r"|\bstays? (?:there|down)\b(?=\s*(?:[.,;:|]|$))|\bwithout (?:another|a) (?:sound|twitch)\b|\b(?:signal|mark)\w* (?:a |the |its )?(?:\w+ )?end\b")
+# a fall, or how a body lies: a death unless the words after it show the creature alive
+_FELL = re.compile(r"\b(?:collaps|crumpl)(?:es|e|ed|ing)\s+(?!(?:nearly|almost|half|partly|briefly)\b)(?:\w+ly\s+)?(?:(?:forward|sideways|backward|inward|outward|face down|entirely|beneath|under|like|before|at)\b"
+                   r"|(?:(?:in|on)?to|on|in)\b(?!\s+(?:its|his|her|their|one|both) (?:haunch|knee|hand|elbow)\w*)|(?=\s*(?:[.,;:|]|$)))"
+                   r"|\b(?:falls?|drops|crashes|topples|tumbles)\s+(?:flat|heavily|heavy|hard)\b|\bhits? the (?:[\w-]+\s+){1,4}?(?:with an? (?:[\w-]+,? ){0,3}?thud|hard|like an? )"
+                   r"|\b(?:limp|lifeless|cooling|motionless|unmoving)\s+(?:\w+\s+)?(?:bulk|heaps?|forms?|bod(?:y|ies)|flesh|hide)\b"
+                   r"|\b(?:lies?|lying|remains?|sits?|rests?)\s+(?:\w+\s+)?(?:crumpled|slumped|twisted|heaped|scattered|broken|in a (?:\w+ )?heap|on its side)\b")
+_LIVES = re.compile(r"\b(?:haunches|gasping|lurches|twitches|pants|panting|whimpers|rises|rising|staggers|scrambles|struggles|snarls|growls|lashes|lunges|snaps|tries|gets up|pushes itself|claws|crawls|recovers|regains|back (?:up|to its feet)|still (?:alive|breathing|moving))\b")
 _SLAIN = re.compile(r"\blife (?:\w+ )?(?:leaves|leaving|left|has left|is gone|goes out)\b|\bno life (?:remains|is left|left)\b|\bend(?:s|ing) (?:any chance of |its |his |her |their |the )+(?:life|lives)\b"
                     r"|\beyes?\b[^,;:|]{0,30}\b(?:go(?:es)?|going|turns?|turning|falls?)\s+(?:dark|dull|dim|blank|glassy|vacant|empty)\b|\beyes? glaz(?:e|es|ing) over\b"
-                    r"|\b(?:corpses?|carcass(?:es)?)\b|\b(?:dies|died|dying instantly|is slain|slain|kill(?:s|ed)|is dead|are dead|lies? dead)\b"
+                    r"|\b(?:corpses?|carcass(?:es)?)\b|(?<!that )(?<!sound )(?<!sounds )\b(?:dies|died)\b(?!\s+(?:in (?:its|his|her|their|the)|out\b|away|down|into|as quickly))|\b(?:dying instantly|is slain|slain|kill(?:s|ed)|is dead|are dead|lies? dead)\b"
                     r"|\bstruggle (?:ceases|ends|stops)\b|\b(?:last|final) (?:breath|shudder)\b|\bnever (?:to )?rise\b")
-_FLED = re.compile(r"\b(?:flees?|fleeing|fled|bolts|bolted|turn(?:s|ing) tail|takes? (?:to its heels|flight)|runs? off|escapes (?:into|through|toward|towards)|slips? away|slinks? (?:away|off)|scrambles? away"
-                   r"|scurr(?:y|ies) (?:away|off)|(?:retreat|vanish|disappear|melt)(?:s|es|ing|ed)? (?:into|toward|towards)|break(?:s|ing)? into a (?:\w+ )?(?:sprint|run)"
+_FLED = re.compile(r"(?<!to )(?<!life )(?<!not )(?<!n't )(?<!never )\b(?:flees?|fleeing|fled|bolts|bolted|turn(?:s|ing) tail|takes? (?:to its heels|flight)|runs? off|escapes (?:into|through|toward|towards)|slips? away(?! from)|slinks? (?:away|off)|scrambles? away"
+                   r"|scurr(?:y|ies) (?:away|off)|(?:retreat|vanish|disappear|melt)(?:s|es|ing|ed)? (?:into|toward|towards)(?! an? )|break(?:s|ing)? into a (?:\w+ )?(?:sprint|run)"
                    r"|abandon(?:s|ed)? the (?:fray|fight)|have abandoned their positions)\b")
 _CLAUSE = re.compile(r"[,;:|]|\s(?:as|while|before|until|but|when|where|then|because|after|and)\s")
+
+
+def _one_or_more(kind: str) -> str:
+    """The pattern of a creature's name, one or several: wolf, wolves."""
+    from engine import quests
+    return "(?:" + "|".join(dict.fromkeys(re.escape(k) for k in (quests.plural(kind), kind + "s", kind))) + ")"
 
 
 class Creature:
@@ -606,6 +620,16 @@ def _all_of(words: str) -> int:
     return 2 if words in ("both", "neither") or "pair" in words else wages.SMALL_NUMBERS[words.split()[-1]]
 
 
+_PART = re.compile(r"\b(?:its|his|her|their|\w+'s)\s+(?:[\w-]+\s+){0,3}?(?!(?:body|bodies|frame|form|bulk|mass|weight|limbs|legs|carcass|corpse|eyes?|breath|chest)\b)([\w-]+)\s+(?:\w+ly\s+)?$")
+
+
+def _of_a_part(clause: str, at: int, foes: list[Creature]) -> bool:
+    """Whether what stands before the verb is something of a creature's (a sneer, a hiss, jaws, a tail) and not the creature."""
+    m = _PART.search(clause[:at].lower())
+    return bool(m) and not re.fullmatch(rf"(?:{_BEASTS}|{_PEOPLE})s?|" + "|".join(_one_or_more(f.kind) for f in foes if f.kind), m[1]) \
+        and m[1] not in ("one", "ones", "other", "others", "two", "three", "pack", "last", "first", "second", "third", "rest", "it", "both", "remaining", "alpha")
+
+
 _FRIEND: list[Creature] = []                                              # the one last told of is no foe
 
 
@@ -615,7 +639,7 @@ def _whom(clause: str, foes: list[Creature], last: list[Creature] | None, friend
     marked = [(m.start(), f) for f in foes if f.mark for m in re.finditer(rf"\b{re.escape(f.mark)}\b", low)]
     if marked:
         return [max(marked, key=lambda x: x[0])[1]], True
-    kinds = "|".join(re.escape(k) + "s?" for k in {f.kind for f in foes if f.kind})
+    kinds = "|".join(_one_or_more(k) for k in {f.kind for f in foes if f.kind})
     if kinds and re.search(rf"\b(?:{kinds})\b", low) or re.search(rf"\b(?:{_BEASTS}|{_PEOPLE})s?\b", low):
         return foes, False
     if re.search(r"\byou\b|\byour\b", low) or friends & set(re.findall(r"[A-Z][a-z]+", clause)):
@@ -657,14 +681,23 @@ def _creatures(sentences: list[str], spoken: list[str], rec: Record) -> list[dic
     spared = [f for f in foes if any(f.name.lower() in str(r.get("say") or "").lower() and re.search(r"\b(?:spares|lets? go)\b", str(r.get("say"))) for r in rec.done)]
     tested = spared + [f for f in foes if f.state == "standing" and any(f.name.lower() in x.lower() and re.search(r"\b(?:wounded|barely standing)\b", x) for x in rec.scene)]
     many, seen, last = _strangers(sentences, foes), None, None
-    for sentence in sentences:
+    lying = re.compile(rf"\b(?:dead|slain|fallen)\s+(?:{'|'.join([_BEASTS + 's?', *(_one_or_more(f.kind) for f in foes if f.kind)])})\b")
+    before = " ".join([rec.said, *rec.scene]).lower()
+    lying = None if re.search(r"\b(?:dead|killed|slain|corpses?|carcass(?:es)?|bodies)\b", before) else lying
+    for at, sentence in enumerate(sentences):
         begin, here = 0, None
         for part in [*(m.start() for m in _CLAUSE.finditer(sentence)), len(sentence)]:
             clause, begin = sentence[begin:part], part
             low = clause.lower()
-            dead, gone = _STILL.search(low) or _SLAIN.search(low), _FLED.search(low)
+            dead, gone = _STILL.search(low) or _SLAIN.search(low) or lying and lying.search(low), _FLED.search(low)
+            if not dead and (fell := _FELL.search(low)) and not _LIVES.search(" ".join([low[fell.start():], sentence[begin:], *sentences[at + 1:at + 2]]).lower()):
+                dead = fell
             told = dead or gone
-            who, exact = _whom(clause[:told.start()] if told else clause, foes, last, friends)
+            if told and not re.match(r"without|do|never|no |can|neither|signal|mark", told[0]) and _of_a_part(clause, told.start(), foes) and not (dead and _SLAIN.search(low)):
+                dead = gone = told = None
+            if gone and not dead and re.match(r"[,;\s]*\w+ing\b", low) and re.match(r"\W*you\b", sentence, re.I):
+                gone = told = None                                         # "you stumble back as it lunges, retreating": you
+            who, exact = _whom(clause[:told.start()] if told and not (lying and lying.match(told[0])) else clause, foes, last, friends)
             if who is None and dead:
                 who, exact = _whom(clause, foes, last, friends)
             here = who if who is not None else here if here is not None or not (dead and _SLAIN.search(low)) else last
@@ -715,6 +748,20 @@ _YIELDS = re.compile(r"\b(?:give|gives|gave|giving) way\b|\b(?:yields|yielded|op
 _HOLDS = re.compile(r"\b(?:holds?|does not|doesn't|will not|won't|refuses|stays?|remains?|cannot|can't|fails?|never)\b")
 
 
+# the other ways a try ends well: (words of the try, how its success is told, whether the thing tried has to be named with it)
+_ENDS = [(set(words.split()), re.compile(told), named) for words, told, named in (
+    ("climb scale jump leap vault cross wade swim squeeze crawl sneak slip creep walk go step enter pass get push run",
+     r"\b(?:you|your (?:boots|feet|hands|body))\b(?!')[^.;:|]{0,60}?\b(?:over|through|past|across|atop|beyond|inside|(?:to|reach(?:es)?|on|onto|at) the (?:top|other side|far side|far bank))\b", True),
+    ("climb scale jump leap vault cross wade swim squeeze crawl", r"\byou\b(?!')[^.;:|]{0,40}?\b(?:(?:reach|gain|crest|make) the (?:top|other side|far side|far bank|summit)|land on the (?:other|far) side)\b", False),
+    ("heal mend cure treat bandage tend bind stitch staunch save",
+     r"\b(?:wounds?|gash(?:es)?|cuts?|flesh|skin|bleeding|bone|leg|arm)\b[^.;:|]{0,30}?\b(?:closes?|knits?|seals?|mends?|stops|heals?)\b|\bcolou?r (?:returns|floods back)\b", False),
+    ("light fire kindle ignite burn torch campfire", r"\b(?:flames?|fire|kindling|tinder|wick|torch|spark)\b[^.;:|]{0,30}?\b(?:catch(?:es)?|takes? hold|takes?|leaps?|crackles?|blooms?|flares?|roars?|burns?)\b(?! no\b)", False),
+    ("repair fix mend", r"\b(?:good as new|holds firm again|whole again|mended|repaired|fixed)\b", False))]
+
+
+_UNDONE = re.compile(r"\b(?:before|but|only to|only for|until|back (?:down|again|where)|then (?:dies|goes out|slips|falls))\b")      # and lost again in the same breath
+
+
 def _tries(sentences: list[str], rec: Record) -> list[dict]:
     out = []
     for row in rec.undone:
@@ -725,6 +772,11 @@ def _tries(sentences: list[str], rec: Record) -> list[dict]:
             low = sentence.lower()
             told = next((t for t in _YIELDS.finditer(low) if not re.match(r"\s+of\b", low[t.end():]) and not re.search(r"\b(?:a|the|any|or)\s+$", low[:t.start()])), None)
             if told and not _TRIED.search(low[:told.start()]) and not _HOLDS.search(low) and _stems(low[:told.start()]) & (tried | {"object", "thing"}):
+                out.append(_find("contradicts", "step", "you", str(row.get("what") or ""), sentence))
+                break
+            words = set(re.findall(r"[a-z]+", str(row.get("what") or "").lower()))
+            if any(words & of and (m := ends.search(low)) and not _TRIED.search(low) and not _HOLDS.search(low) and not _UNDONE.search(low[m.end():])
+                   and (not named or _stems(low[m.end():][:60]) & tried) for of, ends, named in _ENDS):
                 out.append(_find("contradicts", "step", "you", str(row.get("what") or ""), sentence))
                 break
     return out

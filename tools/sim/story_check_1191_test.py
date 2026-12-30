@@ -120,6 +120,17 @@ clear("a friend who slips into the shadows", "Anna slips away from your side, me
       record(foes=[("the boar", "standing")], allies=["Anna Vell"]))
 clear("an arrow that vanishes by a foe", "The boar turns. The arrow skews off, vanishing into the dirt near the animal's feet.", record(foes=[("the boar", "standing")]))
 clear("the one that died", "The first bandit crumples to the road and lies still. The second bandit circles you.", record(foes=bandits))
+boar, boars = [("the boar", "standing")], [("the first boar", "standing"), ("the second boar", "standing")]
+tells("a death told by the fall alone", "The axe bites deep and the boar hits the road with a dull thud.", record(foes=boar), "contradicts", "creature")
+tells("a death told by how the body lies", "Anna wipes her knife. The second boar lies crumpled against the fence.", record(foes=boars), "contradicts", "creature")
+tells("the dead by their name", "Anna steps over the dead boars and looks up the road.", record(foes=boars), "contradicts", "creature")
+tells("several of a kind by their plural", "Around you, the wolves lie motionless.", record(foes=[("the wolf", "standing")]), "contradicts", "creature")
+clear("a fall, and up again", "The boar collapses onto the road. It lurches to its feet and lunges at Anna.", record(foes=boar))
+clear("a sound that dies, a flight not taken", "The boar's squeal dies in its throat. It does not flee.", record(foes=boar))
+clear("the player who backs off", "You stumble back as the boar charges, retreating toward the fence.", record(foes=boar))
+clear("a dodge", "You swing, but the boar slips away from the edge of the axe.", record(foes=boar))
+clear("the dead of an earlier fight", "Anna looks at the dead boar, then at the one that still circles you.",
+      record(foes=boar, scene=["Lying here: a dead boar, killed in the fight before."]))
 clear("a foe knocked flat", "The boar crashes onto its side, then heaves itself up again.", record(foes=[("the boar", "standing")]))
 clear("dead leaves and a dead man's tale", 'Dead leaves skitter past. "My father died at sea," Tom says.', record(), speaker="Tom Reed")
 
@@ -158,6 +169,14 @@ clear("a memory of coin and of the dead", '"Lost forty silver at dice once, and 
 one = passage_checks.story("Tom sets a mug of cider down in front of you.", record(), speaker="Tom Reed")
 check("a find names who, the kind, the thing and the words", bool(one) and all(one[0].get(k) for k in ("verdict", "kind", "who", "thing", "words")), one)
 check("a record with nothing in it breaks nothing", passage_checks.story("", {}) == [] and passage_checks.story("You nod.", {}) == [])
+
+failed = lambda what, step="other": record([{"kind": "failed", "step": step, "what": what, "why": "it does not come off"}])
+tells("a climb that failed, told as made", "You haul yourself up and over the orchard wall and drop down on the far side.", failed("climb the orchard wall"), "contradicts", "step")
+tells("a wound not healed, told as closed", "Light gathers under your palm, and the gash in Tom's leg knits shut.", failed("heal Tom's leg with a prayer"), "contradicts", "step")
+tells("a fire not lit, told as burning", "The tinder catches, and a small flame licks up around the twigs.", failed("light a campfire"), "contradicts", "step")
+clear("a climb told as failed", "You get one hand over the orchard wall before the stone crumbles and you slide back down.", failed("climb the orchard wall"))
+clear("a fire that will not take", "The spark dies in the wet tinder, and no flame takes hold.", failed("light a campfire"))
+clear("another wall walked past", "You give up on the wall. You walk past the well to the gate.", failed("climb the orchard wall"))
 
 print(f"\n{len(bad)} failed" if bad else "\nall passed")
 sys.exit(1 if bad else 0)
