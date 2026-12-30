@@ -578,7 +578,7 @@ goes by what you do.
 | f1157 | "I am clear" is as good as "I'm clear" |
 | f1158 | Whether you are out of her way is hers to hear, however it is said, from the troll's first blow on; and said once, it is not asked for again unless you go back in |
 | f1159 | When the telling of a round leaves out that a foe fell, the game says it in its own line |
-| f1160 | In a fight where nobody is a he, "he" and "his" in the telling are made hers or the beast's, whichever was named last |
+| f1160 | In a fight where nobody is a he, "he" and "his" in the telling are made hers in a sentence that names her and no beast, or that names neither and follows one that does. Where it could be anybody else's, or a man is told of at all, it is left as it was told, so some wrong ones stay |
 | f1161 | "dont", "im" and the like are read as "don't" and "I'm" wherever somebody is asked for company or to be left alone |
 | f1162 | What you have just done in front of her is told her, in the words you typed, so that she can read what you wrote in the dirt: only what the game took as done, and nothing hidden or only thought |
 | f1163 | What somebody does beside their words never shows a blow landing on a foe: who strikes whom is the game's to decide and to tell |
