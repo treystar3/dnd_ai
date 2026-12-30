@@ -211,6 +211,9 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
     "duration_source", "concealment_source", "until_rest", "owned_instrument", "owned_target",
     # (f1174) a recording's stamp; the saved question's own mark is left out: it is read to be let go, and for whose it is
     "improvised_effect_choices",
+    # (f1175) the settings and words of the removed trials in data/
+    "observation_answers", "observation_speech", "wait_receipt", "marker_relations", "marker_text", "marker_words", "arrival_visits",
+    "journey_clock", "position_passage", "unclear_words", "distant_words",
 ]
 # tools/sim test paths that write an old key on purpose (a stale-save test)
 ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py", "tools/sim/placement_save_984_test.py",

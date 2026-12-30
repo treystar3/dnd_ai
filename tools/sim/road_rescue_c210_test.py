@@ -325,8 +325,7 @@ def run_case(arm, scenario):
 def verify_profile():
     assert config.AUDIT_ENABLED
     assert not any(getattr(config, switch) for switch in SWITCHES)
-    off = {"objects": ["marker_relations"], "routines": ["arrival_visits.enabled"],
-           "reply": ["decide_then_speak"], "memory": ["recall.attributed"],
+    off = {"reply": ["decide_then_speak"], "memory": ["recall.attributed"],
            "combat": ["move_names_zone"]}
     for name, settings in off.items():
         rules = yamlio.safe_load(Path(f"data/rules/{name}.yaml").read_text(encoding="utf-8"))

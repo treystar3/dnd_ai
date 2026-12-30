@@ -82,7 +82,7 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 | **B6** a read-only tool that lists lasting facts | 5.2 | Built as f922: `tools/holds_report.py`, test `holds_report_f922_test`. Its scope, its read-only opening and its tests were written out on 2026-12-04, after a review | D1 |
 | **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Earlier scratch rehearsals and the December 9 amendment exercise the engine with supplied rulings. Ordinary pickup and the receipt/identity gates are in §8.7. 4a places no typed action on the new placing path. | D1 for this build. D15, D17–D24, D42–D44 and D46 ruled December 9. D16 remains open by choice. |
 | **Stage 4b** the same for an ordinary player | Section 9 | **Not ready.** The interface and the engine's checks are designed and run. The safeguard of intent is not designed, nothing was measured with a model, and about twelve existing code paths would ignore a bar (8.14) | D25, D27 and the owner’s model window. D26 and D45 have directions. D41 requires the far-side attempt design before 4b reaches players. See §8 for the D46 amendment and the separate roll question. |
-| **Stage 0** the 50 switched-off features come out | 6.3 | After B3 lands and before B5. Each removal's lines are located when it is built. | D36 settled 2026-12-09 |
+| **Stage 0** the 50 switched-off features come out | 6.3 | After B3 lands and before B5. Each removal's lines are located when it is built. Finished with f1175 (2026-12-30). | D36 settled 2026-12-09 |
 | **Stage 1** the safety net | Section 7, one line | **Not designed** | A design |
 | `store` and `retrieve` moved | 5.3 | Their particulars are listed. Each needs a touch list made first | D31 |
 | **Stages 5 to 8** the other kinds, the rest of holds, the one reader, the party's round | Section 7, an outline | **Not designed** | A design each |
@@ -1736,7 +1736,7 @@ for each switch S, the largest group first:
 **The order `[counted: S02]`:** the contract pilot (out, f962), the tools and tests nothing in the game calls (first part out,
 f963), purchase authority, investigation, lodging, declarations,
 support, journeys, deed first, compound routing, then the smaller ones. With them go the eight blocks of trial
-branches in front of `prepare_step` and about twenty in front of the handler `[read]`.
+branches in front of `prepare_step` and about twenty in front of the handler `[read]`. Finished with f1175 (2026-12-30), which took the settings the others left in `data/`.
 
 **What stays from them.**
 
@@ -1757,7 +1757,7 @@ The former tree-joining task is complete. `storage/migrations.py` already assign
 
 | Stage | What | Where it is specified | Ready to build |
 |---|---|---|---|
-| **0. The tree** | Remove 37 switched-off and 13 tools/test-only features while retaining the live halves of the other 45 | 6.3 and the linked Stage 0 plan | Scheduled after B3 lands and before B5 (D36). Refresh the searched inventory on the landed tree. |
+| **0. The tree** | Remove 37 switched-off and 13 tools/test-only features while retaining the live halves of the other 45 | 6.3 and the linked Stage 0 plan | Finished with f1175 (2026-12-30). |
 | **1. The safety net** | A re-stamp that says what changed and refuses what was not named. A recording of what each kind does today on each of its branches | Not specified beyond this line | **No:** it needs a design of its own |
 | **2. The commitments, built once** | Builds B1 to B4, the tool B6 and the fences | 4.2 to 4.5, 5.1, 5.2 | Yes, once the decisions each build names in 0.2 are ruled |
 | **3. The first kind moved** | `drop` and `discard` (B5) | 4.6 | Approved after B4 lands. Stage 0 and c272 with its two receipt follow-ups must also be ready (§4.6). B6 is independent. |
@@ -3213,8 +3213,8 @@ other side has no way out by ordinary play (8.15; 11.3, D41).
 - the physical placement pilot (taken out by f984, 2026-12-25; `DND_PHYSICAL_PLACEMENT`; `engine/physical_placement.py`,
   `scenes/placement_play.py`) and the sealed folio (taken out by f1049, 2026-12-26;
   `DND_DECLARATION_READING`; `engine/folio_seal.py`);
-- markers (taken out by f1151; `marker_relations: false` in `data/rules/objects.yaml`, read by nothing; `engine/markers.py`);
-- registered openings (`DND_REGISTERED_OPENING`), whose refusal at kept doors would be silent;
+- markers (taken out by f1151; its setting in `data/rules/objects.yaml` by f1175; `engine/markers.py`);
+- registered openings (taken out by f1085; `DND_REGISTERED_OPENING`), whose refusal at kept doors would be silent;
 - the deed-first and prepared-offer trials (taken out by f985; `DND_DEED_FIRST_TRIAL`, `DND_PREPARED_OFFER_TRIAL`;
   `scenes/deed_first.py`), whose page would call a barred way open. `engine/deed_marks.py`, which ran for every
   player on arrival and did nothing without the trial's data, went with them;
@@ -3946,7 +3946,7 @@ what is built from them. D35 stood in the table below; it was ruled the same day
 | | The question | What turns on it | Recommended |
 |---|---|---|---|
 | D28 | Which of the 45 wholly or partly active features are struck? | See §6.1 | None, owner December 9. |
-| D29 | The new wording of the `GOALS.md` row that f603 holds, and whether anything stands in for the old effects before 4b | Today the working line still lands an effect picked from the act's words, and the trial branch lands nothing | Wording put to the owner with 4b |
+| D29 | The new wording of the `GOALS.md` row that f603 holds, and whether anything stands in for the old effects before 4b: nothing does (owner, 2026-12-30: wait for 4b) | Today nothing lands one: `world_improv.land` is called by nothing in the game | Wording put to the owner with 4b |
 | D30 | New work as a parallel path behind a switch? | Older experiments are reviewed individually. | Owner December 9: new work replaces its predecessor. Turn on or remove f894–f897. |
 | D31 | Words nobody has written: six stand-in sentences for a new `stored` row; and `stood.left`, which serves a thing set down by choice and a thing that did not fit with the same six lines | `store` cannot be moved without the first | The owner reads them first |
 | D32 | c202's player-initiated quest search and c169's gift call/refusal | Both run ordinarily. | Keep both, owner December 9. |

@@ -1,6 +1,6 @@
 """What an improvised act is after, by its words, and what it is priced at. The changes it makes are engine/act.py's. (f1174) What an
-effect leaves in the world (land and its tables in improv.yaml) is asked for by nothing in the game: what stands in for it is the
-owner's to settle (doc 72, 11.1 ruling 5 and D29)."""
+effect leaves in the world (land and its tables in improv.yaml) is asked for by nothing in the game: it comes back
+with doc 72's stage 4b (11.1 ruling 5 and D29)."""
 from __future__ import annotations
 
 import re

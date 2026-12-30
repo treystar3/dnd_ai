@@ -267,9 +267,9 @@ def displace(store, e) -> None:
 def problems() -> list[str]:
     """(f592) objects.yaml's shape: tags as lists of words, the caps whole numbers above 0, and the lifecycle's states the code uses."""
     bad = []
-    near = (O.get("marker_words") or {}).get("relations")               # engine/holding.py _SITE_TERMS
+    near = O.get("relation_words")               # engine/holding.py _SITE_TERMS
     if not (isinstance(near, list) and near and all(isinstance(w, str) and w for w in near)):
-        bad.append("objects.yaml marker_words.relations: needs a list of words")
+        bad.append("objects.yaml relation_words: needs a list of words")
     for t, ws in (O.get("tags") or {}).items():
         if not (isinstance(ws, list) and ws and all(isinstance(w, str) and w for w in ws)):
             bad.append(f"objects.yaml tags.{t}: needs a list of words")
