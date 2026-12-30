@@ -535,7 +535,6 @@ def converse(
     fair=None,
     noted: bool = False,
     said: str | None = None,
-    page_review=None,
     perceived=None,
     face: str = "",
     voice=None,
@@ -553,13 +552,13 @@ def converse(
     promised = brief.promised(player_text) and (said is None or bool(said.strip()))   # (f493) only when the line may make one; (f825) said
     if decision is not None:                                # (f726) decide, then speak: the words are asked for with the decision made
         return speak(npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who, pronoun,
-                     given_also, exemplars, decision, story, fair, promised, said, page_review, perceived, face)
+                     given_also, exemplars, decision, story, fair, promised, said, perceived, face)
     req = reply_request(perceived or npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who=who,
                         pronoun=pronoun, given_also=given_also, exemplars=exemplars, noted=noted, said=said, face=face, voice=voice, beside=beside)
     def draft(reason):
         return draft_reply(req, reason)
 
-    reply = page_review.choose(draft) if page_review else in_their_part(draft, beside)
+    reply = in_their_part(draft, beside)
     facts = req.facts
     if reply.they_are_clear:                                # (f1057) the word they wait on in a fight is said, never asked
         from npc import unasked
@@ -573,11 +572,7 @@ def converse(
             if voice.own:                                   # (f1055) in words found again a name may be given that the reply did not give, or not be
                 reply.told_own_name = says_name(reply.speech, npc.name)
     from engine import partings
-    if page_review and page_review.turn_account:
-        reply = page_review.spoken_answer(reply)
-        reply.told_own_name = says_name(reply.speech, npc.name)
-    else:
-        partings.remember(npc, player_text, reply.speech)
+    partings.remember(npc, player_text, reply.speech)
 
     by_id = {f.id: f for f in facts}
     revealed = [r for r in reply.reveals if r in by_id and carries(reply.speech, by_id[r].text)]
@@ -604,7 +599,7 @@ def converse(
 
 def speak(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, convo: list[tuple[str, str]], player_text: str, extra, truth_text,
           known, stance, rng, worn, house, wares, who: str, pronoun, given_also, exemplars, decision, story=None, fair=None, promised=False,
-          aloud: str | None = None, page_review=None, perceived=None, face: str = ""):
+          aloud: str | None = None, perceived=None, face: str = ""):
     """(f726) Decide, then speak (docs/design/28_phase4_plan.md A4). The reading settles what they do with the line (decide); then
     they are asked only to say it: who they are, what is plainly around them, what was said, and last the decision in plain
     words and what they tell (npc/prompts.py speak_prompt). The answer is speech and a gesture. What the reply means is taken
@@ -631,19 +626,15 @@ def speak(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, c
         exemplars=exemplars(decision) if callable(exemplars) else exemplars, does=_reply.words(decision), tells=_reply.told(decision),
         source_name=source_names(npc, store, world))                                         # (f827)
     wage = {"wage_minute": store.meta.minutes, "wage_task": decision.answer.offers_work.task if decision.answer.offers_work else ""}
-    def draft(reason):
-        return generate(
-            "npc_conversation", prompts.SPEAK_SYSTEM + reason, prompt, contracts.NPCSpeech, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS,
-            validation_context={**wage, "known": known, "recent": b.recent, "last": npc.said[-1] if npc.said else "", "given_also": list(given_also),
-                                "kit": voices.kit_of(npc.speech), "house": set(house), "worn": list(worn), "uncontracted_ok": _plain_ok(npc)},
-            relaxed_context={**wage, "known": known},
-        )
-
-    said = page_review.choose(draft, decision) if page_review else draft("")
-    ans = page_review.spoken_answer(decision.answer) if page_review and page_review.turn_account else decision.answer
+    said = generate(
+        "npc_conversation", prompts.SPEAK_SYSTEM, prompt, contracts.NPCSpeech, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS,
+        validation_context={**wage, "known": known, "recent": b.recent, "last": npc.said[-1] if npc.said else "", "given_also": list(given_also),
+                            "kit": voices.kit_of(npc.speech), "house": set(house), "worn": list(worn), "uncontracted_ok": _plain_ok(npc)},
+        relaxed_context={**wage, "known": known},
+    )
+    ans = decision.answer
     npc = speaker
-    if not (page_review and page_review.turn_account):
-        partings.remember(npc, player_text, said.speech)
+    partings.remember(npc, player_text, said.speech)
     by = {c.id: c for c in decision.candidates}
     revealed = [i for i in decision.shares if i in by and by[i].kind in ("lore", "clue") and carries(said.speech, by[i].text)]
     named = bool(re.search(rf"(?<![A-Za-z]){re.escape(npc.name.split()[0])}(?![a-z])", said.speech))   # by the words, whatever was read

@@ -30,7 +30,6 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
-import config
 from storage import input_outcomes
 from storage.playerstable import FIRST, TablePlayers
 
@@ -397,9 +396,6 @@ class CampaignStore:
             store.meta = CampaignMeta.model_validate(row)
         try:
             migrations.run(store)                         # an older database is brought forward here, and only here (a backup is taken first)
-            if db.execute("SELECT 1 FROM entities WHERE kind = 'feature' "
-                          "AND json_extract(json, '$.data.interview_contact') IS NOT NULL LIMIT 1").fetchone():
-                store._index_interview_sources()
         except migrations.StepFailed as e:                # (f640) the player is told; a fault that is no step's stays a fault
             db.close()
             raise SaveNotMigrated(NOT_MIGRATED) from e
@@ -507,16 +503,8 @@ class CampaignStore:
 
     # ---------- (f392) the registry: who someone is and what has become of them ----------
 
-    def _index_interview_sources(self) -> None:
-        # (c157) Index only a campaign containing a source, including sources from earlier pilot saves.
-        self._db.execute("CREATE INDEX IF NOT EXISTS feature_interview_contact ON entities "
-                         "(json_extract(json, '$.data.interview_contact')) WHERE kind = 'feature' "
-                         "AND json_extract(json, '$.data.interview_contact') IS NOT NULL")
-
     def save_entity(self, e) -> None:
         with self._lock, self.transaction():
-            if e.kind == "feature" and e.data.get("interview_contact"):
-                self._index_interview_sources()
             self._db.execute("INSERT INTO entities (ref, kind, state, place, owner, deadline, json) VALUES (?, ?, ?, ?, ?, ?, ?) "
                              "ON CONFLICT(ref) DO UPDATE SET kind = excluded.kind, state = excluded.state, place = excluded.place, "
                              "owner = excluded.owner, deadline = excluded.deadline, json = excluded.json",
@@ -558,21 +546,6 @@ class CampaignStore:
         sql = "SELECT json FROM entities" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY rowid"
         with self._lock:
             return [Entity.model_validate_json(r[0]) for r in self._db.execute(sql, args)]
-
-    def interview_features(self, contacts) -> list:
-        """Read the registered sources for the people actually present at this interview."""
-        from core.models import Entity
-        if not contacts:
-            return []
-        with self._lock:
-            import config
-            if not config.INVESTIGATION_EVIDENCE and not self._db.execute(
-                    "SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'feature_interview_contact'").fetchone():
-                return []
-            rows = self._db.execute(
-                "SELECT json FROM entities WHERE kind = 'feature' AND json_extract(json, '$.data.interview_contact') IN ("
-                + ", ".join("?" for _ in contacts) + ") ORDER BY ref", tuple(contacts))
-            return [Entity.model_validate_json(row[0]) for row in rows]
 
     def load_world_state(self) -> dict:
         return self._world.load()
@@ -936,12 +909,6 @@ class CampaignStore:
             turns = interpreter_context.previous(self.load_operations(), actor_id)
             return interpreter_context.visible(turns, self.unshown(), current, decisions=decisions)
 
-    def inspection_focus(self, actor_id: str, current: int | None) -> str:
-        from engine import interpreter_context
-        with self.transaction():
-            turns = interpreter_context.previous(self.load_operations(), actor_id)
-            return interpreter_context.inspection_focus(turns, self.unshown(), current)
-
     def revision(self) -> int:
         """The record's revision: what an operation reads when it opens, and must still find when it commits."""
         return int(self.load_operations().get("revision") or 0)
@@ -963,15 +930,13 @@ class CampaignStore:
         entry = {**op.record(), "revision": rec["revision"]}
         from engine import interpreter_context
         calls = op.presentation()
-        projected = interpreter_context.committed(rec, entry, op.submitted, op.decision, op.passage_source)
+        projected = interpreter_context.committed(rec, entry, op.submitted, op.decision)
         rec["ops"].append(entry)
         keep = int(_op.RETENTION.get("operations") or 200) if keep is None else keep
         if len(rec["ops"]) > keep:
             del rec["ops"][:len(rec["ops"]) - keep]
         self._put("operations", json.dumps(rec, ensure_ascii=False))
         pres = self._kv("presentation") or {}
-        if op.observation_marker and interpreter_context.page([call for call in calls if call[0] == "narrate"]):
-            self._settle_observation(pres, op.actor, op.steps, op.passage_source, op.observation_marker, op.id)
         pres[op.id] = {"lines": list(op.lines), "steps": op.steps, "kind": op.kind, "calls": calls,   # (f467) the calls, to make again
                        "actor": op.actor,                                                                          # (f629) and whose page they are for
                        "gated": True}       # (f848) its calls passed the screen's gate as they were held; an entry without it is gated at load
@@ -1013,30 +978,11 @@ class CampaignStore:
                 else:
                     self._drop("presentation")
 
-    @staticmethod
-    def _settle_observation(pending, actor, steps, source, marker, told_by):
-        # (c161) The committed page or its delivered factual stand-in replaces precisely its own pending receipt.
-        parent = pending.get(source, {})
-        if (parent.get("actor"), parent.get("steps")) != (actor, steps):
-            return False
-        index, receipt = marker
-        markers = [kw for kind, _, kw in parent.get("calls", ()) if kind == "marker"]
-        if 0 <= index < len(markers) and markers[index].get("receipts") == [receipt]:
-            markers[index]["told_by"] = told_by
-            return True
-        return False
-
-    def remember_publication(self, actor_id, steps, op_id, excerpts, *, replace=False, observation=None):
+    def remember_publication(self, actor_id, steps, op_id, excerpts, *, replace=False):
         """(c160) Delayed lines and stand-ins belong in the order the reader saw them."""
         from engine import interpreter_context
         with self.exempt(), self.transaction():
             record = self.load_operations()
-            if observation:
-                source, marker = observation
-                pending = self.unshown()
-                if self._settle_observation(pending, actor_id, steps, source, marker, op_id):
-                    self._put("presentation", json.dumps(pending, ensure_ascii=False))
-                    op_id = source
             if interpreter_context.published(record, actor_id, steps, op_id, excerpts, replace):
                 self._put("operations", json.dumps(record, ensure_ascii=False))
 
@@ -1246,7 +1192,7 @@ class CampaignStore:
         return None
 
     def _index_stays(self) -> None:
-        # (f1058) As c157's sources: only a campaign in which someone stays for a time is indexed, and no turn reads every person for it.
+        # (f1058) Only a campaign in which someone stays for a time is indexed, and no turn reads every person for it.
         self._db.execute("CREATE INDEX IF NOT EXISTS npcs_stays ON npcs (json_extract(json, '$.stays_until')) "
                          "WHERE json_extract(json, '$.stays_until') IS NOT NULL")
 

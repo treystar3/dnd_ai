@@ -36,8 +36,7 @@ class Return:
 
 
 def prepare(ws, intent, text, *, proposed=False):
-    if (intent.kind != "talk" or getattr(intent, "_private_delivery", None)
-            or getattr(intent, "_presented_observation", None)):
+    if intent.kind != "talk":
         return None
     actor = ws.acting
     present = {n.id: n for n in ws.present if not n.gone}

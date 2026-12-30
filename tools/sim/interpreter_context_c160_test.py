@@ -115,25 +115,12 @@ def exercise(game):
     print("PASS only published words enter context, including recovery exactly once", file=sys.__stdout__)
 
     place = scene.player_of(who).location
-    keeper = next(n for n in scene.present if n.role == "innkeeper")
     source = features.register(scene, place, "the flint step", "ledge", "A chipped step.", "known", "authored",
-                               extra={"holds": "clue", "clue": "Salt fills the chip.", "interview_contact": keeper.id})
-    record = features.register(scene, place, "the toll book", "ledge", "A bound book.", "known", "authored",
-                               extra={"holds": "none", "confidence_source": source.ref,
-                                      "private_account": "UNREAD PRIVATE CONTENT", "account_by": keeper.id})
-    source.data["confidence"] = dict(record_ref=record.ref, motive="HIDDEN MOTIVE", requires="PRIVATE REQUIREMENT", risk="SECRET RISK")
-    grant = dict(contact=keeper.id, record_ref=record.ref, minute=scene.minutes)
-    source.data["observations"] = {who: dict(text="Salt fills the chip.", minute=scene.minutes, record_access=grant)}
-    game.store.save_entity(source)
+                               extra={"holds": "clue", "clue": "Salt fills the chip."})
     scene.player_of(who).spot = source.ref
     prompt = read(scene, current)
     assert "CURRENT SPOT: the flint step" in prompt
-    assert "PERSONAL PERMISSION HERE" in prompt and record.name in prompt.split("PERSONAL PERMISSION HERE", 1)[1].splitlines()[0]
-    assert not any(s in prompt for s in ("UNREAD PRIVATE CONTENT", "HIDDEN MOTIVE", "PRIVATE REQUIREMENT", "SECRET RISK"))
-    grant["minute"] = scene.minutes + 1
-    game.store.save_entity(source)
-    assert "PERSONAL PERMISSION HERE (to inspect in place): none recorded" in read(scene, current)
-    print("PASS current standing and valid local permission exclude past or private knowledge", file=sys.__stdout__)
+    print("PASS the reader is told where the character stands", file=sys.__stdout__)
 
     long = "buy the boat " * 120
     for _ in range(2):

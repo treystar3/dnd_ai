@@ -225,9 +225,9 @@ def said_lines(effect: str, what: str, degree: str, changed: list[str], place: s
 
 
 def _subject_in(source, subject):
-    from scenes import material_declaration
+    from scenes import markup
     # (c181) An incidental object or someone else's clause cannot authorize a local consequence.
-    if (not subject.strip() or material_declaration.conditional(source)
+    if (not subject.strip() or markup.conditional(source)
             or re.search(r'''[?"“”]|\b(?:without|never|not|unless|instead|would|might|maybe|pretend|suppose|depending)\b|n't\b''', source, re.I)):
         return False
     principal = re.split(r"\b(?:while|whereas|although|as (?:the|a|she|he|they)|beside|near|next to|nearby)\b", source, 1, flags=re.I)[0]

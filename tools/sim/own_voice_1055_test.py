@@ -538,7 +538,7 @@ theirs.met, theirs.knows_as = True, "Second"
 store.save_npc(joss)
 seat(joss)
 talks = {c.id: ws.talk_request(ws.present[0], c.id, "Is the crossing safe today?", convo=[], stance="", said="Is the crossing safe today?") for c in (c1, c2)}
-scoped = dict(answer_only=False, private=None, page_review=None, decision=None)
+scoped = dict(answer_only=False, decision=None)
 voices = {who: ws.voice_for(ws.present[0], who, t, "Is the crossing safe today?", **scoped) for who, t in talks.items()}
 check("...and he stands with each as he does", (voices[c2.id].stands, voices[c1.id].stands) == ("He has met you, and calls you Second.", "He has met you.")
       and "calls you Second" in str(talks[c2.id].args["extra"]) and "calls you Second" not in str(talks[c1.id].args["extra"]), [v.stands for v in voices.values()])

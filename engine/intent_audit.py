@@ -80,6 +80,8 @@ class Situation:
     lines: list[str] = field(default_factory=list)            # plain scene facts shown to the model
     people_at: object = None                                  # (f384) place -> the ids, names and roles of who is found there, or None
     hunts: object = None                                      # (f698) target -> whether it names a creature this place holds, or None
+    game: object = None                                       # (f1087) (search, line) -> whether it is a hunt: for a creature or its tracks, in a wild place
+    calls: object = None                                      # (f1087) line -> whether it calls on someone here by name or trade
     resolve: object = None                                    # (f845) step -> what a taking step takes, as the engine resolves it, or None
     withheld: tuple[str, ...] = ()                            # (c159) The audit compares the player's words with the entire reading.
     option_line: object = None                                # (c210) (step, cut) -> the scene option a step selects, in plain words, or ""
@@ -263,11 +265,28 @@ def party_proposal(plan: list) -> bool:
     return any(re.search(r"\b" + re.escape(w) + r"\b", low) for w in words)
 
 
+YOU = {"you", "your", "yours", "yourself", "yourselves"}
+
+
+def asked_and_looked(text: str, plan: list, sit: Situation) -> bool:
+    """(f1087) "Any tracks?" read as the question and as the hunt that answers it: one line read two ways, not two intents to check. The
+    audit took the search for a deed nobody asked for, and nothing was looked for. Only a line that asks and tells no deed, all of it the
+    talk's own words; a question put to someone, by name or as "you", is theirs to answer, and is checked as before."""
+    from engine import addressing, questions
+    talk, search = (next((a for a in plan if a.kind == kind), None) for kind in ("talk", "search"))
+    if len(plan) != 2 or talk is None or search is None or talk.force or search.force:
+        return False
+    typed, said = ([" ".join(c.lower().split()) for c in addressing.clauses(t)] for t in (text, talk.speech))
+    return bool(said) and typed == said and all(map(questions.marked, said)) and not _words(talk.speech) & YOU \
+        and not any(questions.own_deed_in(c.replace("?", ".")) for c in said) \
+        and bool(sit.game and sit.game(search, text)) and not (sit.calls and sit.calls(text))
+
+
 def risk_flags(text: str, plan: list, sit: Situation) -> list[str]:
     flags = []
     low = text.lower()
     kinds = {s.kind for s in plan}
-    if len(plan) >= 2 and not party_proposal(plan):
+    if len(plan) >= 2 and not party_proposal(plan) and not asked_and_looked(text, plan, sit):
         flags.append("multi_intent")
     if "other" in kinds:
         flags.append("other_intent")

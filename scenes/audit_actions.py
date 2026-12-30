@@ -22,6 +22,7 @@ matches = false only if the plan does something else, adds an action they did no
 Money paid for a service (a fee, a registration, a bribe, a tip) is not the same as buying goods from a shop.
 Give a short reason."""
 
+PEOPLE = ("hostile people", "person template")          # (f1087) the bestiary's kinds that are a trade of people, not game
 UNSURE_WHY = "the line looked like it might mean something else, and it could not be checked"   # (f843) one home: audit_unsure's and a lost deed's
 
 
@@ -35,7 +36,7 @@ class AuditActions:
             place=self.place.name, wildlife=bool(self.wildlife),
             partner=self.partner.label(self.acting) if self.partner else "",
             workers={n.id for n in self.present if obligations.addressed(self, "work", n)}, people_at=self.people_at,
-            hunts=self.hunted_here, resolve=self.taken_thing,
+            hunts=self.hunted_here, game=self.seeks_game, calls=self.calls_someone, resolve=self.taken_thing,
             option_line=self.audit_road_option_line)
         for perk in self.quarry_perks():
             sit.abilities[perk.mechanic] = perk.name
@@ -82,6 +83,21 @@ class AuditActions:
         from engine import encounters
         roster = encounters.roster_of(self.store, self.world, self.player_of(self.acting).location)
         return bool(roster and self.creature_named(roster, target))
+
+    def seeks_game(self, step, text: str) -> bool:
+        """(f1087) Would this search be a hunt: is there danger in this place, and is it for tracks, for a kind of creature, or for one the
+        place holds? A kind of people ("the captain") is one only where they are."""
+        from engine import encounters
+        if not self.place.danger:
+            return False
+        seek = encounters.search_subject(step.seek or "", text)
+        beasts = [i for i, c in self.world.bestiary.items() if c.category not in PEOPLE]
+        return bool(encounters.hunt_scope(self.world, seek) or self.creature_named(beasts, seek) or self.hunted_here(seek))
+
+    def calls_someone(self, text: str) -> bool:
+        """(f1087) Is the line put to someone here, called by their name or trade?"""
+        from engine import addressing
+        return bool(addressing.addressed(text, self.addressees_here()))
 
     def people_at(self, place: str) -> set[str]:
         """(f384) Who is found at a place, by id, name, label and work, lower case: what a talk after a walk may be aimed at."""
@@ -247,14 +263,7 @@ class AuditActions:
         console.note(f"Reported. What you just read and your note are saved in {shown}, with the game's records behind them. Nothing is sent anywhere.")
         return str(path)
 
-    def ask_inspection(self, text, *, conditional=False):
-        reason = ("The inspection depends on a condition that has not been established. Ask if the character wants to inspect "
-                  "it now or leave it for later." if conditional else "Ask the player to restate the complete action, naming "
-                  "what they wish to inspect and what they wish to learn about it.")
-        self.ask_back("inspection_subject", text, reason)
-
-    def ask_back(self, kind: str, text: str, why: str, meaning: str = "", place: str = "", told: str = "", *,
-                 witness_words=None) -> None:
+    def ask_back(self, kind: str, text: str, why: str, meaning: str = "", place: str = "", told: str = "") -> None:
         """(f321) A line that could not be read is answered with one question in character - from the one being spoken to, or a beat from
         the narrator - and the player's next line is read together with this one. Every one is logged as a refusal."""
         from engine import operation, refusals
@@ -273,16 +282,9 @@ class AuditActions:
         try:                                                              # (f470) prepared: the call first, outside any transaction
             req = (f'PLAYER TYPED: "{text}"\n' + (f"A READING OF IT: {meaning}\n" if meaning else "") + f"WHY IT COULD NOT BE ACTED ON: {told or why}\n"
                    f"PEOPLE HERE (id: name): {people}\nSPEAKING WITH: {partner or 'nobody'}\nPLACE: {self.place.name}")
-            if witness_words is not None or kind == "material_scope":
-                labels = ", ".join(n.label(self.acting) for n in self.present if not n.gone)
-                req = f"WHY A QUESTION IS NEEDED: {why}\nVISIBLE PEOPLE: {labels}\nThe narrator asks. No one has spoken yet."
-            r = generate("clarify", CLARIFY_SYSTEM, req, Clarify, temperature=0.4, retries=1, max_tokens=120,
-                         outside=kind in {"inspection_subject", "material_scope"})
+            r = generate("clarify", CLARIFY_SYSTEM, req, Clarify, temperature=0.4, retries=1, max_tokens=120)
             asked = " ".join(r.line.split())
-            if witness_words is not None or kind == "material_scope":
-                from scenes import markup
-                asked = markup.hide_names(asked, self.present, self.acting)
-            elif asked:
+            if asked:
                 who = next((n for n in self.present if n.id == r.speaker), None) or (self.partner if r.speaker == partner else None)
         except Exception as e:
             console.debug(f"clarify: no question ({e})")
@@ -296,10 +298,7 @@ class AuditActions:
                 console.note("I'm not sure what you meant. Could you say it another way?")
             refusals.note(kind, text, why, self.player.location, self.store.meta.turn, asked)
             own = getattr(self, "last_text", "") or text
-            self.pending_clarify = {"text": "" if kind == "material_scope" else own, "question": asked, **({"place": place} if place else {}),
-                                    **({"inspection_actor": self.acting} if kind == "inspection_subject" else {}),
-                                    **({"material_actor": self.acting} if kind == "material_scope" else {}),
-                                    **({"witness_actor": self.acting, "witness_words": witness_words} if witness_words is not None else {})}
+            self.pending_clarify = {"text": own, "question": asked, **({"place": place} if place else {})}
         self.clarify_commit(text, commit)
 
     def clarify_commit(self, text: str, fn) -> None:

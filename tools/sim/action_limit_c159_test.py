@@ -14,7 +14,6 @@ import config
 from engine import candidates, ledger, refusals
 from llm import gateway, runtime
 from llm.contracts import ActionPlan
-from scenes import investigation
 from tools import replay
 
 bad = []
@@ -35,12 +34,9 @@ def look(target):
 
 steps = [look(t) for t in targets]
 clauses = [f"I inspect the {t}." for t in targets]
-sources = {"wheelwright": investigation.Source("keeper", "Wheelwright", "A worn wheel", 5, False, ())}
-for schema in (ActionPlan, investigation.contract(ActionPlan, sources)):
-    has_evidence = "evidence" in schema.model_fields
-    read = schema.model_validate({"actions": steps, **({"evidence": []} if has_evidence else {})})
-    check(f"ActionPlan evidence={has_evidence} keeps 15 in order and retains each later deed",
-          [s.item for s in read.actions] == targets[:15] and [s.item for s in read.dropped] == targets[15:])
+read = ActionPlan.model_validate({"actions": steps})
+check("ActionPlan keeps 15 in order and retains each later deed",
+      [s.item for s in read.actions] == targets[:15] and [s.item for s in read.dropped] == targets[15:])
 
 same = {"kind": "talk", "speech": "Good morning."}
 crowd = ActionPlan.model_validate({"actions": [*steps[:14], same, same, *steps[14:]]})
@@ -81,7 +77,7 @@ check("a promoted replay carries the same omissions into its audit",
       replay.promote_case(row).get("withheld") == omissions)
 check("the live wire has room for a plan with overflow within the runtime limit",
       ceilings == [candidates.I["plan_answer_tokens"]]
-      and len(json.dumps({"actions": steps, "evidence": []})) < ceilings[0] <= runtime.largest_answer(), ceilings)
+      and len(json.dumps({"actions": steps})) < ceilings[0] <= runtime.largest_answer(), ceilings)
 check("an interpreter that runs out of tokens retries structured JSON without dropping deeds",
       "JSON" in gateway.cut_off_reason("interpret_action", ActionPlan, ceilings[0]))
 check("the narrator receives the omissions with the first fifteen committed observations",

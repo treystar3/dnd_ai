@@ -851,7 +851,7 @@ class PartyActions:
             log += [[who if to_them or who != "Player" else f"Player (to {to['name'].split()[0]})", words] for who, words in said]
             brief.page(log, least=len(said))                    # the same trimming every talk already has, never of what was just said
 
-    def hire_talk(self, m: dict, text: str, *, audience=None, recipients=(), tended: str = "") -> None:
+    def hire_talk(self, m: dict, text: str, *, tended: str = "") -> None:
         """What the player says to a hire: the model answers as them from who they are, how they are with the player, what presses now
         and what they remember. Anything worth keeping from the exchange is kept, on the same call. `tended` (f911): what came of a heal
         the line asked for (tend_when_asked), theirs to speak from."""
@@ -935,9 +935,7 @@ class PartyActions:
         if gesture and not reply:
             console.narrate(f"{m['name']} {gesture.rstrip('.')}.")
         elif reply:
-            # (c170) An addressed reply is shown without a shared frame that could attribute private words to a bystander.
-            self.companion_show(m, quirks.shown(reply, gesture, m["name"], rules.pronoun_of(m), named=True), text,
-                                why=[] if audience is not None else None)
+            self.companion_show(m, quirks.shown(reply, gesture, m["name"], rules.pronoun_of(m), named=True), text)
             rules.said(m, reply)
         quirks.note_line(m, gesture)
         if move and (reply or gesture):                      # (f728) kept for the next roll, no longer than the rule looks back
@@ -945,17 +943,13 @@ class PartyActions:
         said = [["Player", text[:250]]] + ([[m["name"].split()[0], reply[:300]]] if reply else ([[m["name"].split()[0], f"({gesture})"]] if gesture else []))
         recent += said
         brief.page(recent)                                  # (f488) cut only when full: a page turned, never slid each reply
-        from engine import presence                         # (f290) the others here heard it: 'what about you?' has something to follow on from;
-        for o in self.hearers(m, audience):                 # (f485) those here and awake (engine/presence.py), never one downed, fallen or away
+        for o in self.hearers(m):                           # (f290) the others here heard it: 'what about you?' has something to follow on from;
+            # (f485) those here and awake (engine/presence.py), never one downed, fallen or away
             log = o.setdefault("talk", [])
-            sender = "Player" if f"hire:{o['id']}" in recipients else f"Player (to {m['name'].split()[0]})"
-            log += [[sender, text[:250]]] + said[1:]
+            log += [[f"Player (to {m['name'].split()[0]})", text[:250]]] + said[1:]
             brief.page(log)
         if reply and m.get("permanent"):                    # the others travelling along heard it: whether any joins in is theirs to have reason for
-            if audience is None:
-                self.chime_in(m, text, reply)
-            elif any(f"hire:{o['id']}" in audience for o in presence.hires(self) if o is not m):
-                self.chime_in(m, text, reply, audience=audience)
+            self.chime_in(m, text, reply)
         day = self.minutes // 1440
         if m.get("talked_day") != day:
             m["talked_day"] = day

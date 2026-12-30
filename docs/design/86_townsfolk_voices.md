@@ -21,7 +21,7 @@ record and the requests are unchanged.
 
 In scope: one townsperson answering one character's words (`converse`, npc/life.py:505). Out of scope, and unchanged: companions,
 Maren, banter, remarks (`npc_remark`), partings, two or more speakers at once (`converse_many`), witness and keeper replies
-(`page_review`), and purchases under review (`seller_publication`).
+(`page_review`, out since f1150), and purchases under review (`seller_publication`).
 
 ## 2. The rules the owner changed
 

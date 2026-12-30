@@ -37,7 +37,7 @@ simlib.quiet_console()
 
 
 def two_questions(game):
-    config.INVESTIGATION_EVIDENCE = config.AUDIT_ENABLED = True
+    config.AUDIT_ENABLED = True
     reply.R["decide_then_speak"] = False
     actor.prefs().dialogue = True
     scene = game.scene
@@ -58,7 +58,6 @@ def two_questions(game):
 
 
 def said_aloud(game):
-    config.INVESTIGATION_EVIDENCE = True
     scene = game.scene
     scene.enter("tilted_plough")
     actor_id = scene.acting

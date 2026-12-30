@@ -116,7 +116,7 @@ def interpret_request(time_label: str, place_name: str, places: list[tuple[str, 
                       ground: list[str] = (), box: list[str] | None = None, buyers: list[str] = (),
                       recipes: list[str] = (), keys: list[str] = (), markup: str = "", hint: str = "", board: list[str] = (),
                       contracts: list[str] = (), left_out: list[str] = (), encounter: str = "", trail: str = "", lost: str = "",
-                      *, recent: list | None = None, spot: str = "", permissions: list[str] | None = None) -> str:
+                      *, recent: list | None = None, spot: str = "") -> str:
     place_lines = "\n".join(f"  {pid}: {name}" for pid, name in places) or "  (none)"
     present = "\n".join(f"  {nid}: {label} - {desc}" for nid, label, desc in people) or "  (no one)"
     away = "\n".join(f"  {nid}: {label} - at {where}" for nid, label, where in elsewhere) or "  (no one)"
@@ -148,7 +148,6 @@ def interpret_request(time_label: str, place_name: str, places: list[tuple[str, 
             + "\n".join(f"  {b}" for b in board) + "\n") if board else "")
         + (f"CONTRACTS THE PLAYER HOLDS: {'; '.join(contracts)}\n" if contracts else "")
         + (f"CURRENT SPOT: {spot}\n" if spot else "")
-        + (f"PERSONAL PERMISSION HERE (to inspect in place): {', '.join(permissions) or 'none recorded'}\n" if permissions is not None else "")
         + (recent_section(recent) if recent is not None else "")
         + "\n"
         f'PLAYER TYPED: "{text}"'

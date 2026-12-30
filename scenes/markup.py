@@ -23,6 +23,40 @@ def segments(text: str) -> list[tuple[str, str]]:
     return out
 
 
+_SINGLE_QUOTE = re.compile(r"(?<!\w)'([^'\n]*(?:'(?=\w)[^'\n]*)*)'(?!\w)|(?<!\w)‘(.+?)’(?!\w)")
+
+
+def speech_segments(text: str) -> list[tuple[str, str]]:
+    """Keep single-quoted dialogue apart from apostrophes and from the attribution around it."""
+    out = []
+    for kind, part in segments(text):
+        if kind != "plain":
+            out.append((kind, part))
+            continue
+        pos = 0
+        for quote in _SINGLE_QUOTE.finditer(part):
+            before = part[pos:quote.start()].strip(" .,;")
+            if before:
+                out.append(("plain", before))
+            out.append(("speech", (quote[1] or quote[2] or "").strip()))
+            pos = quote.end()
+        if rest := part[pos:].strip(" .,;"):
+            out.append(("plain", rest))
+    return out
+
+
+_CONDITION = re.compile(r"\b(?:if|unless|provided that|on condition that|as long as|when|after|"
+                        r"once(?=\s+(?:the|a|I|we|you|she|he|they|it)\b))\b", re.I)
+_CONTENT_QUESTION = re.compile(r"\b(?:see|learn|check|discover|determine|find out|tell me)\s*$", re.I)
+
+
+def conditional(text: str) -> bool:
+    """(f1150) Whether what the player does hangs on a condition ("if", "once the"): "see if" asks a question and is none, nor is
+    anything said aloud."""
+    return any(match[0].casefold() not in {"if", "when"} or not _CONTENT_QUESTION.search(phrase[:match.start()])
+               for kind, phrase in speech_segments(text) if kind != "speech" for match in _CONDITION.finditer(phrase))
+
+
 def has_markup(text: str) -> bool:
     return bool(PATTERN.search(text))
 

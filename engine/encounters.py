@@ -84,11 +84,7 @@ def singular(w: str) -> str:
 
 def matching(world, roster: list[str], seek: str, *, whole_words: bool = False) -> list[str]:
     """Roster creatures whose name matches what the player is looking for ('wolves' finds wolf, dire wolf...)."""
-    tokens = seek.lower().split()
-    if whole_words:
-        from string import punctuation
-        tokens = [token.strip(punctuation) for token in tokens]
-    words = {singular(w) for w in tokens if len(w) > 2}
+    words = {singular(w) for w in seek.lower().split() if len(w) > 2}
     if whole_words:
         return [r for r in roster if words.intersection(re.findall(r"[a-z]+", world.bestiary[r].name.lower()))]
     return [r for r in roster if any(w in world.bestiary[r].name.lower() for w in words)]

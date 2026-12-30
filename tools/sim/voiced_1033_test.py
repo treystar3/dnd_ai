@@ -815,7 +815,7 @@ W.converse = spy_converse
 W.converse = conv
 n = store.load_npc(person("Xenia Kerr").id)
 seat(n)
-scoped = dict(answer_only=False, private=None, page_review=None, decision=None)
+scoped = dict(answer_only=False, decision=None)
 talk_ = ws.talk_request(n, ws.acting, "Good day.", convo=[], stance="", said="Good day.")
 check("each thing that keeps today's path does, by itself", ws.voice_for(n, ws.acting, talk_, "Good day.", **scoped) is not None and all(
     ws.voice_for(n, ws.acting, talk_, "Good day.", **{**scoped, k: object()}) is None for k in scoped))

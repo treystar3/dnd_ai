@@ -22,7 +22,6 @@ def check(name, ok, detail=""):
 # (f909) (path, fragment of the string) -> reason; each is a real person with that role, never the player.
 ALLOWED = {
     ("scenes/custody_return.py", "The listener can still say no"): "the person asked to give something back",
-    ("scenes/material_declaration.py", "referring to the listener"): "the addressee of a spoken line",
     ("ui/console.py", "the hunter"): "the help text for the player, naming a real person who is a hunter",
 }
 
