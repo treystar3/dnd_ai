@@ -329,7 +329,7 @@ The owner then described her: "a mix of brienne of Tarth from game of thrones an
 "to come across as genuine and from a good place". What holds the two together is that she does not save things for later, because
 her teacher died with a full draught on her belt.
 
-So a row of `npc.knows` may say in the person's own words what it holds (`says`). The first call still picks what bears on the
+(Changed by f1133, section 8: the call is handed what a row knows, and no longer its words.) So a row of `npc.knows` may say in the person's own words what it holds (`says`). The first call still picks what bears on the
 line. npc/unasked.py:223 `answer` hands the second call those words for the nearest row, or for one row a question, and the call
 fits them to what was said and adds what she does. Once a character has been told, they get the fact without the words, so nothing
 is recited twice. A row marked `brings` is a story she tells of her own accord when a line asks for nothing and comes near it
@@ -507,13 +507,13 @@ Other findings include a boast read as a paid bet, a narrator placing Maren at t
 shown at a shut desk. Help omits stamina, mana and healing. In an ordinary fight “Here, Maren, take it!” can become an attack
 order when the item is unnamed.
 
-## 8. After the troll, nothing is set (f1090 to f1146)
+## 8. After the troll, nothing is set (f1090 to f1148)
 
 **Status.** The owner said yes to building this on 29 December 2026, on a branch of its own (claude/project-thread-xj5ios). It is not merged.
 Six test players have played it on the real model; her words after the troll have still to be read by the owner in whole playthroughs. The goals reviewer and Codex
 each read the first build (f1090 to f1100) and said to hold it, and said so again of the second (f1101 to f1115); f1116 to f1129 answer what they
 found after that (meravia-evidence/2026-12-29_maren_one_plan/stage2: the reviews, and an answer to each finding).
-f1130 to f1146 answer what the test players showed.
+f1130 to f1148 answer what the test players showed.
 
 She is not sat down, no fire is lit and no hour is named. She has been through the troll with you, and Ansa is on her mind. What comes of that
 goes by what you do.
@@ -567,9 +567,12 @@ goes by what you do.
 | f1144 | She knows what a draught costs, that the skins are yours, that the troll is on no contract, that the board pays by the job, and that once the hunt is paid she is not coming out again with you |
 | f1145 | She keeps the last twelve things you said to her, and is told of them when a line points back at one ("that thing I asked you for") |
 | f1146 | A question in the second half of a longer line is heard as one: each sentence is read by itself too. She says that she is walking back with you when asked |
+| f1147 | A word or two ("ah. trousers") no longer sets her off on an old story, and asked where the troll hit her she says that it hurts, and nothing of the lesson on wounds |
+| f1148 | From the third review: a blow typed beside an order to her is struck; "get out of the way!" and "nearly clear" are not "I'm clear"; "let's go back and look for the tracks" goes nowhere, and a place is gone to only when it is; told to be quiet she stays where she was, and keeps away only when asked to; what is thought and not said is not remembered as said; asked of her own life she never says that she has not seen it; fifty silver is not fifty copper; and four things she knows are held to the time and place where they are so |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 
 With no call to answer, a quiet stretch stays quiet. The written lines of the moments after the troll are kept for that case alone and do not reach the
 call that writes her words. On the last day she stays, whatever a character she is fond of says to her brings her goodbye, as since f1055: that is for
-the owner to read and rule on. The older facts that carry her own words for them (`says`) still do: those are said much as written, once.
+the owner to read and rule on. The older facts that carry words for them (`says`) no longer hand those
+to the call either (f1133): the words only show whether a thing has been told.

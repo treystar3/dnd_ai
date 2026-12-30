@@ -30,12 +30,12 @@ TAG = re.compile(r"\s*(?:\(\s*[\[\{]\s*#?\s*h\d+\s*[\]\}]\s*\)|[\[\(\{]\s*#?\s*h
 TAG_N = re.compile(r"\s*(?:\(\s*[\[\{]\s*#?\s*h(\d+)\s*[\]\}]\s*\)|[\[\(\{]\s*#?\s*h(\d+)\s*[\]\)\}])", re.IGNORECASE)
 
 _SAID = {k: "|".join(re.escape(w) for w in sorted(v, key=len, reverse=True)) for k, v in combat.RULES["said_in_a_fight"].items()}
-CLEAR = re.compile(rf"(?:(?:{_SAID['before']})\s+)*(?:{_SAID['clear']})(?:\s+(?:{_SAID['after']}))*")                      # (f1130) a clause of a line
-_CLEAR = rf"(?:(?:{_SAID['before']})\s+)*(?:{_SAID['clear']})(?:\s+(?:{_SAID['after']}))*"
-CLEAR_AND = re.compile(rf"{_CLEAR}\s+(?:{_SAID['goes_on']}|{_SAID['clear']})\b.*|(?:(?:{_SAID['before']})\s+)*(?:{_SAID['goes_on']})\b.*\s(?:{_SAID['clear']})(?:\s+(?:{_SAID['after']}))*")      # (f1142) run together
+_CLEAR = rf"(?:(?:{_SAID['before']})\s+)*(?:{_SAID['clear_so']}|{_SAID['clear']})(?:\s+(?:{_SAID['after']}))*"
+CLEAR = re.compile(_CLEAR)                                    # (f1130) a clause of a line
+CLEAR_AND = re.compile(rf"{_CLEAR}\s+(?:{_SAID['goes_on']}|{_SAID['clear_so']}|{_SAID['clear']})\b.*|(?:(?:{_SAID['before']})\s+)*(?:{_SAID['goes_on']})\b.*\s(?:{_SAID['clear_so']})(?:\s+(?:{_SAID['after']}))*")      # (f1142) run together
 UNSURE = re.compile(rf"\b(?:{_SAID['unsure']})\b")
 A_HAND = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?:{_SAID['hand']})[\s,.!?]*")
-ASKS_ONLY = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?:{_SAID['asks']})(?![\w'])[^.,;!?]*[.!?\s]*")              # (f1131) a whole line
+ASKS_ONLY = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?!(?:{_SAID['asks_not']})\b)(?:{_SAID['asks']})(?![\w'])[^.,;!?]*[.!?\s]*")              # (f1131) a whole line
 OF_IT = re.compile(r"\b(?:it|it's|its|that|that's|thats|this|these|those|he|he's|him|they|them)\b", re.I)                     # (f1131) spoken of, or to
 TO_IT = re.compile(r"\b(?:you|you're|youre|your|yours|yourself)\b", re.I)
 SELF = ("", "self", "me", "myself", "you")                    # (f1057) the reader's words for the character's own use
@@ -1005,17 +1005,19 @@ class CombatScene:
         left = combat.in_the_way(self.fight)
         return "waits" if not left or left == [me] else "waits_all" if me in left else "waits_other"
 
-    def said_to(self, text: str, who: str) -> str:
+    def said_to(self, text: str, who: str, named: bool = False) -> str:
         """(f847) The one to whom every clause of a line is said, with nothing in it of the player's own (own_part): a person here who is not
-        fighting (bystanders) or (f1057) an ally in the fight, by their id in it; "" for none."""
+        fighting (bystanders) or (f1057) an ally in the fight, by their id in it; "" for none. (f1148) `named`: by name, each clause
+        of it, and not because an order's word follows what was said to them: "Maren, guard me. Attack the troll." may be a blow."""
         from engine import addressing
         allies = [a for a in self.fight.allies() if combat.takes_orders(a)]
         every = {**self.addressees(allies, self.known_forms(allies, who)), **self.bystanders(who)}
         line = addressing.without(text, self.own_names()).replace(addressing.APOS, "'")
         foes, asks = [e.name for e in self.fight.enemies()], (lambda s: bool(self.order_kind(f" {s} ")))
-        found = addressing.addressed(line, every, others=foes, asks=asks)
+        found = addressing.addressed(line, every, others=foes, asks=None if named else asks)
         whom, spoken = {i for a in found for i in a.who}, {a.clause for a in found}
-        if len(whom) != 1 or any(c not in spoken for c in addressing.clauses(line)) or self.own_part(text, (), every):
+        called = {w for forms in every.values() for f in forms for w in re.findall(r"[\w']+", f.lower())}      # (f1148) "Maren! Kill it!": a name by itself is no deed
+        if len(whom) != 1 or any(c not in spoken and not {*re.findall(r"[\w']+", c.lower())} <= called for c in addressing.clauses(line)) or self.own_part(text, (), every):
             return ""                                        # (f847) a clause said to no one stays the reader's ("Maren, watch this. Stab wolf 1.")
         return next(iter(whom))
 
@@ -1068,7 +1070,7 @@ class CombatScene:
                 back = intent.model_copy(update={"kind": "move", "move": "back", "target": "", "ability": "", "item": "", "step": ""})
                 return intent.model_copy(update={"kind": "defend", "target": ""}) if self.service.refused(f, RoundIntent(kind="move", move="back", actor=fighter)) else back
             told = next((o for o in self.orders_in(text, who=who, hers=True) if f.mentor_ally in o[0]), None) if f.mentor_ally else None
-            if told and intent.kind not in ("talk", "item") and not self.own_part(text, told[0], who=who):       # (f1142) "Maren, kill it!" is no blow of theirs
+            if told and intent.kind not in ("talk", "item") and self.said_to(text, who, named=True) == f.mentor_ally.id:       # (f1142) "Maren, kill it!" is no blow of theirs
                 return intent.model_copy(update={"kind": "talk", "target": f.mentor_ally.id, "approach": ""})
         asks = intent.kind not in ("talk", "flee") and bool(ASKS_ONLY.fullmatch(" ".join(text.lower().split())))
         lost = intent.kind == "talk" and combat.way_barred(f, "talk") and f.get(intent.target) in f.enemies() and (OF_IT.search(text) and not TO_IT.search(text) or self.asks_a_hand(text))

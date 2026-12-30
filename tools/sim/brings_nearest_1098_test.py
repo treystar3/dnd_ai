@@ -39,6 +39,9 @@ slots = collections.defaultdict(lambda: "x", who="you")
 hers = lambda line: authored.known_lines(mentor.M["npc"], line, NOW, (), slots).brings[0]
 check("2. a joke about the draught, or praise for the fight, is not told over with something of hers", [hers("That bottle was mine, you know. You owe me a drink."), hers("You were amazing.")] == ["", ""], [hers("That bottle was mine, you know. You owe me a drink."), hers("You were amazing.")])
 check("...and talk of food still is", hers("I could eat a horse.") == "eat", hers("I could eat a horse."))
+NEAR |= {"ah. trousers": {"hammer": 0.76}, "im the best": {"hammer": 0.92}, "nobody is as good as i am at this": {"hammer": 0.76}}      # as the meaning model put them
+check("...a word or two brings a story up only when it all but asks for it (f1147)", [hers(x) for x in ("ah. trousers", "im the best", "nobody is as good as i am at this")] == ["", "hammer", "hammer"],
+      [hers(x) for x in ("ah. trousers", "im the best", "nobody is as good as i am at this")])
 relevance.asked_for = real
 check("3. the tables are sound", data_check.check() == [], data_check.check())
 print(f"\n{'FAILED: ' + str(len(BAD)) if BAD else 'ALL PASS'}", file=sys.__stdout__)

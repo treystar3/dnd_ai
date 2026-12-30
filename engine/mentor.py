@@ -168,7 +168,7 @@ def doing(player, fight=None, beside: bool = False) -> str:
     they sit `beside` her, else by where they stand and how far the lesson has gone."""
     if fight is not None:
         key = "troll" if fight.mentor_troll else "fight"
-    elif not beside and ID in player.hushed:                    # (f1141) she keeps her word to see them there and back, and her distance
+    elif not beside and ID in player.left_be:                   # (f1141) she keeps her word to see them there and back, and her distance
         key = "apart"
     elif beside:
         key = "beside"

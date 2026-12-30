@@ -54,6 +54,7 @@ check("...a man who comes into it is a he", wrong("It was Ansa's. A man came dow
 check("...and the one with the map is no she", wrong("Dov has the map. She can't read it.") != [])
 check("3. nobody is a boy or a girl to her before they have said so", all(wrong(t) for t in ("That's my boy.", "Good girl.", "Easy, lad.", "Then you're a man of your word.", "You are a brave woman.")) and wrong("That's my boy.", "he") == [] and wrong("Good girl.", "she") == [] and wrong("Good girl.", "he") != [])
 check("...what she was herself is hers to say", wrong("I was a girl then, and I scraped hides.") == [] and wrong("My brother was a boy of six.") == [])
+check("...and so is what somebody else was (f1148)", all(wrong(t) == [] for t in ("Wilf was a good boy.", "Dov's a good lad, really.", "He's my boy, Wilf.")) and wrong("Wilf would say so. Good girl.") != [])
 BLOCK = copy.deepcopy(mentor.M["npc"])
 BLOCK["knows"] = [{k: v for k, v in r.items() if k != "when"} for r in BLOCK["knows"] if "{" not in r["text"] + r.get("says", "")]
 near = lambda line: [i for i, _ in authored.known_lines(BLOCK, line).rows if i]

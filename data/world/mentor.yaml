@@ -591,7 +591,7 @@ npc:
     - {id: K4, when: {last_day: no, stage: [harvest, done]}, text: "She will not join anyone's party while she waits for her own.",
        says: "I can't. I said I'd wait for mine. I like being asked, though.",
        asked: ["Will you join my party?", "Come with me.", "Can you come along next time?", "Would you work for me?"]}
-    - {id: out_again, when: {last_day: no, stage: done}, text: "She is not coming out there with you again, not even a little way: Dov and Linnet may come in while she is gone, and she has said that she will be here. She will be at her table when you are back, and wants to hear about it.",
+    - {id: out_again, when: {last_day: no, stage: done, paid: yes}, text: "She is not coming out there with you again, not even a little way: Dov and Linnet may come in while she is gone, and she has said that she will be here. She will be at her table when you are back, and wants to hear about it.",
        says: "No. Not this time. Mine might come in while I'm out there. I'll be at that table when you're back, and I want to hear all of it.",
        asked: ["Would you come a little way with me?", "I'm going back out there. Will you come too?", "Will you walk with me to the Greywood?", "Come out with me again.", "Will you walk me out of town?"]}      # (f1144)
     - {id: come_with, when: {last_day: yes}, text: "No. If Dov and Linnet come in behind her, somebody in Parth has to be able to say which way she went, and she would sooner it was you.",
@@ -626,7 +626,7 @@ npc:
     - {id: woke, when: {stage: [new, met, board, hunt]}, text: "The guild asks nobody who they were before, and neither does she. A name will do for the register.",
        says: "Nothing at all? Then you've got nothing to live up to. Half the guild would pay for that. They don't ask who you were, they only want a name for the book.",
        asked: ["I don't remember anything.", "I woke up in a field.", "I don't know who I am.", "I have nothing.", "I've lost everything I had."]}
-    - {id: back_too, when: {last_day: no, stage: harvest}, text: "She is walking back to Parth with you, and stays by you until the clerk has paid you.",
+    - {id: back_too, when: {last_day: no, stage: harvest, place: [wood, afield]}, text: "She is walking back to Parth with you, and stays by you until the clerk has paid you.",
        says: "Of course. I said there and back. I'll be right there till the clerk's paid you.",
        asked: ["Will you walk me back?", "Are you coming back with me?", "Will you come to the guild house with me?"]}      # (f1146)
     - {id: here_yet, when: {last_day: no, stage: [harvest, done]}, text: "She is in Parth some days yet, and in the guild house every evening.",
@@ -671,7 +671,7 @@ npc:
     - {id: alone, when: {stage: [board, hunt]}, text: "She gave you her word that she would see you there and back, so she is coming, and she will keep it whether you like it or not. The wolves are yours all the same.",
        says: "No. I said I'd see you there and back. You can be angry about it, I don't mind. The wolves are still yours.",
        asked: ["I don't need your help.", "I'll go by myself.", "Go away.", "Stop following me.", "I can look after myself."]}
-    - {id: alone_after, when: {stage: harvest}, text: "You want to be left to yourself, and she leaves you to it. She gave you her word that she would see you there and back, so when you walk to town she comes the same way a good stretch behind you, and says nothing until you do.",
+    - {id: alone_after, when: {stage: harvest}, text: "You want to be left to yourself, and she leaves you to it. She gave you her word that she would see you there and back, so she goes where you go until the clerk has paid you, a good stretch behind, and says nothing until you do.",
        asked: ["I don't need your help.", "I'll go by myself.", "Go away.", "Stop following me.", "Leave me alone.", "Don't follow me."]}      # (f1141)
     - {id: first, brings: yes, text: "She was sick in a bucket before her own first contract. It was rats in a cellar, and the rats won.",
        says: "Rats. In a cellar. I was sick in a bucket first, and then the rats won.",
@@ -710,7 +710,7 @@ npc:
     - {id: owes, shown: [i owe, owe you, my round, buy you, was yours, tasted], when: {gave_draught: yes}, text: "The draught you got into her was the one she had given you to keep. She drank the whole of it, it tasted terrible, and she knows very well that she owes you one.",
        asked: &was_mine ["You owe me a drink.", "You owe me a new one.", "You drank my draught.", "That was my drink.", "That draught was mine.", "That bottle was mine.", "You owe me a healing draught.", "I want my draught back."]}      # (f1124)
     # (f1139) and when she drank none of it
-    - {id: owes_kept, when: {troll: yes, had_draught: no, draught: yes}, text: "She has drunk no draught of yours. The one that was hers rolled over to you in the fight, and it is in your pack still. She wants you to keep it.",
+    - {id: owes_kept, when: {troll: yes, had_draught: no, draught: yes}, text: "She has drunk no draught of yours. The one that was hers rolled over to you in the fight, and it is yours. She wants none for it.",
        asked: *was_mine}
     - {id: owes_gone, when: {troll: yes, had_draught: no, draught: no}, text: "She has drunk no draught of yours. The one that was hers rolled over to you in the fight, and it is gone, and she never had any of it.",
        asked: *was_mine}
@@ -742,7 +742,7 @@ npc:
        asked: ["Do you miss her?", "I'm sorry about Ansa.", "Were the two of you close?", "I'm sorry about your teacher."]}
     - {id: sorry_draught, shown: [counting, counted, managed, got by, did without], when: {troll: yes, had_draught: no}, text: "She got by without the draught, and is not counting.",
        asked: &sorry_for_it ["I'm sorry.", "I'm sorry I kept the draught.", "I should have given you the draught.", "Are you angry with me?", "Are you angry?"]}
-    - {id: drank_own, when: {gave_draught: no}, text: "A draught is for drinking the day you need it, which is what she told you when she gave you yours. She is glad of every one that is drunk.",
+    - {id: drank_own, when: {gave_draught: no, stage: [hunt, harvest]}, text: "A draught is for drinking the day you need it, which is what she told you when she gave you yours. She is glad of every one that is drunk.",
        asked: ["I'm sorry, I drank it.", "I drank it.", "I drank the draught.", "I used the potion on myself.", "I already drank mine."]}      # (f1140)
     - {id: sorry_draught_else, when: {troll: yes, gave_draught: no, had_draught: yes}, text: "Somebody got the draught into her when both her hands were full, and she does not mind which of you it was.",
        asked: *sorry_for_it}
@@ -752,6 +752,9 @@ npc:
        says: "I don't know yet. It was going to be a horse. So far it's a turnip.", asked: *carving}
     - {id: hands, shown: [shake, stops cut, stop cut, stops wood, stop wood, give wood], text: "Her hands shake after a fight, every time. They stop when there is wood in them.",
        asked: ["Why do your hands shake?", "Do you ever get afraid?", "Were you frightened?", "Are you all right?"]}
+    - {id: her_blow, when: {fresh: yes, had_draught: no, fight: no}, text: "The troll hit her once, hard, and she has had nothing for it. It hurts, and she can walk.",
+       says: "It got me once. It hurts. I can walk, though, so let's not make a thing of it.",
+       asked: ["Are you hurt?", "Are you bleeding anywhere?", "Did it get you?", "Where did it hit you?", "Do you need a bandage?"]}      # (f1147)
     - {id: draught, when: {draught: yes, fight: no}, text: "A healing draught closes a wound at once. It is for the first time you are badly hurt, and it is no use to anybody in the pack.",
        says: "It closes you up, right there. Drink it the first time you're badly hurt. It's no use to anybody in the pack.",
        asked: ["What is this flask for?", "When do I use the potion?", "Can I keep the draught for later?"]}
@@ -925,8 +928,8 @@ npc:
     manner: >-
       She talks the way people talk: short, sure of herself, and straight at you. She says a thing and stops, wherever that leaves her, or she
       asks you something, or she says nothing more and does something. She is funny because she means what she says. She laughs at herself with
-      anybody, and at you only over what WHO or KNOW says she saw you do. The words that KNOW or FOR gives her for a thing are the words she says it
-      in, nearly as they stand: she opens them to fit what you said, leaves out what does not, and adds next to nothing. Never: a speech, a
+      anybody, and at you only over what WHO or KNOW says she saw you do. What KNOW or FOR gives her she says in words of her own, to fit
+      what you said, leaves out what does not, and adds next to nothing. Never: a speech, a
       neat last line, a saying, a comparison, a warning nobody asked for, a word on your size or your looks, a description of her voice or
       breath or of what her eyes are like. A grin, a nod, a laugh, going red are things done, and may be told. Never use a dash.
     carries: ["her gloves", "a small knife", "a half-cut bit of wood", "her greatsword", "her pack", "a heel of bread"]

@@ -107,7 +107,8 @@ def miscalled(npc_id: str, said: str, you: str = "") -> list[str]:
         by = {"she": "he", "he": "she"}.get(people.get(whom, {}).get("is", ""))
         if by and re.search(rf"\b{by}\b", s, re.I) and not re.search(rf"\b{people[whom]['is']}\b", s, re.I) and not _somebody_else().search(s) and not any(people[k]["is"] == by for k in every):
             out.append(unasked.U["wrong_one"].format(name=people[whom]["called"][0].capitalize(), **{"is": people[whom]["is"], "never": by}))
-    if m := CALLS_YOU.search(said):
+    of_you = [s for s in voiced.sentences(said) if re.search(r"\byou\b", s, re.I) or not named(block or {}, s) and not re.search(r"\b(?:he|she|was|were)\b", s, re.I)]     # (f1148) "Wilf was a good boy" is of Wilf
+    if m := next(filter(None, map(CALLS_YOU.search, of_you)), None):
         word = next(filter(None, m.groups())).lower()
         if you != ("she" if word in A_SHE else "he"):
             out.append(unasked.U["wrong_you"].format(word=word))
@@ -207,7 +208,7 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     if whom:                                                                 # "Who was she?" is asked as "Who was Ansa?" is, the nearest of it alone
         same = [i for i in asks if about[i] and whom not in about[i] and i in in_so_many]
         line = re.sub(rf"\b(?:{'|'.join(w for w, p in PRONOUNS.items() if p == block['people_of'][whom]['is'])})\b", block["people_of"][whom]["called"][0].capitalize(), line, flags=re.I)
-        of_them = {i: v for i, v in relevance.asked_for(line, asks).items() if whom in about[i]}
+        of_them = {i: v for i, v in relevance.asked_in(line, asks).items() if whom in about[i]}
         near = {**dict.fromkeys(same, 1.0), **of_them} or {i: v for i, v in near.items() if not about[i]}
         nearest = next(iter(of_them), "")
         asked = {nearest} if nearest and not same and of_them[nearest] >= config.SIM_ASKED else asked if not (of_them or same) else set()
@@ -215,7 +216,8 @@ def known_lines(block: dict, line: str, now: dict | None = None, told=(), slots:
     today = {i: x for i, x in mine.items() if "when" in rows[i]}
     if (now or {}).get("fight"):
         near = {i: v for i, v in near.items() if i in asked or "fight" in (rows[i].get("when") or {})}
-    own = next(iter(relevance.asked_for(line, today or mine, 1, 0 if today else config.SIM_BRINGS)), "")
+    brings = config.SIM_BRINGS if len(line.split()) >= 4 else config.SIM_ASKED     # (f1147) "ah. trousers" is near to anything: a word or two is held to more
+    own = next(iter(relevance.asked_for(line, today or mine, 1, 0 if today else brings)), "")
     if own and not today and own != next(iter(relevance.asked_for(line, asks)), ""):       # (f1098) the line, all of it, is nearer to something else they know: it is about that
         own = ""
     words = {i: unasked.fill(r["says"], slots or {}) for i, r in rows.items() if "says" in r and i not in told}

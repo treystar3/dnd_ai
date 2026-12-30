@@ -155,9 +155,11 @@ def asked_in(asks: Asks, passage: str) -> str:
 
 
 def sums(words: str, held: str) -> list[str]:
-    """(f1143) The sums of money said aloud that nothing they were told holds: a price of their own making."""
-    from engine.figures import new_figures
-    return [m[0] for m in re.finditer(U["sum"], words, re.I) if new_figures(m[0], held) or not re.search(rf"\b{re.escape(m['coin'][:4])}", held, re.I)]
+    """(f1143) The sums of money said aloud that nothing they were told holds: a price of their own making. (f1148) So much of one coin is not so much of another."""
+    from engine.figures import amount
+    named = lambda text: [(m[0].strip(), (amount(m["n"]), m["coin"][:4].lower())) for m in re.finditer(U["sum"], text, re.I)]
+    have = {x for _, x in named(held)}
+    return [said for said, x in named(words) if x not in have]
 
 
 def left_out(moment: Moment, passage: str) -> list[Tell | Asks]:
@@ -291,8 +293,9 @@ def answer(npc, reply, voice, context: dict) -> str:
     names, figures, whole = held([text for _, text in voice.know]), held(know), reply.heard_as in U["plain_for"] and not bears
     if plain := " ".join(s for s in voiced.sentences(reply.speech) if whole or truth.coined(s, names) or new_figures(s, figures)):
         know.append(U["plainly"].format(answer=plain))
-    unknown = (U["not_known"] if re.search(U["asks_after"], voice.said, re.I) else ""      # (f1137) nor is it made up
-               or (U["not_sure"] if not bears and re.search(U["asks_fact"], voice.said, re.I) else ""))
+    of_them = re.search(U["of_them"], voice.said, re.I)                                     # (f1148) asked of themselves: theirs to say
+    unknown = "" if of_them else (U["not_known"] if re.search(U["asks_after"], voice.said, re.I) else ""      # (f1137) nor is it made up
+                                  or (U["not_sure"] if not bears and re.search(U["asks_fact"], voice.said, re.I) else ""))
     asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know or reply.they_answered else U["unsaid"])
     moment = Moment(reply.heard_as, said=voice.said, around="; ".join(near), know=tuple(know), shape=voice.shape or tuple(() if know else U["bare"]),
                     decided=" ".join(entities.gendered(x, voice.pronoun) for x in

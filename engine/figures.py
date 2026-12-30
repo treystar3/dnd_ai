@@ -21,6 +21,15 @@ def times(n: int) -> str:
     return {1: "once", 2: "twice"}.get(n) or f"{in_words(n)} times"
 
 
+def amount(words: str) -> int:
+    """(f1148) The number that words or figures come to: "a hundred and fifty", "7", "twenty five"."""
+    total = 0
+    for w in re.findall(r"[a-z]+|\d+", words.lower()):
+        n = int(w) if w.isdigit() else {**WORD_NUM, "fifteen": 15, "dozen": 12}.get(w, 0)
+        total = max(total, 1) * n if n >= 100 and not w.isdigit() else total + n
+    return total
+
+
 def ago(days: int) -> str:
     return {0: "today", 1: "yesterday"}.get(days) or f"{in_words(days)} days ago"
 

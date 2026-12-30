@@ -37,7 +37,7 @@ quiet: ["(?:quietly|silently|awhile|again|too|here|there|together|still|peaceful
 
 # (f1138) said to somebody who goes along: that the two of them go, and what of it means the town they came by
 heads: "(?:(?:ok|okay|right|well|so|come on|good|great|alright|all right|now|then|yes|yeah)[,.!]* )*(?:(?:let's|lets|let us|we should|we'd better|we better|time to|time we) (?:\\w+ )?(?:go|going|went|head|headed|get|walk|run|ride|set off|start|make our way)\\b|(?:i'll |ill )?race you\\b|come on(?= (?:back|home|to)\\b))(?P<to>.*)"
-to_town: "\\b(?:back|home)\\b(?! (?:to|at|in|into) (?!(?:the )?(?:town|village|city)\\b))|\\b(?:to|into) (?:the )?(?:town|village|city)\\b"
+to_town: "^(?:(?:right |straight |on )?(?:back|home)(?: home)?)(?: now| then| together| already| please| quickly)*(?:,? (?:and|to|so (?:we|you|i) can|for) (?:(?:get|be) paid|(?:(?:get|collect|claim|pick up|fetch) )?(?:our|my|your|the) (?:money|pay|payment|reward|coins?|silver)|claim it|collect|cash in|hand (?:it|this|that|the (?:contract|job|hunt)) in|turn (?:it|this|that|the (?:contract|job|hunt)) in|report(?: back| in)?|(?:see|tell|find) the clerk)(?: now| then)*)?$|\\b(?:to|into) (?:the )?(?:town|village|city)\\b"     # (f1148) "back", and nothing after it but what one goes back to town for
 not_now: ["if", unless, when, after, before, until, later, tomorrow, soon, sometime, someday, one day, not, "don't", never, "can't", once, "back to back"]
 
 # what a person says that asks them to stay (f1101): a clause that is one of these and no more than what goes with it (`asks_with`), so "Sit tight", "Rest

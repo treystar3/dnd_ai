@@ -19,20 +19,31 @@ for said in ("About three crowns.", "Five silver and twenty copper.", "Twelve go
     check(f"...one that it does not is of their own making: {said}", unasked.sums(said, HELD) != [])
 check("...nor is 'a coin', of no amount, a price: 'I haven't a coin on me'", unasked.sums("I haven't got any coin on me.", HELD) == [])
 
+for said in ("I haven't a coin on me.", "She had a gold tooth.", "Dov lost two silver rings.", "There are three marks on the bark.", "It's seven silver, and fifty copper on top."):
+    check(f"...(f1148) no price at all, or the right one: {said}", unasked.sums(said, HELD) == [], unasked.sums(said, HELD))
+check("...the figures of a sum the other way round are another sum", unasked.sums("Fifty silver and seven copper.", HELD) != [])
+
 fact = lambda x: bool(re.search(unasked.U["asks_fact"], x, re.I))
 check("2. asks a thing that is so or is not", all(map(fact, ("how much of that troll do we have to take back", "how far is the sea", "do i need a permit", "what does a horse cost here", "How many of them are there?"))))
 check("...these do not", not any(map(fact, ("how are you", "do you miss her", "what do you want", "I have to go", "what are you making"))))
 
+own_life = lambda x: bool(re.search(unasked.U["of_them"], x, re.I))
+for x in ("Where are you from?", "Do you see what I mean?", "Can you show me how to hold a sword?", "Do you have any regrets about her?", "How long have you known Dov?", "Did I have you worried?", "how much do you miss her?", "Is there anything you want to tell me about her?"):
+    check(f"...(f1148) asked of herself, she is not to say that she has not seen it: {x}", own_life(x) or not fact(x) and not re.search(unasked.U["asks_after"], x, re.I))
+check("...asked of the world she is", not any(map(own_life, ("do you see any tracks", "is there a stream near here", "how much does a horse cost", "how far is the sea", "do we have to take it back", "any mushrooms around here?"))))
+
 known = lambda said, **now: [i for i, _ in authored.known_lines({**M["npc"]}, said, {**dict.fromkeys(mentor.KNOWS_WHEN, False), "answered": {}, "drew": [], **now}, (), defaultdict(str, who="")).rows if i]
 for said, row, now in (("do i get to keep the skins as well", "skins_yours", dict(stage="hunt")), ("do we get paid for the troll", "troll_left", dict(stage="harvest", troll=True)),
-                       ("do they pay by the head or by the job", "by_job", dict(stage="met")), ("would you come a little way with me", "out_again", dict(stage="done")),
+                       ("do they pay by the head or by the job", "by_job", dict(stage="met")), ("would you come a little way with me", "out_again", dict(stage="done", paid=True)),
                        ("what does a healing draught cost", "draught_costs", dict(stage="harvest"))):
     check(f"3. she knows: {said}", row in known(said, **now), known(said, **now))
 check("...and going out with you again is none of it before the hunt is paid", "out_again" not in known("would you come a little way with me", stage="harvest"))
 
-for said, row, now in (("maren i need to go straight back out there. would you come a little way", "out_again", dict(stage="done")),
+check("...hurt by the troll she says so, and nothing of the lesson on wounds (f1147)", known("you hurt anywhere maren? where did it hit you?", stage="harvest", troll=True, fresh=True)[:1] == ["her_blow"]
+      and "her_blow" not in known("where did it hit you?", stage="harvest", troll=True, fresh=True, had_draught=True), known("you hurt anywhere maren? where did it hit you?", stage="harvest", troll=True, fresh=True))
+for said, row, now in (("maren i need to go straight back out there. would you come a little way", "out_again", dict(stage="done", paid=True)),
                        ("That was a long day for me. What does a healing draught cost?", "draught_costs", dict(stage="harvest")),
-                       ("I am so tired of the rain. Will you walk me back?", "back_too", dict(stage="harvest"))):
+                       ("I am so tired of the rain. Will you walk me back?", "back_too", dict(stage="harvest", place="wood"))):
     rows = authored.known_lines({**M["npc"]}, said, {**dict.fromkeys(mentor.KNOWS_WHEN, False), "answered": {}, "drew": [], **now}, (), defaultdict(str, who="")).rows
     check(f"...(f1146) asked in the second half of a line: {said}", rows and rows[0][0] == row, rows)
 
@@ -50,6 +61,10 @@ check("...and she is told of it when a line points back", any("mark out of ten" 
 for n in range(20):
     line(ws, f"line number {n}", kind="talk", target=HER, speech=f"line number {n}")
 check("...no more of it than the table keeps", len(kept()) == voiced.V["unasked"]["keeps_lines"], len(kept()))
+for x in ("I stare at Maren and wonder if she is lying to me", "I wonder if she likes me"):
+    check(f"...(f1148) nothing was said in: {x}", voiced.aloud(x, x) == "")
+check("...what was said in a line that does more is", voiced.aloud("I owe you one.", 'I shake her hand. "I owe you one."') == "I owe you one." and voiced.aloud("i want a mark out of ten", "i want a mark out of ten") != "")
+check("...and a long speech is kept by its beginning", len(voiced.aloud("word " * 900, "")) <= voiced.V["unasked"]["line_chars"] + 3)
 g.close()
 check("6. the tables are sound", data_check.check() == [], data_check.check())
 m.finish()

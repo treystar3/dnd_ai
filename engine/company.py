@@ -220,9 +220,10 @@ def heads_off(line: str) -> str | None:
 
 
 def named_in(words: str, names: dict[str, str]) -> set[str]:
-    """(f1138) The ids of the places these words name in full; one whose name stands inside a longer one that is named is not."""
-    found = [(m.start(), m.end(), pid) for pid, name in names.items()
-             for m in re.finditer(rf"(?<![\w']){re.escape(name.lower().removeprefix('the '))}(?![\w'])", words) if name]
+    """(f1138) The ids of the places these words go to, named in full; one whose name stands inside a longer one that is named is not. (f1148) A place
+    spoken of on the way ("what the clerk in Parth told us") is not where they go."""
+    found = [(m.start(), m.end(), pid) for pid, name in names.items() for to in ("to", "into", "for", "towards", "toward")
+             for m in re.finditer(rf"(?<=\b{to} )(?:the )?{re.escape(name.lower().removeprefix('the '))}(?![\w'])", words) if name]
     return {pid for a, b, pid in found if not any(x <= a and b <= y and (x, y) != (a, b) for x, y, _ in found)}
 
 

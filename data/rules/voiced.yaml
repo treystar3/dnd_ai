@@ -511,6 +511,8 @@ samples:
 #   not_known     ...what the passage is for, then
 #   asks_fact     (f1143) how a line asks a thing that is so or is not: with nothing of theirs that bears on it, `not_sure` is what the passage is for
 #   sum           ...a sum of money said aloud (its `coin`): one that nothing they were told holds is of their own making, and `wrong_sum` says so
+#   of_them       (f1148) asked of themselves or of what the two of them did, neither `asks_after` nor `asks_fact` is what it is
+#   thinks        ...and a line that opens so tells what the character does or thinks: nothing of it was said to them (line_chars: how much of a line is kept)
 #   points_back   (f1145) how a line speaks of what was said before: they are told the last things you said to them then (said_before)
 #   wrong_one     (f1134) they call somebody they speak of he who is a she, or the other way round (their block's people_of)
 #   wrong_you     ...or you a boy or a girl that you have not said you are
@@ -564,7 +566,10 @@ unasked:
   not_known: "What you ask after, when KNOW does not hold it, they have not seen and do not know of, and they say so."
   asks_fact: '\bhow (?:much|many|far|long|big|deep)\b|\b(?:do|does|did|must|should) (?:we|i|they|it|the \w+) (?:have|need|get)\b|\bwhat (?:do|does|did|would|will) [^.!?]*\b(?:cost|pay|get|go for|sell for)\b'
   not_sure: "What you ask, when KNOW does not hold it, they do not know, and they say so."
-  sum: '\b(?:(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|dozen|\d+)[ -]?)+ ?(?P<coin>coppers?|silvers?|golds?|crowns?|coins?|pence|penn(?:y|ies)|shillings?|marks)\b'
+  sum: '\b(?P<n>(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|a hundred|a dozen|dozen|\d+)(?: and |[ -])?)+) ?(?P<coin>(?:coppers|silvers|golds|crowns?|coins?|pence|penn(?:y|ies)|shillings?)\b|(?:copper|silver|gold)\b(?! (?!(?:coins?|pieces?|and|or|for|if|a|an|at|to|in|on|each|when|by|from|more|less|is|was|now|then|so|but|it|that|the|you|i)\b)\w))'
+  of_them: '\b(?:are|were) you (?:from|worried|scared|sad|happy|angry|all right|ok|okay|sure|married|ever)\b|\b(?:have|had) (?:you|i|we)\b(?! (?:to|seen|heard|found)\b)|\bdid (?:i|we|she|he|they|you)\b|\bdo you (?:miss|mean|like|love|feel|think|regret|remember|ever|sleep|live|have any (?:regrets|family|brothers|sisters|children|friends))\b|\babout (?:you|yourself|her|him|me|us)\b|\b(?:tell|show|teach) (?:me|you) (?:how|what)\b|\bsee what i mean\b|\bwhere (?:are|were|do|did) you\b|\blong have you\b'
+  thinks: '^\W*i (?:just |quietly |silently |only )*(?:wonder|think to myself|stare|look|glance|watch|notice|consider|hope|wish|try|smile|nod|shrug|sigh|laugh|grin)\b'
+  line_chars: 200
   wrong_sum: "'{sum}' is a sum that nobody has told them. They name no sum but one that KNOW holds."
   points_back: '\b(?:i|we) (?:asked|told|said to|promised) (?:you|her|him)\b|\b(?:you|she|he) (?:said|told me|promised)\b|\b(?:asked|told) you\b|\bdo you remember\b|\bremember (?:when|what|that|how)\b|\b(?:like|what|as) i said\b|\b(?:said|asked|told) (?:you )?(?:earlier|before)\b|\bchanged my mind\b'
   said_before: "You have said to them, before this: {lines}."

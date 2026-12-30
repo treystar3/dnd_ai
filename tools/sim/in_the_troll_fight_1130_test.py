@@ -8,6 +8,7 @@ sys.path.insert(0, "tools/sim")
 import maren_day as m                                                                                        # noqa: E402
 from maren_day import CHOICE, HER, POTION, check                                                             # noqa: E402
 from engine import combat, inventory, mentor                                                                 # noqa: E402
+from llm.contracts import CombatIntent                                                                       # noqa: E402
 from npc.models import NPC                                                                                   # noqa: E402
 
 ANSWERED = []
@@ -69,6 +70,10 @@ g, ws = by_the_troll("run_on1142")
 foe = ws.combat.fight.enemies()[0].id
 who, went, got = said(ws, "Maren, kill it!", kind="attack", target=foe)
 check("4. (f1142) told to do what she is at, it is a word to her: no blow of theirs, and no order", (who, went) == ([HER], 0) and "You tell" not in m.words(got), (who, went, got))
+fresh = lambda text: ws.combat.meant_here(CombatIntent(kind="attack", target=foe), text, ws.acting).kind
+for text in ("Maren, guard me. Attack the troll.", "Maren, attack! Stab the troll in the leg."):
+    check(f"...(f1148) with a blow of their own beside it, the blow is struck: {text}", fresh(text) == "attack", fresh(text))
+check("...and called by name first, it is all hers", fresh("Maren! Kill it!") == "talk", fresh("Maren! Kill it!"))
 who, went, got = said(ws, "do your job", kind="talk", target=foe)
 check("...asking for a hand is for her, whomever the reading has it said to", who == [HER] and "talked out of" not in m.words(got), (who, went, got))
 for n in range(4):
@@ -77,6 +82,9 @@ for n in range(4):
         break
 check("...and that they are clear, run together with the rest, is getting clear: rounds go by, till she waits on it", went > 0 and (ws.combat is None or ws.combat.fight.waits_on_word), (n, who, went, got))
 scene = ws.combat
+for text in ("Maren, get away from it!", "Get out of the way, Maren!", "Out of the way!", "you hold it while i get clear", "maren you have to wait im nearly clear", "do your thing im nowhere near clear",
+             "get Odly out of the way", "Swing at its leg and get clear", "Attack the troll and get out of the way"):
+    check(f"5. (f1148) told to somebody else, or not yet so: {text}", not scene.says_clear(text))
 for text in ("im clear maren hit it", "I'm out of your way maren go on", "im out of the way maren im clear", "you can hit it now, im clear", "you can hit it now im clear", "ok love I'm clear"):
     check(f"5. says that they are clear: {text}", scene.says_clear(text))
 for text in ("hit it when im clear", "am I clear", "do you think im clear", "im not clear you fool", "clear the brush away", "I'm clear about what you said", "you clear the way", "is it clear", "take care im out of draughts"):
@@ -90,6 +98,8 @@ listening(ws)
 foe = ws.combat.fight.enemies()[0].id
 who, went, got = said(ws, "where do I hit it", kind="attack", target=foe)
 check("6. by the wolves, she who only stands by is asked as well", (who, went) == ([HER], 0), (who, went, got))
+who, went, got = said(ws, "why not stab it in the eye", kind="attack", target=foe)
+check("...(f1148) a question that puts a blow forward is one", who == [] and went == 1, (who, went))
 who, went, got = said(ws, "I hit it where it hurts", kind="attack", target=foe)
 check("...and a blow that has a question's word in it is a blow", who == [] and went == 1, (who, went))
 g.close()

@@ -13,6 +13,13 @@ for text, to in (("ok lets go back and get paid", "back and get paid"), ("race y
 for text in ("shall we go back?", "let's go back later", "let's not go back", "I go back to town", "You should go home", "If it rains let's go home", "Come on, Parth is not that bad", "We should go to Parth someday", "She said \"let's go home\""):
     check(f"...and '{text}' does not", company.heads_off(text) is None, company.heads_off(text))
 check("...where to is the town only when no other thing is meant", company.to_town("back and get paid") and company.to_town("back to the village") and not company.to_town("back to the wolves") and not company.to_town("on"))
+for text in ("let's go back and look for the wolf tracks", "let's go back and skin the wolves", "let's go back inside", "let's walk back a little", "Let's go back for the hides", "Time to get your own back"):
+    check(f"...(f1148) back to something else: '{text}'", not company.to_town(company.heads_off(text) or ""), company.heads_off(text))
+for text in ("let's go back and tell the clerk", "let's head back to get our money", "let's go back now", "let's go home"):
+    check(f"...and back for what is in town: '{text}'", company.to_town(company.heads_off(text) or ""), company.heads_off(text))
+NAMES = {"parth": "Parth", "greywood": "The Greywood"}
+check("...a place is where they go only when it is gone to", [company.named_in(w, NAMES) for w in ("over what the clerk in parth told us", "paid more than parth pays", "to parth", "into the greywood", "back to the greywood")]
+      == [set(), set(), {"parth"}, {"greywood"}, {"greywood"}], [company.named_in(w, NAMES) for w in ("over what the clerk in parth told us", "to parth", "into the greywood")])
 
 g, ws = m.game("going1138")
 m.to_wood(ws)

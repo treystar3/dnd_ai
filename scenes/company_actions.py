@@ -142,9 +142,13 @@ class CompanyActions:
         along = [self.mentor_along() == who and mentor.ID, *self.company_hires(who)]
         return next((p for p in (target, self.company_of(who).get("with"), self.spoken_with()[0], *along) if p and p in here), "")
 
-    def hush(self, who: str, pid: str, quiet: bool) -> None:
-        """The character `who` has asked this person for quiet, or has spoken to them again."""
+    def hush(self, who: str, pid: str, quiet: bool, apart: bool = False) -> None:
+        """The character `who` has asked this person for quiet, (f1148) and to be away from them (`apart`), or has spoken to them again."""
         me = self.player_of(who)
+        away = [p for p in me.left_be if p != pid and p in me.hushed] + [pid] * bool(pid and quiet and (apart or pid in me.left_be))
+        if away != me.left_be:
+            me.left_be = away
+            self.save_company(who)
         if pid and quiet != (pid in me.hushed):
             me.hushed = dict([*((k, v) for k, v in me.hushed.items() if k != pid), *([(pid, self.minutes)] if quiet else [])][-company.R["hushes_kept"]:])
             self.save_company(who)
@@ -157,7 +161,7 @@ class CompanyActions:
         """(f1095) A quiet stretch with somebody is over. The one person written in data who has something of her own to say of it (the mentor) may,
         and to nobody who has asked her for quiet: (f1111) nor to one who has not, with somebody by who has. It goes with the sitting it is of."""
         if company.hushes(text, self.company_words(who)):
-            self.hush(who, self.company_of(who).get("with", ""), True)
+            self.hush(who, self.company_of(who).get("with", ""), True, company.parts(text, self.company_words(who)))
         now = self.company_of(who)
         if now.get("with") != mentor.ID or not self.nothing_said(text, step):
             return
@@ -207,7 +211,7 @@ class CompanyActions:
         if company.rises(text) or intent.kind not in company.R["keeps"]:
             self.end_company(who)
         if company.hushes(text, self.company_words(who)):
-            self.hush(who, self.hush_whom(who, intent.target or ""), True)
+            self.hush(who, self.hush_whom(who, intent.target or ""), True, company.parts(text, self.company_words(who)))
             if company.parts(text, self.company_words(who)):      # (f1126) by themselves, and with nobody
                 self.end_company(who)
         elif intent.kind == "talk" and not company.warns(text, self.company_words(who)):
