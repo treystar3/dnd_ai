@@ -731,7 +731,7 @@ def problems() -> list[str]:
     private = A.get("private_actions")
     if not isinstance(A.get("unsettled"), str) or not A["unsettled"].strip():
         bad.append("act.yaml unsettled: needs a nonempty outcome line")
-    if (not isinstance(private, dict) or set(private) != {"gesture", "motion", "posture", "sound", "senses", "speech", "manner", "quality", "own", "comes_off", "small", "not_own"}
+    if (not isinstance(private, dict) or set(private) != {"gesture", "motion", "posture", "sound", "senses", "speech", "manner", "quality", "own", "comes_off", "small", "not_own", "marks", "where", "fastened", "fastens"}
             or not all(isinstance(row, list) and row and all(isinstance(w, str) and re.fullmatch("[a-z]+" if k != "posture" else "[a-z ]+", w) for w in row)
                        for k, row in private.items())):
         bad.append("act.yaml private_actions: expected lists of simple words for the transient action grammar")

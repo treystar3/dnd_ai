@@ -539,6 +539,7 @@ unasked:
   wrong_one: "{name} is {is}, never {never}."
   wrong_you: "They call you '{word}', and do not know that you are one."
   no_kin: "They speak of a {kin} of their own, and WHO and KNOW give them none. They speak of nobody of theirs but whom those name."       # (f1168)
+  no_stranger: "They tell what somebody did, and KNOW holds nobody who did it. Of a person you speak of, they know what you say and no more: they ask, or say what they think of it."       # (f1171)
   kin: [[mother, mum, mom, mam], [father, dad], [sister, sisters], [brother, brothers], [wife], [husband], [daughter, daughters, son, sons, child, children, kid, kids, baby, "little girl", "little boy"], [aunt], [uncle], [cousin, cousins], [niece, nephew], [grandmother, gran, grandfather, granddad]]      # one of a group held by what is written of them holds the rest
   brings_to: [good_news, other]
   tells: "They tell you all of this, in their own words: {tells}."

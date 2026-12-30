@@ -385,6 +385,7 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
         left, wrong = left_out(moment, text), voiced.misses(npc, text, "", given, checks.get("known") or (), [], moment.hands)
         over = [*each(reply_rules.oversteps(voiced.words(text), *voice.beside)), *authored.miscalled(npc.id, voiced.words(text), voice.theirs),
                 *authored.own_kin(npc.id, voiced.words(text)),
+                *authored.of_a_stranger(npc.id, voiced.words(text), " ".join((*moment.know, *(voiced.words(theirs) or theirs for _, theirs in voice.talk))), " ".join((voice.said, *(said for said, _ in voice.talk)))),
                 *(U["wrong_sum"].format(sum=s) for s in sums(voiced.words(text), given))]
         missed = ([*_asked_for(left, voice.pronoun), *wrong, *over]
                   or [*([U["echoed"]] if moment.id not in U["said_back"] and echoes(moment.said, text) else []), *voiced.faults(text, voiced.mine(voice), True, voice.label)])

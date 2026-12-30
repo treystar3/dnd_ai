@@ -589,6 +589,8 @@ goes by what you do.
 | f1168 | Asked to be left alone, what she does about it is settled before she speaks, and her words are found from that however it was asked: "dont come with me please" is answered as "Stop following me" is. And nobody written in data speaks of a mother, a husband or a child of theirs that nothing written of them holds |
 | f1169 | What a character does to their own body or what is worn on it, and to nothing else, is done, in the words typed: letting their hair down, wiping their mouth, a few long breaths. The game had answered that it could not be settled, so nobody had seen it |
 | f1170 | "I run for the roots and shout to her that I'm clear" tells her so as "I'm clear" does, whatever they did to get there, unless it was a blow or put them close to it |
+| f1171 | She tells of nobody that nothing handed to her holds: told of your apprentice, she makes up none of her own, and asked whom she first took out she tells no tale; nobody sends her out with beginners, and the guild asks for no proof of the wolves, and she knows both |
+| f1172 | A mark on your own body can be shown to somebody ("I show her the crescent above my wrist"), and more of what is done to nothing but oneself is done |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 

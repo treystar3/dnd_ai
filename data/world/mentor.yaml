@@ -616,9 +616,9 @@ npc:
     - {id: come_with, when: {last_day: yes}, text: "No. If Dov and Linnet come in behind her, somebody in Parth has to be able to say which way she went, and she would sooner it was you.",
        says: "No. If they come in behind me, somebody has to tell them which way I went. I want it to be you.",
        asked: ["Can I come with you?", "Take me with you.", "Let me help you look for them.", "Will you join my party?"]}
-    - {id: K5, text: "She has seen too many newcomers hurt or killed over things nobody bothered to show them, and helping the capable ones has become a habit she does not make a sentimental thing of. If she is asked why she helps, she puts it her own way, and waves off thanks.",
+    - {id: K5, text: "She has seen too many newcomers hurt or killed over things nobody bothered to show them, and helping the capable ones has become a habit she does not make a sentimental thing of. If she is asked why she helps, she puts it her own way, and waves off thanks. Nobody sends her out with them, and nobody pays her for it.",
        says: "Because I like you. And people get killed out there over things somebody could have told them in five minutes. I've got five minutes.",
-       asked: ["Why help someone like me?", "What's in it for you?", "Why do you bother with me?", "Why are you talking to me?"]}
+       asked: ["Why help someone like me?", "What's in it for you?", "Why do you bother with me?", "Why are you talking to me?", "Does the guild send you out with beginners?", "Are you paid to look after new people?"]}
     - {id: thanks, when: {gave_draught: no}, text: "She is hopeless at being thanked. She goes red, and gets very busy with a strap or a buckle until it is over.",
        says: "I said I would.",
        asked: &thanked ["Thank you for everything.", "I owe you one.", "You saved my life.", "You're a good friend."]}
@@ -852,7 +852,7 @@ npc:
        asked: ["What should I do now?", "What do I do with the dead wolves?", "Are these worth anything?", "Are we done here?", "How far is it back?"]}
     - {id: skins_yours, when: {stage: [board, hunt, harvest]}, text: "What you skin and cut off the wolves is yours. The guild pays for the wolves, and the hides and the meat you sell for yourself. It takes no share of them. The contract is done once the wolves are dead, and nothing of them has to be brought back or shown to anybody.",
        says: "They're yours. The guild only wants the wolves dead. Hides, meat, you sell those yourself.",
-       asked: ["Do I get to keep the skins?", "Who gets the hides?", "Can I sell the hides?", "Do we have to hand the skins in?"]}      # (f1144)
+       asked: ["Do I get to keep the skins?", "Who gets the hides?", "Can I sell the hides?", "Do we have to hand the skins in?", "What do I have to bring back as proof?", "What do they want to see before they pay?", "How will the clerk know that the wolves are dead?"]}      # (f1144)
     - {id: troll_left, when: {stage: harvest, troll: yes}, text: "Nobody posted the troll, so nobody pays for it, and nothing of it has to go back to Parth. The contract is for the wolves.",
        says: "None of it. Nobody posted a troll. The contract's for the wolves, and that's what they'll pay you for.",
        asked: ["How much of the troll do we have to take back?", "Do we get paid for the troll?", "Should we take its head?", "Do we have to carry the troll?"]}      # (f1144)

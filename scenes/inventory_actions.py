@@ -11,7 +11,7 @@ from itertools import chain
 from core.models import Item, KeyItem
 from engine import regard                                   # (f480)
 from engine import clock, crafting, encounters, equipment, inventory as inv, items, ledger, money, needs, pools, property as property_rules
-from engine import holding, objects, operation, purse
+from engine import act, act_outcome, holding, objects, operation, purse
 from npc.models import Memory
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -697,6 +697,8 @@ class InventoryActions:
         key = self.find_key(intent.item, text)
         thing = (f"{key.name} ({key.description})" if key else
                  (lambda i: f"{items.display_name(i)} ({items.summary(i)})" if i else "")(inv.find(self.pack, intent.item or text)))
+        if not thing and npc and npc in self.present:
+            thing = act_outcome.on_ones_body(intent.item, act.A["private_actions"]) or act_outcome.on_ones_body(intent.item and text.partition(" show ")[2], act.A["private_actions"])      # (f1172)
         if not thing:
             self.refuse("You don't have that to show.")
             return

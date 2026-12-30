@@ -33,21 +33,37 @@ def private_action(text, targets, rules, *, self_only=False):
     noun = rf"(?:(?:a|an|the|this|that|my) )?(?:(?:{'|'.join(rules['quality'])}) )*(?:{named + '|' if named else ''}[a-z]+)"
     at = r"(?:at|across|along|around|against|beside|between|by|for|from|in|into|of|off|on|onto|over|past|through|under)"
     argument = rf"(?:{at} )?{noun}(?: {at} {noun})*"
-    parts = re.split(r" and (?:then )?(?:i )?", action)
+    parts = [action] if re.fullmatch(r"[a-z]+ and [a-z]+ my .+", action) and _of_oneself(action, rules, named) else re.split(r" and (?:then )?(?:i )?", action)
     moments = [_moment(part, rules, named, argument, self_only) for part in parts]
     return " and ".join(moments) if all(moments) else ""
+
+
+def on_ones_body(words, rules):
+    """(f1172) What somebody shows of themselves, in another's words: "their hands", "the crescent just above their wrist". "" for anything that could be
+    a thing they carry ("the coin in my hand")."""
+    mine = "|".join(sorted({*rules["own"], *improv_material._body_words("body")}, key=len, reverse=True))
+    own = rf"\b(?:my|me|mine)(?= (?:[a-z]+ ){{0,2}}(?:{mine})\b)"
+    said = " ".join(words.lower().split()).strip(" .!")
+    if not (at := re.search(own, said)) or not set(said[:at.start()].split()) <= {*rules["small"], *rules["marks"], *rules["where"]}:
+        return ""
+    return re.sub(r"\bmy\b", "their", re.sub(own, "their", said))
 
 
 def _of_oneself(action, rules, named):
     """(f1169) Something done to one's own body or what is worn on it and to nothing else: "take my hair down", "wipe my mouth on the inside of my shirt".
     Every word of it but the first is known, and one of them is one's own, so it says nothing of the world; "to her" may end it. "" for any other."""
     verb, *rest = re.sub(r"\bme(?= (?:[a-z]+ )?(?:%s)\b)" % "|".join(mine := sorted({*rules["own"], *improv_material._body_words("body")})), "my", action).split()
-    words = " ".join(rest)
+    words = re.sub(rf"\bthe (?=(?:{'|'.join(rules['fastened'])})\b)", "my ", " ".join(rest)) if verb in rules["fastens"] else " ".join(rest)
+    rest = words.split()
     words = re.sub(rf"(?:^| )(?:to|at|towards) (?:her|him|them{'|' + named if named else ''})$", "", words)
     known = {*mine, *rules["comes_off"], *rules["small"], *rules["manner"], *improv_material._body_words("manner")}
     breath = re.search(r"\b(?:a|some) (?:[a-z]+ )*breaths?$", words)
     if verb in rules["not_own"] and not (verb == "get" and set(words.split()) & {*rules["comes_off"]}) or not (breath or re.search(rf"\bmy (?:[a-z]+ ){{0,2}}(?:{'|'.join(mine)})\b", words)):
         return ""
+    if two := re.match(r"and ([a-z]+) (?=my\b)", words):       # (f1172) "open and close my hands"
+        if two[1] in rules["not_own"]:
+            return ""
+        words = words[two.end():]
     if not all(w in known or re.fullmatch(r"[a-z]+ly", w) for w in words.split()):
         return ""
     return re.sub(r"\bmy\b", "your", " ".join((verb, *rest))).replace(" me ", " your ") if rest else ""

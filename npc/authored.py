@@ -146,6 +146,23 @@ def own_kin(npc_id: str, said: str) -> list[str]:
     return out
 
 
+DID = re.compile(r"(?:^|[.!?,;:] |\b(?:and|but|then|because|so) )(?:he|she) (?:never |always |only |just |nearly |almost |still )?"
+                 r"(was|had|did|didn['’]t|wasn['’]t|couldn['’]t|thought|took|went|came|got|kept|left|ran|told|said|made|knew|fell|lost|broke|\w+ed)\b", re.I)
+
+
+def of_a_stranger(npc_id: str, said: str, handed: str, talk: str) -> list[str]:
+    """(f1171) Whether a person written in data tells what somebody did whom nothing `handed` to them holds: told of an apprentice of yours, "He was
+    fast. He ended up in the dirt". `handed` holds what they said themselves before this; what you said of somebody (`talk`) they may say after
+    you, and ask about, and to you they may speak of you."""
+    from npc import unasked, voiced
+    block, _ = written_as(npc_id)
+    if not block or named(block, " ".join((said, handed, talk))) or _somebody_else().search(handed) or re.search(r"\b(?:wo)?m[ae]n\b", handed, re.I):
+        return []
+    yours = set(voiced.level(talk)) - {"was", "had", "did"}
+    told = (m for s in voiced.sentences(said) if "?" not in s and not re.search(r"\byou", s, re.I) for m in DID.finditer(s))
+    return [unasked.U["no_stranger"]] if any(m[1].lower() not in yours for m in told) else []
+
+
 def _swaps(line: str, asked: str) -> bool:
     """(f1135) Whether two lines have you and me the other way round, by who stands before the words that they share: "You owe me one" does not ask
     what "I owe you one" does."""

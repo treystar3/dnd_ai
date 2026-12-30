@@ -37,7 +37,8 @@ for k in ("not_known", "not_sure"):
 known = lambda said, **now: [i for i, _ in authored.known_lines({**M["npc"]}, said, {**dict.fromkeys(mentor.KNOWS_WHEN, False), "answered": {}, "drew": [], **now}, (), defaultdict(str, who="")).rows if i]
 for said, row, now in (("do i get to keep the skins as well", "skins_yours", dict(stage="hunt")), ("do we get paid for the troll", "troll_left", dict(stage="harvest", troll=True)),
                        ("do they pay by the head or by the job", "by_job", dict(stage="met")), ("would you come a little way with me", "out_again", dict(stage="done", paid=True)),
-                       ("what does a healing draught cost", "draught_costs", dict(stage="harvest"))):
+                       ("what does a healing draught cost", "draught_costs", dict(stage="harvest")), ("What do I have to produce as proof?", "skins_yours", dict(stage="hunt")),
+                       ("how did you come to be the one they send out with beginners", "K5", dict(stage="harvest"))):
     check(f"3. she knows: {said}", row in known(said, **now), known(said, **now))
 check("...and going out with you again is none of it before the hunt is paid", "out_again" not in known("would you come a little way with me", stage="harvest"))
 
