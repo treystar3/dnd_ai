@@ -936,40 +936,6 @@ def key_item_rows(c) -> list[dict]:
     return out
 
 
-def inventory_snapshot(c, carried):
-    """(c190) Freeze only the public inventory output, so a retry or later transfer cannot change this receipt."""
-    class Snapshot(Channel):
-        def __init__(self):
-            self.parts = []
-            self.data = {}
-
-        def write(self, text, end="\n"):
-            self.parts.extend((text, end))
-
-        def panel(self, name, data):
-            self.data = data
-            return False
-
-    snapshot = Snapshot()
-    snapshot.width = width()
-    with use(snapshot):
-        show_inventory(c, carried)
-    snapshot.data["equipped"] = [dict(slot=slot.replace("_", " "), name=items.display_name(item))
-                                 for slot, item in c.equipment.items()]
-    return snapshot.data, "".join(snapshot.parts)
-
-
-@_out
-def inventory_observation(view, terminal):
-    with scope("#inventory"):
-        if panel("inventory", view):
-            entries = [row["name"] + (f" ×{row['qty']}" if row.get("qty", 1) > 1 else "")
-                       for key in ("items", "keys", "carried", "equipped") for row in view[key]]
-            return "\n".join(["INVENTORY", *entries])
-        print(terminal, end="")
-        return terminal if not isinstance(channel(), Unattached) else ""
-
-
 @_out
 def show_inventory(c, carried=()) -> None:
     """The pack and what is worn; (f592) `carried`: the things in the world the character carries in hand (engine/objects.py)."""

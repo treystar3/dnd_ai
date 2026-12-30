@@ -120,8 +120,6 @@ def _key(step) -> tuple:
     without it, the audit's own corrected reading ("attempts to grow wings and fly away") compared equal to the joke it replaced and
     was thrown away, and two improvised acts in one line were merged into one."""
     d = step.model_dump(exclude={"summary", "mark", "checks", "looks_for"})
-    if getattr(step, "_speech_start", None) is not None:
-        d["utterance_start"] = step._speech_start  # (c125) Two identical lines may belong to different occurrences.
     if step.kind == "other":
         d["summary"] = " ".join(re.sub(r"[^a-z0-9' ]+", " ", (step.summary or "").lower()).split())
     return tuple(sorted((k, str(v)) for k, v in d.items()))
@@ -331,16 +329,7 @@ def describe(plan: list, sit: Situation, whole: bool | None = None) -> str:
             bits, who = [option], ""
         if mode := getattr(s, "approach", ""):
             from engine.actions import QUARRY_ACTIONS, QUARRY_STOPS
-            if mode == "attentive_watch":
-                choice = s.choice
-                bits.append("watch from the same position")
-                if choice.duration_source:
-                    bits.append(f"for the stated interval '{choice.duration_source}'")
-                if choice.until_rest:
-                    bits.append("until the quarry rests")
-                if choice.concealment_source:
-                    bits.append(f"using concealment '{choice.concealment_source}'")
-            elif mode == "await_rest":
+            if mode == "await_rest":
                 bits.append("stay hidden watching until " + QUARRY_STOPS["when_the_group_rests"])
             else:
                 bits.extend(description.split(";")[0] for _, operation, description in QUARRY_ACTIONS.values() if operation == mode)
@@ -360,8 +349,6 @@ def describe(plan: list, sit: Situation, whole: bool | None = None) -> str:
             reference = f"same summary as step {first}"
             # (c159) A repair can copy the entire input into every step; one full copy suffices for an exact rereading.
             bits.append(f"({reference if whole and first != i and len(reference) < len(summary) else summary})")
-        if getattr(s, "_viewer", "") and getattr(s, "questions", None):
-            bits.extend(f'answer "{q.source}"' for q in s.questions)
         parts.append(f"{i}. " + " ".join(bits))
     return "\n".join(parts)
 

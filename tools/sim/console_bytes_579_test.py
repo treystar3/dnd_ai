@@ -114,10 +114,6 @@ SHEET = {
 }
 
 now = {"data": statehash.data_hash(), "plain": {k: shown(f) for k, f in PLAIN.items()}, "sheet": {k: shown(f) for k, f in SHEET.items()}}
-inventory_view = console.inventory_snapshot(char, ())
-mirrors = {"inventory_observation": (lambda: console.inventory_observation(*inventory_view), "show_inventory")}
-for name, (draw, original) in mirrors.items():
-    check(f"{name}: the same terminal bytes as {original}", shown(draw) == now["sheet"][original])
 again = {"plain": {k: shown(f) for k, f in PLAIN.items()}, "sheet": {k: shown(f) for k, f in SHEET.items()}}
 check("(the same call writes the same text twice in one run)", again["plain"] == now["plain"] and again["sheet"] == now["sheet"],
       [k for g in ("plain", "sheet") for k in now[g] if now[g][k] != again[g][k]])
@@ -160,7 +156,7 @@ def as_print(fn) -> str:
     return buf.getvalue()
 
 
-off = [k for group in (PLAIN, SHEET, {key: pair[0] for key, pair in mirrors.items()}) for k, f in group.items()
+off = [k for group in (PLAIN, SHEET) for k, f in group.items()
        if as_print(f) != shown(f)]
 check("every function writes exactly what the built-in print writes for its calls (the sheets too, whatever the data)", not off, off)
 
@@ -176,7 +172,7 @@ calls_in = {f.name: {c.func.id for c in ast.walk(f) if isinstance(c, ast.Call) a
 shared = {n for n, made in calls_in.items() if n.startswith("_") and "print" in made}          # (f1051) a helper: its callers print
 prints = {n for n, made in calls_in.items() if n not in shared and made & {"print", *shared}}
 check("every helper that prints is some printing function's", all(any(h in calls_in[n] for n in prints) for h in shared), sorted(shared))
-called = {k.split(",")[0] for k in list(PLAIN) + list(SHEET) + list(mirrors)}
+called = {k.split(",")[0] for k in list(PLAIN) + list(SHEET)}
 check("every function of the console that prints is called here", prints <= called, sorted(prints - called))
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad))

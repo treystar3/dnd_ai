@@ -8,7 +8,6 @@ facts_keep: 240      # (f809) the most facts a fight keeps of its outcomes (engi
                      # every fall, leaving and flight kept. About seven rounds of a busy fight; the owner's number to set.
 move_names_zone: false   # (f828) the key: on, the fight's reading may name the zone a move goes to, from those the move's rule allows
                          # (docs/design/42 row 2c, measured in card session 1); off, it is asked as before
-position_passage: "off"  # (c149) count uncertain position claims first; retry sends a contradictory passage back once
 move_ways:               # (f828) how a place offered to the reading is reached, by its Way (engine/ways.py by): read by the model only
   step: "a step"
   hard: "a climb or hard going"

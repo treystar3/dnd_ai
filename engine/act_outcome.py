@@ -1,7 +1,24 @@
 """The observable part of an ordinary ruling that the engine can affirm without a world change (c201)."""
 import re
 
-from engine import improv_material, passage_facts, wages
+from engine import inventory, passage_facts, wages
+
+
+def _body_words(what):
+    return inventory.RULES["trade_prose_words"][what].split()
+
+
+def _handling_verb(verb):
+    return verb in {w.removesuffix("s") for w in _body_words("transitive")}
+
+
+def _body_motion(source):
+    words = source.casefold().strip().removesuffix(".").split()
+    if len(words) < 4 or words[0] != "i" or not _handling_verb(words[1]) or words[2] != "my" or words[3] not in _body_words("body"):
+        return ""
+    if any(w not in _body_words("manner") and not re.fullmatch(r"[a-z]+ly", w) for w in words[4:]):
+        return ""
+    return " ".join(words[1:])
 
 
 def private_action(text, targets, rules, *, self_only=False):
@@ -41,10 +58,10 @@ def private_action(text, targets, rules, *, self_only=False):
 def on_ones_body(words, rules):
     """(f1172) What somebody shows of themselves, in another's words: "their hands", "the crescent just above their wrist". "" for anything that could be
     a thing they carry ("the coin in my hand")."""
-    mine = "|".join(sorted({*rules["own"], *improv_material._body_words("body")}, key=len, reverse=True))
+    mine = "|".join(sorted({*rules["own"], *_body_words("body")}, key=len, reverse=True))
     own = rf"\b(?:my|me|mine)(?= (?:[a-z]+ ){{0,2}}(?:{mine})\b)"
     said = " ".join(words.lower().split()).strip(" .!")
-    plain = {*rules["small"], *rules["marks"], *rules["where"], *rules["own"], *improv_material._body_words("body"), "me", "mine"}
+    plain = {*rules["small"], *rules["marks"], *rules["where"], *rules["own"], *_body_words("body"), "me", "mine"}
     if not re.search(own, said) or any(w not in plain and not re.fullmatch(r"[a-z]{3,}(?:[^e]ed|ly)", w) for w in said.split()):      # (f1180) every word of it: "my hand axe" is a thing
         return ""
     return re.sub(r"\bmy\b", "their", re.sub(own, "their", said))
@@ -53,13 +70,13 @@ def on_ones_body(words, rules):
 def _of_oneself(action, rules, named):
     """(f1169) Something done to one's own body or what is worn on it and to nothing else: "take my hair down", "wipe my mouth on the inside of my shirt".
     Every word of it but the first is known, and one of them is one's own, so it says nothing of the world; "to her" may end it. "" for any other."""
-    verb, *rest = re.sub(r"\bme(?= (?:[a-z]+ )?(?:%s)\b)" % "|".join(mine := sorted({*rules["own"], *improv_material._body_words("body")})), "my", action).split()
+    verb, *rest = re.sub(r"\bme(?= (?:[a-z]+ )?(?:%s)\b)" % "|".join(mine := sorted({*rules["own"], *_body_words("body")})), "my", action).split()
     words = re.sub(rf"\bthe (?=(?:{'|'.join(rules['fastened'])})\b)", "my ", " ".join(rest)) if verb in rules["fastens"] else " ".join(rest)
     rest = words.split()
     words = re.sub(rf"(?:^| )(?:to|at|towards) (?:her|him|them{'|' + named if named else ''})$", "", words)
-    known = {*mine, *rules["comes_off"], *rules["small"], *rules["manner"], *improv_material._body_words("manner")}
+    known = {*mine, *rules["comes_off"], *rules["small"], *rules["manner"], *_body_words("manner")}
     breath = re.search(r"\b(?:a|some) (?:[a-z]+ )*breaths?$", words)
-    does = {*rules["does"], *(w.removesuffix("s") for w in improv_material._body_words("transitive"))}      # (f1180) what is done so, by name: any other may free, treat or cost them something
+    does = {*rules["does"], *(w.removesuffix("s") for w in _body_words("transitive"))}      # (f1180) what is done so, by name: any other may free, treat or cost them something
     off = "|".join(rules["comes_off"])
     if (re.search(rf"\b(?:out of|from) (?:the |a |some )?(?:{off})\b", words)                    # out of the mud, which has hold of it
             or verb in rules["frees"] and re.search(rf"\b(?:{'|'.join(mine)}) out$", words)):
@@ -78,13 +95,13 @@ def _of_oneself(action, rules, named):
 
 
 def _moment(action, rules, named, argument, self_only):
-    if gesture := improv_material._body_motion("i " + action):
+    if gesture := _body_motion("i " + action):
         return re.sub(r"\bmy\b", "your", gesture)
     verb, _, rest = action.partition(" ")
     for whole in rules["posture"]:                           # (f1136)
-        if action == whole or action.startswith(whole + " ") and (action[len(whole) + 1:] in {*rules["manner"], *improv_material._body_words("manner")} or re.fullmatch(r"very [a-z]+", action[len(whole) + 1:])):
+        if action == whole or action.startswith(whole + " ") and (action[len(whole) + 1:] in {*rules["manner"], *_body_words("manner")} or re.fullmatch(r"very [a-z]+", action[len(whole) + 1:])):
             return re.sub(r"\bmy\b", "your", action)
-    if verb in rules["gesture"] and (mine := re.fullmatch(r"my ([a-z]+)(?: (?:out|a little|a bit))?", rest)) and mine[1] in {*improv_material._body_words("body"), "leg", "legs"}:
+    if verb in rules["gesture"] and (mine := re.fullmatch(r"my ([a-z]+)(?: (?:out|a little|a bit))?", rest)) and mine[1] in {*_body_words("body"), "leg", "legs"}:
         return action
     if done := _of_oneself(action, rules, named):
         return done
@@ -94,8 +111,8 @@ def _moment(action, rules, named, argument, self_only):
     if verb == "count" and rest.startswith("to "):
         count = rest[3:]
         return action if count in wages.SMALL_NUMBERS or count in wages.TENS else ""
-    manner = {*rules["manner"], *improv_material._body_words("manner")}
-    movement = {w.removesuffix("s") for w in improv_material._body_words("intransitive")}
+    manner = {*rules["manner"], *_body_words("manner")}
+    movement = {w.removesuffix("s") for w in _body_words("intransitive")}
     if verb in rules["sound"]:
         music = re.fullmatch(r"((?:(?:an?|the) (?:(?:old|new|slow|quick|marching|folk|simple) )*(?:song|melody|tune))?)"
                              r"(?: ?while i wait| for (?:the|a) [a-z]+)?", rest)
@@ -151,9 +168,7 @@ def addressed_step(ws, actor_id, targets, source):
 
 def tell(ws, event):
     # (c201) A buffered passage must keep its own outcome when the enclosing line is flushed.
-    passage = passage_facts.bind(event)
-    passage.sight_words = ""
-    ws.narrate(passage, "")
+    ws.narrate(passage_facts.Passage(event), "")
 
 
 def unsupported(ws, actor_id, targets, dropped):

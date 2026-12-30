@@ -982,6 +982,26 @@ def quiet_console(kinds=("narrate", "say", "note", "ledger")) -> list:
     return shown
 
 
+def pack_pane(c) -> tuple[dict, str]:
+    """The pack as show_inventory hands it to a window, and the text it prints where there is none."""
+    from ui import console
+
+    class Page(console.Channel):
+        data, text = None, ""
+
+        def write(self, text, end="\n"):
+            self.text += text + end
+
+        def panel(self, name, data):
+            self.data = data
+            return False
+
+    page = Page()
+    with console.use(page):
+        console.show_inventory(c)
+    return page.data, page.text
+
+
 # ---- (f476) the proof bench: what a person remembers and owes, read through the store by what it is, never by its wording
 # Bundle D types memory rows (f478) and turns offers, requests and commitments into obligations (f481). Tests that ask by kind and
 # about stay true across those steps: until the rows carry a kind of their own, the kind is read from today's wording (LEGACY_KIND),

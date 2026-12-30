@@ -206,11 +206,6 @@ def closed_since(store, minute: int) -> list[dict]:
 def problems() -> list[str]:
     from engine import entities
     bad = []
-    for name, kind in (("agreement_offer", "offer"), ("agreement", "obligation")):
-        spec = (rules().get("families") or {}).get(name) or {}
-        cap = spec.get("open_cap")
-        if spec.get("kind") != kind or type(cap) is not int or cap < 1:
-            bad.append(f"obligations.yaml {name}: requires a {kind} with a positive open_cap")
     for name, spec in (rules().get("families") or {}).items():
         kind = spec.get("kind")
         if kind not in entities.L:

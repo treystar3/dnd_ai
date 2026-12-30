@@ -125,7 +125,7 @@ class AuditActions:
             return []
 
     # --- the three model calls the gate is handed ---
-    def audit_asker(self, inputs=None):
+    def audit_asker(self):
         scene, kept = self, {"n": 1, "read": None}                 # (f845) this asker's readings: how many, and the last as given
 
         class Ask:
@@ -147,7 +147,7 @@ class AuditActions:
                 """(f845) The second reading read as the first was: through the world's repairs, its rows kept beside the first
                 reading's and told apart by `reading`; what the reader gave is kept in `read`. A repair that throws is the game's fault."""
                 from core.interrupts import Interrupt
-                plan = scene.interpret(text, hint, inputs=inputs) if inputs else scene.interpret(text, hint)
+                plan = scene.interpret(text, hint)
                 kept["read"], kept["n"] = [a.model_dump(exclude_defaults=True) for a in plan], kept["n"] + 1
                 first = list(getattr(scene, "repairs", None) or [])
                 try:
@@ -160,7 +160,7 @@ class AuditActions:
                     scene.repairs = first + [{**r, "reading": kept["n"]} for r in (getattr(scene, "repairs", None) or [])]
         return Ask()
 
-    def audit_plan(self, text: str, plan: list, raw_plan: list | None = None, *, inputs=None) -> list | None:
+    def audit_plan(self, text: str, plan: list, raw_plan: list | None = None) -> list | None:
         """The plan after the audit, or None when it could not be made sense of (the player is asked to reword; nothing happens)."""
         start = time.perf_counter()
         sit = self.situation()
@@ -179,7 +179,7 @@ class AuditActions:
         first_input = getattr(self, "line_text", "")
         sit.withheld = tuple(first_overflow)
         if getattr(config, "AUDIT_ENABLED", True):
-            asker = self.audit_asker(inputs) if inputs else self.audit_asker()
+            asker = self.audit_asker()
             res = ia.audit(text, plan, sit, asker)
         else:
             res = ia.Result("skipped", ia.fix(plan))              # the model calls are off; the plain repairs (repeats, an 'other' restating a step) still run

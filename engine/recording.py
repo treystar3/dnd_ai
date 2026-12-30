@@ -248,8 +248,6 @@ class Recorder:
             "budget_cached": bool(budget.CACHED)}                  # (f538) and whether a reused prompt was charged as reused
         if act.RULING_PROTOCOL > 1:                    # (c181) An older recording had no marker and keeps its original shape.
             self.meta["act_ruling_protocol"] = act.RULING_PROTOCOL
-        if config.IMPROVISED_EFFECT_CHOICES:
-            self.meta["improvised_effect_choices"] = True
         if budget.SLOW:                                     # (f526) made below the minimum card: a replay lifts the same time limits
             self.meta["slow"] = True
         from npc import voiced

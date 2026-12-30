@@ -10,7 +10,7 @@ import functools
 import re
 from typing import ClassVar, Literal
 
-from pydantic import ConfigDict, BaseModel, Field, ValidationInfo, field_validator, model_validator, PrivateAttr
+from pydantic import ConfigDict, BaseModel, Field, ValidationInfo, model_validator, PrivateAttr
 from pydantic.json_schema import SkipJsonSchema
 
 from core.models import (
@@ -671,8 +671,6 @@ class ActionPlan(BaseModel):
         seen, kept = set(), []
         for a in self.actions:                      # (f386) One address to the party counts once.
             key = " ".join(re.sub(r"[^a-z0-9 ]+", " ", (a.speech or "").lower()).split()) if a.kind == "talk" else ""
-            if getattr(a, "utterance", None):
-                key = ""  # (c125) Distinct sourced utterances are validated against their own occurrence.
             target = a.target or ""
             if target.startswith(("hire:", "companion:")) or target == "maren":
                 source = " ".join(re.sub(r"[^a-z0-9 ]+", " ", player_line.lower()).split())
@@ -1945,14 +1943,6 @@ class ActChange(BaseModel):
     label: str = ""
 
 
-class PlaceEffect(BaseModel):
-    effect: Literal["block", "climb", "rig", "signal"]
-    target: str
-    subject: str
-    source: str
-    eligibility: Literal["unconditional", "conditional", "incidental", "negated", "unconfirmed"]
-
-
 class ActRuling(BaseModel):
     """(f594) The dungeon master's ruling on one act, and the changes it makes if it works, in one answer (docs/design/02 section 3;
     engine/act.py). sense, why, needs, requires, stakes, answer and instead as a Ruling. uses: the TARGETS the act relies on ("o1",
@@ -1968,16 +1958,7 @@ class ActRuling(BaseModel):
     requires: list[str] = []
     stakes: ActStakes = ActStakes()
     changes: list[ActChange] = []
-    place_effect: PlaceEffect | None = Field(default=None, exclude_if=lambda value: value is None)
     fail: str = ""
-
-    @field_validator("place_effect", mode="before")
-    @classmethod
-    def optional_effect(cls, value):
-        try:
-            return PlaceEffect.model_validate(value) if value is not None else None
-        except ValueError:
-            return None
 
     @model_validator(mode="after")
     def check(self, info: ValidationInfo):

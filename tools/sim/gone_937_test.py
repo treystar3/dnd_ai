@@ -137,6 +137,18 @@ GONE_FILES: list[str] = [      # (f962) the action-contract pilot (c208, c209)
     # (f1059) what filled the slots of Maren's old lines, and the tests of her old script
     "engine/slots.py", "data/rules/slots.yaml", "tools/sim/slots_836_test.py", "tools/sim/mentor_voice_test.py",
     "tools/sim/mercy_first_hunt_c114_test.py",
+    # (f1151) the small switched-off trials (c125, c126, c149 to c152, c187, c189, c190)
+    "engine/arrival_people.py", "engine/improv_material.py", "engine/journey_clock.py", "engine/markers.py",
+    "engine/observation_answers.py", "engine/trail_writer.py", "llm/observation_reading.py", "llm/passage_checks.py",
+    "scenes/pack_observation.py", "tools/sim/arrival_people_c150_test.py", "tools/sim/attentive_time_c126_test.py",
+    "tools/sim/deed_c126_test.py", "tools/sim/improv_material_c187_test.py",
+    "tools/sim/journey_clock_c152_test.py", "tools/sim/marker_authority_c151_test.py",
+    "tools/sim/observation_answers_c125_test.py", "tools/sim/observation_camp_c125_test.py",
+    "tools/sim/observation_reader_c125_test.py", "tools/sim/observation_wait_c125_test.py", "tools/sim/owned_act_c187_test.py",
+    "tools/sim/pack_observation_c190_test.py", "tools/sim/perception_subject_c189_test.py",
+    "tools/sim/placed_marker_c151_test.py", "tools/sim/trail_evidence_c126_test.py", "tools/sim/trail_maker_c126_test.py",
+    "tools/sim/trail_writer_c126_test.py", "tools/sim/trail_writer_prepared_c126_test.py", "tools/sim/watch_audit_c126_test.py",
+    "tools/sim/watch_questions_c126_test.py",
 ]
 # a cut appends each config switch name (as config.py names it) or data/ rule key it removed
 GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY",      # (f962)
@@ -151,7 +163,9 @@ GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY"
                             "REGISTERED_OPENING",      # (f1085)
                             "BIND_TYPED_TRADES", "BIND_SHOP_CLICKS", "VERIFY_PURCHASE_AUTHORITY", "SELLER_PRODUCT_FACTS",
                             "CHECKOUT_CHOICE_SHADOW",      # (f1086)
-                            "INVESTIGATION_EVIDENCE", "OBSERVATION_PAGE_TRIAL"]      # (f1150)
+                            "INVESTIGATION_EVIDENCE", "OBSERVATION_PAGE_TRIAL",      # (f1150)
+                            "PACK_OBSERVATION", "PERCEPTION_SUBJECT_AUTHORITY", "OWNED_ACT_AUTHORITY", "OWNED_ACT_SEMANTIC",      # (f1151)
+                            "IMPROVISED_EFFECT_CHOICES"]      # (f1174)
 # a cut appends each saved key (kv key, record field) the removed code wrote
 GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the refusal reads it
     "action_contract", "action_program", "action_steps", "contract_pages", "contract_status", "contract_pilot",
@@ -191,13 +205,23 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
     "_witness_cited_sources", "_focused_inspection",
     # (f1059) Maren's own model tasks and her contracts; mentor_in, mentor_line and mentor_saved are left out: an older fight's row is read
     "mentor_chat", "mentor_speech", "mentor_voice", "MentorReply", "MentorLines", "MentorSpeech",
+    # (f1151) the small trials' marks on a step and what their rows and saves held
+    "_pack_viewer", "_unconfirmed_placement", "inventory_observation", "inventory_inspection", "observation_display", "passage_check",
+    "wait_row", "wait_shown", "wait_tokens", "trail_evidence", "trail_questions", "trail_find", "follow_trail",
+    "duration_source", "concealment_source", "until_rest", "owned_instrument", "owned_target",
+    # (f1174) a recording's stamp; the saved question's own mark is left out: it is read to be let go, and for whose it is
+    "improvised_effect_choices",
+    # (f1175) the settings and words of the removed trials in data/
+    "observation_answers", "observation_speech", "wait_receipt", "marker_relations", "marker_text", "marker_words", "arrival_visits",
+    "journey_clock", "position_passage", "unclear_words", "distant_words",
 ]
 # tools/sim test paths that write an old key on purpose (a stale-save test)
 ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py", "tools/sim/placement_save_984_test.py",
                                     "tools/sim/deed_save_985_test.py", "tools/sim/agreement_save_1030_test.py",
                                     "tools/sim/declaration_save_1049_test.py", "tools/sim/road_save_1050_test.py",
                                     "tools/sim/journey_save_1085_test.py", "tools/sim/market_save_1086_test.py",
-                                    "tools/sim/investigation_save_1150_test.py"]
+                                    "tools/sim/investigation_save_1150_test.py",
+                                    "tools/sim/small_trials_save_1151_test.py"]
 
 # (f937) The one place of exclusions, from every scan below (the test itself is excluded too); each is history, not live code.
 EXCLUDED_PREFIXES = {

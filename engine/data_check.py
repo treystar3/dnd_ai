@@ -615,15 +615,7 @@ def check() -> list[str]:
         if not ok:
             bad.append(msg)
 
-    # (c125) A heard remark or its absence must have viewer-safe wording on the trial camp route.
     arc_rules = _load("data/rules/arcs.yaml")
-    camp_words = arc_rules["camp_approach"].get("observation")
-    for name in ("voice", "unclear_words", "distant_words", "close", "distant", "watching", "asleep", "awake",
-                 "wary", "alarm", "withdraw"):
-        line = camp_words.get(name) if isinstance(camp_words, dict) else None
-        need(isinstance(line, str) and line.strip() and not DASHED.search(line),
-             f"arcs.yaml camp_approach.observation.{name}: needs a line of story text")
-
     # (c202) Each site can expose a public landmark without revealing its private clue.
     for template in [arc_rules["template_defaults"], *_load("data/world/arcs.yaml")]:
         landmark = template.get("site_landmark", arc_rules["template_defaults"].get("site_landmark"))
@@ -632,8 +624,6 @@ def check() -> list[str]:
 
     # (c111) A rejected hunting passage must always have a renderable account of the encounter.
     from string import Formatter
-    from engine import observation_answers
-    bad.extend(observation_answers.problems(_load("data/rules/voice.yaml").get("observation_answers")))
     creature_rules = _load("data/rules/creatures.yaml")
     owned_in = creature_rules.get("owned_in")
     need(isinstance(owned_in, list) and bool(owned_in) and set(owned_in) <= set(_load("data/world/world.yaml")["biomes"]),
@@ -881,7 +871,6 @@ def check() -> list[str]:
     for r_ in _load("data/rules/threads.yaml").get("never_roles") or ():                   # (f542's review) one list of trades never cast
         need(r_ in set(_sit.S.get("never_roles") or ()), f"situations.yaml never_roles: lacks '{r_}', which the engine's own situations never cast")
     RD_ = _load("data/rules/road.yaml")                                                       # (f427) what stops the walk, and who is there
-    need(RD_.get("journey_clock") in ("off", "count", "retry"), "road.yaml journey_clock: off, count or retry")
     need(isinstance(RD_.get("condition_needs"), bool), "road.yaml condition_needs: expected true or false")
     need(isinstance(RD_.get("condition_default_check"), bool), "road.yaml condition_default_check: expected true or false")
     from engine import checks as _road_checks, ruling as _road_ruling
@@ -1239,7 +1228,6 @@ def check() -> list[str]:
     need(isinstance(fk, int) and not isinstance(fk, bool) and fk > 0, "combat.yaml facts_keep: needs a whole number above 0")
     mz = _load("data/rules/combat.yaml")                               # (f828) the key for a move that names its zone, and its words
     need(isinstance(mz.get("move_names_zone"), bool), "combat.yaml move_names_zone: true or false")
-    need(mz.get("position_passage") in ("off", "count", "retry"), "combat.yaml position_passage: off, count or retry")
     mw = mz.get("move_ways")
     need(isinstance(mw, dict) and set(mw) == {"step", "hard"} and all(isinstance(v, str) and v.strip() for v in mw.values()),
          "combat.yaml move_ways: the words for a step and for hard going (engine/ways.py Way.by)")

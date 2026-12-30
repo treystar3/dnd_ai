@@ -7,7 +7,7 @@ Each case is named by the fault it catches:
 1. the audit's roadside case: a job taken, then the walk away from the stop;
 2. an edit of the same operation (a job, a line, a commission) survives the release; a delivery to the one who leaves (by to_id) goes
    with its parcel;
-3-5. the same class through the other callers: a visitor whose stay ends, an ally who dies, the head of a war host (on_kills, and
+3-5. the same class through the other callers: an ally who dies, the head of a war host (on_kills, and
    record_kills from the scene);
 6. a second character holding a job from the same giver loses it with the history line; a third holding nothing keeps its bytes;
 7-10. a guest scene (c329's shape) acts by # command, pane action, typed line and quit after the primary's release, and the primary
@@ -215,28 +215,6 @@ def delivery_to_the_one_who_leaves():
 
 
 # ---- 3-5. the other callers ---------------------------------------------------------------------------------------------------------
-def visitor():
-    from engine import arrival_people
-    g, s = game("visitor")
-    try:
-        here = s.player_of(s.acting).location
-        n = person(s, "Pip", here, nid="arrival:pip")
-        q = held_job(g.store, n, s.acting, "Hunt a fox", s.minutes)
-        s.player.quests.append(q)
-        g.store.save_player(s.player)
-        s.visitors = [("arrival:pip", s.minutes - 1, here)]
-        with s.operation("test:visitors", "f925") as op:
-            s.player_of(s.acting).character.item_history.append("UNSAVED-HISTORY")
-            s.visitors = arrival_people.current_visitors(s, True)
-        check("a visitor's stay ends: it commits and Pip is gone", op.state == "committed" and g.store.load_npc(n.id).gone != "",
-              (op.state, s.last_failure))
-        p = g.reopen(False).player
-        check("a visitor's stay ends: reopened, the job is gone and the earlier line kept",
-              not from_(p, n) and "UNSAVED-HISTORY" in p.character.item_history, [x["title"] for x in p.quests])
-    finally:
-        g.close()
-
-
 def ally_dies():
     g, s = game("ally")
     old = events.E["allies"]["death_when_down"]
@@ -658,7 +636,6 @@ if sys.argv[1:2] == ["--fence"]:                    # (f925) the fence alone, ov
 run("roadside", roadside)
 run("same operation", same_operation)
 run("delivery", delivery_to_the_one_who_leaves)
-run("visitor", visitor)
 run("ally", ally_dies)
 run("war host", lambda: war_host(False))
 run("war host, record_kills", lambda: war_host(True))
