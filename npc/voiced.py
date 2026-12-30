@@ -129,11 +129,12 @@ def system_for(system: str) -> str:
 # ---------- kept, or free
 
 def aloud(said: str, line: str, name: str = "") -> str:
-    """(f1148) What of a line was said to somebody (`name`), short enough to keep: "" for one that tells what the character thinks of them, or how they
-    look at them, with no words given for it."""
+    """(f1148) What of a line was said to somebody (`name`), short enough to keep: "" for one that tells from end to end what the character thinks of her
+    or him, or how they look at them, with no words given for it."""
     said, U = " ".join((said or "").split()), V["unasked"]
-    of_them = re.compile("|".join([r"\b(?:she|her|he|him|they|them)\b", *(rf"\b{re.escape(w)}\b" for w in name.lower().split() if len(w) > 2)]), re.I)
-    if said == " ".join((line or "").split()) and any(re.search(U["thinks"], s, re.I) and of_them.search(s) and not re.search(r"\byou", s, re.I) for s in sentences(said)):
+    them = "|".join(re.escape(w) for w in name.lower().split() if len(w) > 2) or "(?!)"
+    thought = lambda s: re.search(U["thinks"], s, re.I) and re.search(rf"\b(?:she|he|{them})\b", re.sub(rf",\s*(?:{them})\W*$", "", s, flags=re.I), re.I) and not re.search(r"\byou", s, re.I)
+    if said == " ".join((line or "").split()) and said and all(map(thought, sentences(said))):
         return ""
     return said if len(said) <= int(U["line_chars"]) else said[:int(U["line_chars"])].rsplit(" ", 1)[0] + "..."
 
@@ -595,7 +596,7 @@ def problems(D: dict | None = None) -> list[str]:
         for k, slots in {"kept": ["said"], "gift": ["gift"], "handed": ["what"], "tells": ["line"], "marks": [], "retells": ["what"], "judged": ["line"],
                          "empty": [], "unknown": ["name"], "stock": ["words"], "repeats": ["words"], "write": [], "only_do": [], "do": []}.items():
             holds(f"again.{k}", D["again"][k], *slots)
-        for k, slots in {"system": ["manner"], "manner": [], "brings": [], "wrong_one": ["name", "is", "never"], "wrong_you": ["word"], "not_known": [], "asks_after": [], "not_sure": [], "asks_fact": [], "sum": [], "wrong_sum": ["sum"], "points_back": [], "thinks": [], "of_them": [], "asks_so": [], "said_before": ["lines"], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
+        for k, slots in {"system": ["manner"], "manner": [], "brings": [], "wrong_one": ["name", "is", "never"], "wrong_you": ["word"], "not_known": [], "asks_after": [], "not_sure": [], "asks_fact": [], "sum": [], "wrong_sum": ["sum"], "points_back": [], "thinks": [], "said_before": ["lines"], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
                          "again": [], "words": [], "only": ["asks"], "first": [], "before": [], "plainly": ["answer"], "had": [],
                          "takes_up": ["asked"], "unsaid": ["asked"], "echoed": []}.items():
             holds(f"unasked.{k}", D["unasked"][k], *slots)

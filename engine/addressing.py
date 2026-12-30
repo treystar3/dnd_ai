@@ -241,10 +241,6 @@ def addressed(text: str, people: dict, others=(), asks=None, more=None) -> list[
             m = re.match(rf"^(.*\S)\s*,\s*((?:{many}){role})\s*[.!?]*$", low)
             if m:
                 found = (who_in(m.group(2)) or head_of(m.group(2)), m.group(1))
-        if found is None and more and asks is not None and asks(low) and not re.match(rf"^{LEAD}{FIRST}", low):      # (f1149) "kill the troll maren": what is asked is whole before the name, with no comma typed
-            m = re.match(rf"^(.*\S\s+(?:it|him|them|me|us|now|please{'|' + not_them if not_them else ''}))\s+({many})\s*[.!?]*$", low)
-            if m:
-                found = (who_in(m.group(2)), m.group(1))
         if found is None:
             m = re.match(rf"^{LEAD}(?:{GROUP})\b[\s,:;!]*(.*)$", low)
             if m and m.group(1):

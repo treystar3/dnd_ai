@@ -56,6 +56,8 @@ check("3. nobody is a boy or a girl to her before they have said so", all(wrong(
 check("...what she was herself is hers to say", wrong("I was a girl then, and I scraped hides.") == [] and wrong("My brother was a boy of six.") == [])
 check("...and so is what somebody else was (f1148)", all(wrong(t) == [] for t in ("Wilf was a good boy.", "Dov's a good lad, really.", "He's my boy, Wilf.")) and wrong("Wilf would say so. Good girl.") != [])
 check("...and with somebody else in the sentence, the one called so is still the one spoken to", all(wrong(t) for t in ("That was a good hit, lad.", "He's down, lad.", "Dov's late, lad.")) and wrong("If you see Dov, tell him he's a good lad.") == [])
+check("...nor by the back door, spoken of as anybody (f1149)", wrong("That's a lot of talk for someone who just faced a troll and kept his head.") != [] and wrong("Not bad for somebody who dropped her sword.", "she") == []
+      and all(wrong(t) == [] for t in ("Ansa was someone who kept her word.", "That's a lot of talk for someone who just faced a troll.", "She was someone who sang to her mule.")))
 BLOCK = copy.deepcopy(mentor.M["npc"])
 BLOCK["knows"] = [{k: v for k, v in r.items() if k != "when"} for r in BLOCK["knows"] if "{" not in r["text"] + r.get("says", "")]
 near = lambda line: [i for i, _ in authored.known_lines(BLOCK, line).rows if i]

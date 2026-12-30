@@ -511,8 +511,6 @@ samples:
 #   not_known     ...what the passage is for, then
 #   asks_fact     (f1143) how a line asks a thing that is so or is not: with nothing of theirs that bears on it, `not_sure` is what the passage is for
 #   sum           ...a sum of money said aloud (its `coin`): one that nothing they were told holds is of their own making, and `wrong_sum` says so
-#   of_them       (f1148) asked of themselves or of what the two of them did, neither `asks_after` nor `asks_fact` is what it is
-#   asks_so       ...what only leads up to a question, and is not of them ("can you tell me")
 #   thinks        a sentence that opens so, about the one it was read as said to, is a thought and was not said (line_chars: how much of a line is kept)
 #   points_back   (f1145) how a line speaks of what was said before: they are told the last things you said to them then (said_before)
 #   wrong_one     (f1134) they call somebody they speak of he who is a she, or the other way round (their block's people_of)
@@ -564,12 +562,10 @@ unasked:
   happened: "WHAT HAS HAPPENED: {happened}"
   left_out: "They leave out something you were told to have them say: {left}."
   asks_after: '(?<![iu] )(?<!we )(?<!they )(?<!he )\b(?:is|are|was|were)n?.?t? there\b|\bany\b[^.!?]*\b(?:here|near|nearby|around|about|close|close by)\b|\bdo you (?:see|know of|hear|smell)\b|\bcan you (?:see|hear|smell|show)\b|^\W*show me\b|\bwhere (?:is|are|can|could|do|would)\b'
-  not_known: "What you ask after, when KNOW does not hold it, they have not seen and do not know of, and they say so."
+  not_known: "What you ask after, when KNOW does not hold it, they have not seen and do not know of, and they say so. What is theirs to say, of themselves and their own people, they say as themselves."
   asks_fact: '\bhow (?:much|many|far|long|big|deep)\b|\b(?:do|does|did|must|should) (?:we|i|they|it|the \w+) (?:have|need|get)\b|\bwhat (?:do|does|did|would|will) [^.!?]*\b(?:cost|pay|get|go for|sell for)\b'
-  not_sure: "What you ask, when KNOW does not hold it, they do not know, and they say so."
+  not_sure: "What you ask, when KNOW does not hold it, they do not know, and they say so. What is theirs to say, of themselves and their own people, they say as themselves."
   sum: '\b(?P<n>(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|(?:a )?hundred|(?:a )?thousand|(?:a )?dozen|\d+)(?: and |[ -])?)+) ?(?P<coin>(?:coppers|silvers|golds|crowns|coins|pence|pennies|shillings)\b|(?:copper|silver|gold)\b(?! (?!(?:coins|pieces|this|is|was|has|does|his|its|as|less|plus|us|buys|gets|pays|covers|goes|comes|costs|keeps|makes|takes|always|perhaps|sometimes|towards|besides|unless|minus)\b)\w+s\b)(?! (?:ring|tooth|button|pot|kettle|chain|cup|knife|pin|clasp|buckle)\b))'
-  of_them: '\b(?:are|were|did|do|have|had|would|will|is|was)\b[^.!?]*\byou(?:r|rs|rself)?\b(?! (?:just |ever |even )*(?:see|saw|seen|hear|heard|smell|find|found|buy|get|got|sell|pay|cross|reach|know|need|have to)\b)|\bsee what i mean\b|\bhow to\b'
-  asks_so: '\b(?:(?:can|could|will|would) you (?:please )?(?:tell|show) me|do you (?:happen to )?(?:know|remember|think|reckon|suppose)|tell me)\b(?! (?:her|him|them|me|it)\b)'
   thinks: '^\W*i (?:just |quietly |silently |only |start to |begin to )*(?:wonder|think|suspect|believe|guess|doubt|reckon|stare|look|glance|watch|notice|consider)\b'
   line_chars: 200
   wrong_sum: "'{sum}' is a sum that nobody has told them. They name no sum but one that KNOW holds."

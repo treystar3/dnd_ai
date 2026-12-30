@@ -90,6 +90,7 @@ def named(block: dict, text: str) -> list[str]:
 
 
 CALLS_YOU = re.compile(r"\b(?:my|good|well done|that's|attaboy|come on|easy|steady|sorry|thanks|thank you|right|no|yes),? (?:my |a |good |dear )*(boy|lad|son|girl|lass|lassie|sir|miss)\b(?!'s)|, (boy|lad|son|girl|lass|lassie|sir|miss)[.!?,]|\byou(?:'re| are|'d be) (?:a|the|some) (?:\w+ ){0,2}?(man|woman|boy|lad|girl|lass)\b", re.I)
+OF_ONE = re.compile(r"\b(?:someone|somebody|anyone|a person|a stranger|a beginner) (?:who|that)\b[^.!?]*?\b(?:(?P<he>he|his|him|himself)|she|hers?|herself)\b", re.I)      # (f1149) you, spoken of as anybody: "for someone who faced a troll and kept his head"
 A_SHE = {"girl", "woman", "lass", "lassie", "miss"}
 
 
@@ -108,11 +109,14 @@ def miscalled(npc_id: str, said: str, you: str = "") -> list[str]:
         if by and re.search(rf"\b{by}\b", s, re.I) and not re.search(rf"\b{people[whom]['is']}\b", s, re.I) and not _somebody_else().search(s) and not any(people[k]["is"] == by for k in every):
             out.append(unasked.U["wrong_one"].format(name=people[whom]["called"][0].capitalize(), **{"is": people[whom]["is"], "never": by}))
     others = "|".join(re.escape(c) for p in people.values() for c in p["called"]) or "(?!)"
-    of_them = re.compile(rf"\b(?:he|she|{others})(?:'s| is| was| were)(?: (?:a|an|the|always|such|not|only|just|still))*\s*$", re.I)      # (f1148) "Wilf was a good boy" is of Wilf
+    of_them = re.compile(rf"\b(?:he|she|{others})(?:'s| is| was| were)(?: (?:a|an|the|always|such|not|only|just|still|very|right|real|really))*\s*$", re.I)      # (f1148) "Wilf was a good boy" is of Wilf
     if m := next((m for s in voiced.sentences(said) for m in CALLS_YOU.finditer(s) if not of_them.search(s[:m.start()])), None):
         word = next(filter(None, m.groups())).lower()
         if you != ("she" if word in A_SHE else "he"):
             out.append(unasked.U["wrong_you"].format(word=word))
+    one = next((m for s in voiced.sentences(said) if not every and not re.search(r"\b(?:he|she) (?:is|was)\b|\b(?:he|she)'s\b", s, re.I) for m in OF_ONE.finditer(s)), None)
+    if one and you != ("he" if one["he"] else "she"):
+        out.append(unasked.U["wrong_you"].format(word="a man" if one["he"] else "a woman"))
     return list(dict.fromkeys(out))
 
 

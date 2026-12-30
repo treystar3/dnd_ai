@@ -51,7 +51,7 @@ WARNED = re.compile(rf"(?<![\w'])(?:{_alt('warned')})(?![\w'])")
 OBJECTS = re.compile(r"(?=\w)(?:yes|yeah|yep|aye)?(?:[\s,.!]*(?:actually|i do mind|i do|i would mind|i would|i'd mind))*[\s,.!]*")      # (f1116) asked if they mind
 HEADS = re.compile(R["heads"])
 TO_TOWN = re.compile(R["to_town"])
-TO_PLACE = re.compile(R["to_place"])
+TO_ELSE, TO_TOWN_FOR, NOT_GOING = (re.compile(R[k]) for k in ("to_else", "to_town_for", "not_going"))
 NOT_NOW = re.compile(rf"(?<![\w'])(?:{_alt('not_now')})(?![\w'])")
 REFUSES = re.compile(rf"\b(?:{_alt('refuses')})\b")
 
@@ -224,19 +224,19 @@ def named_in(words: str, names: dict[str, str]) -> set[str]:
     """(f1138) The ids of the places these words go to, named in full; one whose name stands inside a longer one that is named is not. (f1148) A place
     spoken of on the way ("what the clerk in Parth told us") is not where they go."""
     found = [(m.start(), m.end(), pid) for pid, name in names.items() if name
-             for m in re.finditer(rf"(?<![\w'])(?:the )?{re.escape(name.lower().removeprefix('the '))}(?![\w'])", words) if TO_PLACE.search(words[:m.start()])]
+             for m in re.finditer(rf"(?<![\w'])(?:the )?{re.escape(name.lower().removeprefix('the '))}(?![\w'])", words) if not NOT_GOING.search(words[:m.start()])]
     return {pid for a, b, pid in found if not any(x <= a and b <= y and (x, y) != (a, b) for x, y, _ in found)}
 
 
 def to_town(words: str) -> bool:
     """(f1138) Whether these words of heads_off mean the town, and name no other place."""
-    return bool(TO_TOWN.search(words))
+    return bool(TO_TOWN.search(words)) and bool(TO_TOWN_FOR.search(words) or not TO_ELSE.search(words))
 
 
 def problems(rules: dict) -> list[str]:
     """What is wrong with company.yaml."""
     out = [f"company.yaml {k}: needs its words" for k in WORDS if not (isinstance(rules.get(k), list) and rules[k] and all(isinstance(w, str) and w.strip() for w in rules[k]))]
-    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with") for p in rules.get(k) or ()), *((k, rules.get(k) or "(") for k in ("asks_length", "heads", "to_town", "to_place"))]:
+    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with") for p in rules.get(k) or ()), *((k, rules.get(k) or "(") for k in ("asks_length", "heads", "to_town", "to_else", "to_town_for", "not_going"))]:
         try:
             re.compile(str(pattern))
         except re.error as e:

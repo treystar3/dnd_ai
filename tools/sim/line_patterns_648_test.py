@@ -150,12 +150,11 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "engine/wages.py": (1, "c101: the words of the offered task matched against what the character undertakes"),
     "scenes/work_actions.py": (12, "f1109: the body a line that skins names, read once, so that somebody else's kill is not worked as one's own; c101: the acting character accepts an actual offer, does its task, or volunteers labor; "
                                    "a question, quotation, unrelated action or mention of a job costs no wage or hour"),
-    "engine/addressing.py": (27, "f649: who a line speaks to, read from where a name stands: it replaces the fight's searches for a name "
+    "engine/addressing.py": (25, "f649: who a line speaks to, read from where a name stands: it replaces the fight's searches for a name "
                                  "anywhere (combat_scene 21 to 18), and what the orders read is now only what is said to someone; "
                                  "f650: one more, a trade only when called; f653's reader sees seven more of its own places (a list or a "
                                  "choice holding the line); f654: four more, the player's own deed before a telling ('I charge and tell'); "
-                                 "f841: one more, a name set off after a greeting or assent with no comma ('Thanks Maren'); "
-                                  "f1149: a name said last with no comma after what is asked ('kill the troll maren'), and that it is not the player's own deed"),
+                                 "f841: one more, a name set off after a greeting or assent with no comma ('Thanks Maren')"),
     "scenes/world.py": (2, "f656: the time of day a rest is asked until ('till dawn'), read once for the rest a line or a room asks for; "
                            "f685: the creature a blow or a spell is aimed at, read from the line's words when the reading's target names none"),
     "scenes/arc_actions.py": (1, "f657: a blow at a foe who yielded, by the action table's verbs and the acting character's own abilities"),
@@ -201,7 +200,7 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
                                   "read once while another ally waits on a word, so that it is not taken for that word; f1130: whether a line only says that "
                                   "its speaker is out of the way, clause by clause, for one who waits on it; f1131: whether a line only asks, or speaks of a "
                                   "foe and not to it, which is for whoever is beside them and no act of the fight; f1142: whether they say that they are clear in one breath with "
-                                  "the rest, and whether a line only asks for a hand; f1148: the blow a line holds beside an order to an ally, told of nobody, clause by clause"),
+                                  "the rest, and whether a line only asks for a hand; f1148: the blow a line holds beside an order to an ally, sentence by sentence, and that ally called last with no comma"),
     "engine/combat.py": (1, "f854: a foe an order names by its kind ('Bram, attack the wolf'), read once in the words said to the ally, "
                             "after the foe's own name and before the focus, so the kind the first-time note names is the foe the order goes to"),
     "engine/inventory.py": (7, "c270: whole saved names and provenance in the shared item finder; the explicit qualifier, "
