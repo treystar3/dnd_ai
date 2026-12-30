@@ -2669,7 +2669,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             ability = next((a.name for a in getattr(self.player_of(self.acting).character, "actives", []) or [] if a.id == ability), ability.replace("_", " "))
             what = self.thing_named(intent) or ability
         else:
-            what = self.thing_named(intent) or getattr(intent, "seek", "") or ""
+            what = self.thing_named(intent) or (getattr(intent, "seek", "") or "").removeprefix("body:")       # (f1088) never a handle
         return {"who": who, "where": where, "what": what, "act": self.act_words(intent)}
 
     def thing_named(self, intent) -> str:
@@ -4640,7 +4640,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         sign = self.world.bestiary[trail["creature"]].name if trail and not visible else ""
         species = visible or sign or lost
         contracts = [f"[{q['letter']}] {q['title']}" for q in self.player_of(self.acting).quests]
-        extra = self.site_reading(self.acting)
+        extra = self.site_reading(self.acting) + self.bodies_reading(self.acting)
         if any(self.acting in n.known_givers or self.acting in n.possession_givers.values()
                for n in self.present if not n.gone):
             extra += "\nFor talk about returning a possession, including a reported or conditional return, copy the item as named."
@@ -6257,6 +6257,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import markers
         text = getattr(intent, "_placement_sight", "") or text
         if markers.show_inspection(self, self.acting, text, intent) or self.search_spared_camp(intent.seek):
+            return
+        if self.search_body(intent, text):                       # (f1088) the dead lying here are searched, never hunted
             return
         if self.mentor_search():
             return

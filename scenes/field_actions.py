@@ -16,6 +16,7 @@ from engine.names import cap_first                      # (f422) a capital first
 
 LIGHT_WORDS = ("light", "glow", "illumin", "flame", "lantern", "radian", "torch", "shine", "luminous", "ember", "spark")
 DARK_PENALTY_DEFAULT = 20
+BODY = "body:"                                                           # (f1088) the handle of a body lying here, in a search's seek
 
 
 def _corpse_cast_subject(spell, source):
@@ -775,6 +776,49 @@ class FieldFunctions:
     def bodies_here(self) -> list[dict]:
         state = self.store.load_place(self.player_of(self.acting).location)
         return [b for b in self.keep_bodies(state.bodies) if not b.get("asked")]
+
+    def lying_bodies(self, actor_id: str) -> dict[str, list[dict]]:
+        """(f1088) The dead lying where this character stands, by the name they had. None in a dungeon: no record says which chamber one
+        fell in."""
+        me, lying = self.player_of(actor_id), {}
+        for b in [] if me.delve else self.keep_bodies(self.store.load_place(me.location).bodies):
+            lying.setdefault(re.sub(r"\s*(?:\d+|\([^)]*\))$", "", b["name"].strip()), []).append(b)
+        return lying
+
+    def bodies_reading(self, actor_id: str) -> str:
+        """(f1088) What the reader is told of the dead lying here, "" where there are none."""
+        lying = self.lying_bodies(actor_id)
+        if not lying:
+            return ""
+        rows = ", ".join(f"{name}{f' ({len(b)} of them)' if len(b) > 1 else ''} [{BODY}{name}]" for name, b in lying.items())
+        return (f"\nBODIES LYING HERE: {rows}. To search, check or loot a body, use search, seek=its handle ({BODY}all when they say the bodies). "
+                "Searching the area, a place or a part of it is a search of the place, not of the bodies; looking for living creatures or tracks is a "
+                "hunt: both are search as before, with no handle. Skinning is harvest.")
+
+    def search_body(self, intent, text: str) -> bool:
+        """(f1088) A search of the dead lying here is of them and hunts nothing: by the handle the reader was given, or with one of them as
+        the step's target (a hunt has none). Nothing is found: a fight's end gives what its dead carried, and no record holds more."""
+        lying = self.lying_bodies(self.acting)
+        seek, target = ((getattr(intent, k, "") or "").strip().lower() for k in ("seek", "target"))
+        handle = next((s for s in (seek, target) if s.startswith(BODY)), "") or (target if target in map(str.lower, lying) else "")
+        if not handle:
+            return False
+        plain = lambda s: {inv._stem(w) for w in re.findall(r"[a-z]+", s.lower()) if w != "the"}
+        asked = plain(handle.removeprefix(BODY))
+        found = [n for n in lying if plain(n) == asked] or (list(lying) if asked <= {"all"} else [n for n in lying if asked <= plain(n) or plain(n) <= asked])
+        if not found:
+            self.refuse("There's no such body here.")
+            return True
+        from engine import actions, quests
+        self.advance(actions.TIME_COST["other"])
+        who = " and ".join(f"the {len(lying[n])} dead {quests.plural(n)}" if len(lying[n]) > 1 else f"the dead {n}" for n in found)
+        fresh = {k["creature"] for k in self.fresh_carcasses(self.store.load_place(self.player_of(self.acting).location))}
+        whole = [n for n in found if fresh & {b["creature"] for b in lying[n]}]
+        self.failed(self.acting, why="nothing found on the body")
+        self.narrate(f"The player searches {who}, lying here, and finds nothing. [THE GAME HAS DECIDED: nothing is found.] "
+                     + (f"Not yet skinned: {', '.join(whole)}. " if whole else "")
+                     + "Describe the search of the dead and nothing else: no find, no tracks, no living creature.", text)
+        return True
 
     def speaking_body(self, actor_id, ability, intent, text, bodies):
         """Select an answerable body before charging the spell, and again when it takes effect."""
