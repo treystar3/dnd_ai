@@ -379,6 +379,19 @@ def fell_to_look(first: list, shown: list, final: list, read: list | None = None
     return len(final) == 1 and kind(final[0]) == "look" and not any(kind(s) == "look" for s in [*first, *shown])
 
 
+def own_words(text: str, first: list, second: list) -> None:
+    """(f1153) A second reading changes what is done, and never the words said: where both have the line say one thing, to the same person, and the first
+    had it as it was typed, that is what they hear ("i sat by the bed telling her what the eggs cost", and not "I tell her stories")."""
+    plain = lambda s: " ".join(re.findall(r"[\w']+", (s or "").lower().replace("’", "'")))
+    one = lambda plan: [s for s in plan if s.kind == "talk"]
+    was, now, line = one(first), one(second), plain(text)
+    if len(was) != 1 or len(now) != 1 or was[0].target != now[0].target or len(second) > len(first):
+        return
+    typed = lambda s: bool(plain(s.speech)) and plain(s.speech) in line
+    if typed(was[0]) and not typed(now[0]) or not plain(was[0].speech) and len(first) == len(second) == 1 and not typed(now[0]):
+        now[0].speech = was[0].speech
+
+
 def audit(text: str, plan: list, sit: Situation, ask: AuditAsk) -> Result:
     plan = fix(plan)
     risk = risk_flags(text, plan, sit)

@@ -573,6 +573,7 @@ unasked:
   said_before: "You have said to them, before this: {lines}."
   keeps_lines: 12                         # (f1145) how many lines said to them by one character they keep, and how many of those they are told of when one points back
   tells_lines: 6
+  still: 2                                # (f1156) and for how many lines after it is spoken of still
   echoed: "What they say gives your own words back to you. They answer in words of their own."
   again: "Write it again, whole."
   words: "words only; nothing is done or told beside them"

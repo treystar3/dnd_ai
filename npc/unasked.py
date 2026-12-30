@@ -54,6 +54,7 @@ class Moment:
     lets_out: str = ""                               # (f1095) the one thing of what they know that it lets out, by its id: told once the words hold it
     worded: bool = False                             # (f1096) their words for it are given them: one draft is as good as three
     event: str = ""                                  # (f1111) what it was handed over at
+    bears: tuple[str, ...] = ()                      # (f1155) the ids of what they know that an answer is made of
 
     def __post_init__(self):
         if bool(self.happened) == bool(self.said):
@@ -296,7 +297,7 @@ def answer(npc, reply, voice, context: dict) -> str:
     unknown = (U["not_known"] if re.search(U["asks_after"], voice.said, re.I) else ""      # (f1137) nor is it made up
                or (U["not_sure"] if not bears and re.search(U["asks_fact"], voice.said, re.I) else ""))
     asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know or reply.they_answered else U["unsaid"])
-    moment = Moment(reply.heard_as, said=voice.said, around="; ".join(near), know=tuple(know), shape=voice.shape or tuple(() if know else U["bare"]),
+    moment = Moment(reply.heard_as, said=voice.said, bears=tuple(tells), around="; ".join(near), know=tuple(know), shape=voice.shape or tuple(() if know else U["bare"]),
                     decided=" ".join(entities.gendered(x, voice.pronoun) for x in
                                      (U["brings"] if brings else "", asked.format(asked=voice.awaits), U["decides"].get(reply.intent, ""), unknown) if x))
     try:
@@ -346,6 +347,8 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
         missed = ([*_asked_for(left, voice.pronoun), *wrong, *over]
                   or [*([U["echoed"]] if moment.id not in U["said_back"] and echoes(moment.said, text) else []), *voiced.faults(text, voiced.mine(voice), True, voice.label)])
         return missed, _alone(text) if wrong else text, raw
+    ways = [voice.marks[i] for i in moment.bears if i in voice.marks]
+    unsaid = lambda text: bool(ways) and not any(holds_it(spoken(voiced.words(text)), w) for w in ways)      # (f1155) of drafts as good, one that says what it is asked
     for n in range(int(voiced.V["tries"])):
         drafts = []
         for _ in range(int(U["drafts"]) if voice.own and not n and not moment.worded else 1):
@@ -359,7 +362,7 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
                 break
         if not drafts:
             break
-        rank = lambda d: (len(d[0]), worn(d[1], voice, npc))
+        rank = lambda d: (len(d[0]), unsaid(d[1]), worn(d[1], voice, npc))
         better = min(drafts, key=rank)
         if best is None or rank(better) <= rank(best):      # (f1125) as good but staler is no better
             best, came = better, voiced.nth(n)

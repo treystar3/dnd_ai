@@ -198,6 +198,7 @@ class AuditActions:
         if res.dropped:
             console.debug(f"audit dropped its own unasked additions: {'; '.join(res.dropped)}")    # (f707)
         if res.status == "changed":
+            ia.own_words(text, plan, res.plan)
             console.debug(f"audit changed the plan: {res.verdict or res.reason}")
         if res.status == "repeated":
             console.debug(f"audit said no and the second reading repeated the plan: {res.verdict}")

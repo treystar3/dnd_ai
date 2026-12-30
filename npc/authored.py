@@ -72,11 +72,16 @@ def lines_for(npc, line: str, player, seen, world, minute: int, **around) -> Own
 
 
 def recalled(line: str, lines) -> list[str]:
-    """(f1145) What the character said to them before, when this line points back at it ("that thing I asked you for")."""
+    """(f1145) What the character said to them before, when this line points back at it ("that thing I asked you for"). (f1156) It is spoken of still for
+    the next lines or two (`still`): the same words, those that stood before it was first pointed at."""
     from npc import unasked
     U = unasked.U
-    said = [x.replace('"', "'") for x in lines if x.strip()][-int(U["tells_lines"]):] if re.search(U["points_back"], line, re.I) else []
-    return [U["said_before"].format(lines="; ".join(f'"{x}"' for x in said))] if said else []
+    said, points = [x.replace('"', "'") for x in lines if x.strip()], re.compile(U["points_back"], re.I)
+    at, pointed = len(said), bool(points.search(line))
+    while (back := next((i for i in range(max(0, at - int(U["still"])), at) if points.search(said[i])), None)) is not None:
+        at, pointed = back, True
+    before = said[:at][-int(U["tells_lines"]):] if pointed else []
+    return [U["said_before"].format(lines="; ".join(f'"{x}"' for x in before))] if before else []
 
 
 PRONOUNS = {"she": "she", "her": "she", "hers": "she", "herself": "she", "he": "he", "him": "he", "his": "he", "himself": "he"}

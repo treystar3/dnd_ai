@@ -513,7 +513,7 @@ order when the item is unnamed.
 Six test players have played it on the real model; her words after the troll have still to be read by the owner in whole playthroughs. The goals reviewer and Codex
 each read the first build (f1090 to f1100) and said to hold it, and said so again of the second (f1101 to f1115); f1116 to f1129 answer what they
 found after that (meravia-evidence/2026-12-29_maren_one_plan/stage2: the reviews, and an answer to each finding).
-f1130 to f1149 answer what the test players showed.
+f1130 to f1149 answer what the test players showed. f1152 to f1157 answer Codex's reading of eight whole days.
 
 She is not sat down, no fire is lit and no hour is named. She has been through the troll with you, and Ansa is on her mind. What comes of that
 goes by what you do.
@@ -570,6 +570,12 @@ goes by what you do.
 | f1147 | A word or two ("ah. trousers") no longer sets her off on an old story, and asked where the troll hit her she says that it hurts, and nothing of the lesson on wounds |
 | f1148 | From the third review: a blow typed beside an order to her is struck; "get out of the way!" and "nearly clear" are not "I'm clear"; "let's go back and look for the tracks" goes nowhere, and a place is gone to only when it is; told to be quiet she stays where she was, and keeps away only when asked to; what is thought and not said is not remembered as said; told to say what she does not know, she is told as well that what is her own she says as herself; fifty silver is not fifty copper; and four things she knows are held to the time and place where they are so |
 | f1149 | You are nobody's "he" or "she" to her by the back door either ("someone who faced a troll and kept his head"), until you have said which you are |
+| f1152 | Hurt by the troll, she asks to stop a while only of somebody who has asked about her on the way. Of anyone else she asks nothing. How often she caught you is no tally past a few ("again and again"), and her hands do not go on shaking for hours |
+| f1153 | A second reading of a line may change what is done, and never the words said: she hears what you typed, as anyone does |
+| f1154 | A small thing that comes to nothing does not end a sitting. "Can we just stay here a bit", said to anyone, begins one unless they turn it down |
+| f1155 | Of drafts as good, the one that says what she was asked is hers. When the same words tell two things of hers, the one you asked about is the one she has told |
+| f1156 | What you said before, once it is pointed at, is with her for the next two lines as well |
+| f1157 | "I'm clear. Drink the draught" drinks it, and "I am clear" is as good as "I'm clear" |
 | f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
 | f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
 

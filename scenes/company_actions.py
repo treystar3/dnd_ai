@@ -77,7 +77,7 @@ class CompanyActions:
         read = next((a.target for a in ([waits] if waits else plan) if a.target), "")
         pid, how = self.sits_with(self.acting, text, read)
         apart = company.rises(text) or company.parts(text, self.company_words(self.acting))       # (f1126) they go off by themselves
-        now = "" if how or apart else self.company_of(self.acting).get("with", "")               # (f1120) or with whom they sit already
+        now = "" if how or apart else self.company_of(self.acting).get("with", "") or self.asks_to_stay(text, plan)      # (f1120) or with whom they sit already
         if how != company.ONLY and not (not how and not apart and company.stays(text) and (pid := self.asked_to_stay()[0] or now)):
             called = waits and not how and waits.target in self.company_here(self.acting) and company.beside_somebody(text)      # by a name of the reader's own
             if waits and (with_ := waits.target if called else pid or now):
@@ -90,6 +90,13 @@ class CompanyActions:
         step = plan[0]
         step.kind, step.target, step.speech, step._beside = "wait", pid, "", pid
         return [step]
+
+    def asks_to_stay(self, text: str, plan: list) -> str:
+        """(f1154) Whom the character asks in this line to stay with them a while ("can we just stay here a bit"), by id; "" when it asks nobody here."""
+        if not company.asked(text) or company.rises(text) or company.parts(text, self.company_words(self.acting)):
+            return ""
+        pid = next((a.target for a in plan if a.kind == "talk" and a.target), "") or self.spoken_with()[0]
+        return pid if pid in self.company_here(self.acting) else ""
 
     def nothing_said(self, text: str, step) -> bool:
         """(f1116) Whether nothing is said to anybody in the stretch this step is: by any step of the line, or in quotes; what comes after an answer, a
@@ -205,10 +212,10 @@ class CompanyActions:
     # ---------- the line
 
     def company_step(self, intent, text: str) -> None:
-        """Before a step: getting up, or going about something else, ends it. (f1095) Told to be quiet, whoever they are with starts nothing of
+        """Before a step: getting up ends it, (f1154) and once it is done, so does going about something else (company_after). (f1095) Told to be quiet, whoever they are with starts nothing of
         their own until they are spoken to again."""
         who = self.acting
-        if company.rises(text) or intent.kind not in company.R["keeps"]:
+        if company.rises(text):
             self.end_company(who)
         if company.hushes(text, self.company_words(who)):
             self.hush(who, self.hush_whom(who, intent.target or ""), True, company.parts(text, self.company_words(who)))
@@ -219,6 +226,12 @@ class CompanyActions:
             self.hush(who, to, False)
             if to and (pid := self.company_of(who).get("with")):      # (f1120) a word to anybody is a word said
                 self.keep_company(who, pid, quiet=False)
+
+    def company_after(self, intent) -> None:
+        """(f1154) After a step: one that goes about something else has ended it, and one that came to nothing has not."""
+        from engine import operation
+        if intent.kind not in company.R["keeps"] and operation.stood():
+            self.end_company(self.acting)
 
     def said_to(self, intent) -> str:
         """(f1103) Whom a talk is said to, by id: the one it names, else the one they are in talk with."""
@@ -269,8 +282,12 @@ class CompanyActions:
         who, pid = self.acting, self.said_to(intent)
         if self.combat or self.halted or not pid or not operation.stood():
             return
+        by, words = self.spoken_with()
         if self.sits_with(who, text, pid) == (pid, company.ALSO):
             self.keep_company(who, pid, quiet=False)
+        elif self.asks_to_stay(text, [intent]) == pid == by and not company.turned_down(words, text):      # (f1154) asked, and not told no
+            self.keep_company(who, pid, quiet=False)
+            self.answered_by_deed(who, "wait", *(n for n in self.present if n.id == pid))
         elif asked[0] == pid and company.takes_up(self.words_said(intent, text), asked[1], self.company_here(who)[pid][0] if pid in self.company_here(who) else ()):
             said = self.words_said(intent, text)
             step = intent.model_copy(update={"kind": "wait", "target": pid, "speech": ""})
