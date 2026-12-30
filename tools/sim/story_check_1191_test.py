@@ -340,5 +340,41 @@ clear("down but fighting", "The fallen man kicks out at your shins and rolls to 
 tells("a thing sunk in the river", "You drop the brass key into the river.", record(), "unbacked", "item")
 clear("one pair of boots", "A pair of boots stands by the door.", record(moves=[("in", "boots", 1)], pack=["boots"]))
 
+# ---- (f1214) what somebody says reached them, and never did
+tells("a gift nobody gave", "I appreciate the loaf you left me this morning.", record(scene=["Tom Reed is a drover."]), "unbacked", "item", speaker="Tom Reed")
+tells("a gift the facts deny", "You handed over that rope without a word.", record(scene=["The player has given him nothing."]), "contradicts", "item", speaker="Tom Reed")
+clear("a gift the facts know", "I appreciate the loaf you left me this morning.", record(scene=["The player gave Tom Reed a loaf of bread this morning."]), speaker="Tom Reed")
+clear("thanks for what is yet to come", "I would be grateful if you brought me the loaf.", record(scene=["Tom Reed is a drover."]), speaker="Tom Reed")
+tells("still in the player's pack", "I have it safe right here.", record(pack=["iron key"], scene=["The iron key is for Tom Reed. It has not been handed over."], line="Tom, do you have the iron key?"), "contradicts", "item", speaker="Tom Reed")
+tells("handed over in talk", "Here you go, mind the edge.", record(line="I ask Tom to hand me the saw."), "unbacked", "item", speaker="Tom Reed")
+clear("shown, not handed", "Here is the board, if you want to read it.", record(line="Where is the board?"), speaker="Tom Reed")
+clear("speech with its letters left out", "I'm tellin' 'em the bridge is out, and that's the truth o' it.", record(), speaker="Tom Reed")
+
+# ---- (f1214) in the hand now, or up out of the ground; time; people carried off or gone; a yielding that never was
+tells("in the hand now", "You grip the lantern now.", record(), "unbacked", "item")
+tells("one more than the pack had", "You snatch a rope from the mud.", record(pack=["rope"]), "unbacked", "item")
+slept = {**record(), "rows": [{"kind": "happened", "say": "The player sleeps in the barn for 6 hours. It is now morning."}]}
+tells("another night's length", "Ten hours pass before the cock crows.", slept, "contradicts", "count")
+clear("the night as it was", "Six hours pass before the cock crows.", slept)
+clear("a time that is none of theirs", "The baker has been up for two hours already.", slept)
+tells("somebody dragged off", "Two riders drag a boy toward the trees.", record(scene=["The road runs on to the mill."]), "unbacked", "creature")
+clear("somebody known to be dragged off", "Two riders drag a boy toward the trees.", record(scene=["Two riders have seized a boy and are dragging him off."]))
+tells("here, and told as gone", "Dell Hart has vanished without a word.", record(scene=["People here: Dell Hart, Tom Reed."]), "contradicts", "creature")
+tells("a weapon thrown down, and it was not", "The poacher tosses his club into the ditch and holds up both hands.", record(foes=[("the poacher", "standing")]), "contradicts", "creature")
+clear("stock-still and watching", "The poacher stands motionless, his eyes fixed on your blade.", record(foes=[("the poacher", "standing")]))
+tells("more of them than there are", "Two shapes step out of the reeds.", record(foes=[("the jackal", "standing")]), "contradicts", "count")
+tells("the fire out, and it is not", "The flames gutter out under the wet sacking.", failed("smother the fire"), "contradicts", "step")
+
+# ---- (f1214) a failed try has to be seen to fail, however a success may be worded
+tells("nothing says it failed", "You set the wedge under the millstone and lean on the bar. The great wheel of rock tilts and thumps down on the grass.", failed("tip the millstone over"), "contradicts", "step")
+clear("it is seen to fail", "You set the wedge under the millstone and lean on the bar. The stone does not so much as rock.", failed("tip the millstone over"))
+clear("failing told with no word of denial", "You set the wedge under the millstone and lean on the bar. Your boots slide uselessly in the grass.", failed("tip the millstone over"))
+tells("the quiet is of the square, not the stone", "You lean on the bar and the millstone tilts and thumps down. The square remains quiet.", failed("tip the millstone over"), "contradicts", "step")
+clear("thrown, and only the mark missed", "The pebble leaves your hand and strikes the wall.", {**record(), "rows": [{"kind": "refused", "step": "toss the pebble through the window", "say": "The pebble falls short of the window."}]})
+tells("one of many, by they", "Your hands find two sprigs of thyme beside a grey stone. They slide easily into your pack.", record(), "unbacked", "item")
+tells("no more than an empty bag", "Your pack hangs empty at your side.", record(pack=["rope", "torch"]), "contradicts", "count")
+tells("hours that were not let pass", "Two hours slip by before the rain stops.", refused("wait", "wait for the rain to stop"), "contradicts", "step")
+tells("none begun, and one is ready", "We haven't started on any yet.", record(scene=["Tom Reed is preparing rope for the mill. 1 of the 3 lots needed are ready."]), "contradicts", "count", speaker="Tom Reed")
+
 print(f"\n{len(bad)} failed" if bad else "\nall passed")
 sys.exit(1 if bad else 0)
