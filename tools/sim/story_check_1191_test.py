@@ -65,6 +65,21 @@ clear("the player's own things", "You slide your dagger back into its sheath and
 clear("what others do with theirs", "Tom takes the ladle from its hook and hands a bowl to the drover.", record())
 clear("an offer", 'Tom holds out a mug to you. "Want one?"', record(), speaker="Tom Reed")
 
+tells("a thing that slides to the player by itself", "A stoppered flask slides across the counter towards you.", record(), "unbacked", "item")
+tells("a thing told as lying in the pack now", "The lamp is now tucked safely inside your satchel.", record(), "unbacked", "item")
+tells("the player's fingers closed on a gift", "She reaches out and folds your fingers around the ring.", record(), "unbacked", "item", speaker="Anna Vell")
+tells("a thing gone to a person by name", "You push the rope across to Tom.", record(), "unbacked", "item")
+tells("a thing taken from a person's hand", "You take the lantern from his hand and hold it up.", record(), "unbacked", "item")
+tells("coins found by the fingers", "You kneel by the ditch, your fingers closing around a handful of coins, and tuck them away.", record(), "unbacked", "coin")
+tells("another sort of thing than the one that came", "You stack the split logs into your bag.",
+      record([{"kind": "gained", "say": "yarrow is in the player's pack now."}], [("in", "yarrow", 1)]), "unbacked", "item")
+clear("a blow and a body", "The boar catches your ribs with its tusk and pulls the air from your lungs; Anna's hand catches your collar.",
+      record(foes=[("the boar", "standing")], allies=["Anna Vell"]))
+clear("a blade in a foe", "You drive your sword into the boar's flank and pull it free.", record(foes=[("the boar", "standing")]))
+clear("a wound tended", "Anna presses a clean cloth against your side and pulls the sting from the wound.", record())
+clear("a book to sign", "The clerk pushes a ledger toward you for your signature.", record())
+clear("what cannot be held", "The wind tosses you sideways. Dust settles slowly onto your clothes. You won't find a dry coat today.", record())
+
 # ---- counts
 two = [{"kind": "gathered", "say": "The player spends half an hour foraging and gathers 2 yarrow."}]
 tells("more than were gathered", "You tuck five sprigs of yarrow into your pack.", record(two, [("in", "yarrow", 2)]), "contradicts", "count")
