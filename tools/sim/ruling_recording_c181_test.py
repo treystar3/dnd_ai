@@ -4,39 +4,34 @@ import sys
 import tempfile
 from contextlib import closing
 from pathlib import Path
-from unittest.mock import patch
 
 sys.path[:0] = [".", "tools"]
 import rerun
 import simlib
-import config
 from engine import act, recording
 
 
 def run():
     live = act.RULING_PROTOCOL
     assert live >= 2
-    with patch.object(config, "IMPROVISED_EFFECT_CHOICES", True), \
-            simlib.install(simlib.Stub("warrior", 54)), closing(simlib.campaign("ruling_recording_c181")) as game, \
+    with simlib.install(simlib.Stub("warrior", 54)), closing(simlib.campaign("ruling_recording_c181")) as game, \
             tempfile.TemporaryDirectory() as scratch:
-        cases = [(None, live, True), ({}, 1, False), ({"act_ruling_protocol": live}, live, False),
-                 ({"act_ruling_protocol": live, "improvised_effect_choices": True}, live, True)]
-        for index, (meta, expected, preview) in enumerate(cases):
+        cases = [(None, live), ({}, 1), ({"act_ruling_protocol": live}, live)]
+        for index, (meta, expected) in enumerate(cases):
             with rerun.ruling_protocol(meta):
-                assert (act.RULING_PROTOCOL, config.IMPROVISED_EFFECT_CHOICES) == (expected, preview)
+                assert act.RULING_PROTOCOL == expected
                 folder = Path(scratch) / str(index)
                 with closing(recording.Recorder(game.store, folder=folder)):
                     marker = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
                 assert marker.get("act_ruling_protocol") == (expected if expected > 1 else None)
-                assert marker.get("improvised_effect_choices") == (True if preview else None)
-            assert act.RULING_PROTOCOL == live and config.IMPROVISED_EFFECT_CHOICES
+            assert act.RULING_PROTOCOL == live
         try:
             with rerun.ruling_protocol({}):
                 assert act.RULING_PROTOCOL == 1
                 raise RuntimeError("a recording stopped")
         except RuntimeError:
             pass
-        assert act.RULING_PROTOCOL == live and config.IMPROVISED_EFFECT_CHOICES
+        assert act.RULING_PROTOCOL == live
     print("PASS current, legacy and failed recording restore the active rules")
 
 

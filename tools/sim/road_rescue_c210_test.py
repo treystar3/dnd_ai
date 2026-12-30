@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, ".")
 os.environ["MERAVIA_NO_SERVER"] = "1"
-SWITCHES = """IMPROVISED_EFFECT_CHOICES""".split()
+SWITCHES = []                       # the trial switches a prepared case holds off: none is left (f1174), a new one is named here
 for switch in SWITCHES:
     os.environ["DND_" + switch] = "0"
 import config

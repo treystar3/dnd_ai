@@ -3300,15 +3300,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     def unread_question(self, asked: dict | None) -> bool:
         """(f936) A kept clarification nothing switched on can read: its data lacks the earlier line and the question an ordinary answer
-        is read with (`text`, `question`), and no trial reader that is on knows any of its keys. Reads only."""
+        is read with (`text`, `question`), or it asked to confirm an improvised effect, which nothing answers (f1174). Reads only."""
         if not asked or asked.get("kind") != "clarify":
             return False
         data = asked.get("data")
         if not isinstance(data, dict):
             return True
-        if isinstance(data.get("text"), str) and isinstance(data.get("question"), str):
-            return False
-        return True
+        return "place_effect" in data or not (isinstance(data.get("text"), str) and isinstance(data.get("question"), str))
 
     def let_go_unread(self, who: str) -> bool:
         """(f936) The character's kept question let go when no reader can take it (unread_question): cleared from the save, nothing
@@ -3374,13 +3372,6 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         asked = self.store.load_question(self.acting)
         if self.let_go_unread(self.acting):                 # (f936) before any reader: gone with the line's operation, the line read as new
             touched, asked = True, None
-        if asked and (selection := (asked.get("data") or {}).get("place_effect")):
-            from engine import world_improv
-            self.store.clear_question(self.acting)
-            if world_improv.answer_effect(self, self.acting, selection, text):
-                self.took(text, "answer:clarify")
-                return True
-            self.let_go, touched, asked = "clarify", True, None
         if asked and asked.get("kind") != "clarify":                   # (f460) the world asked something last turn: this line answers it, before anything else reads it
             self.store.clear_question(self.acting)
             claims = getattr(self, f"claims_{asked['kind']}", None)    # (f833) the kind's own claim on a line comes before the rule

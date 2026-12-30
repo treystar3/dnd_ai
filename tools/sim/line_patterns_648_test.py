@@ -124,7 +124,7 @@ CENSUS = {
     "engine/objects.py": 1, "engine/orenna.py": 1, "engine/partings.py": 2,
     "engine/party_director.py": 1, "engine/property.py": 0, "engine/questions.py": 1,
     "engine/severity.py": 3, "engine/situation_parts.py": 2, "engine/taming.py": 2,
-    "engine/world_improv.py": 4, "scenes/arc_actions.py": 3, "scenes/camp_actions.py": 6,
+    "engine/world_improv.py": 3, "scenes/arc_actions.py": 3, "scenes/camp_actions.py": 6,
     "scenes/combat_scene.py": 11, "scenes/explore_actions.py": 1, "scenes/field_actions.py": 9,
     "scenes/guild_actions.py": 2, "scenes/inventory_actions.py": 6, "scenes/law_actions.py": 3,
     "scenes/markup.py": 2,

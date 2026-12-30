@@ -1704,7 +1704,7 @@ Which features carry which approach is my matching, except where the review name
 | 3. Build | Each deed owned by its character | Already on (c175, c177 to c180; c176 is off). Commitment 7. |
 | 4. Build the pattern | Consequences stored where later rules read them | Commitments 3 and 5: a thing and a lasting fact each have one holder and one reader. |
 | 5. Build | Rich context for the narrator and an exact account of the outcome | Commitment 4: the narrator is sent the rows. |
-| 6. Keep, narrowly | An exact offer with confirmation for a consequential choice | c181's preview. Ruled by the owner (11.1): no question for an ordinary act. |
+| 6. Keep, narrowly | An exact offer with confirmation for a consequential choice | c181's preview, taken out by f1174. Ruled by the owner (11.1): no question for an ordinary act. |
 | 7. Keep | Separate permission for lasting effects, judged from the change | The check made when a lasting fact is placed (stages 4 and 6). |
 | 8. Keep as a record | The whole statement kept with each act | Already on (c175). |
 | 9. Research branch | A trained reader | Stage 7, after the formats stop changing. Codex's trainer (c192, c193) is out, f963: it taught the trial's own answer format. `tools/lora_train.py` stays. |
@@ -3218,7 +3218,7 @@ other side has no way out by ordinary play (8.15; 11.3, D41).
 - the deed-first and prepared-offer trials (taken out by f985; `DND_DEED_FIRST_TRIAL`, `DND_PREPARED_OFFER_TRIAL`;
   `scenes/deed_first.py`), whose page would call a barred way open. `engine/deed_marks.py`, which ran for every
   player on arrival and did nothing without the trial's data, went with them;
-- improvised effect choices (`DND_IMPROVISED_EFFECT_CHOICES`; `engine/world_improv.py`), which would write a
+- improvised effect choices (taken out by f1174; `DND_IMPROVISED_EFFECT_CHOICES`; `engine/world_improv.py`), which would write a
   plain "blocked" beside a kept bar and whose check for a stale offer reads only plain states;
 - lodging agreements (taken out by f1030, 2026-12-25; `DND_LODGING_AGREEMENTS`);
 - and five trial readers that list every thing in a place.
@@ -3798,7 +3798,7 @@ All on 2026-12-03 unless a date is given. Items 16 to 19 are of 2026-12-04.
    to. The engine checks that against the world, sets how hard and how long from its own tables, and keeps a
    lasting fact that records what sustains it and how it ends. No question is asked for an ordinary act. It
    replaces, for these effects, the working line's effect picked from the act's words by a list of patterns (the
-   f603 row of `GOALS.md`) and the trial branch's question to the player (c181). `GOALS.md` is not changed until
+   f603 row of `GOALS.md`) and the trial branch's question to the player (c181, taken out by f1174). `GOALS.md` is not changed until
    its new wording has been put to the owner (D29).
 6. **The first case for stage 4,** and its control: the quarterstaff slid through the two handles, and the
    quarterstaff leaned beside the doors. The owner's words are in 8.1.

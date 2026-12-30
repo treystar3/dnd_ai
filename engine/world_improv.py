@@ -1,5 +1,6 @@
-"""Improvised acts use the checked changes in engine/act.py. An optional local consequence needs a scoped player selection
-before its owning rule changes the world. The semantic vocabulary can still describe an attempt or price its roll (c181)."""
+"""What an improvised act is after, by its words, and what it is priced at. The changes it makes are engine/act.py's. (f1174) What an
+effect leaves in the world (land and its tables in improv.yaml) is asked for by nothing in the game: what stands in for it is the
+owner's to settle (doc 72, 11.1 ruling 5 and D29)."""
 from __future__ import annotations
 
 import re
@@ -67,7 +68,7 @@ CHANGE_KINDS = ("closed", "danger", "news", "vantage")
 
 
 def apply_changes(ws, effect: str, what: str, degree: str) -> list[str]:
-    """(f332) Apply news, danger or vantage after selection. A partial halves danger and spreads no news."""
+    """(f332) Apply an effect's news, danger or vantage. A partial halves danger and spreads no news."""
     from engine import pulse
     specs = W["effects"][effect].get("changes") or []
     if not specs:
@@ -180,7 +181,7 @@ def what_of(words: str) -> str:
 
 
 def land(ws, words: str, degree: str, refused: set[str] = frozenset(), *, effect: str, subject=None) -> list[str]:
-    """Apply an already authorized local effect at the rolled degree and return what actually changed."""
+    """Apply an effect at the rolled degree and return what actually changed."""
     return landed(ws, words, degree, refused, effect=effect, subject=subject)[0]
 
 
@@ -222,144 +223,3 @@ def said_lines(effect: str, what: str, degree: str, changed: list[str], place: s
     e = W["effects"][effect]
     said = ([("roughly, " if degree == "partial" else "") + e["said"].format(what=what, place=place)] if e.get("mark") and what else [])
     return said + [W["said"][c.split()[0]].format(names=c.split(" ", 1)[-1], place=place) for c in changed]
-
-
-def _subject_in(source, subject):
-    from scenes import markup
-    # (c181) An incidental object or someone else's clause cannot authorize a local consequence.
-    if (not subject.strip() or markup.conditional(source)
-            or re.search(r'''[?"“”]|\b(?:without|never|not|unless|instead|would|might|maybe|pretend|suppose|depending)\b|n't\b''', source, re.I)):
-        return False
-    principal = re.split(r"\b(?:while|whereas|although|as (?:the|a|she|he|they)|beside|near|next to|nearby)\b", source, 1, flags=re.I)[0]
-    if not re.match(r"^\s*(?:i|we)\b", principal, re.I):
-        return False
-    spans = list(re.finditer(r"(?<!\w)" + re.escape(subject.strip()) + r"(?!\w)", principal, re.I))
-    return len(spans) == 1
-
-
-def _reachable(ws, actor_id):
-    from engine import features, objects
-    state = ws.player_of(actor_id)
-    lying = [e for e in objects.here(ws.store, state.location, ws.minutes)
-             if not e.data.get("part") or e.data["part"] == state.spot]
-    return features.offered(ws, state.location) + lying + objects.carried(ws.store, actor_id)
-
-
-def _subject_ref(ws, actor_id, targets, ruling, proposal):
-    from engine import objects
-    name, chosen = proposal.subject, proposal.target
-    if chosen == "actor":
-        if proposal.effect == "signal" and name.strip().casefold() in {"i", "we"}:
-            return "character:" + actor_id
-        return ""
-    matching = [e for e in _reachable(ws, actor_id) if e.state not in ("gone", "unseen", "destroyed", "broken")
-                and objects.same_thing(e.name, name)]
-    if len(matching) != 1:
-        return ""
-    ent = matching[0]
-    if chosen == "needed":
-        if not any(n.kind in ("thing", "way", "feature") and objects.same_thing(n.name, name) for n in ruling.needs):
-            return ""
-    elif not (target := targets.get(chosen)) or target.ref != ent.ref:
-        return ""
-    if proposal.effect == "block" and not (ent.kind == "feature" and ent.data.get("kind") == "tunnel"):
-        return ""
-    if proposal.effect == "rig" and ent.kind != "object":
-        return ""
-    if proposal.effect == "climb" and ent.kind != "feature" and "climbable" not in ent.data.get("tags", []):
-        return ""
-    return ent.ref
-
-
-def covered_change(proposal, ref, change, target):
-    """One proposal cannot also publish its material result through the primary change list (c181)."""
-    from engine import features
-    if not proposal or target is None or target.ref != ref:
-        return False
-    if proposal.effect == "block" and target.kind == "part":
-        return (change.becomes == "access" and change.state == "closed"
-                or change.becomes == "state" and features.F["becomes"].get(change.state, {}).get("shuts"))
-    return change.becomes in W["effects"][proposal.effect].get("stands_for", [])
-
-
-def covered_ref(ws, actor_id, targets, ruling):
-    proposal = getattr(ruling, "place_effect", None)
-    if not proposal:
-        return ""
-    if target := targets.get(proposal.target):
-        return target.ref
-    return _subject_ref(ws, actor_id, targets, ruling, proposal)
-
-
-def offer_effect(ws, actor_id, targets, ruling, source, degree, refused):
-    """(c181) A model proposal can offer a scoped choice. Only the player's selection can authorize it."""
-    from engine import actor, features, operation
-    import config
-    proposal = getattr(ruling, "place_effect", None)
-    if (not config.IMPROVISED_EFFECT_CHOICES or not proposal or degree not in ("success", "strong success", "partial")
-            or len(getattr(ws, "plan_now", [])) > 1
-            or ws.store.load_question(actor_id) or set(W["effects"][proposal.effect].get("stands_for") or []) & refused
-            or actor.actor_of(ws).character_id != actor_id or proposal.eligibility != "unconditional"
-            or proposal.source.strip() != source.strip() or not _subject_in(source, proposal.subject)):
-        return
-    ref = _subject_ref(ws, actor_id, targets, ruling, proposal)
-    if not ref:
-        return
-    me = ws.player_of(actor_id)
-    entity = ws.store.load_entity(ref)
-    effect = proposal.effect
-    if effect == "block":
-        if not entity or not features.open_now(entity, ws.minutes)[0]:
-            return
-        result = features.F["becomes"]["blocked"]["shows"]
-    elif effect == "signal":
-        if degree == "partial":
-            return
-        result = f"{effect}, {W['told']['news']}"
-    elif effect == "rig":
-        result = effect + (f", {W['told']['danger']}" if ws.world.places[me.location].danger else "")
-    else:
-        result = effect
-    label = entity.name if entity else me.character.name
-    op = operation.current()
-    selection = dict(actor=actor_id, place=me.location, spot=me.spot, ref=ref, effect=effect, source=source,
-                     degree=degree, origin=op.id if op else "", snapshot=_scope(entity))
-    question = f"{label} ({result}). Confirm? (y/n)"
-    ws.ask_next("clarify", question, data=dict(text=source, question=question, place_effect=selection))
-
-
-def _scope(entity):
-    if entity is None:
-        return None
-    return [entity.kind, entity.state, entity.owner, entity.place, entity.data.get("part"),
-            entity.data.get("incarnation"), entity.since, entity.data.get("now")]
-
-
-def answer_effect(ws, actor_id, selection, text):
-    from engine import actor, ledger, questions
-    # (c181) A compound "yes, if..." or a fresh deed is never consent to this exact consequence.
-    reply = text.strip().casefold().rstrip(".!").strip()
-    if reply not in questions.Q["yes"] + questions.Q["no"]:
-        return False
-    if reply in questions.Q["no"]:
-        console.note(questions.dropped(ws.rng))
-        return True
-    me = ws.player_of(actor_id)
-    ref, effect = selection["ref"], selection["effect"]
-    entity = next((e for e in _reachable(ws, actor_id) if e.ref == ref), None)
-    if (actor.actor_of(ws).character_id != actor_id or selection["actor"] != actor_id
-            or (selection["place"], selection["spot"]) != (me.location, me.spot)
-            or _scope(entity) != selection["snapshot"]
-            or (entity is None and ref != "character:" + actor_id)):
-        console.note(questions.dropped(ws.rng))
-        return True
-    told, said = landed(ws, selection["source"] if entity else me.character.name, selection["degree"], effect=effect, subject=entity)
-    if told:
-        from engine.domain_events import Acted
-        fact = " ".join(told)
-        ws.notice(Acted(minute=ws.minutes, place=me.location, what=fact, degree=selection["degree"], by=actor_id))
-        ledger.add("changed", place_effect=effect, ref=ref, actor=actor_id, source=selection["source"],
-                   selected=text, origin=selection["origin"], say=" ".join(said))     # (f891) the record's words, past
-        console.ledger(fact)
-        ws.narrate("WHAT IS DIFFERENT NOW: " + " ".join(told), selection["source"])
-    return True

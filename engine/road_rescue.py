@@ -85,7 +85,7 @@ def holder_label(ws, actor_id, option):
 def native_effect_fits(ws, actor_id, targets, ruling):
     """An inverse-only feature change needs a live state on the chosen feature to undo."""
     from engine import act, features
-    if ruling.needs or ruling.place_effect or not ruling.changes:
+    if ruling.needs or not ruling.changes:
         return True
     for change in ruling.changes:
         target = targets.get(change.target)

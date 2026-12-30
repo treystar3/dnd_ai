@@ -209,8 +209,6 @@ LISTED = {
         ("data", [("data/rules/deal.yaml", "proposal_fact")]),
     ("scenes/shop_actions.py", "ShopActions.lapse_deal", "ledger.add", "not_done", "DEAL['lapse_fact'].format(Buyer=cap_first(label), buyer=label, goods=goods)"):
         ("data", [("data/rules/deal.yaml", "lapse_fact")]),
-    ("engine/world_improv.py", "answer_effect", "ledger.add", "changed", "' '.join(said)"):
-        ("builder", "improv"),
     ("scenes/field_actions.py", "FieldActionsBase.cross_chalk_door", "ledger.add", "moved", "said"):
         ("data", [("data/rules/features.yaml", "chalk_door", "through")]),
     ("scenes/mentor_actions.py", "MentorActions.mentor_comes_over", "self.bring_over", "", "M['meeting']['arrived']"):

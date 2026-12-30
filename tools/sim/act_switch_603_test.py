@@ -1,16 +1,14 @@
 """(f603) The switch: every improvised line outside a fight goes to the act's one ruling (engine/act.py), shipped on, the owner's go of
 2026-11-12 with the pod session's numbers in front of them (docs/measure/2026-11-12_phase2_pod.md). The old path, ruling.run and
-world_improv.resolve, is retired; what the old path made true in the world on a success is kept (the owner): the effect an act's words
-read as (improv.yaml: a way barred is closed for a while, a snare makes the wood a little safer, a signal is talked of) and the place's
-mark, beside the act's own changes. A gesture leaves nothing behind; a failure makes nothing true.
+world_improv.resolve, is retired. The act's own changes are what it makes true. (f1174) What an act's words alone read as (a snare, a
+signal) lands nothing, as in ordinary play since c181; what stands in for it is doc 72's to say (11.1 ruling 5, D29). A gesture and a
+failure leave nothing behind either.
 Run: python tools/sim/act_switch_603_test.py"""
 import inspect
 import sys
 import types
 sys.path.insert(0, ".")
 import simlib
-import config
-config.IMPROVISED_EFFECT_CHOICES = True
 stub = simlib.Stub("warrior", 3)
 simlib.install(stub)
 simlib.quiet_console()
@@ -40,15 +38,8 @@ act.act = real
 check("an improvised line goes to the act's ruling, the acting character's", spied == [(ws.acting, "I wave at the gulls.")], spied)
 
 
-def proposal(effect, entity, source):
-    code = next(t.code for t in targets.targets_for(ws, ws.acting).rows if t.ref == entity.ref)
-    return dict(effect=effect, target=code, subject=entity.name.removeprefix("the "), source=source, eligibility="unconditional")
-
-
-def attempt(text, words, roll="success", ruled=None, selected=None):
+def attempt(text, words, roll="success", ruled=None):
     stub.act_ruling = ruled or {"sense": "cost", "why": "it can be done", "stakes": {"check": "dexterity", "hard": "fair"}, "fail": "time_lost"}
-    if selected:
-        stub.act_ruling["place_effect"] = proposal(*selected, text)
     real_roll = checks.roll
     checks.roll = lambda odds, rng=None, c=None: (roll, 1)
     try:
@@ -56,35 +47,18 @@ def attempt(text, words, roll="success", ruled=None, selected=None):
             ws.on_other(types.SimpleNamespace(kind="other", summary=words), text)
     finally:
         checks.roll = real_roll
-    if selected and ws.store.load_question(ws.acting):
-        ws.play("yes")
     return op
 
 
-gate = features.register(ws, "trading_square", "the gate", "tunnel", "A way under the yard.", "known", "authored")
-bell = objects.make(store, "trading_square", "the alarm bell", made_by="authored", minute=ws.minutes)
-op = attempt("I bar the gate with the cart.", "bar the gate with the cart", selected=("block", gate))
-gate = store.load_entity(gate.ref)
-check("the designated gate is barred for a while, with its own recorded state and reopening time", op.state == "committed"
-      and not features.open_now(gate, ws.minutes)[0] and features.open_now(gate, ws.minutes + 91)[0])
-check("...it never bars the player who barred it", pulse.closed_reason(store, "trading_square", ws.minutes + 1) == "")
-check("...and the saved receipt names the character responsible and the gate",
-      any(row.get("place_effect") == "block" and row.get("ref") == gate.ref and row.get("actor") == ws.acting
-          for receipt in store.load_operations()["ops"] for row in receipt["rows"]))
-
-attempt("I ring the alarm bell.", "ring the alarm bell", selected=("signal", bell))
-check("a signal is talked of", any("signal was raised" in n["text"] and n["origin"] == "trading_square" for n in store.load_world_state()["news"]),
-      store.load_world_state()["news"][-1:])
-
 ws.enter("greywood")
-t = ws.minutes
 snare = objects.make(store, "greywood", "a snare", made_by="authored", minute=ws.minutes)
-attempt("I rig a snare across the deer path.", "rig a snare across the deer path", selected=("rig", snare))
-mine = [e for e in store.load_world_state()["effects"] if e.get("cause") == "improvised" and e.get("place") == "greywood"]
-check("a snare rigged in the wood makes it a little safer for a day", any(e["kind"] == "danger" and e["value"] == -10 for e in mine), mine)
-
 marks = list(store.load_place("greywood").marks)
 n_effects = len(store.load_world_state()["effects"])
+n_news = len(store.load_world_state()["news"])
+attempt("I rig a snare across the deer path.", "rig a snare across the deer path")
+check("(f1174) an act whose ruling names no change is not settled by its words: it asks nothing and leaves nothing, no mark, no effect, no news, no question",
+      store.load_place("greywood").marks == marks and len(store.load_world_state()["effects"]) == n_effects
+      and len(store.load_world_state()["news"]) == n_news and not store.load_question(ws.acting))
 attempt("I rig a second snare.", "rig a second snare", roll="failure")
 check("a failure makes nothing true: no mark, no effect", store.load_place("greywood").marks == marks
       and len(store.load_world_state()["effects"]) == n_effects)
@@ -139,20 +113,6 @@ attempt("I bar the north gate with a cart.", "bar the north gate with a cart", r
 check("a partial whose closing of a way was refused leaves the way unbarred: no closure, no mark, nothing told of it",
       len(store.load_world_state()["effects"]) == n_fx and not any("bar the north gate" in m for m in store.load_place("trading_square").marks)
       and "barred for a while" not in told[-1] and "barred the way through" not in told[-1], told[-1][-300:])
-attempt("I ring the alarm bell again.", "ring the alarm bell again", selected=("signal", bell))
-check("what an act makes true besides its own changes is told to the narrator", told and "word of it will go round" in told[-1],
-      told[-1][-300:] if told else "")
-horn = objects.make(store, "trading_square", "the hunting horn", made_by="authored", minute=ws.minutes)
-stub.act_ruling = {"sense": "yes", "why": "anyone can",
-                   "place_effect": proposal("signal", horn, "I blow the hunting horn.")}
-with ws.operation("act:waiting", "I blow the hunting horn."):
-    T = targets.targets_for(ws, ws.acting)
-    act.decide(ws, ws.acting, T, act.ask(ws, ws.acting, T, "blow the hunting horn", "I blow the hunting horn."), True,
-               "blow the hunting horn", "I blow the hunting horn.", continuing="the attempt they began a moment ago,")
-ws.play("yes")
-said = store.load_world_state()["news"][-1]["text"]
-check("an act taken up after waiting makes true what its own words read as, never the words it was told with",
-      "hunting horn" in said and "began" not in said, said)
 ws.narrate = real_narrate
 
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad))

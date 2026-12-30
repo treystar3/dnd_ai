@@ -164,7 +164,8 @@ GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY"
                             "BIND_TYPED_TRADES", "BIND_SHOP_CLICKS", "VERIFY_PURCHASE_AUTHORITY", "SELLER_PRODUCT_FACTS",
                             "CHECKOUT_CHOICE_SHADOW",      # (f1086)
                             "INVESTIGATION_EVIDENCE", "OBSERVATION_PAGE_TRIAL",      # (f1150)
-                            "PACK_OBSERVATION", "PERCEPTION_SUBJECT_AUTHORITY", "OWNED_ACT_AUTHORITY", "OWNED_ACT_SEMANTIC"]      # (f1151)
+                            "PACK_OBSERVATION", "PERCEPTION_SUBJECT_AUTHORITY", "OWNED_ACT_AUTHORITY", "OWNED_ACT_SEMANTIC",      # (f1151)
+                            "IMPROVISED_EFFECT_CHOICES"]      # (f1174)
 # a cut appends each saved key (kv key, record field) the removed code wrote
 GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the refusal reads it
     "action_contract", "action_program", "action_steps", "contract_pages", "contract_status", "contract_pilot",
@@ -208,6 +209,8 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
     "_pack_viewer", "_unconfirmed_placement", "inventory_observation", "inventory_inspection", "observation_display", "passage_check",
     "wait_row", "wait_shown", "wait_tokens", "trail_evidence", "trail_questions", "trail_find", "follow_trail",
     "duration_source", "concealment_source", "until_rest", "owned_instrument", "owned_target",
+    # (f1174) a recording's stamp; the saved question's own mark is left out: it is read to be let go, and for whose it is
+    "improvised_effect_choices",
 ]
 # tools/sim test paths that write an old key on purpose (a stale-save test)
 ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py", "tools/sim/placement_save_984_test.py",

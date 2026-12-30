@@ -3,8 +3,6 @@ answered with a question in character, logged as a refusal, and the next line is
 import sys, random, shutil
 sys.path.insert(0, ".")
 import simlib
-import config
-config.IMPROVISED_EFFECT_CHOICES = True
 stub = simlib.Stub("warrior", 3)
 simlib.install(stub)
 from world.loader import load_world
@@ -42,21 +40,18 @@ check("something none of the vocabulary fits is still an attempt", world_improv.
 check("running through sword forms is practice, not an examination", world_improv.read_effect("I practise sword forms for an hour") == "practise", world_improv.read_effect("I practise sword forms for an hour"))
 check("the odds come from the attribute that would do it", 10 <= world_improv.odds_for(char, "force") <= 90)
 
-# ---- a success leaves a mark; the narrator is told it worked
+# ---- a success leaves a mark, and says what it left
 _roll = _checks.roll
-_checks.roll = lambda odds, rng=None, c=None: ("success", 1)
-def effect_attempt(source, effect, entity):
-    code = next(t.code for t in targets.targets_for(ws, ws.acting).rows if t.ref == entity.ref)
-    stub.act_ruling = {"sense": "cost", "stakes": {"check": "strength", "hard": "fair"},
-                       "place_effect": dict(effect=effect, target=code, subject=entity.name.removeprefix("the "), source=source, eligibility="unconditional")}
-    ws.on_other(ActionIntent(kind="other", summary=source), source)
-    ws.handle("yes")
+told = []
+def lands(source, degree, effect, entity):
+    """(f1174) An effect's own writer, called here because nothing in the game calls it (doc 72 D29)."""
+    told[:] = world_improv.land(ws, source, degree, effect=effect, subject=entity)
 
 
 door = features.register(ws, "trading_square", "the door", "tunnel", "A tunnel opening.", "known", "authored")
-effect_attempt("I prop the door shut with the barrel", "block", door)
-check("a confirmed success leaves the door blocked", not features.open_now(store.load_entity(door.ref), ws.minutes)[0])
-check("...and the narrator is told which door is blocked", narrated and "door is blocked" in narrated[-1], narrated[-1:])
+lands("I prop the door shut with the barrel", "success", "block", door)
+check("a success leaves the door blocked", not features.open_now(store.load_entity(door.ref), ws.minutes)[0])
+check("...and what is told names the door", any("door is blocked" in t for t in told), told)
 
 # ---- a failure is a real event
 hp_before = pools.current(char, "health")
@@ -75,12 +70,10 @@ stub.act_ruling = {"sense": "cost", "stakes": {"check": "strength", "hard": "fai
 ws.on_other(ActionIntent(kind="other", summary="kick the shutter in"), "I kick the shutter in")
 stub.act_ruling = None
 check("a failed forcing is loud: the watch hears of it", law.current_heat(ws.player, "parth", clock.day(ws.minutes)) > heat_before and "loudly" in narrated[-1])
-_checks.roll = lambda odds, rng=None, c=None: ("partial", 50)
-narrated.clear()
 snare = objects.make(store, "trading_square", "a snare", minute=ws.minutes)
-effect_attempt("I rig a snare at the gate", "rig", snare)
+lands("I rig a snare at the gate", "partial", "rig", snare)
 check("a partial is done roughly, and marked so", any(m.startswith("roughly, rigged: the snare") for m in store.load_place("trading_square").marks)
-      and "roughly, rigged: the snare" in narrated[-1])
+      and "roughly, rigged: the snare" in told)
 _checks.roll = _roll
 
 # ---- a line that cannot be read: the world asks

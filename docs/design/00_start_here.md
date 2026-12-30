@@ -176,7 +176,7 @@ no branch.
 | 56 | Persistent physical results | proposal | "Not built as designed" (doc 64) | T |
 | 57 | The dungeon master | part built | c159, c160; out again: c155 and c156 with f1030, the investigation (c157, c158, c161 to c164) with f1150 (Stage 0) | T |
 | 58 | One game master plan | part built | Its first increment only, c169; its tools (c165 to c167) are out since f963, and c168 keeps only its guard | T |
-| 59 | Deeds and earned rewards | part built | c175 to c193 in part; out again: c183 with f1085, the trainer (c192, c193) with f963, the purchase trials (c176, c182, c185, c186, c188, c194 to c197) with f1086, whose thing and whose pack it is (c187, c189, c190) with f1151 (Stage 0) | T |
+| 59 | Deeds and earned rewards | part built | c175 to c193 in part; out again: c183 with f1085, the trainer (c192, c193) with f963, the purchase trials (c176, c182, c185, c186, c188, c194 to c197) with f1086, whose thing and whose pack it is (c187, c189, c190) with f1151, the question that confirmed an improvised effect (c181) with f1174 (Stage 0) | T |
 | 60 | Shared consequences in play | part built | Its trial builds are out: c199 with f1049 and c198 with f1050 (Stage 0 cuts 7 and 8). A review of it is `60_shared_consequences_review.md` | T |
 | 61 | Action contract build plan | superseded | Built as c208 and c209, off. Failed live, 0 of 109 (doc 64); removed by f962 (Stage 0 cut 1, 2026-12-24) | T |
 | 62, 62a | Conditions and triggers: a bounded trial, and its brief for Codex | proposal | Revised 2026-12-01. Trial 62 (c210) was built from it | T |
