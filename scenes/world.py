@@ -5373,7 +5373,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.ask_back("talk_whom", text, f"said to no one in particular; here: {here}")          # (f321) the world asks who they mean
             self.halted = True
             return
-        if not arrived and self.out_of_hearing(self.acting, npc.id, text):      # (f1181) they were asked to keep away, and have
+        if not arrived and not self.combat and self.out_of_hearing(self.acting, npc.id, text):      # (f1181) they were asked to keep away, and have
             from engine import ground_words
             console.note(ground_words.say("out_of_hearing", name=npc.label(self.acting)))
             self.narrate(f"The player says or thinks this aloud, to themselves. {npc.label(self.acting)}, whom they asked to keep away, is too far off to hear it, "

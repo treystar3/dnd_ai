@@ -1090,7 +1090,7 @@ class CombatScene:
             clear = intent.kind != "item" and self.says_clear(text)      # (f1158) "I'm clear. Drink the draught": drunk, and then she strikes
             if clear and f.waits_on_word:
                 return intent.model_copy(update={"kind": "talk", "target": f.mentor_ally.id, "approach": ""})
-            if clear or intent.kind == "flee" and (f.waits_on_word or intent.move == "back"):      # (f1057) held, it is not after them: to run from it is to get out of the way
+            if clear or intent.kind == "flee":      # (f1057, f1182) told to get clear, to run from it is that, held or not
                 return self.getting_back(intent, fighter)
             if f.mentor_ally and f.mentor_phase and intent.kind in ("defend", "move", "other") and self.how_they_are(text):
                 return intent.model_copy(update={"kind": "talk", "target": f.mentor_ally.id, "approach": ""})      # (f1158) "IM WELL CLEAR OF THAT SWORD"

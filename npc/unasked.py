@@ -296,6 +296,8 @@ def answer(npc, reply, voice, context: dict) -> str:
     from llm.gateway import LLMError
     if voice.let_be:                                         # (f1168) settled, and nothing of theirs is told beside it
         voice, reply.reveals = dataclasses.replace(voice, asked=voice.asked if voice.let_be == "apart" else frozenset(), brings=("", "")), []
+    if voice.doing and at_it(voice.doing, [theirs for _, theirs in voice.talk[-int(U["doing_kept"]):]]):      # (f1182) shown already: something else is nearer to hand
+        voice = dataclasses.replace(voice, doing="")
     dice = streams.keyed("voiced", npc.id, npc.id, len(voice.talk))
     near = [*([] if voice.doing else [dice.choice(voice.own["carries"])]), *voiced.dealt(voice, dice)][:int(voiced.V["around"])]
     if brings := bool(voice.brings[0] and reply.heard_as in U["brings_to"] and reply.intent not in U["decides"]
@@ -326,6 +328,24 @@ def answer(npc, reply, voice, context: dict) -> str:
         return passage(npc, moment, voice, context, reply.intent)
     except LLMError:
         return ""
+
+
+def at_it(doing: str, passages: list[str]) -> bool:
+    """(f1182) Whether what they are at was shown in one of these passages of theirs, by any of its telling words."""
+    from engine import relevance
+    telling = lambda text: {relevance.stem(w) for w in re.findall(r"[a-z]{3,}", text.lower())} - relevance.STOP - {relevance.stem(w) for w in U["doing_plain"]}
+    return any(telling(doing) & telling(voiced.action(p)) for p in passages)
+
+
+def shown_and_kept(said: str, passage: str) -> str:
+    """(f1182) The thing the stranger only shows them which they keep in this passage, "" for none: taken and not given back, or in their words."""
+    from npc import passing
+    if not (m := re.search(U["shows_them"], said)) or not passing.refused([passing.head(m["thing"])], ""):
+        return ""
+    thing = re.escape(passing.head(m["thing"]))
+    did, words = voiced.action(passage).lower(), voiced.words(passage).lower().replace("’", "'")
+    took = re.search(U["keeps_it"]["done"].replace("{thing}", thing), did) and not re.search(U["keeps_it"]["given_back"], did)
+    return passing.head(m["thing"]) if took or re.search(U["keeps_it"]["said"].replace("{thing}", thing), words) else ""
 
 
 def echoes(said: str, passage: str) -> bool:
@@ -386,6 +406,7 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
         over = [*each(reply_rules.oversteps(voiced.words(text), *voice.beside)), *authored.miscalled(npc.id, voiced.words(text), voice.theirs),
                 *authored.own_kin(npc.id, voiced.words(text)),
                 *authored.of_a_stranger(npc.id, voiced.words(text), " ".join((*moment.know, *(voiced.words(theirs) or theirs for _, theirs in voice.talk))), " ".join((voice.said, *(said for said, _ in voice.talk))), voice.said),
+                *([voiced.V["again"]["handed"].format(what=kept)] if (kept := shown_and_kept(voice.said, text)) else []),
                 *(U["wrong_sum"].format(sum=s) for s in sums(voiced.words(text), given))]
         missed = ([*_asked_for(left, voice.pronoun), *wrong, *over]
                   or [*([U["echoed"]] if moment.id not in U["said_back"] and echoes(moment.said, text) else []), *voiced.faults(text, voiced.mine(voice), True, voice.label)])

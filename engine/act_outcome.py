@@ -81,7 +81,7 @@ def _moment(action, rules, named, argument, self_only):
     verb, _, rest = action.partition(" ")
     for whole in rules["posture"]:                           # (f1136)
         if action == whole or action.startswith(whole + " ") and (action[len(whole) + 1:] in {*rules["manner"], *improv_material._body_words("manner")} or re.fullmatch(r"very [a-z]+", action[len(whole) + 1:])):
-            return action
+            return re.sub(r"\bmy\b", "your", action)
     if verb in rules["gesture"] and (mine := re.fullmatch(r"my ([a-z]+)(?: (?:out|a little|a bit))?", rest)) and mine[1] in {*improv_material._body_words("body"), "leg", "legs"}:
         return action
     if done := _of_oneself(action, rules, named):

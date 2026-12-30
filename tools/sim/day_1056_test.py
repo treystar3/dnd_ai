@@ -144,9 +144,8 @@ got = skin(ws); COUNT.append(here(ws))
 f = ws.combat.fight
 check("...the hides off, the troll comes, and she is a fighter of it", f.mentor_troll and f.mentor_ally.id == HER and f.floor_holder == HER and f.no_rewards
       and "You are still wiping the knife when" in words(got, "narrate") and lines_of(row("troll")) in by_her(got), got)
-rnd = f.round
-check("...there is no way out of it", ground_words.say("no_flight") in words(fought(ws, "I run.", kind="flee"), "note") and ws.combat.fight.round == rnd)
-got = fought(ws, "I set my guard.", kind="defend")
+got = fought(ws, "I run.", kind="flee")
+check("...to run from it is to get clear, as they were told to (f1182)", ground_words.say("no_flight") not in words(got, "note") and ws.combat.fight.mentor_troll, got)
 check("...its blow lands on her, her draught rolls over to them, and she asks for it", ws.player.mentor["given"] == ["draught", "hers"] and draughts(ws) == 2
       and "has rolled over to you" in words(got, "note") and lines_of(row("hurt")) in by_her(got), (ws.player.mentor["given"], draughts(ws), got))
 fought(ws, "I give Maren the healing draught.", kind="item", item="healing draught", buff_for=HER)

@@ -573,6 +573,14 @@ unasked:
     apart: "You have asked to be by yourself, and they give you that at once. They stay behind or go a little way off, and a word or two is enough. They do not argue, warn you, give a reason, or say that they are staying with you."
     known: "You have asked to be by yourself. What they do about it is settled, and KNOW has it: they say it in a few words, and they leave it there. They do not argue or warn you."
     quiet: "You have asked for no talk, and they give you that at once: a word or two at most, or only a nod."
+  doing_kept: 2                           # (f1182) what they are at is told again only when none of their last passages, this many, showed it
+  doing_plain: [her, his, him, she, one, two, its, bit, out, just, now, small, little, close, beside, behind, watching, standing, hands, hand, with, your, their, give, something, steps, away, back, keeping, over, near]      # words of it that tell nothing
+  # (f1182) a thing the stranger holds out to be looked at is theirs still
+  shows_them: "\\[They show you (?:the |a |an |your )?(?P<thing>[^.(\\]]+)"
+  keeps_it:
+    done: "\\b(?:takes?|taking|pockets?|pocketing|keeps?|keeping|tucks?|tucking|slips?|slipping|stows?|stowing) (?:the |your |that |this )?(?:\\w+ )?{thing}\\b"
+    given_back: "\\b(?:hands?|handing|gives?|giving|puts?|putting|presses|pressing|sets?|setting|drops?|dropping|passes|passing|tips?|tipping|returns?) (?:it|them|the \\w+) (?:back|in your|into your|on your|to you)\\b|\\bback (?:in|into|to|on) (?:you|your)\\b"
+    said: "\\bi(?:'ll| will) (?:keep|hold on to|look after|hang on to|mind|take) (?:it|them|this|that|the {thing})\\b"
   chooses:                                # (f1167) of drafts with as little wrong with them, the model itself reads which one is said, by what no table can tell
     system: |-
       Drafts of one reply in a story are put to you. Pick the one to print.

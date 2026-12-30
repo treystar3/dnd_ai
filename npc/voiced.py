@@ -624,6 +624,10 @@ def problems(D: dict | None = None) -> list[str]:
             holds(f"unasked.let_be.{k}", D["unasked"]["let_be"][k])
         need(isinstance(D["unasked"].get("beasts"), list) and D["unasked"]["beasts"] and all(map(text, D["unasked"]["beasts"])), "voiced.yaml unasked.beasts: the words for a beast")      # (f1180)
         need(D["unasked"]["kin"] and all(isinstance(g, list) and g and all(map(text, g)) for g in D["unasked"]["kin"]), "unasked.kin: groups of words")
+        U = D["unasked"]                                     # (f1182)
+        need(whole(U.get("doing_kept")) and isinstance(U.get("doing_plain"), list) and all(map(text, U["doing_plain"])), "voiced.yaml unasked: doing_kept, a whole number above 0, and doing_plain, words")
+        need("(?P<thing>" in str(U.get("shows_them")) and set(U.get("keeps_it") or {}) == {"done", "given_back", "said"} and all(map(text, U["keeps_it"].values())),
+             "voiced.yaml unasked: shows_them, with its thing, and keeps_it: done, given_back and said")
         need(whole(D["unasked"]["chooses"]["turns"]) and 0 < D["unasked"]["chooses"]["stale"] <= 1, "unasked.chooses: turns, a whole number above 0, and stale, a share")
         need(D["unasked"]["moods"] and all(map(text, D["unasked"]["moods"])), "unasked.moods: words")
         for k in ("open_minutes", "answer_chars", "drafts", "keeps_lines", "tells_lines", "still", "line_chars"):

@@ -716,10 +716,10 @@ class InventoryActions:
 
     def shown_here(self, phrase: str) -> str:
         """(f1180) What is no thing of the pack and is here all the same, for showing it: a pebble tipped out of a boot, by what the place remembers of it. "" for none."""
-        if one := objects.find(objects.within_reach(self, self.acting), phrase or ""):
-            return one.name
         said = " ".join(w for w in (phrase or "").lower().split() if w not in ("the", "a", "an", "my", "that", "this"))
-        return next((f"the {name}" for m in self.store.load_place(self.player.location).marks if (name := m.partition(":")[0].strip().lower().removeprefix("the ")) == said), "")
+        if one := next((o for o in objects.within_reach(self, self.acting) if said and {*said.split()} <= {*o.name.lower().split()}), None):
+            return one.name
+        return next((f"the {name}" for m in self.store.load_place(self.player_of(self.acting).location).marks if (name := m.partition(":")[0].strip().lower().removeprefix("the ")) == said), "")
 
     def look_over(self, key: KeyItem) -> None:
         """(f1058) A kept thing in the hand: what it is, and what stands written on it, word for word."""
