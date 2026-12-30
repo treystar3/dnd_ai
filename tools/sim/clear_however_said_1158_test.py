@@ -62,6 +62,21 @@ for n, (text, kind, hears) in enumerate((("IM WELL CLEAR OF THAT SWORD", "defend
     m.fought(ws, text, kind=kind, **({"move": "back"} if kind == "move" else {}))
     check(f"2. read as {kind}, {'a word to her' if hears else 'a deed'}: {text}", (len(ASKED) > o and ASKED[o] == (text, True)) == hears and (hears or ws.combat.fight.round > was), (ASKED[o:], was, ws.combat and ws.combat.fight.round))
     g.close()
+for first, second in (("I'm clear", "I'm on its back now"), ("I'm clear", "I'm at the troll's throat with my knife"), ("I'm clear", "I climb onto its back")):
+    g, ws = by_the_troll("clear1158_on" + second[:9].replace("'", "").replace(" ", ""))
+    m.fought(ws, first, kind="flee")
+    m.fought(ws, second, kind="other", summary="gets on the troll")
+    m.fought(ws, "I set my guard.", kind="defend")
+    check(f"2. close to it again, it is no longer so: {second}", bool(ws.combat) and not ws.combat.fight.mentor_clear and ws.combat.fight.waits_on_word, ws.combat and (ws.combat.fight.mentor_phase, ws.combat.fight.mentor_clear))
+    g.close()
+g, ws = by_the_troll("clear1158_words")
+for want, lines in ((True, ("IM WELL CLEAR OF THAT SWORD", "I'm standing well back", "I'm off up the bank", "Got clear!", "well away now", "Maren, I'm well away from it. Finish it!", "I'm bleeding", "Im hurt, help me", "I've got myself up the bank",
+                            "I'm out of its reach")),
+                    (False, ("I'm on its back now", "im done waiting i cut its leg", "I've got my rope round its legs", "im on its back stabbing it", "I've had enough of this I stab it", "im behind it so i cut its leg", "i'm about to throw the net",
+                             "I have to get out of here", "I'm ready", "I'm getting behind that tree", "Am I clear? I'm not sure"))):
+    for text in lines:
+        check(f"2. {'said of oneself' if want else 'done, or asked'}: {text}", ws.combat.how_they_are(text) == want)
+g.close()
 for part in ("near", "heard", "clears", "strikes"):
     check(f"3. what she is told of it names what is fought: {part}", "troll" in unasked.standing_by(part, "female", "troll") and "{" not in unasked.standing_by(part, "female"), unasked.standing_by(part, "female", "troll"))
 
@@ -74,7 +89,7 @@ check("...and a round where nobody fell says nothing", combat_scene.untold_falls
 for text, want in (("Maren Holt moves before gravity can take hold. His hand clamps onto your chest, his strength anchoring you.", "Maren Holt moves before gravity can take hold. Her hand clamps onto your chest, her strength anchoring you."),
                    ("Maren sits beside you, his greatsword propped between his knees. He says nothing.", "Maren sits beside you, her greatsword propped between her knees. She says nothing."),
                    *((same, same) for same in ("Maren lets go of the troll, and his greatsword comes round.", "Maren drives the beast back, his blade flashing.", "Maren steps in. The hound surges, his teeth in your flank.",
-                                               "The beast abandons his focus on Maren. He lunges forward, snapping those massive jaws.", "Maren falls back. His jaws snap shut.", "You raise his sword.", "This is the heath."))):
+                                               "The beast abandons his focus on Maren. He lunges forward, snapping those massive jaws.", "Maren falls back. His jaws snap shut.", "Maren kneels by the dead man. She closes his eyes. Maren looks up, his face still.", "You raise his sword.", "This is the heath."))):
     got = names.nobody_is_he(text, ["Maren Holt"], ["wolf", "wolves", "troll"])
     check(f"5. hers where only she can be meant, and otherwise as it was told: {text[:45]}", got == want, got)
 for text in ("dont come with me please", "leave me alone, im tired", "i dont want to talk", "im not in the mood to talk", "i need a minute on my own", "Don't follow me."):

@@ -197,6 +197,8 @@ def nobody_is_he(text: str, women: list[str], beasts: list[str]) -> str:
     alt = lambda ws: "|".join(sorted({re.escape(w) for w in ws if w}, key=len, reverse=True)) or "(?!)"
     her = re.compile(rf"\b(?:{alt([n for x in women for n in (x, x.split()[0])])})\b")
     beast, part = (re.compile(rf"\b(?:{alt(ws)})(?:'s|s|es)?\b", re.I) for ws in ([*beasts, *combat.RULES["beast_words"]], combat.RULES["beast_parts"]))
+    if re.search(rf"\b(?:{alt(combat.RULES['man_words'])})\b", text, re.I):          # a he is told of, though he is none of those here
+        return text
     out, on_her = [], False
     for s in re.split(r"(?<=[.!?])(?=\s)", text):
         hers, its = bool(her.search(s)), bool(beast.search(s))

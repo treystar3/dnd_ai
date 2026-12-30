@@ -57,7 +57,7 @@ HEADS = re.compile(R["heads"])
 TO_TOWN = re.compile(R["to_town"])
 TO_ELSE, TO_TOWN_FOR, NOT_GOING = (re.compile(R[k]) for k in ("to_else", "to_town_for", "not_going"))
 NOT_NOW = re.compile(rf"(?<![\w'])(?:{_alt('not_now')})(?![\w'])")
-INVITES, TURNS_DOWN, TURNS_OFF = (re.compile(rf"(?<![\w'])(?:{'|'.join(R[k])})(?![\w'])") for k in ("invites", "turns_down", "turns_off"))
+INVITES, TURNS_DOWN, TURNS_OFF, TURNS_UP = (re.compile(rf"(?<![\w'])(?:{'|'.join(R[k])})(?![\w'])") for k in ("invites", "turns_down", "turns_off", "turns_up"))
 REFUSES = re.compile(rf"\b(?:{_alt('refuses')})\b")
 
 
@@ -227,7 +227,7 @@ OPENS = re.compile(r"(?:h+m+|well|oh|ah|look|sorry)")
 
 def turned_down(words: str, asked_so: str) -> bool:
     """(f1154) Whether what somebody said to being asked to stay a while turns it down. Asked if they mind, a no is a yes."""
-    if re.search(r"\bwhy not\b", _low(words)):
+    if TURNS_UP.search(_low(words)):
         return False
     clauses = [c for c in (" ".join(re.sub(r"[^\w' ]+", " ", x).split()) for x in re.split(r"[.!?,;:]", _low(words))) if c] or [""]
     low, minding = " ".join(re.sub(r"[^\w' ]+", " ", _low(words)).split()), bool(MINDING.search(_low(asked_so)))
@@ -261,7 +261,7 @@ def problems(rules: dict) -> list[str]:
     """What is wrong with company.yaml."""
     out = [f"company.yaml {k}: needs its words" for k in WORDS if not (isinstance(rules.get(k), list) and rules[k] and all(isinstance(w, str) and w.strip() for w in rules[k]))]
     out += [] if isinstance(rules.get("unmarked"), dict) and all(isinstance(k, str) and isinstance(v, str) and k == v.replace("'", "") for k, v in rules["unmarked"].items()) else ["company.yaml unmarked: each word with no mark, and the same with it"]
-    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with", "invites", "turns_down", "turns_off") for p in rules.get(k) or ()), *((k, rules.get(k) or "(") for k in ("asks_length", "heads", "to_town", "to_else", "to_town_for", "not_going"))]:
+    for key, pattern in [*((k, p) for k in ("quiet", "asks_with", "hushes", "hushes_alone", "hush_with", "invites", "turns_down", "turns_off", "turns_up") for p in rules.get(k) or ()), *((k, rules.get(k) or "(") for k in ("asks_length", "heads", "to_town", "to_else", "to_town_for", "not_going"))]:
         try:
             re.compile(str(pattern))
         except re.error as e:

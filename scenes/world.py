@@ -1821,7 +1821,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     op.road_permissions = road_aid_writes.Permissions()
                 if not world and self.active_deed and op.actor == mover:
                     submission, occurrence, role = self.active_deed
-                    op.deed = dict(actor=mover, submission=submission, occurrence=occurrence, role=role)
+                    by = [] if self.sneaking else [n.id for n in self.present if authored.own_of(n.id)]      # (f1162) who saw it done, and when
+                    op.deed = dict(actor=mover, submission=submission, occurrence=occurrence, role=role, **({"before": by, "minute": self.minutes} if by else {}))
                     if not any(prior.deed_plan for prior in self.line_ops):
                         op.deed_plan = self.accepted_deeds
                 op.pack_row_current = self.store.player_row_current(self.player_of(mover))
@@ -5577,11 +5578,11 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                    awaits=unasked.open_to(regard.of(args.get("perceived") or npc, who), self.minutes).get("what", ""))
 
     def done_before(self, npc, who: str) -> str:
-        """(f1162) What the character `who` has lately done in front of this person, quoted, when they go along with them; "" for anybody else, and in a fight."""
+        """(f1162) What the character `who` has lately done in front of this person, quoted, for one written in data; "" for anybody else, and in a fight."""
         from engine import reply as reply_rules
         if self.combat or not authored.own_of(npc.id):
             return ""
-        return "; ".join(f'"{x.replace(chr(34), chr(39))}"' for x in deed_history.done_here(self.store.load_operations()["ops"], who, reply_rules.R["done_here"]))
+        return "; ".join(f'"{x.replace(chr(34), chr(39))}"' for x in deed_history.done_here(self.store.load_operations()["ops"], who, reply_rules.R["done_here"], npc.id, [npc.name, *npc.name.split()], self.minutes))
 
     def voice_of(self, npc, who: str, stance: str, convo):
         """(f1054) What this person speaks to the character `who` from, in a reply (voice_for) or unasked (unasked_passage): who they are,
@@ -5849,11 +5850,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
 
     def hers_alone(self, text: str) -> str:
         """(f1160) A passage told out in the wild, where everybody there is a she: "he" and "his" in it are hers, where only she can be meant."""
-        from engine import features, names
+        from engine import features, names, party
         shes = [n.name for n in self.present if n.gender == "female"]
-        if not shes or len(shes) < len(self.present) or not features.grows_here(self.place) or any(c.pronoun == "he" for c in self.characters()):
+        hires = [party.pronoun_of(m, self.store.meta.seed, p.party_used) for c in self.characters() for p in [self.player_of(c.id)] for m in p.party]
+        if not shes or len(shes) < len(self.present) or not features.grows_here(self.place) or "he" in [*hires, *(c.pronoun for c in self.characters())]:
             return text
-        kinds = [w for b in self.keep_bodies(self.store.load_place(self.player.location).bodies) if b["creature"] in self.world.bestiary for w in self.world.bestiary[b["creature"]].name.lower().split()]
+        kinds = [w for b in self.keep_bodies(self.store.load_place(self.place.id).bodies) if b["creature"] in self.world.bestiary for w in self.world.bestiary[b["creature"]].name.lower().split()]
         return names.nobody_is_he(text, shes, [x for w in kinds for x in (w, quests.plural(w))])
 
     def on_the_ground(self, who: str) -> list[str]:

@@ -90,13 +90,16 @@ def recent(ops, actor_id, submission):
     return result
 
 
-def done_here(ops, actor_id, rules):
+def done_here(ops, actor_id, rules, person, forms=(), now=None):
     """(f1162) What a character has lately done where they still are, for somebody who stood by, in the words it was typed in, the oldest first
-    (reply.yaml done_here): the last few lines with a deed in them that anyone there could see, all of whose steps were done."""
-    lines = []
+    (reply.yaml done_here): the last few lines of which every step was done and was open to see, each with `person` there when it was (the deed's
+    `before`), by the clock `now` not long ago. `forms`: what the character may call them by."""
+    lines, plans = [], {}
     for op in reversed(ops):
         if op.get("actor") != actor_id:
             continue
+        for e in op.get("deed_plan") or ():
+            plans.setdefault(e["submission"], {})[e["occurrence"]] = e
         r, kind = op.get("deed") or {}, op.get("kind", "").removeprefix("action:")
         if kind in rules["ends"]:
             break
@@ -106,10 +109,15 @@ def done_here(ops, actor_id, rules):
             if len(lines) == rules["inputs"]:
                 break
             lines.append({"n": r["submission"], "text": " ".join(op.get("text", "").split()), "steps": []})
-        lines[-1]["steps"].append((kind, r["fate"], r.get("effect", "")))
-    seen = [x["text"] for x in lines if all(k in rules["kinds"] and fate == "committed" and effect != "unsettled" for k, fate, effect in x["steps"])
-            and not re.search(rf"\b(?:{'|'.join(rules['unseen'])})\b", x["text"].lower().replace("\u2019", "'"))]
-    return list(dict.fromkeys(seen[:rules["last"]]))[::-1]
+        lines[-1]["steps"].append((kind, r))
+    who = "|".join(map(re.escape, sorted({f.lower() for f in forms if f}, key=len, reverse=True))) or "(?!)"
+    unseen = re.compile(rf"\b(?:{'|'.join(rules['unseen']).replace('{them}', who)})\b")
+    open_to = lambda x: (len(x["text"]) <= rules["chars"] and not unseen.search(x["text"].lower().replace("\u2019", "'"))
+                         and len({r["occurrence"] for _, r in x["steps"]}) == len(plans.get(x["n"]) or {0: 0})
+                         and not any(set(e["intent"].get("checks") or ()) & set(rules["hidden_checks"]) for e in (plans.get(x["n"]) or {}).values())
+                         and all(k in rules["kinds"] and r["fate"] == "committed" and r.get("effect") != "unsettled" and person in (r.get("before") or ())
+                                 and (now is None or now - r.get("minute", now) <= rules["minutes"]) for k, r in x["steps"]))
+    return list(dict.fromkeys([x["text"] for x in lines if open_to(x)][:rules["last"]]))[::-1]
 
 
 def problems(rules) -> list[str]:
@@ -117,8 +125,8 @@ def problems(rules) -> list[str]:
     from engine import actions
     D, bad = rules if isinstance(rules, dict) else {}, []
     words = lambda k: isinstance(D.get(k), list) and D[k] and all(isinstance(w, str) and w for w in D[k])
-    bad += [f"reply.yaml done_here.{k}: a number above 0" for k in ("last", "inputs") if not isinstance(D.get(k), int) or D[k] < 1]
-    bad += [f"reply.yaml done_here.{k}: needs its words" for k in ("kinds", "ends", "unseen") if not words(k)]
+    bad += [f"reply.yaml done_here.{k}: a number above 0" for k in ("last", "inputs", "chars", "minutes") if not isinstance(D.get(k), int) or D[k] < 1]
+    bad += [f"reply.yaml done_here.{k}: needs its words" for k in ("kinds", "ends", "unseen", "hidden_checks") if not words(k)]
     bad += [f"reply.yaml done_here.kinds: {k} is no kind of action" for k in D.get("kinds") or () if k not in actions.KINDS]
     bad += [f"reply.yaml done_here.{k}: its words, with a place for {{lines}}" for k in ("told", "voiced") if "{lines}" not in str(D.get(k))]
     return bad
