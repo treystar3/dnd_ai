@@ -812,23 +812,10 @@ def spy_converse(npc_, *a, **k):
 
 
 W.converse = spy_converse
-_rules = W.inv.RULES.get("verify_purchase_authority")
-W.inv.RULES["verify_purchase_authority"] = True
-from scenes import typed_market                                                                       # noqa: E402
-_sp = typed_market.SellerPublication
-typed_market.SellerPublication = lambda *a: NS(review=lambda a, b: (a, b), decision=None)
-try:
-    n = person("Wanda Kerr")
-    r = say(n, "Is that for sale?", dict(speech="It might be."))
-finally:
-    W.inv.RULES["verify_purchase_authority"] = _rules
-    typed_market.SellerPublication = _sp
-kept("a purchase under review (seller_publication)", r)
-check("...and the scene handed the talk no voice", CALLED[-1].get("voice") is None and CALLED[-1].get("seller_publication") is not None, list(CALLED[-1]))
 W.converse = conv
 n = store.load_npc(person("Xenia Kerr").id)
 seat(n)
-scoped = dict(answer_only=False, private=None, page_review=None, seller_publication=None, decision=None)
+scoped = dict(answer_only=False, decision=None)
 talk_ = ws.talk_request(n, ws.acting, "Good day.", convo=[], stance="", said="Good day.")
 check("each thing that keeps today's path does, by itself", ws.voice_for(n, ws.acting, talk_, "Good day.", **scoped) is not None and all(
     ws.voice_for(n, ws.acting, talk_, "Good day.", **{**scoped, k: object()}) is None for k in scoped))

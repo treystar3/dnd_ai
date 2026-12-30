@@ -146,7 +146,7 @@ check("...f889's words hold elsewhere", TR(c, {"health": ch(H / 2, H * 0.8)}) ==
 
 # ---- the narrator's requests and the outcome's facts, as the game hands them over
 TOLD, FACTS = [], []
-for title in ("Narration", "TradePassage"):
+for title in ("Narration",):
     real = getattr(stub, f"a_{title}")
     setattr(stub, f"a_{title}", lambda u, k, _real=real: (TOLD.append(u), _real(u, k))[1])
 

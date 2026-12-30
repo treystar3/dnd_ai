@@ -294,6 +294,9 @@ ANSWER_ASK = ("they_answered: if what was just said to you answers what you aske
 CLEAR_ASK = ("they_are_clear: true if what was just said to you lets you know that they are out of the way, or tells you to strike. "
              "false if it is a question, or anything else.")                                # (f1057) given only to one who waits on that word in a fight
 
+NEAR_ASK = ("they_are_clear: true only if what was just said to you lets you know that they are out of the way now. "
+            "false if it tells you to strike, if it is a question, or anything else.")                    # (f1158) before that one has it held
+
 
 def written_of(npc, what: str) -> str:
     """(f1055) How the call that tells the model it is this person reads `what` was written of them."""
@@ -315,7 +318,7 @@ def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[t
                         land: list[str] = (), buildings: list[str] = (), truth_text: str = "",
                         stance: str = "", voice_fact: str = "", voice_lines: list[str] = (), material: list[str] = (), unsaid: str = "",
                         worn: list[str] = (), now: int | None = None, *, who: str, work: dict | None = None, pronoun: str = "",
-                        promised: bool = False, exemplars: str = "", source_name=None, plain: bool = False, question: dict | None = None, waits: bool = False):
+                        promised: bool = False, exemplars: str = "", source_name=None, plain: bool = False, question: dict | None = None, waits: str = "", did: str = ""):
     """(f347) The request in typed parts (engine/prompt.py), so the gateway can tell an instruction from a fact and send back a reply that
     lifts the instructions' wording. stance: how they are for this conversation (engine/voice_rules.roll_stance); voice_fact and
     voice_lines: their people and tongue, and this reply's lines on how they talk (engine/voice_profile.resident_lines); material: a
@@ -348,14 +351,16 @@ def conversation_prompt(npc, place, trait_lines: list[str], facts, convo: list[t
     so_far = "\n".join(f"  {who_}: {what}" for who_, what in convo[-10:]) or "  (this is the start of the conversation)"
     p.history(so_far, "THIS CONVERSATION SO FAR")
     p.instruction(exemplars)                                     # (f583) drawn for this call, near the end: the system stays cached
-    p.fact(f'THEY SAY: "{player_text}"')                     # (f375) no length: they say what they would say
+    if did:
+        p.fact(did)                                          # (f1185) what they did right before, beside what they say
+    p.fact(f'{"AND NOW " if did else ""}THEY SAY: "{player_text}"')                     # (f375) no length: they say what they would say
     if promised:
         p.instruction(PROMISE_ASK, "A PROMISE?")
     if question:
         p.fact(f"{written_of(npc, 'this')} {question['what']}", "WHAT YOU HAVE ASKED THEM, AND THEY HAVE NOT ANSWERED")
         p.instruction(ANSWER_ASK.format(keeps=question["keeps"]), "AN ANSWER?")
     if waits:
-        p.instruction(CLEAR_ASK, "ARE THEY CLEAR?")
+        p.instruction(NEAR_ASK if waits == "near" else CLEAR_ASK, "ARE THEY CLEAR?")
     return p
 
 

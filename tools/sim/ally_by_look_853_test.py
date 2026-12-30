@@ -173,6 +173,7 @@ for s in (s1, s2):
 got = w.combat.orders_in("The blacksmith, attack wolf 1", who=ME)
 check("'The blacksmith, attack wolf 1' with two blacksmiths: the trade is no one's, so no order is read",
       got == [] and not s1.order and not s2.order, [([a.id for a in t], k, x) for t, k, x in got])
+s1.hp, s2.hp = s1.max_hp // 2, s2.max_hp // 2               # (f1132) a draught that only heals is given to somebody hurt
 ok, lines = handed("Give the blacksmith a draught")
 check("...and a draught for the blacksmith goes to one of them, never down the character's own throat", any(t.startswith("You give the blacksmith ") for t in lines), lines)
 check("...while one of them is still found by the name typed", [a.id for a in (w.combat.orders_in("Hale, attack wolf 1", who=ME) or [([],)])[0][0]] == [s1.id])

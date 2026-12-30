@@ -134,7 +134,7 @@ def report(store, world, player, kind: str, town: str, place_name: str, who: str
         elif who is None:
             from engine import regard
             views = (regard.of(n, subject) for n in witnesses or [])
-            who = next((name for view in views if (name := view.knows_as or view.heard_of.get("as", ""))), "")
+            who = next((name for view in views if (name := view.knows_as or view.overheard.get("as", ""))), "")
         nid = f"{kind}-{minute}-{actor_id}-{deeds.tick(state)}"
     elif who is None:
         who = player.character.name

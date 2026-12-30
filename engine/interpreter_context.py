@@ -20,7 +20,7 @@ def excerpt(text, limit):
     return words[:cut] + "…" + words[-(limit - cut - 1):]
 
 
-def page(calls, *, price_note="", support_note=""):
+def page(calls):
     """Only the actor's displayed words, including labeled receipts. Raw ledger and pane data stay out."""
     from engine import quirks
     limit = I["recent_inputs"]["excerpt_chars"]
@@ -29,18 +29,10 @@ def page(calls, *, price_note="", support_note=""):
         def arg(index, field):
             return args[index] if index < len(args) else kw.get(field, "")
 
-        if name == "note" and price_note and arg(0, "message") == price_note:
-            out.append(("listed_price", excerpt(price_note, limit)))
-        elif name == "note" and support_note and arg(0, "message") == support_note:
-            out.append(("support_result", excerpt(support_note, limit)))
-        elif name in {"narrate", "ledger"}:
+        if name in {"narrate", "ledger"}:
             text = arg(0, "message" if name == "ledger" else "text")
             if text:
                 out.append(("narration" if name == "narrate" else "ledger", excerpt(text, limit)))
-        elif name == "inventory_observation":
-            view = arg(0, "view")
-            names = [row["name"] for key in ("items", "keys", "carried", "equipped") for row in view[key]]
-            out.append(("inventory", excerpt(", ".join(names) or "INVENTORY", limit)))
         elif name == "dialogue":
             speaker, speech = arg(1, "speaker"), arg(2, "speech")
             before, after = arg(0, "before"), arg(3, "after")
@@ -57,11 +49,8 @@ def page(calls, *, price_note="", support_note=""):
                     out.append(("narration", excerpt(f"{speaker} {gesture}", limit)))
             else:
                 speaker = arg(1, "speaker")
-                for para in arg(0, "text").splitlines():
-                    if quirks.acted(para):
-                        out.append(("narration", excerpt(quirks.acted_words(para), limit)))
-                    elif para.strip():
-                        out.append(("speech", excerpt(f"{speaker}: {para}" if speaker else para, limit)))
+                for what, words in quirks.shown_lines(arg(0, "text"), speaker):      # (f913) the page's split
+                    out.append((what, excerpt(f"{speaker}: {words}" if speaker and what == "speech" else words, limit)))
                 continue
             if speech:
                 out.append(("speech", excerpt(f"{speaker}: {speech}" if speaker else speech, limit)))
@@ -110,14 +99,6 @@ def accumulate(turns, op, actor, submitted=None):
     turn = turns[-1]
     if kind.startswith("action:"):
         turn["single_action"] = kind.partition(":")[2] if "single_action" not in turn else ""
-    if new_turn and kind.startswith("action:") and op.get("inspection_ref"):
-        turn["inspection"] = {"op": op["id"], "ref": op["inspection_ref"]}
-    elif "inspection" in turn:
-        from engine.operation import players_own
-        if kind == "passage" and turn["inspection"]["op"] == op.get("inspection_source"):
-            turn["inspection"]["passage"] = op["id"]
-        elif kind != "passage" and players_own(kind):
-            turn.pop("inspection")
     if kind == "line" or kind.startswith("action:"):
         for row in op["rows"]:
             if row.get("of", actor) != actor or ("visible_to" in row and f"character:{actor}" not in row["visible_to"]) or row.get("proposed"):
@@ -142,14 +123,11 @@ def previous(record, actor):
     return turns
 
 
-def committed(record, op, submitted, decision=None, passage_source=""):
+def committed(record, op, submitted, decision=None):
     actor = op["actor"]
     if not actor:
         return
     turns = previous(record, actor)
-    if passage_source and op["kind"] == "passage" and turns and turns[-1]["steps"] == op["steps"]:
-        if (turns[-1].get("inspection") or {}).get("op") == passage_source:
-            op["inspection_source"] = passage_source
     turn = accumulate(turns, op, actor, submitted)
     if turn is not None:
         if decision and op["kind"] == "action:" + decision["kind"]:
@@ -163,30 +141,16 @@ def committed(record, op, submitted, decision=None, passage_source=""):
 def published(record, actor, steps, op_id, excerpts, replace):
     for turn in record.get("recent_inputs", {}).get(actor, ()):
         if turn["steps"] == steps:
-            focus = turn.get("inspection")
-            from_inspection = focus and op_id and op_id in (focus["op"], focus.get("passage"))
             shown = turn.setdefault("page", [])
             if replace:
                 shown[:] = [entry for entry in shown if entry[0] != op_id]
-                if from_inspection:
-                    focus.pop("shown", None)
             for kind, words in excerpts:
-                if from_inspection and kind in {"ledger", "narration"} and words.strip():
-                    focus["shown"] = True
                 shown.append([op_id, kind, words])
                 same = [i for i, entry in enumerate(shown) if entry[1] == kind]
                 if len(same) > I["recent_inputs"]["excerpts_per_kind"]:
                     del shown[same[0]]
             return True
     return False
-
-
-def inspection_focus(turns, unshown, current):
-    """(c161) Only the preceding submission's acknowledged inspection can resolve a later reference."""
-    if not turns or (current is not None and turns[-1]["steps"] >= current):
-        return ""
-    focus = turns[-1].get("inspection") or {}
-    return focus["ref"] if focus.get("shown") and focus["op"] not in unshown and focus.get("passage") not in unshown else ""
 
 
 def recovered(record, op_id, receipt, excerpts):
@@ -252,14 +216,6 @@ def decision_of(step, place):
         # (c172) A watch or an approach can spend time and provoke a fight even when its catalog kind is look.
         choice.update(approach=approach, quarry=list(quarry or ()), **{"from": place})
         slots.update(("destination", "ability"))
-    if approach == "attentive_watch":
-        watch = step.choice
-        limit = I["recent_inputs"]["input_chars"]
-        choice["watch"] = dict(quarry=watch.quarry, until_rest=watch.until_rest,
-                               duration_source=excerpt(watch.duration_source, limit),
-                               concealment_source=excerpt(watch.concealment_source, limit))
-        if not watch.quarry:
-            choice["quarry"] = []
     for slot in sorted(slots - set(spec.unread)):
         if value := getattr(step, slot):
             choice[slot] = excerpt(value.casefold(), I["recent_inputs"]["input_chars"])
@@ -319,13 +275,6 @@ def copied(plan, history, current):
     return False
 
 
-def last_watch(history):
-    if history and history[-1].get("attempted_kind") == "look":
-        decisions = history[-1].get("decisions", [])
-        if len(decisions) == 1 and "elapsed" in decisions[0]:
-            return decisions[0].get("watch")
-
-
 def repeat_of_last(plan, history, current, check, place):
     if len(plan.actions) != 1 or plan.dropped or getattr(check, "repeat_clause", "").strip() != current.strip():
         return False
@@ -337,12 +286,7 @@ def repeat_of_last(plan, history, current, check, place):
         prior, proposed = decisions[-1], decision_of(step, place)
         if proposed is None or any(proposed.get(k) != prior.get(k) for k in {*REFERENTS, "kind", "from", "force", "mark", "approach", "quarry"}):
             return False
-        if proposed.get("approach") == "attentive_watch":
-            if proposed.get("watch") != prior.get("watch") or "elapsed" not in prior:
-                return False
-            if proposed["watch"]["duration_source"]:
-                step._repeat_minutes = prior["elapsed"]
-        elif (step.kind == "wait" and not proposed.get("approach")) or proposed.get("approach") == "shadow":
+        if (step.kind == "wait" and not proposed.get("approach")) or proposed.get("approach") == "shadow":
             if not prior.get("elapsed"):
                 return False
             step._repeat_minutes = prior["elapsed"]

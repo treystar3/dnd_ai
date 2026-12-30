@@ -14,7 +14,7 @@ from engine import actions, actor, inventory, items, objects, operation, refusal
 
 SMALL = frozenset(objects._STOP | {"leave"})
 DOWN_VERBS = ("put", "set", "lay")
-_SITE_TERMS = (frozenset(objects.O["marker_words"]["relations"]) | set(objects.O["name_joins"])
+_SITE_TERMS = (frozenset(objects.O["relation_words"]) | set(objects.O["name_joins"])
                | {"into", "onto", "inside", "outside", "underneath"}) - {"of", "from", "for", "to", "with", "without"}
 _AT_SITE = re.compile(r"\b(?:" + "|".join(re.escape(term) for term in sorted(_SITE_TERMS, key=len, reverse=True)) + r")\b", re.I)
 _EXCEPTION = re.compile(r"\b(?:except|but|not|without|keeping|other\s+than|apart\s+from|rather\s+than|instead\s+of)\b", re.I)
@@ -147,6 +147,12 @@ def words(text: str | None) -> set[str]:
             if key not in SMALL:
                 keys.add(key)
     return keys
+
+
+def head(text: str | None) -> str:
+    """(f1064) The word of a phrase that says what the thing is: "dispatch" in "the captain's dispatch for Kent"."""
+    said = re.split(r"\s(?:for|from|of|to|with|that|which|in|on)\b", (text or "").strip().lower())[0]
+    return next((w for word in reversed(re.findall(r"[a-z]+", said)) for w in words(word)), "")
 
 
 def item_ref(owner: str, store: str, place: str, it: Item, slot: str = "", *, world=None) -> Ref:

@@ -272,7 +272,6 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
     said = []                                   # (f447) the complaints so far: the same one twice running ends the tries
     phantom_sent = False                        # (f701) a passage sent back once already for a creature not here
     purse_sent = False                          # (f797) ...or for coin the purse does not show moving
-    passage_sent = False                        # (c149) evidence checks on the same draft share one ordinary retry
     stiff_sent = False                          # (f714) speech sent back once already for reading stiff
     counted: set = set()                        # (f719) what this call has added to CHECKED
     transport = False                           # (f449) whether the call itself failed (a timeout, the server), as against every answer refused
@@ -354,7 +353,6 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             messages = messages[:first] + [{"role": "user", "content": f"Your last answer was rejected: {reason} {again}"}]
             continue
 
-        passage_rows = []
         try:
             if pf:                                                              # (f793) a passage in its shape, wrapped into its contract
                 misshapen = _plain.shape_problem(raw, task)
@@ -367,6 +365,11 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             as_written = result
             if any("\\" in s for s in hygiene.prose_of(result)):           # (f837) before any check reads it: an escape never costs the passage
                 result = _mended(task, result, "escapes", lambda r: hygiene.unescape_answer(task, r))
+            unescaped = result
+            from engine import guard
+            if guard.guarded(task) and any("_" in s for s in hygiene.prose_of(result)):     # (f920) nor a word joined with an underscore
+                result = _mended(task, result, "ids",
+                                 lambda r: hygiene.unjoin_answer(task, r, f"{system}\n{request}", hygiene.field_names(schema)))
             reason = ""
             if hasattr(result, "spoken"):
                 from engine import truth
@@ -375,7 +378,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                 from engine import quirks
                 from llm.contracts import bracket_reason
                 for who, text in result.spoken():
-                    if quirks.acts_in(text):                    # (f848) a paragraph wholly in brackets is read on the page as a deed, never said
+                    if quirks.acts_in(text, spans=bool(getattr(type(result), "SPEECH", False))):                    # (f848, f913) a stage direction in brackets, whole or leading or trailing, is read on the page as a deed, never said
                         reason = f"{(who + ': ') if who else ''}{bracket_reason(type(result))}"
                         _count("bracketed", counted)
                         break
@@ -428,19 +431,13 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                     if any(hygiene.stiff_speech(text) for who, text in result.spoken() if who not in easy):
                         reason, stiff_sent = hygiene.stiff_reason(), True
                         _count("stiff", counted)
-            checks = (validation_context or {}).get("passage_check")
-            if checks:
-                from llm import passage_checks
-                passage_rows, correction = passage_checks.inspect(result, checks, attempt < retries, passage_sent, reason)
-                if correction:
-                    reason, passage_sent = correction, True
             if not reason:
-                with tagged(passage_checks=passage_rows) if passage_rows else contextlib.nullcontext():
-                    _log(task, attempt, elapsed, messages, raw, None, usage, shape=form, **earlier)
+                _log(task, attempt, elapsed, messages, raw, None, usage, shape=form, **earlier)
                 audit.record(task, attempt, elapsed, messages, raw, None, typed, config.MODEL, **earlier)
                 from engine import guard, hygiene, names
-                if as_written is not result:                             # (f837) the escapes counted on an answer taken, as dashes are
-                    hygiene.REPAIRS["backslash"] += sum(a != b for a, b in zip(hygiene.prose_of(as_written), hygiene.prose_of(result)))
+                if as_written is not unescaped:                          # (f837) the escapes counted on an answer taken, as dashes are
+                    hygiene.REPAIRS["backslash"] += sum(a != b for a, b in zip(hygiene.prose_of(as_written), hygiene.prose_of(unescaped)))
+                hygiene.count_mends("joined", unescaped, result)         # (f920) ...and the joined words, apart from a leak the screen mends ("id")
                 result = _mended(task, result, "dashes", lambda r: hygiene.undash_answer(task, r))   # (f396, f403) no dashes in the story
                 try:
                     if guard.guarded(task):                              # (f412) a name it was told, written wrong ('Zorra' for Zurra)
@@ -461,8 +458,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             from llm.contracts import BRACKETED
             if BRACKETED in reason:
                 _count("bracketed", counted)            # (f848) a contract's own refusal of a paragraph wholly in brackets
-        with tagged(passage_checks=passage_rows) if passage_rows else contextlib.nullcontext():
-            _log(task, attempt, elapsed, messages, raw, reason, usage, shape=form, **earlier)
+        _log(task, attempt, elapsed, messages, raw, reason, usage, shape=form, **earlier)
         audit.record(task, attempt, elapsed, messages, raw, reason, typed, config.MODEL, **earlier)
         _debug(f"rejected {task} (attempt {attempt + 1}): {reason[:200]}")
         if said and said[-1] == reason:         # (f447) told the same thing twice and it answered the same way: a third try is wasted time

@@ -171,10 +171,6 @@ def trim(store, minute: int) -> int:
     from engine import entities
     for kind in ("offer", "obligation"):
         for e in store.find_entities(kind=kind):
-            expires = (e.data.get("terms") or {}).get("expires") if e.data.get("family") == "shop_quote" else None
-            if e.state == "offered" and expires is not None and minute - expires > keep:
-                # (c182) Keep expired terms for a returning buyer only within the existing history window.
-                close(store, e, "withdrawn", "day_over", expires, remember=False)
             if entities.final(e) and minute - e.since > keep:
                 store.delete_entity(e.ref)
                 gone += 1
@@ -210,11 +206,6 @@ def closed_since(store, minute: int) -> list[dict]:
 def problems() -> list[str]:
     from engine import entities
     bad = []
-    for name, kind in (("agreement_offer", "offer"), ("agreement", "obligation")):
-        spec = (rules().get("families") or {}).get(name) or {}
-        cap = spec.get("open_cap")
-        if spec.get("kind") != kind or type(cap) is not int or cap < 1:
-            bad.append(f"obligations.yaml {name}: requires a {kind} with a positive open_cap")
     for name, spec in (rules().get("families") or {}).items():
         kind = spec.get("kind")
         if kind not in entities.L:

@@ -8,18 +8,18 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, ".")
 
 import simlib
-from engine import inventory
 from ui import console
 
 simlib.install(simlib.Stub("warrior", 3))
-inventory.RULES["bind_shop_clicks"] = True
 game = simlib.campaign("market_customer_c131_test", seed=7, minutes=0, location="parth")
 pages = []
 console.put("panel", lambda name, data: pages.append(data) is None if name == "shop" else False)
 
 
 def row(kind):
-    return next(item for seller in pages[-1]["sellers"] for item in seller["wares"] if item["kind"] == kind)
+    """The first row of that kind on the pane, with the command its Buy button sends."""
+    seller, item = next((s, w) for s in pages[-1]["sellers"] for w in s["wares"] if w["kind"] == kind)
+    return {**item, "buy": f"#shopbuy {kind} {seller['id']} {item['key']} {item['price']}"}
 
 
 def saved(who):
@@ -44,15 +44,6 @@ def exercise():
     scene.play("#shop")
     assert game.store.player_text("vessa") is None, "renamed primary customer must keep the established row"
     primary_text = game.store.player_text()
-    unknown = second.model_copy(deep=True)
-    unknown.character.id = "unregistered"
-    scene.player = unknown
-    revision = game.store.revision()
-    for cmd in ("#shop", row("ware")["buy_command"]):
-        with patch.object(game.store, "commit_operation", side_effect=AssertionError("unknown customer started a command")):
-            assert scene.play(cmd) and scene.stood is False
-    assert game.store.revision() == revision and scene.acting == "unregistered"
-    assert game.store.player_text() == primary_text and game.store.player_text("unregistered") is None
     with game.store.character_rows("second") as present, ThreadPoolExecutor(max_workers=1) as pool:
         assert present and game.store.load_player().character.id == "second"
         assert pool.submit(game.store.load_player).result().character.id == first.character.id
@@ -60,10 +51,6 @@ def exercise():
     scene.play("#shop")
     assert game.store.player_text() == primary_text, "viewing the shop as the second customer replaced the primary row"
     gear = row("stock")
-    before = game.store.player_text("second")
-    people = {person.id: person for person in scene.present}
-    assert not scene.buy_selection("second", gear["buy_command"].split(), people), "a button settled outside its command"
-    assert game.store.player_text() == primary_text and game.store.player_text("second") == before
     opening_purse = second.character.coins
     original_pack = list(second.character.inventory)
     before = game.store.player_text("second")
@@ -78,7 +65,7 @@ def exercise():
         return result
 
     with patch.object(game.store, "commit_operation", fail_after_write):
-        scene.play(gear["buy_command"])
+        scene.play(gear["buy"])
     assert tentative == [(primary_text, opening_purse - gear["price"])]
     assert scene.stood is False and scene.acting == "second" and scene.player_of("second").character.coins == opening_purse
     assert game.store.player_text() == primary_text and game.store.player_text("second") == before
@@ -86,7 +73,7 @@ def exercise():
 
     scene.play("#wares")
     gear = row("stock")
-    scene.play(gear["buy_command"])
+    scene.play(gear["buy"])
     customer = saved("second")
     assert scene.stood and game.store.player_text() == primary_text
     assert customer["coins"] == opening_purse - gear["price"] and len(customer["inventory"]) == len(original_pack) + 1
@@ -104,7 +91,7 @@ def exercise():
     scene.restore(scene.player_of(scene.acting).location)
     scene.play("#shop")
     ware = row("ware")
-    scene.play(ware["buy_command"])
+    scene.play(ware["buy"])
     assert scene.stood and saved("second")["coins"] == following["coins"] - ware["price"]
     assert game.store.player_text() == primary_text
     assert sorted(p.character.id for p in game.store.characters()) == ["second", "vessa"]

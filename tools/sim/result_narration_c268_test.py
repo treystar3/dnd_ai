@@ -7,7 +7,6 @@ sys.path.insert(0, str(Path.cwd()))
 import simlib
 from core.interrupts import Interrupt
 from engine import failures, ledger, operation, outcome_prose, purse, voice_rules
-from scenes import trade_narration
 from ui import console
 
 RECEIPT = "Seven copper received."
@@ -54,23 +53,6 @@ def fallbacks(ws):
           and new.get("told") and not seen.get("told"))
     ledger.begin()
     check("a rowless operation keeps its plain stand-in", ws.stood_standin(ws.rng)[0] in failures.F["stood_any"])
-    trade = trade_narration.ActionOutcome("Terms settled.", public="Terms settled.")
-    extra = {"kind": "gained", "facts": {"what": "button"}}
-    text = trade_narration.receipt_with_rows(trade, [seen, extra], ws.rng)
-    check("a purchase fallback only adds another outcome if its receipt still needs to be shown",
-          "button" in text and "spool" not in text.lower() and extra.get("told") and not seen.get("told"))
-    refusal = {"kind": "refused", "why": "the shutter stayed closed", "shown": "The shutter stayed closed.",
-               "say": "The player could not open the shutter.", "carry": True, "of": ws.acting}
-    text = trade_narration.receipt_with_rows(trade, [refusal], ws.rng)
-    check("a trade fallback does not repeat another action's shown refusal or spend its narrator fact",
-          text == trade.public and not refusal.get("told"))
-    offer = trade_narration.ActionOutcome("Purchase settled.", public="Purchase settled.", kind="purchase",
-                                         seller="Mara", item="cord", amounts=(7,), stock_ids=("cord_id",))
-    paid = {"kind": "paid", "amount": 7, "say": "The player paid Mara for the cord.", "shown": RECEIPT}
-    ordinary = {"kind": "gained", "item": "cord_id"}
-    trade_narration.receipt_with_rows(offer, [paid, ordinary], ws.rng)
-    check("a trade receipt covers legacy stock rows but cannot discharge an explicit B2 narrator fact",
-          ordinary.get("told") and not paid.get("told"))
     with ws.operation("test", "Inspect the facts") as op:
         shown = ledger.add("gained", {"what": "spool"}, of=ws.acting, shown="Spool collected.", passage_only=True)
         operation.transfer(ws.acting, "in", "spool", shown)

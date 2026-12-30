@@ -31,6 +31,12 @@ def run():
         assert "left oak chest" in found and "right oak chest" not in found
         assert any("elm bow" in label for label in found)
         assert "secret" not in str(found).lower() and "enchanter" not in str(found)
+        place.locks.append({**right, "id": "namesake", "name": "left oak chest"})
+        ws.store.save_place(place)
+        ws.field_detect_magic(None, None, "")                     # (f1052) the one sensed is one they have been told of, and no other of its name
+        assert [locks.known(l, who) for l in ws.place_state().locks] == [False, True, False]
+        place = ws.store.load_place(person.location)
+        place.locks.pop()
         place.locks[1]["state"] = "open"
         place.ground = []
         ws.store.save_place(place)

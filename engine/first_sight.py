@@ -1,12 +1,13 @@
 """(f1035) The end of a finished walk (scenes/road_actions.py finish_journey) at a town or in open country the character has not stood in
 before, told so the player can picture the place (data/rules/voice.yaml first_sight). No other way of coming to a place is told by it.
-Behind a switch: off, the arrival is asked for as it was before (engine/arrival_people.py LEGACY)."""
+Behind a switch: off, the arrival is asked for as it was before (PLAIN)."""
 from __future__ import annotations
 
 import re
 
 from engine import voice_rules
 
+PLAIN = "Give the place and one person doing one thing; the rest waits until they look."
 TOWNS = ("city", "town", "village")
 TEXTS = {"first": "place", "inside": "place", "build": "", "town": "", "open": "", "person": "who"}      # and the one name each is given
 _DASH = re.compile("[\u2012-\u2015]")

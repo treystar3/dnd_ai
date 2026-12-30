@@ -400,13 +400,14 @@ def print(*args, sep: str = " ", end: str = "\n", flush: bool = False) -> None:
 @_out
 def say(text: str = "", speaker: str = "", gesture: str = "", more: tuple = (), named: bool | None = None) -> None:
     """Speech under the speaker's name. A paragraph wrapped in parentheses is what they do, not what they say: it is shown as such
-    between the spoken parts (f277), in the card's brackets (f1051). (f848) `gesture` (its words) and the (gesture, words) beats in `more` are framed by the door."""
+    between the spoken parts (f277), in the card's brackets (f1051), and (f913) so is a bracketed span that opens or closes a spoken one. (f913)
+    What they say stands in quotation marks, as a townsperson's does.    (f848) `gesture` (its words) and the (gesture, words) beats in `more` are framed by the door."""
     from engine import quirks
-    paras = [(p.strip(), quirks.acted(p.strip())) for p in text.strip().split("\n") if p.strip()]
-    if paras and all(done for _, done in paras):
-        _prose("\n".join(quirks.acted_words(p) for p, _ in paras))
+    parts = quirks.shown_lines(text, speaker)
+    if parts and all(what == "narration" for what, _ in parts):
+        _prose("\n".join(words for _, words in parts))
     else:
-        _card(speaker, [(f"({quirks.acted_words(p)})" if done else p, done) for p, done in paras])
+        _card(speaker, [(f"({words})", True) if what == "narration" else (words if words[0] in '"\u201c' else f'"{words}"', False) for what, words in parts])
 
 
 def _prose(text: str) -> None:
@@ -933,40 +934,6 @@ def key_item_rows(c) -> list[dict]:
         src = (f"from {k.source}, day {k.day}" if k.source else "") + (f" · for {k.for_whom}" if k.for_whom else "")
         out.append({"name": k.name, "detail": k.description, "kind": "quest" if k.kind == "quest" else "key", "source": src.strip(" ·")})
     return out
-
-
-def inventory_snapshot(c, carried):
-    """(c190) Freeze only the public inventory output, so a retry or later transfer cannot change this receipt."""
-    class Snapshot(Channel):
-        def __init__(self):
-            self.parts = []
-            self.data = {}
-
-        def write(self, text, end="\n"):
-            self.parts.extend((text, end))
-
-        def panel(self, name, data):
-            self.data = data
-            return False
-
-    snapshot = Snapshot()
-    snapshot.width = width()
-    with use(snapshot):
-        show_inventory(c, carried)
-    snapshot.data["equipped"] = [dict(slot=slot.replace("_", " "), name=items.display_name(item))
-                                 for slot, item in c.equipment.items()]
-    return snapshot.data, "".join(snapshot.parts)
-
-
-@_out
-def inventory_observation(view, terminal):
-    with scope("#inventory"):
-        if panel("inventory", view):
-            entries = [row["name"] + (f" ×{row['qty']}" if row.get("qty", 1) > 1 else "")
-                       for key in ("items", "keys", "carried", "equipped") for row in view[key]]
-            return "\n".join(["INVENTORY", *entries])
-        print(terminal, end="")
-        return terminal if not isinstance(channel(), Unattached) else ""
 
 
 @_out

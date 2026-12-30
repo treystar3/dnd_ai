@@ -54,21 +54,15 @@ class Operation:
     unsaid: bool = False            # (f824) its talk said nothing aloud (the line was all deed); not saved
     result_note: str = ""           # (c138) Only explicit game results can follow this actor to another screen.
     result_facts: dict = field(default_factory=dict)
-    support_note: str = ""          # (c199) Match a physical assessment to the actual note released for this actor.
     settled: bool = False           # (f824) its step's hands laid on someone were judged by the law, once a step; not saved
 
     submitted: str = ""             # (c160) A clarification can resume earlier text. Keep the new answer for this character's history.
     pack_row_current: bool = True   # (c273) An earlier save inside this step cannot validate an obsolete packing list.
     decision: dict | None = None    # (c160) The acting character's material choice is evidence only if this operation commits.
-    inspection_ref: str = ""        # (c161) The inspection's owner identifies the subject of its public result.
-    passage_source: str = ""        # (c161) A queued passage can be published by an operation of its own.
-    observation_marker: tuple[int, str] | None = None
     deed: dict | None = None
     deed_effect: str = ""
     deed_plan: list = field(default_factory=list)
     deed_outcomes: list = field(default_factory=list)
-    purchase: dict | None = None
-    purchase_authority: dict | None = None
     relief: dict = field(default_factory=dict, repr=False)  # (c210) relief checks given to this attempt, (actor, condition, words) -> verdict; not saved
     earlier: list = field(default_factory=list)     # (f875) ids of carried facts the passage it showed told; not saved
     first_next: bool = False                       # (c268) only a declared ledger receipt precedes a pending passage
@@ -85,13 +79,9 @@ class Operation:
         from engine import deed_history
         return {"id": self.id, "kind": self.kind, "steps": self.steps, "index": self.index, "text": self.text, "rows": list(self.rows),
                 **({"deed": deed_history.receipt(self)} if self.deed else {}),
-                **({"purchase": self.purchase} if self.purchase else {}),
-                **({"purchase_authority": self.purchase_authority} if self.purchase_authority else {}),
-                **({"shared_support": self.result_facts["shared_support"]} if self.result_facts.get("shared_support") else {}),
-                **({"support_note": self.support_note} if self.support_note else {}),
                 **({"deed_plan": self.deed_plan} if self.deed_plan else {}),
                 **({"deed_outcomes": self.deed_outcomes} if self.deed_outcomes else {}),
-                "actor": self.actor, **({"inspection_ref": self.inspection_ref} if self.inspection_ref else {})}
+                "actor": self.actor}
 
     def presentation(self) -> list:
         """(f467) What it holds, as the calls the next load can make again through the installed bindings (scenes/world.py

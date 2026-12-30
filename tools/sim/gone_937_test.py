@@ -76,9 +76,79 @@ GONE_FILES: list[str] = [      # (f962) the action-contract pilot (c208, c209)
     "tools/sim/folio_seal_c200_test.py", "tools/sim/support_authority_c199_test.py", "tools/sim/support_axis_c199_test.py",
     "tools/sim/support_axis_reader_c199_test.py", "tools/sim/support_reader_c199_test.py", "tools/sim/support_scope_c199_test.py",
     "tools/sim/support_terms_c199_test.py", "tools/sim/unfamiliar_support_c199_test.py", "tools/support_inference_trial.py",
+    # (f1050) the shared road and the support acts (c198, and the c199 test that was kept for them)
+    "data/rules/shared_support.yaml", "data/rules/support_actions.yaml", "engine/shared_support.py", "scenes/shared_road.py",
+    "scenes/support_actions.py", "tools/sim/shared_actor_c198_test.py", "tools/sim/shared_consequence_c198_test.py",
+    "tools/sim/shared_road_c198_test.py", "tools/sim/support_declaration_c198_test.py",
+    "tools/sim/support_publication_c199_test.py",
+    # (f1085) the journey trials and the passage opened by a ruling (c183), and the route policy only they read (c186)
+    "engine/registered_opening.py", "scenes/journey_sequence.py", "scenes/local_journey.py", "scenes/route_policy.py",
+    "scenes/scoped_journey.py", "scenes/spoken_destination.py", "tools/sim/consequential_authority_c183_test.py",
+    "tools/sim/local_journey_authority_c183_test.py", "tools/sim/registered_opening_c183_test.py",
+    "tools/sim/route_policy_c186_test.py", "tools/sim/scoped_journeys_c183_test.py", "tools/sim/spoken_destination_c183_test.py",
+    # (f963) research tools the game never calls (c124, c165 to c167, c192, c193, c203)
+    "tools/evidence_comparison.py", "tools/page_helper.py", "tools/reader_eval.py", "tools/reader_run.py", "tools/reader_train.py",
+    "tools/transfer_shadow.py", "tools/sim/prebuild/first_domino_c124_test.py", "tools/sim/bound_citations_c167_test.py",
+    "tools/sim/displayed_evidence_c203_test.py", "tools/sim/page_helper_c165_test.py", "tools/sim/reader_artifacts_c193_test.py",
+    "tools/sim/reader_eval_c192_test.py", "tools/sim/reader_run_c192_test.py", "tools/sim/reader_targets_c193_test.py",
+    "tools/sim/reader_train_c192_test.py", "tools/sim/transfer_shadow_c166_test.py", "tools/sim/fixtures/reader_cases_c192.json",
+    # (f1086) the market trials (c128 to c132, c148, c176, c182, c185, c186, c188, c194 to c197) and the readers only they called
+    "engine/purchase_writes.py", "engine/typed_trade.py", "llm/choice_reader.py", "llm/contrast_reader.py",
+    "llm/invoice_reader.py", "llm/outcome_reader.py", "llm/preview_reader.py", "llm/route_policy_reader.py",
+    "scenes/checkout_choice.py", "scenes/checkout_tender.py", "scenes/counter_occurrence.py", "scenes/inference_frame.py",
+    "scenes/inference_trial.py", "scenes/journey_motion.py", "scenes/purchase_declaration.py", "scenes/purchase_proposal.py",
+    "scenes/purchase_reference.py", "scenes/purchase_terms.py", "scenes/seller_product.py", "scenes/trade_narration.py",
+    "scenes/typed_market.py", "scenes/work_barter.py", "tools/action_inference.py", "tools/checkout_recovery.py",
+    "tools/outcome_adapter.py", "tools/posted_checkout.py", "tools/turn_evidence_pack.py",
+    "tools/sim/action_inference_c185_test.py", "tools/sim/checkout_choice_c182_test.py",
+    "tools/sim/checkout_recovery_c186_test.py", "tools/sim/checkout_tender_c182_test.py", "tools/sim/choice_reader_c186_test.py",
+    "tools/sim/contrast_reader_c186_test.py", "tools/sim/counter_occurrence_c182_test.py", "tools/sim/custody_topic_c182_test.py",
+    "tools/sim/displayed_price_c195_test.py", "tools/sim/fallback_wait_c196_test.py", "tools/sim/inference_evidence_c185_test.py",
+    "tools/sim/inference_frame_c186_test.py", "tools/sim/inference_isolation_c186_test.py",
+    "tools/sim/inference_objects_c186_test.py", "tools/sim/invoice_concession_c186_test.py",
+    "tools/sim/invoice_reader_c186_test.py", "tools/sim/journey_motion_c183_test.py", "tools/sim/listed_price_c194_test.py",
+    "tools/sim/market_click_c131_test.py", "tools/sim/market_deeds_c176_test.py", "tools/sim/market_language_c129_test.py",
+    "tools/sim/market_outgoing_c132_test.py", "tools/sim/market_refresh_c131_test.py", "tools/sim/market_selection_c182_test.py",
+    "tools/sim/market_telling_c182_test.py", "tools/sim/market_turn_c132_test.py", "tools/sim/outcome_adapter_c186_test.py",
+    "tools/sim/outcome_passage_c132_test.py", "tools/sim/outcome_reader_c186_test.py", "tools/sim/payment_purpose_c182_test.py",
+    "tools/sim/payment_routing_c182_test.py", "tools/sim/posted_checkout_c186_test.py", "tools/sim/preview_reader_c186_test.py",
+    "tools/sim/purchase_authority_c182_test.py", "tools/sim/purchase_dispatch_c182_test.py",
+    "tools/sim/purchase_handoff_c197_test.py", "tools/sim/purchase_pane_c182_test.py", "tools/sim/purchase_quote_c182_test.py",
+    "tools/sim/purchase_writes_c182_test.py", "tools/sim/reopened_checkout_c185_test.py",
+    "tools/sim/seller_arithmetic_c182_test.py", "tools/sim/seller_knowledge_c188_test.py",
+    "tools/sim/seller_product_fact_c188_test.py", "tools/sim/seller_publication_c182_test.py",
+    "tools/sim/seller_purpose_c182_test.py", "tools/sim/stay_outcome_c148_test.py", "tools/sim/trade_funds_c128_test.py",
+    "tools/sim/trade_narration_c132_test.py", "tools/sim/trade_publication_c128_test.py",
+    "tools/sim/turn_evidence_pack_c153_test.py", "tools/sim/typed_trade_c132_test.py", "tools/sim/work_barter_c130_test.py",
+    "tools/sim/work_consent_c147_test.py",
+    # (f1150) the investigation: a witness told of an inspected thing, a private record, and the inspection's own reader
+    "scenes/investigation.py", "scenes/material_declaration.py", "scenes/physical_request.py", "scenes/witness_confidence.py",
+    "scenes/witness_publication.py", "tools/investigation_start.py", "tools/sim/bystander_witness_c158_test.py",
+    "tools/sim/confidence_start_c158_test.py", "tools/sim/feature_observation_c157_test.py",
+    "tools/sim/grounded_inspection_c161_test.py", "tools/sim/inspection_focus_c161_test.py",
+    "tools/sim/inspection_routing_c161_test.py", "tools/sim/interview_evidence_c157_test.py",
+    "tools/sim/interview_play_c157_test.py", "tools/sim/investigation_start_c157_test.py",
+    "tools/sim/keeper_account_c164_test.py", "tools/sim/material_inspection_c162_test.py",
+    "tools/sim/physical_turn_account_c164_test.py", "tools/sim/private_record_c158_test.py",
+    "tools/sim/prose_materiality_c163_test.py", "tools/sim/record_denial_c158_test.py",
+    "tools/sim/record_exterior_c158_test.py", "tools/sim/record_referent_c158_test.py",
+    "tools/sim/witness_address_c158_test.py", "tools/sim/witness_page_play_c158_test.py",
+    "tools/sim/witness_publication_c158_test.py", "tools/sim/witness_ruling_c158_test.py",
     # (f1059) what filled the slots of Maren's old lines, and the tests of her old script
     "engine/slots.py", "data/rules/slots.yaml", "tools/sim/slots_836_test.py", "tools/sim/mentor_voice_test.py",
     "tools/sim/mercy_first_hunt_c114_test.py",
+    # (f1151) the small switched-off trials (c125, c126, c149 to c152, c187, c189, c190)
+    "engine/arrival_people.py", "engine/improv_material.py", "engine/journey_clock.py", "engine/markers.py",
+    "engine/observation_answers.py", "engine/trail_writer.py", "llm/observation_reading.py", "llm/passage_checks.py",
+    "scenes/pack_observation.py", "tools/sim/arrival_people_c150_test.py", "tools/sim/attentive_time_c126_test.py",
+    "tools/sim/deed_c126_test.py", "tools/sim/improv_material_c187_test.py",
+    "tools/sim/journey_clock_c152_test.py", "tools/sim/marker_authority_c151_test.py",
+    "tools/sim/observation_answers_c125_test.py", "tools/sim/observation_camp_c125_test.py",
+    "tools/sim/observation_reader_c125_test.py", "tools/sim/observation_wait_c125_test.py", "tools/sim/owned_act_c187_test.py",
+    "tools/sim/pack_observation_c190_test.py", "tools/sim/perception_subject_c189_test.py",
+    "tools/sim/placed_marker_c151_test.py", "tools/sim/trail_evidence_c126_test.py", "tools/sim/trail_maker_c126_test.py",
+    "tools/sim/trail_writer_c126_test.py", "tools/sim/trail_writer_prepared_c126_test.py", "tools/sim/watch_audit_c126_test.py",
+    "tools/sim/watch_questions_c126_test.py",
 ]
 # a cut appends each config switch name (as config.py names it) or data/ rule key it removed
 GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY",      # (f962)
@@ -87,7 +157,15 @@ GONE_SWITCHES: list[str] = ["ACTION_CONTRACT_PILOT", "ACTION_CONTRACT_DISCOVERY"
                             "COMPOUND_ROUTING",      # (f1028)
                             "LODGING_AGREEMENTS", "SPOKEN_COMMITMENTS",      # (f1030)
                             "DECLARATION_READING", "SUPPORT_READING",      # (f1049)
-                            "FREE_MENTOR"]      # (f1059)
+                            "FREE_MENTOR",      # (f1059)
+                            "SHARED_CONSEQUENCES",      # (f1050)
+                            "LOCAL_JOURNEY_AUTHORITY", "SCOPED_JOURNEYS", "SPOKEN_DESTINATIONS", "RESOLVED_JOURNEY_SEQUENCE",
+                            "REGISTERED_OPENING",      # (f1085)
+                            "BIND_TYPED_TRADES", "BIND_SHOP_CLICKS", "VERIFY_PURCHASE_AUTHORITY", "SELLER_PRODUCT_FACTS",
+                            "CHECKOUT_CHOICE_SHADOW",      # (f1086)
+                            "INVESTIGATION_EVIDENCE", "OBSERVATION_PAGE_TRIAL",      # (f1150)
+                            "PACK_OBSERVATION", "PERCEPTION_SUBJECT_AUTHORITY", "OWNED_ACT_AUTHORITY", "OWNED_ACT_SEMANTIC",      # (f1151)
+                            "IMPROVISED_EFFECT_CHOICES"]      # (f1174)
 # a cut appends each saved key (kv key, record field) the removed code wrote
 GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the refusal reads it
     "action_contract", "action_program", "action_steps", "contract_pages", "contract_status", "contract_pilot",
@@ -109,13 +187,41 @@ GONE_KEYS: list[str] = [       # (f962) action_contract_version is left out: the
     # (f1049) the two trials' saved questions, step mark, page note, audit trace and fixtures
     "declaration_actor", "support_actor", "_declaration_choice", "declaration_note", "support_read", "ferry_order", "folio_material",
     "closure_fixture",
+    # (f1050) the support's rows, its step mark, page note and page line, and the strict player rows it switched on
+    "shared_support", "support_bank", "_support_choice", "support_note", "support_result", "versioned_actor_rows", "_shared_actor_rows",
+    # (f1085) the journeys' step marks, what a finished wait and a choice to stay kept, and an opened passage's old words
+    "_route_guard", "_settle_alternative", "_sequence_interval", "_route_question", "_local_route_authority", "_local_route_source",
+    "_local_route_blocked", "waited_minutes", "route_decision", "initial_description",
+    # (f1086) the market trials' saved question, quote, bargain and proof of a payment, and their step marks
+    "shop_scope", "purchase_choice", "payment_focus", "purchase_authority", "speech_hash", "payment_reference", "quote_ref", "offer_ref",
+    "buy_command", "declined_work", "saved_payment", "purchase_expected", "purchase_route", "last_price_answer",
+    "seller_publication", "read_trade_passage", "barter_receipts", "_shop_offers", "_material_guard", "_work_bargain",
+    "_counter_occurrence", "_confirmed_purchase", "_confirmed_offer_ref", "_confirmed_fee", "_purchase_declaration",
+    "_market_deed", "_market_question",
+    # (f1150) the investigation's saved questions, what it kept on a part, in the talk and in the telling, and its step marks
+    "material_actor", "inspection_actor", "witness_actor", "witness_words", "interview_contact", "record_access", "confidence_source",
+    "private_account", "account_by", "conversation_origin", "keeper_reply", "keeper_journal", "inspection_ref", "inspection_source",
+    "physical_publication", "_private_delivery", "_presented_observation", "_witness_question", "_witness_listening",
+    "_witness_cited_sources", "_focused_inspection",
     # (f1059) Maren's own model tasks and her contracts; mentor_in, mentor_line and mentor_saved are left out: an older fight's row is read
     "mentor_chat", "mentor_speech", "mentor_voice", "MentorReply", "MentorLines", "MentorSpeech",
+    # (f1151) the small trials' marks on a step and what their rows and saves held
+    "_pack_viewer", "_unconfirmed_placement", "inventory_observation", "inventory_inspection", "observation_display", "passage_check",
+    "wait_row", "wait_shown", "wait_tokens", "trail_evidence", "trail_questions", "trail_find", "follow_trail",
+    "duration_source", "concealment_source", "until_rest", "owned_instrument", "owned_target",
+    # (f1174) a recording's stamp; the saved question's own mark is left out: it is read to be let go, and for whose it is
+    "improvised_effect_choices",
+    # (f1175) the settings and words of the removed trials in data/
+    "observation_answers", "observation_speech", "wait_receipt", "marker_relations", "marker_text", "marker_words", "arrival_visits",
+    "journey_clock", "position_passage", "unclear_words", "distant_words",
 ]
 # tools/sim test paths that write an old key on purpose (a stale-save test)
 ALLOWED_STALE_WRITERS: list[str] = ["tools/sim/stale_question_936_test.py", "tools/sim/placement_save_984_test.py",
                                     "tools/sim/deed_save_985_test.py", "tools/sim/agreement_save_1030_test.py",
-                                    "tools/sim/declaration_save_1049_test.py"]
+                                    "tools/sim/declaration_save_1049_test.py", "tools/sim/road_save_1050_test.py",
+                                    "tools/sim/journey_save_1085_test.py", "tools/sim/market_save_1086_test.py",
+                                    "tools/sim/investigation_save_1150_test.py",
+                                    "tools/sim/small_trials_save_1151_test.py"]
 
 # (f937) The one place of exclusions, from every scan below (the test itself is excluded too); each is history, not live code.
 EXCLUDED_PREFIXES = {
@@ -181,14 +287,13 @@ def scan_modules(modules: list[str], sources: dict[str, str]) -> list[str]:
         if not f.endswith(".py"):
             continue
         for m, pat in pats.items():
-            if pat.search(text):
+            if m in text and pat.search(text):      # (f963) the plain look first: the list grows with each cut
                 hits.append(f"{f} names the module {m}")
         tree = parse(text)
         if tree is None:
             continue
         pkg = f.split("/")[:-1]
         for n in ast.walk(tree):
-            names = []
             if isinstance(n, ast.Import):
                 names = [a.name for a in n.names]
             elif isinstance(n, ast.ImportFrom):
@@ -197,6 +302,8 @@ def scan_modules(modules: list[str], sources: dict[str, str]) -> list[str]:
                     up = pkg[:len(pkg) - (n.level - 1)] if n.level - 1 <= len(pkg) else []
                     base = ".".join(up + ([base] if base else []))
                 names = [base] + [f"{base}.{a.name}" if base else a.name for a in n.names]
+            else:
+                continue
             for m in modules:
                 stem = m.rsplit(".", 1)[-1]
                 bare = m == f"tools.{stem}" or m == f"tools.sim.{stem}"       # (f937) a script in tools/ is imported by its bare name
@@ -230,7 +337,7 @@ def scan_switches(names: list[str], texts: dict[str, str]) -> list[str]:
     for s in names:
         for spelling, pat in switch_pats(s).items():
             for f, text in texts.items():
-                if pat.search(text):
+                if spelling in text and pat.search(text):
                     hits.append(f"{s} ({spelling}) in {f}")
     return hits
 
@@ -249,7 +356,7 @@ def scan_keys(keys: list[str], texts: dict[str, str], allowed: list[str]) -> lis
             for n in ast.walk(tree):
                 if isinstance(n, ast.Constant) and isinstance(n.value, str):
                     for k, pat in pats.items():
-                        if pat.search(n.value):
+                        if k in n.value and pat.search(n.value):
                             hits.append(f"'{k}' in a string at {f}:{n.lineno}")
                 elif isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and n.target.id in kset:
                     hits.append(f"'{n.target.id}' as a declared field at {f}:{n.lineno}")

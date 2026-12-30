@@ -27,23 +27,15 @@ def doing(need):
 
 
 def held_doings(ws, actor_id, place):
-    """(c210) The holder of every pending road need at `place`, with the need as their doing: a fact of the person, so shared by every
-    character who sees them. `actor_id`'s own record is the live one and always wins; the others' are as saved, read only on shared
-    travel."""
+    """(c210) The holder of the acting character's pending road need at `place`, with the need as their doing."""
     if not roads.is_stop(ws.world, place):
         return {}
-    states = {actor_id: ws.player_of(actor_id)}
-    from scenes import shared_road
-    if shared_road.active(ws):
-        for state in ws.store.characters():
-            states.setdefault(state.character.id, state)
-    out = {}
-    for state in states.values():
-        road = state.road or {}
-        aid = road.get("aid") or {}
-        if aid and road.get("id") == place and state.location == place and not aid.get("helped"):
-            out[aid["who"]] = doing(aid["need"])
-    return out
+    state = ws.player_of(actor_id)
+    road = state.road or {}
+    aid = road.get("aid") or {}
+    if aid and road.get("id") == place and state.location == place and not aid.get("helped"):
+        return {aid["who"]: doing(aid["need"])}
+    return {}
 
 
 def hold_doing(ws, actor_id, npc, aid):
@@ -93,7 +85,7 @@ def holder_label(ws, actor_id, option):
 def native_effect_fits(ws, actor_id, targets, ruling):
     """An inverse-only feature change needs a live state on the chosen feature to undo."""
     from engine import act, features
-    if ruling.needs or ruling.place_effect or not ruling.changes:
+    if ruling.needs or not ruling.changes:
         return True
     for change in ruling.changes:
         target = targets.get(change.target)

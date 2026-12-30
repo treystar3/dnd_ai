@@ -23,6 +23,13 @@ class QuestSiteActions:
             return data, arc, node
         return None
 
+    def site_bodies(self, actor_id) -> list[str]:
+        """(f1052) The bodies at this character's quest sites where they stand, in words: there from the arrival's note on, the clue won or not."""
+        me = self.player_of(actor_id)
+        arc = self.owned_arc(actor_id, self.arc_data()) if any(q.get("arc") for q in me.quests) else None
+        return [f"a body (dead), at {self.site_landmark(arc)}" for n in (arc or {}).get("nodes", ())
+                if n["place"] == me.location and n["status"] in ("known", "active", "done") and arcs.site_body(self.store.meta.seed, arc, n)]
+
     @staticmethod
     def site_landmark(arc):
         return arcs.TEMPLATES[arc["template"]]["site_landmark"]

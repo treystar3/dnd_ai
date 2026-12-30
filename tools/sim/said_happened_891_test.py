@@ -201,16 +201,14 @@ LISTED = {
         ("builder", "gained"),
     ("scenes/inventory_actions.py", "InventoryActions.to_pack", "ledger.add", "left", "left_lying_fact(leftover, where)"):
         ("builder", "left"),
+    ("scenes/inventory_actions.py", "InventoryActions.on_give", "ledger.add", "given", "reply_rules.R['owed']['delivered'].format(name=npc.label(self.acting), item=key.name)"):
+        ("data", [("data/rules/reply.yaml", "owed", "delivered")]),
     ("scenes/combat_scene.py", "CombatScene.name_finds", "r['say']", "", "fact"):
         ("builder", "renamed"),
     ("scenes/shop_actions.py", "ShopActions.propose_sale", "ledger.add", "not_done", "fact"):
         ("data", [("data/rules/deal.yaml", "proposal_fact")]),
     ("scenes/shop_actions.py", "ShopActions.lapse_deal", "ledger.add", "not_done", "DEAL['lapse_fact'].format(Buyer=cap_first(label), buyer=label, goods=goods)"):
         ("data", [("data/rules/deal.yaml", "lapse_fact")]),
-    ("engine/world_improv.py", "answer_effect", "ledger.add", "changed", "' '.join(said)"):
-        ("builder", "improv"),
-    ("engine/markers.py", "place_marker", "ledger.add", "left", "say"):
-        ("data", [("data/rules/objects.yaml", "marker_text", "placed")]),
     ("scenes/field_actions.py", "FieldActionsBase.cross_chalk_door", "ledger.add", "moved", "said"):
         ("data", [("data/rules/features.yaml", "chalk_door", "through")]),
     ("scenes/mentor_actions.py", "MentorActions.mentor_comes_over", "self.bring_over", "", "M['meeting']['arrived']"):
@@ -463,7 +461,7 @@ def play(text, plan):
     c0 = len(CALLS)
     ws.play(text)
     stub.plan = None
-    told = [u for t, u in CALLS[c0:] if t in ("Narration", "TradePassage", "NarrationWithGesture")]
+    told = [u for t, u in CALLS[c0:] if t in ("Narration", "NarrationWithGesture")]
     return told, list(ledger.last())
 
 

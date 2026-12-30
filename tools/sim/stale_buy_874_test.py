@@ -1,6 +1,6 @@
 """(f874) A stale Buy click is refused (docs/design/75, f874). The pane is driven as a player drives it: a row read from
 shop_data()["sellers"][...]["wares"], its five words "#shopbuy <kind> <seller id> <key> <price>" played through the command path,
-and the next row read from the pane the click drew again. With c131's switches off (data/rules/inventory.yaml, as shipped), a Buy
+and the next row read from the pane the click drew again. A Buy
 click carries the price its row showed; the purchase goes ahead at that price or not at all (owner, 2026-12-06: refuse any change;
 old four-word Buy commands are refused, as for Sell).
 Every refusal: "That is no longer on offer." said once, the purse, the pack, the seller's stock and the save as they were, no
@@ -11,8 +11,7 @@ won by a song) is bought free and announced as before, a paid room at its price;
 used (refused, then the redrawn row buys); the stock piece dearer after another click spends the barter (refused, then the
 redrawn row buys); a paid room's row after a song wins the night free (refused, and no free night announced); four words, for a
 ware and for stock; letters, a sign or a superscript digit for the price; six words (each refused, then the row's five words buy).
-Doc 45 rule 8: buy_selection for a second character who is not the acting one is refused, nothing moved. c131 switched on: its
-offer command buys as before, and a five-word command is none of its offers.
+Doc 45 rule 8: buy_selection for a second character who is not the acting one is refused, nothing moved.
 Run: python tools/sim/stale_buy_874_test.py"""
 import os
 import sys
@@ -303,25 +302,6 @@ try:
               and (g.store.player_text(), g.store.player_text("vessa")) == texts)
     del w.player_of
 finally:
-    g.close()
-
-# ---- pinned: c131's switch on: its offer command buys at the row's price, as before; a five-word command is none of its offers
-g, w, shown, panels = scene()
-inv.RULES["bind_shop_clicks"] = True
-try:
-    name = "c131 on"
-    seller, row = row_of(w.shop_data(), "ware", "bandage")
-    check(f"{name}: (the pane's rows carry c131's offer command)", row is not None and str(row.get("buy_command", "")).startswith("#shopbuy offer "), row)
-    r = refused(f"{name}: a five-word command", g, w, shown, panels, five(seller, row), seller)
-    for kind, key in (("ware", "bandage"), ("stock", None)):
-        seller, row = row_of(r.drawn[-1], kind, key) if r.drawn else (None, None)
-        if row is None or "buy_command" not in row:
-            check(f"{name}: (the redrawn pane shows a {kind} row with its offer command)", False, row)
-            break
-        r = bought(f"{name}: a {kind} row's offer command", g, w, shown, panels, seller, row, text=row["buy_command"])
-    reopened(name, g, w)
-finally:
-    inv.RULES["bind_shop_clicks"] = False
     g.close()
 
 print("\nFAILED: " + ", ".join(bad) if bad else "\nall ok")

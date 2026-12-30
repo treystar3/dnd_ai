@@ -152,16 +152,12 @@ def lying_unmarked(store, place: str, now: int | None = None) -> list[str]:
     """The things lying at a place that its marks do not tell (set down there, or their words since dropped from the place), as the
     narrator is given them."""
     marks = {m.lower() for m in store.load_place(place).marks}
-    from engine import markers
     out = []
     for e in here(store, place, now):
         condition = condition_of(e)
         if (e.data.get("mark") or "").lower() in marks:
             continue
-        if markers.enabled() and markers.visible(store, e, now or 0):
-            out.append(markers.description(e, ""))
-        else:
-            out.append(e.name + (f" ({condition})" if condition else "") + (f": {e.data['what']}" if e.data.get("what") else ""))
+        out.append(e.name + (f" ({condition})" if condition else "") + (f": {e.data['what']}" if e.data.get("what") else ""))
     return out
 
 
@@ -271,20 +267,9 @@ def displace(store, e) -> None:
 def problems() -> list[str]:
     """(f592) objects.yaml's shape: tags as lists of words, the caps whole numbers above 0, and the lifecycle's states the code uses."""
     bad = []
-    words = O.get("marker_words") or {}
-    if type(O.get("marker_relations")) is not bool or any(
-            not isinstance(words.get(k), list) or not words[k] or not all(isinstance(w, str) and w for w in words[k])
-            for k in ("place", "relations", "postures", "fixtures")):
-        bad.append("objects.yaml marker_relations needs a switch and marker_words needs placement and landmark vocabulary")
-    from string import Formatter
-    for key in ("absent_anchor", "absent_item", "ambiguous", "immovable", "full", "failed", "placed", "visible", "yours", "none", "unconfirmed"):
-        line = (O.get("marker_text") or {}).get(key)
-        required = {"name", "position"} if key in ("placed", "visible", "yours") else set()
-        try:
-            if not isinstance(line, str) or not line or {k for _, k, _, _ in Formatter().parse(line) if k is not None} != required:
-                raise ValueError
-        except ValueError:
-            bad.append(f"objects.yaml marker_text.{key}: needs a line with fields {sorted(required)}")
+    near = O.get("relation_words")               # engine/holding.py _SITE_TERMS
+    if not (isinstance(near, list) and near and all(isinstance(w, str) and w for w in near)):
+        bad.append("objects.yaml relation_words: needs a list of words")
     for t, ws in (O.get("tags") or {}).items():
         if not (isinstance(ws, list) and ws and all(isinstance(w, str) and w for w in ws)):
             bad.append(f"objects.yaml tags.{t}: needs a list of words")

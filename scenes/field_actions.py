@@ -334,11 +334,14 @@ class FieldActionsBase:
 
 
     def field_detect_magic(self, ability, intent, text: str) -> str:
-        from engine.magic_sense import sources
+        from engine.magic_sense import sensed, sources
         nearby = ["yourself" if source == "you" else source for source in sources(self, self.acting)]
         places = ", ".join(nearby[:-1]) + " and " + nearby[-1] if len(nearby) > 1 else "".join(nearby)
         result = f"You sense magic coming from {places}." if places else "You sense no active magic nearby."
         console.note(result)
+        me = self.player_of(self.acting)
+        for lock in sensed(me, self.place_state()) if not me.delve and not me.road else ():
+            self.lock_told(lock)                        # (f1052)
         return result
 
     def field_scout(self, ability, intent, text: str) -> str | None:

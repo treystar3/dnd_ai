@@ -286,7 +286,7 @@ Changes are logged to self.repairs and the turn log. All run on every interprete
 agreement) and not "material" (world.py:3643-3644).
 
 order name (file) what it changes
- 10 scrub_markup (world.py)      words in *asterisks* are never speech; a wordless talk goes
+ 10 scrub_markup (world.py)      words in *asterisks* are never speech; a talk they emptied goes, one read wordless stays (f915)
  12 settle_targets (world.py)    a near-miss target is the person here
  20 wordless_talk (world.py)     a second wordless talk to the same person goes
  25 walk_after_word (world.py)   a word then a walk to the one it was said to: acknowledgement or the walk goes

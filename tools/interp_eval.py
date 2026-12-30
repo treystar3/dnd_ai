@@ -16,6 +16,9 @@ through the real intercepts and plan rewrites (scenes/world.py handle()) on a re
                                                       offline it changes nothing (the reading is the case's own), so a case it concerns
                                                       carries one expect, judged the same in both arms, and live the off arm's misses are
                                                       what the measure compares (no `aside`/`shortcut`: those are for an intercept's key)
+    python tools/interp_eval.py --live --look-sought on (f1052) the reader asked what a look is for, in looks_for, for the run
+                                                      (interpret.yaml look_names_sought). As --forage-seek; the two may be set together.
+                                                      --out FOLDER keeps the run's summary
 
 Cases live in data/replay/interp_cases.yaml:
     name, text          the line as typed
@@ -215,7 +218,7 @@ class Bench:
         ws.on_move = lambda intent, text: (self.moves.append(intent.destination), self.ran.append(("move", intent)))
         ws.leave_by = lambda gp, text, member=None: self.moves.append((member or gp["members"][0])["to"])       # a way out is recorded as where it leads, not travelled
         uc.put("ask", lambda *a, **k: "")                                                     # nothing in a case may stop to ask the player
-        ws.hire_talk = lambda m, t: self.hire.append((m["name"], t))
+        ws.hire_talk = lambda m, t, **k: self.hire.append((m["name"], t))
         quirk_actions.quirks.errand_text = lambda *a, **k: "x"
         quirk_actions.rules.remember = lambda *a, **k: None
         self.plan: list = []
@@ -523,14 +526,15 @@ def held_off(cases: list[dict], live: bool, zone_key: bool | None = None) -> tup
 
 
 def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: str = SAVE, source=None, zone_key: bool | None = None,
-             ways_out: bool | None = None, exit_aside: bool | None = None, forage_seek: bool | None = None) -> dict:
+             ways_out: bool | None = None, exit_aside: bool | None = None, forage_seek: bool | None = None,
+             look_sought: bool | None = None) -> dict:
     from engine import candidates
     if exit_aside and ways_out is False:
         raise ValueError("exit_shortcut_aside on needs ways_out_shown on (engine/data_check.py): the reader must be shown the ways out")
     cases, held, state = held_off(cases, live, zone_key)
     if ways_out is False:                                            # (f1048) data has both on: the shortcut is back when the ways are not shown
         exit_aside = False
-    was = {k: (k in candidates.I, candidates.I.get(k)) for k in ("ways_out_shown", "exit_shortcut_aside", "forage_seek_told")}
+    was = {k: (k in candidates.I, candidates.I.get(k)) for k in ("ways_out_shown", "exit_shortcut_aside", "forage_seek_told", "look_names_sought")}
     if ways_out is not None:                                         # (f881) the reader shown each way out, for this run: live, an arm of its measure
         candidates.I["ways_out_shown"] = bool(ways_out)
         if not quiet:
@@ -545,6 +549,10 @@ def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: s
         candidates.I["forage_seek_told"] = bool(forage_seek)
         if not quiet:
             print(f"forage seek told to the reader: {'on' if forage_seek else 'off'}" + ("" if live else " (offline the reading is the case's own)"))
+    if look_sought is not None:                                      # (f1052) the reader asked what a look is for, for this run
+        candidates.I["look_names_sought"] = bool(look_sought)
+        if not quiet:
+            print(f"what a look is for asked of the reader: {'on' if look_sought else 'off'}" + ("" if live else " (offline the reading is the case's own)"))
     try:
         bench = Bench(live=live, save=save, source=source)
         bench.zone_key, bench.exit_aside = zone_key, exit_aside
@@ -554,6 +562,7 @@ def evaluate(cases: list[dict], live: bool = False, quiet: bool = False, save: s
             bench.close()                                            # (f743) its save let go, so the next bench may clear it
         out["ways_out"] = candidates.I.get("ways_out_shown")
         out["forage_seek"] = candidates.I.get("forage_seek_told")       # (f886) the key as the run had it
+        out["look_sought"] = candidates.I.get("look_names_sought")
     finally:
         for k, (had, v) in was.items():
             if had:
@@ -785,6 +794,9 @@ if __name__ == "__main__":
                     "it (offline such a case is read with it on)")
     ap.add_argument("--forage-seek", choices=("on", "off"), default="", help="(f886) interpret.yaml forage_seek_told for this run: on asks the "
                     "reader to put what a forage gathers in seek; unset, as data has it. Offline it changes nothing (the reading is the case's own)")
+    ap.add_argument("--look-sought", choices=("on", "off"), default="", help="(f1052) interpret.yaml look_names_sought for this run: on asks the "
+                    "reader what a look is for, in looks_for; unset, as data has it. Offline it changes nothing (the reading is the case's own)")
+    ap.add_argument("--out", default="", help="(f1052) a folder to keep the run's summary in (summary.json)")
     ap.add_argument("--harmless", action="store_true", help="(f818) feed each recorded misread through the engine offline and report what it does")
     ap.add_argument("--promote", nargs=2, metavar=("LOG", "INDEX"))
     ap.add_argument("--corpus", default="", help="(f365) another case file, e.g. data/replay/interp_corpus.yaml from tools/interp_corpus.py")
@@ -827,7 +839,11 @@ if __name__ == "__main__":
     try:
         out = evaluate(cases, live=a.live, source=server.source if server is not None else None,
                        zone_key={"on": True, "off": False}.get(a.zone_key), ways_out={"on": True, "off": False}.get(a.ways_out),
-                       exit_aside={"on": True, "off": False}.get(a.exit_aside), forage_seek={"on": True, "off": False}.get(a.forage_seek))
+                       exit_aside={"on": True, "off": False}.get(a.exit_aside), forage_seek={"on": True, "off": False}.get(a.forage_seek),
+                       look_sought={"on": True, "off": False}.get(a.look_sought))
+        if a.out:
+            Path(a.out).mkdir(parents=True, exist_ok=True)
+            (Path(a.out) / "summary.json").write_text(json.dumps(out, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
     finally:
         if server is not None:
             server.close()

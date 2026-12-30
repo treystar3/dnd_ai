@@ -1,5 +1,7 @@
 # 59. What the player did and what they earned
 
+(f963) The reader trainer, its evaluator and its tests (c192, c193) are out (Stage 0). The commands and links to them below are history: the version before f963 holds them.
+
 **Codex plan.** Work stays on `codex/commission-design`, based on `codex/integration` at `9df9f86`. Claude’s planning baseline is `play/faults` at `61b06eb`. The next build is an engine change tested in ordinary shopping, followed by travel, improvisation and publication. Delivery and lodging follow those engine checks. The new rules and player-facing wording are proposals for owner review.
 
 **Engine decision for review.** Give every consequential action an actor, the words or selection that authorized it, a result committed by the host, and an audience entitled to learn that result. Design for **four or more humans in one campaign**, including a fifth participant. If five friends visit a shop and two ask for its last item, the host must know who actually bought it, whose purse changed, who saw the handover and what each person can learn on returning. This is the standard the engine should meet before new quest systems depend on it. The current local experiments and the future connected-player test are described in [Multiplayer in one shared campaign](#multiplayer-in-one-shared-campaign).
@@ -168,6 +170,8 @@ The model proposes what the character means. The host engine binds the proposal 
 ### When an improvised act changes the world
 
 Opening a hatch with a companion could leave the square marked as barred. Counting dents in a bell could publish alarm news. The first fault was in the engine: it treated a loose match between the player’s words and a kind of effect as permission to write to the world. The writer then received that change as fact. The engine now requires separate authority for those lasting effects. A successful attempt still has its own result. Existing explicit changes to known objects continue through their domain rules. [Improvisation resolver](../../engine/world_improv.py) · [Player-input regression](../../tools/sim/improvised_effect_c181_test.py)
+
+*The preview described here stayed off by default. It was taken out with f1174 (Stage 0).*
 
 **c181 preview for owner review.** `DND_IMPROVISED_EFFECT_CHOICES=1` lets the model use its existing ruling call to propose an additional effect. For an eligible single deed the actor can inspect the named target and consequence, decline, do something else, or confirm. On confirmation the host checks the subject again and records the resulting change. After reopening a controlled session, a second character tried the barricaded gate, saw how long it would be blocked and walked through the ivy arch in the same square. A confirmed signal can become news. In a controlled gong session, the proposal, answer and exit replayed exactly across three inputs and seven recorded model calls. [Ruling and committed result](../../engine/act.py) · [Recording regression](../../tools/sim/ruling_recording_c181_test.py)
 

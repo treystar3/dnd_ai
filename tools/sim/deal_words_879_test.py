@@ -38,7 +38,7 @@ from ui import console
 
 NAME = "deal_words_879"
 STALE = "That is no longer on offer."
-NARRATOR = ("Narration", "TradePassage")
+NARRATOR = ("Narration",)
 # (f879) The owner's words, docs/design/76a sections 5 and 8: pinned here as approved
 SETTLE = ["deal", "it's a deal", "settle it", "yes settle it"]
 CLOSE = ["no deal", "never mind", "forget it"]

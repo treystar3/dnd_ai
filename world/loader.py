@@ -119,6 +119,7 @@ class Creature(BaseModel):
     group: tuple[int, int] = (1, 1)
     colonies: bool = False
     unique: bool = False
+    kept: bool = False  # (f917) an animal people keep: it has an owner on a farm or in a town (encounters.owned)
     roster: bool = True
     family: str = ""
     attacks: list[str] = []

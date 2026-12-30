@@ -32,7 +32,7 @@ if lines:
     check("...in what the speaker is offered", "Sparrow" in said and reasons["Sparrow"] in said, lines)
 check("2.15: a cache is told as taken, nothing of it left lying there",
       "nothing of it left lying there" in open("scenes/dungeon_actions.py", encoding="utf-8").read())
-anytime = [t["line"] for r in mentor.M["day"] if "desk" not in r["when"] for t in (*(r.get("tells") or ()), *((r["asks"],) if r.get("asks") else ()))]
+anytime = [t["line"] for r in mentor.M["day"] if "desk" not in r["when"] for t in (*(r.get("tells") or ()), *((r["asks"],) if r.get("asks") else ())) if "line" in t]      # (f1094) some have none written
 named = [t for t in anytime if re.search(r"\b(sun is low|dusk|dawn|noon|evening|midday|tonight|this morning)\b", t, re.I)]
 check("2.17: a line of hers written for any hour names none", len(anytime) > 40 and not named, (len(anytime), named))
 

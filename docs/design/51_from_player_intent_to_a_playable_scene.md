@@ -1,5 +1,7 @@
 # 51. From the player's intent to a playable scene
 
+*Its first steps (c125) stayed off by default. They were taken out with f1151 (Stage 0).*
+
 **Proposed implementation on `codex/meravia`, November 26, 2026.** The owner endorsed all three directions. Codex owns this plan. The intended outcome is that a player can try an original approach, learn what their character could reasonably discover, and act on something the narrator or an NPC brought to their attention. Pillars 1, 2, 4, 5 and 6 apply. The first playable slice is a stationary observation on the starter route, followed by a player-chosen action. A listening rogue at a human camp is the transfer case. [Goals](../../GOALS.md) · [Previous experiment and release criteria](50_the_narrator_answers_the_player.md)
 
 ## Why change the infrastructure now

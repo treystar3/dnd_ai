@@ -209,7 +209,7 @@ def choose_line(game, kind):
     assert not game.store.load_question(scene.acting) and not ground and not game.store.load_npc(npc.id).possessions
 
 
-def gift(game, *, same=False, authorize=True, merchant=False):
+def gift(game, *, same=False, authorize=True):
     goods = families()
     if same:
         goods[1].origin = goods[0].origin
@@ -220,9 +220,7 @@ def gift(game, *, same=False, authorize=True, merchant=False):
     scene.store.save_npc(person)
     stub.gift_addressee = first if authorize else None
     description = "hearty meal" if same else "boar meal"
-    addressee = person.label(scene.acting) if merchant else first
-    with patch.dict(inv.RULES, bind_typed_trades=merchant):
-        play(scene, f"I give the {description} to {addressee}.", "give", "hearty meal", target=person.id)
+    play(scene, f"I give the {description} to {first}.", "give", "hearty meal", target=person.id)
     player, ground = saved(game)
     held = game.store.load_npc(person.id)
     if not authorize:
@@ -297,12 +295,13 @@ def sized_contract(game):
     assert len(rows) == 1 and rows[0]["count"] == 2 and rows[0]["lots"] == ["brute"]
 
 
-def counted_merchant(game):
+def counted_gift(game):
     scene = stage(game, families(2))
     person = next(n for n in scene.present if n.role == "innkeeper")
-    with patch.dict(inv.RULES, bind_typed_trades=True):
-        play(scene, f"I give two hearty meals from the boar to {person.label(scene.acting)}.", "give", "hearty meal",
-             target=person.id, count=2)
+    simlib.view(person).name_known = True
+    scene.store.save_npc(person)
+    stub.gift_addressee = person.name.split()[0]
+    play(scene, f"I give two hearty meals from the boar to {stub.gift_addressee}.", "give", "hearty meal", target=person.id, count=2)
     actor, ground = saved(game)
     assert stock(actor.character.inventory) == [("prey", "prey_animal", 2)] and not ground
     assert stock(game.store.load_npc(person.id).possessions) == [("brute", "brute_beast", 2)]
@@ -474,10 +473,9 @@ cases = {
     "titled_torch": titled_gear, "titled_codex": titled_codex, "recipient_title": recipient_title,
     **{"ambiguous_" + k: partial(choose_line, kind=k) for k in ("eat", "drop", "store", "retrieve", "give")},
     "gift": gift, "equivalent_gift": partial(gift, same=True), "withheld_gift": partial(gift, authorize=False),
-    "merchant_gift": partial(gift, merchant=True),
     "wrong_contract_recipient": wrong_contract_recipient, "refusal_handoff": refusal_handoff,
     "absent_recipient": partial(wrong_contract_recipient, absent=True), "wrong_hire": partial(wrong_contract_recipient, hire=True),
-    "sized_contract": sized_contract, "counted_merchant": counted_merchant,
+    "sized_contract": sized_contract, "counted_gift": counted_gift,
     "counted_hire_use": partial(counted_use, recipient="hire"), "counted_npc_use": partial(counted_use, recipient="npc"),
     "contract_payer": partial(contract, recipient="payer"), "contract_other": partial(contract, recipient="other"),
     "contract_direct": partial(contract, recipient="payer", direct=True),

@@ -6,10 +6,11 @@ Per-request rules (reserved names, companion classes) arrive through the
 validation context passed to llm.gateway.generate.
 """
 
+import functools
 import re
 from typing import ClassVar, Literal
 
-from pydantic import ConfigDict, BaseModel, Field, ValidationInfo, field_validator, model_validator, PrivateAttr
+from pydantic import ConfigDict, BaseModel, Field, ValidationInfo, model_validator, PrivateAttr
 from pydantic.json_schema import SkipJsonSchema
 
 from core.models import (
@@ -382,6 +383,7 @@ class PlayerTurn(BaseModel):
 
 
 class GoddessLine(BaseModel):
+    SPEECH: ClassVar[bool] = True         # (f913)
     speech: str
 
     @model_validator(mode="after")
@@ -465,7 +467,7 @@ def as_lists(*fields: str):
     return model_validator(mode="before")(classmethod(clean))
 
 
-from engine.actions import KINDS as _ACTION_KINDS, QUARRY_ACTIONS, QUARRY_STOPS  # noqa: E402
+from engine.actions import KINDS as _ACTION_KINDS, QUARRY_ACTIONS, QUARRY_STOPS, keys_told, table as _told_table  # noqa: E402
 
 class ActionIntent(BaseModel):
     """How the interpreter reads one free-form player input in the world."""
@@ -474,6 +476,7 @@ class ActionIntent(BaseModel):
     target: str = ""
     speech: str = ""
     seek: str = ""
+    looks_for: SkipJsonSchema[str] = ""                 # (f1052) what a look is for; asked for only by reader_contract
     ware: str = ""
     ability: str = ""
     item: str = ""
@@ -491,9 +494,10 @@ class ActionIntent(BaseModel):
     _deed_key: tuple[int, int] | None = PrivateAttr(default=None)  # (c175) Preserve identity across preparation and retries.
     _named: str | None = PrivateAttr(default=None)      # (f824) the target as read, before the game filled any in: the law's victim
     _read_item: str | None = PrivateAttr(default=None)  # (f878) the item as read, before a repair rewrote it: a sale's simple test
+    _beside: str = PrivateAttr(default="")              # (f1103) the person a wait is spent beside, by id: a wait for somebody is not one with them
     _read_at: str | None = PrivateAttr(default="")      # (c103) a later talk's starting place, None once bound at its destination
 
-    _blank = blank_placeholders("destination", "target", "seek", "ware", "ability", "item", "mark")
+    _blank = blank_placeholders("destination", "target", "seek", "looks_for", "ware", "ability", "item", "mark")
 
 
 
@@ -667,8 +671,6 @@ class ActionPlan(BaseModel):
         seen, kept = set(), []
         for a in self.actions:                      # (f386) One address to the party counts once.
             key = " ".join(re.sub(r"[^a-z0-9 ]+", " ", (a.speech or "").lower()).split()) if a.kind == "talk" else ""
-            if getattr(a, "utterance", None):
-                key = ""  # (c125) Distinct sourced utterances are validated against their own occurrence.
             target = a.target or ""
             if target.startswith(("hire:", "companion:")) or target == "maren":
                 source = " ".join(re.sub(r"[^a-z0-9 ]+", " ", player_line.lower()).split())
@@ -770,6 +772,34 @@ class IndependentWait(ActionIntent, OtherSubject):
 
 class EncounterPlan(ActionPlan):
     actions: list[QuarryWatch | QuarryAction | IndependentWait | OtherWorldAction]
+
+
+# (f1052) A slot only a key of interpret.yaml asks for: the field it stands after in the schema, and its shape there
+KEYED_SLOTS = {"looks_for": ("seek", {"default": "", "title": "Looks For", "type": "string"})}
+
+
+def reader_contract(base):
+    """(f1052) A reader's plan as it is asked now: each keyed slot the table tells a kind to fill stands in the schema of every step
+    that can be of that kind, one class for one set of keys. With no such key on, `base` itself."""
+    asked = tuple((slot, a.kind) for a in _told_table(*keys_told()) for slot in a.fills if slot in KEYED_SLOTS)
+    return _asking(base, asked) if asked else base
+
+
+@functools.lru_cache(maxsize=None)
+def _asking(base, asked: tuple):
+    class Asked(base):
+        @classmethod
+        def model_json_schema(cls, *args, **kwargs):
+            shape = base.model_json_schema(*args, **kwargs)
+            for step in shape.get("$defs", {}).values():
+                fields = step.get("properties", {})
+                here = {KEYED_SLOTS[s][0]: s for s, kind in asked if kind in fields.get("kind", {}).get("enum", ())}
+                step["properties"] = {k: v for name, field in fields.items() for k, v in (
+                    (name, field), *([(here[name], dict(KEYED_SLOTS[here[name]][1]))] if name in here else ()))}
+            return shape
+
+    Asked.__name__ = base.__name__
+    return Asked
 
 
 class MomentDoing(BaseModel):
@@ -912,6 +942,7 @@ class CompanionReply(BaseModel):
 
     _blank = blank_placeholders("speech", "gesture", "remember", "impression", "they_promised")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)] if self.speech else []
 
@@ -1040,10 +1071,6 @@ class GiftProposal(BaseModel):
     _blank = blank_placeholders("name", "description", "for_whom")
 
 
-class BarterWorkDecision(BaseModel):
-    willing: bool
-
-
 class WorkOffer(BaseModel):
     task: str
     pay: int = 0            # copper
@@ -1109,7 +1136,7 @@ def _clean_note(note: str) -> str:
 
 
 SPEECH_IS_WORDS = "say something: speech is the words they say aloud; for an answer with no words, put what they do in gesture"
-BRACKETED = "speech is only the words said aloud, with no paragraph wholly in brackets"     # (f848) the page reads one as a deed
+BRACKETED = "speech is only the words said aloud, with no stage direction in brackets at the head or the end of a line"     # (f848, f913) the page reads one as a deed
 
 
 def bracket_reason(contract) -> str:
@@ -1119,12 +1146,19 @@ def bracket_reason(contract) -> str:
     return f"{BRACKETED}: what they do goes in gesture" if "gesture" in fields else BRACKETED
 
 
+def _plain_speech(speech: str) -> None:
+    """(f920) Markdown in words said aloud is refused: an asterisk, or an underscore the gate neither mends nor names
+    (hygiene.loose_underscore). A word joined with one passes, for the gate to mend."""
+    from engine import hygiene
+    if "*" in speech or hygiene.loose_underscore(speech):
+        raise ValueError("plain speech only: no asterisks, underscores or markdown in what is said")
+
+
 def _speech_checks(speech: str, gesture: str, info: ValidationInfo, work=None) -> None:
     """What a townsperson says aloud, checked: for a whole reply (NPCReply) and (f726) for the words alone (NPCSpeech)."""
     if NO_WORDS.fullmatch(speech or "") and not (gesture or "").strip():                      # (f422) "None." was printed under their name
         raise ValueError(SPEECH_IS_WORDS)
-    if "*" in speech or "_" in speech:
-        raise ValueError("plain speech only: no asterisks, underscores or markdown in what is said")
+    _plain_speech(speech)
     context = _ctx(info)
     if "wage_minute" in context:
         from engine import wages
@@ -1192,6 +1226,7 @@ class NPCReply(BaseModel):
     _promise = promise_field()
     _note = note_field()
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
@@ -1223,6 +1258,7 @@ class NPCSpeech(BaseModel):
 
     _blank = blank_placeholders("gesture")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
@@ -1247,6 +1283,7 @@ class NPCRemark(BaseModel):
 
     _blank = blank_placeholders("gesture")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
@@ -1286,6 +1323,7 @@ class Parting(BaseModel):
 
     _blank = blank_placeholders("gesture")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
@@ -1293,8 +1331,7 @@ class Parting(BaseModel):
     def short_and_new(self, info: ValidationInfo):
         if not self.speech.strip():
             raise ValueError("say something, even a word")
-        if "*" in self.speech or "_" in self.speech:
-            raise ValueError("plain speech only: no asterisks, underscores or markdown in what is said")
+        _plain_speech(self.speech)
         _not_said_again(self.speech, info)
         hit = parting_like(self.speech, list(_ctx(info).get("heard") or []))
         if hit:
@@ -1322,28 +1359,6 @@ class NPCLetter(BaseModel):
 class Narration(BaseModel):
     PLAIN: ClassVar[str] = "text"                   # (f793) its one prose field, for a plain answer (data/rules/prose.yaml)
     text: str
-
-
-class TradeGesture(BaseModel):
-    verb: str
-    continuation: str = Field(description="Only the words after that verb. Use an empty string if the verb stands alone.")
-
-    def phrase(self):
-        return (self.verb + " " + self.continuation).strip()
-
-
-class TradePassage(BaseModel):
-    """Two independently publishable pieces of a narration about public trade terms."""
-    text: str
-    gesture: TradeGesture | None = None
-
-
-class OutcomeReading(BaseModel):
-    """What another reading of the proposed page establishes before publication."""
-    sequence: list[Literal["purchase", "bid", "quote", "unsettled", "work_offer", "work_done", "unknown"]]
-    covers_every_fact: bool
-    invented_or_reversed: bool
-    gesture_safe: bool
 
 
 class StartingKit(BaseModel):
@@ -1662,7 +1677,8 @@ class PartEvidence(BaseModel):
     holder: str
     points_to: str
     certainty: Literal["sure", "they say", "hearsay"]
-    _blank = blank_placeholders("label", "holder", "points_to", words=PART_PLACEHOLDERS)   # (f545's review) "empty" is no evidence
+    object: str = ""                # (f912) lying at a place: the thing itself, if one a person could pick up; "" for a mark or a track
+    _blank = blank_placeholders("label", "holder", "points_to", "object", words=PART_PLACEHOLDERS)   # (f545's review) "empty" is no evidence
 
 
 class SituationParts(BaseModel):
@@ -1696,6 +1712,9 @@ class PathProposal(BaseModel):
     kind: Literal["kill", "persuade", "clear", "contract", "find"] = "kill"
     target: str = ""                # kill: a creature id from CREATURES. persuade: a person id from PEOPLE.
                                     # clear: a dungeon place id. contract: empty. find: a place id from PLACES (f317)
+    object: str = ""                # (f912) find: the thing found, if one a person could pick up; "" for a sign, a mark or knowledge
+
+    _blank = blank_placeholders("object", words=PART_PLACEHOLDERS)
 
 
 class ClueProposal(BaseModel):
@@ -1924,14 +1943,6 @@ class ActChange(BaseModel):
     label: str = ""
 
 
-class PlaceEffect(BaseModel):
-    effect: Literal["block", "climb", "rig", "signal"]
-    target: str
-    subject: str
-    source: str
-    eligibility: Literal["unconditional", "conditional", "incidental", "negated", "unconfirmed"]
-
-
 class ActRuling(BaseModel):
     """(f594) The dungeon master's ruling on one act, and the changes it makes if it works, in one answer (docs/design/02 section 3;
     engine/act.py). sense, why, needs, requires, stakes, answer and instead as a Ruling. uses: the TARGETS the act relies on ("o1",
@@ -1947,16 +1958,7 @@ class ActRuling(BaseModel):
     requires: list[str] = []
     stakes: ActStakes = ActStakes()
     changes: list[ActChange] = []
-    place_effect: PlaceEffect | None = Field(default=None, exclude_if=lambda value: value is None)
     fail: str = ""
-
-    @field_validator("place_effect", mode="before")
-    @classmethod
-    def optional_effect(cls, value):
-        try:
-            return PlaceEffect.model_validate(value) if value is not None else None
-        except ValueError:
-            return None
 
     @model_validator(mode="after")
     def check(self, info: ValidationInfo):
@@ -2186,6 +2188,7 @@ class Exchange(BaseModel):
     SPEAKS: ClassVar[bool] = True        # (f714) people talking: checked for stiff speech, as every REPLY is
     lines: list[ExchangeLine]
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [(l.speaker, l.text) for l in self.lines]
 
@@ -2333,6 +2336,11 @@ class Extracted(BaseModel):
 
 
 _RELIEF_QUOTE_CHARS = int(((__import__("engine.roads", fromlist=["R"]).R.get("relief_check") or {}).get("quote_chars")) or 300)
+
+
+class DraftChoice(BaseModel):
+    """(f1167) Which of several drafts of one reply is the one to say, by its letter."""
+    best: Literal["A", "B", "C", "D"]
 
 
 class ReliefCheck(BaseModel):
@@ -2518,11 +2526,13 @@ class NPCReplyManyBase(BaseModel):
 
     _blank = blank_placeholders("gesture")
 
+    SPEECH: ClassVar[bool] = True         # (f913) these words are put in a speaker's mouth: a bracket at their head or end is a stage direction
     def spoken(self):
         return [("", self.speech)]
 
     @model_validator(mode="after")
     def one_each(self, info: ValidationInfo):
+        _plain_speech(self.speech)                                       # (f920) the one check of markdown in what is said, as a single reply's
         ctx = info.context or {}
         want = list(ctx.get("to") or [])
         if not want:

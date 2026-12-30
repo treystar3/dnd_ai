@@ -59,9 +59,9 @@ QUARRY_ACTIONS = {
     "follow_the_groups_tracks": ("search", "", "follow the signs to see what made them; stop at the first sighting"),
     "observe_the_group_from_here": ("look", "inspect_quarry", "check what can be seen from here, including simply considering a future action"),
     "shadow_the_group": ("look", "shadow", "remain concealed and keep watching or following over time; fill stop with what ends the watch"),
-    "approach_the_group": ("other", "close_in", "the hunter tries to get within reach of the group"),
-    "draw_the_group_toward_me": ("other", "draw_closer", "the hunter tries now to attract the quarry to them, by an imitation, a signal or a named power; include a named power's id in ability"),
-    "withdraw_from_the_group": ("other", "withdraw", "the hunter leaves the group without engaging"),
+    "approach_the_group": ("other", "close_in", "the player tries to get within reach of the group"),
+    "draw_the_group_toward_me": ("other", "draw_closer", "the player tries now to attract the quarry to them, by an imitation, a signal or a named power; include a named power's id in ability"),
+    "withdraw_from_the_group": ("other", "withdraw", "the player leaves the group without engaging"),
     "attack_the_group_from_cover": ("attack", "from_cover", "strike or shoot from hiding, trying to catch the group unaware"),
     "attack_the_group": ("attack", "", "attack openly"),
     "use_another_ability_on_the_group": ("ability", "", "use a named ability for a purpose OTHER than attracting the group; fill ability"),
@@ -69,7 +69,7 @@ QUARRY_ACTIONS = {
 QUARRY_STOPS = {
     "check_now": "one immediate look from here",
     "on_first_sight": "the maker of the tracks is seen",
-    "when_the_group_rests": "the quarry beds down or falls asleep; the hunter stays awake",
+    "when_the_group_rests": "the quarry beds down or falls asleep; the player stays awake",
     "after_the_stated_time": "a duration or time of day given by the player; fill wait_minutes or wait_until",
     "after_a_short_watch": "the player sets no end condition or duration",
 }
@@ -205,20 +205,27 @@ ACTION_WORDS: frozenset[str] = frozenset(w for _a in ACTIONS for w in _a.verbs +
 FORAGE_SEEK = dataclasses.replace(BY_KIND["forage"], fills=("seek",), prompt=BY_KIND["forage"].prompt + ". Put what they gather in seek.")
 
 
-def table(forage_seek: bool) -> tuple[Action, ...]:
-    """(f886) The table the reader is told: as declared, or with the forage row that asks for seek (interpret.yaml forage_seek_told)."""
-    return tuple(FORAGE_SEEK if a.kind == "forage" else a for a in ACTIONS) if forage_seek else ACTIONS
+# (f1052) the look row with look_names_sought on: a slot of its own, never seek, which a look rolls a matter's find for. Its entry alone tells it: said on
+# the kind's own line too, it drew searches to look
+LOOK_SOUGHT = dataclasses.replace(BY_KIND["look"], fills=("looks_for",))
+READER_KEYS = ("forage_seek_told", "look_names_sought")      # the keys of interpret.yaml that change what the reader is told, in table()'s order
 
 
-def forage_seek_told() -> bool:
-    """(f886) interpret.yaml forage_seek_told as it is now: which table, and which text, the reader is told."""
+def table(forage_seek: bool = False, look_sought: bool = False) -> tuple[Action, ...]:
+    """(f886, f1052) The table the reader is told: as declared, or with the row of each of READER_KEYS that is on."""
+    rows = {r.kind: r for on, r in ((forage_seek, FORAGE_SEEK), (look_sought, LOOK_SOUGHT)) if on}
+    return tuple(rows.get(a.kind, a) for a in ACTIONS) if rows else ACTIONS
+
+
+def keys_told() -> tuple[bool, ...]:
+    """(f886, f1052) READER_KEYS as interpret.yaml has them now: which table, which text and which slots the reader is given."""
     from engine import candidates
-    return candidates.I.get("forage_seek_told") is True
+    return tuple(candidates.I.get(k) is True for k in READER_KEYS)
 
 
 def told(kind: str) -> Action:
     """(f886) A kind's row in the table the reader is told now, so what is read of a step is what it was asked to fill."""
-    return {a.kind: a for a in table(forage_seek_told())}[kind]
+    return {a.kind: a for a in table(*keys_told())}[kind]
 
 
 STATIVE = ("am", "'m", "was", "were", "do", "don't", "did", "didn't", "have", "'ve", "had", "haven't", "hadn't", "will", "'ll", "won't", "would", "wouldn't",

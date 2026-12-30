@@ -37,8 +37,8 @@ to on_sell (a check that makes it a talk) is not taken in; and the "who buys?" a
 buyer. Cases 35 to 39, the third review's and the owner's ruling (5) of 2026-12-07: claims are counted across every deal the line
 writes, whatever the buyer (two smiths named for one lot of alike daggers, the butcher and the quartermaster for one hide in two
 stacks: each card holds its own pieces, and settling one leaves the other current); a step whose goods another buyer's card holds
-is refused with f822's short line and opens no card (the first step to its buyer, a later one the look ahead met, a step carrying a
-mark the look ahead passes over, and the "who buys?" answer); a step whose goods its own buyer's card already holds says nothing
+is refused with f822's short line and opens no card (the first step to its buyer, a later one the look ahead met,
+and the "who buys?" answer); a step whose goods its own buyer's card already holds says nothing
 again in its line, and the answer restates the card; the answer's step on a stack its line's deal partly holds takes the rest;
 ordinary_sale, one check a mark of AHEAD_GATES and each trade trial, with a scan pinning AHEAD_GATES to the marks the step's way to
 on_sell reads; and a step taken in, more of its good bought before its turn, takes none of it. Case 40, the owner's ruling (6): two
@@ -75,7 +75,7 @@ HINT = ["Type deal to settle, or no deal to walk away.", "Say deal to agree, or 
         "Deal settles it. No deal keeps the goods."]
 FACT = "{Buyer} has been offered {goods} for {amount}. Nothing has changed hands. The player has not agreed yet."
 EVENT = "The player offers {goods} to {buyer}, who would pay {amount}. Nothing changes hands yet."
-NARRATOR = ("Narration", "TradePassage")
+NARRATOR = ("Narration",)
 PEOPLE = ("NPCReply", "NPCDecision", "NPCSpeech", "NPCVoice", "NPCReplyMany")
 SENT_BACK = "CONTRADICTED THE GAME RESULT"
 
@@ -914,22 +914,6 @@ def uncertain():
                       ([(e.links, lots_of(e)) for e in d], snap(sc) == before))
         finally:
             sc.g.close()
-    sc = scene("uncertain_c132", "guild_house", (hide(1, "hide000001"),))
-    try:
-        name = items.display_name(sc.w.pack[0])
-        line(sc, f"I sell the {name} for 10 silver.", [sell(name)])
-        asked = sc.g.store.load_question(sc.w.acting)
-        was, before, k = R["bind_typed_trades"], snap(sc), len(sc.shown)
-        R["bind_typed_trades"] = True
-        try:
-            got = sc.w.on_answer_sale_buyer(asked, "the butcher")
-        finally:
-            R["bind_typed_trades"] = was
-        check("[pinned] with c132's switch on the answer is declined as today: nothing moved, no card", got is True and snap(sc) == before
-              and not deals(sc) and [t for _, t in sc.shown[k:]] and [t for _, t in sc.shown[k:]][-1] in inv_told("sale_declined"),
-              (got, sc.shown[k:]))
-    finally:
-        sc.g.close()
 
 
 case("the buyer uncertain", uncertain)
@@ -1117,9 +1101,8 @@ def source():
         tuples = [n for n in ast.walk(fn) if isinstance(n, ast.Tuple) and any(isinstance(e, ast.Constant) and e.value == "shopsell" for e in n.elts)]
         return bool(tuples) and all(any(isinstance(e, ast.Constant) and e.value == "deal" for e in t.elts) for t in tuples)
     lists = {"bridge HIDDEN": "#deal" in bridge.HIDDEN, "typed PANE_ACTIONS": "deal" in typed.PANE_ACTIONS,
-             "FIGHT_LOCKED": "deal" in WorldScene.FIGHT_LOCKED, "the dispatch": beside_shopsell(fns["command"]),
-             "customer_rows": beside_shopsell(fns["customer_rows"])}
-    check("[red] 'deal' in all five command lists", all(lists.values()), lists)
+             "FIGHT_LOCKED": "deal" in WorldScene.FIGHT_LOCKED, "the dispatch": beside_shopsell(fns["command"])}
+    check("[red] 'deal' in all four command lists", all(lists.values()), lists)
 
 
 case("the source", source)
@@ -1482,21 +1465,6 @@ def refusals(sc) -> list:
     return [(o.kind, x.get("why")) for o in sc.w.line_ops for x in o.rows if x.get("kind") == "refused"]
 
 
-def marked(sc, *places):
-    """Before the next line's first step runs, the steps at these places carry a mark the look ahead passes over and run_step lets
-    through to on_sell: a focused inspection whose action is other (world.py run_step), so each runs its own sale at its turn."""
-    real = sc.w.prepare_step
-
-    def marking(i, plan, text):
-        if i == 0:
-            for k in places:
-                if k < len(plan):
-                    plan[k]._focused_inspection = SimpleNamespace(action="other", settles_time=False)
-        return real(i, plan, text)
-    sc.w.prepare_step = marking
-    return lambda: sc.w.__dict__.pop("prepare_step", None)
-
-
 def settled_apart(sc, how, one, two, first, second):
     """Two buyers' cards from one line: each holds its own pieces; Settle on the first leaves the second current, and it settles."""
     check(f"[red] {how}: each card holds its own pieces, never the same one", one is not None and two is not None
@@ -1588,58 +1556,6 @@ def across_buyers():
 case("claims across buyers", across_buyers)
 
 
-# ---- 36. [red] a step the look ahead passed over for a mark it carries, which still sells at its turn: when its own buyer's card
-# already holds its goods it says nothing again in its line (no second card, row or event, as a step taken in does); when another
-# buyer's card holds them it is refused with the short line, and neither card changes
-def gated():
-    sc = scene("gated_held", goods=(BANDAGES(),))
-    undo = marked(sc, 1)
-    try:
-        herb = who(sc, "herbalist")
-        r = line(sc, "I sell two bandages to the herbalist, and the bandages to her as well.",
-                 [sell("bandage", herb, 2), sell("bandages", herb, 2)])
-        d = deals(sc)
-        check("(the case can tell: the second step carried the mark and ran its own sale step)",
-              len(sc.w.plan_now or ()) == 2 and getattr(sc.w.plan_now[1], "_focused_inspection", None) is not None
-              and [o.kind for o in sc.w.line_ops].count("action:sell") == 2, [o.kind for o in sc.w.line_ops])
-        fact = FACT.format(Buyer=cap_first(herb.label(sc.w.acting)), goods="bandage x2",
-                           amount=money.words(price(sc, [("bandage0002", 2)], herb) or 0))
-        asked = [text for t, text in r.reqs if t in NARRATOR]
-        check("[red] a marked step whose goods its own buyer's card holds: the deal unchanged (its lots, and the one step it was written "
-              "for: the look ahead passed the marked one over), one card said once", len(d) == 1 and lots_of(d[0]) == [("bandage0002", 2)]
-              and [s[1] for s in d[0].data["terms"].get("steps") or []] == [0] and [t for _, t in cards_said(r)] == [card_line(sc, d[0], herb)],
-              ([(lots_of(e), e.data["terms"].get("steps")) for e in d], [t for _, t in cards_said(r)]))
-        check("[red] ...one proposal row in the line's record, the narrator told it once, and nothing refused",
-              [say for _, say in saved_offers(sc)] == [fact] and asked and asked[0].count("has been offered") == 1
-              and asked[0].count("The player offers") == 1 and not refusals(sc),
-              (saved_offers(sc), [l for l in (asked or [""])[0].splitlines() if "offer" in l], refusals(sc)))
-    finally:
-        undo()
-        sc.g.close()
-    wolf = items.make_raw("wolf_hide").model_copy(update={"uid": "wolfhide01"})
-    sc = scene("gated_other", "guild_house", (hide(1, "hideA00001"), wolf))
-    undo = marked(sc, 2)
-    try:
-        butcher, quarter = who(sc, "butcher"), who(sc, "quartermaster")
-        a, b = items.display_name(sc.w.pack[0]), items.display_name(sc.w.pack[1])
-        r = line(sc, f"I sell the {a} to the butcher, the {b} to the quartermaster, and the {a} to the quartermaster as well.",
-                 [sell(a, butcher, 1), sell(b, quarter, 1), sell(a, quarter, 1)])
-        check("(the case can tell: the third step carried the mark and ran its own sale step)",
-              len(sc.w.plan_now or ()) == 3 and getattr(sc.w.plan_now[2], "_focused_inspection", None) is not None
-              and [o.kind for o in sc.w.line_ops].count("action:sell") == 3, [o.kind for o in sc.w.line_ops])
-        said = [t for _, t in r.lines]
-        check("[red] a marked step whose goods another buyer's card holds, its own buyer's card written: refused with the short line, "
-              "once, and neither card changes", len([t for t in said if t in shorts(1, 2)]) == 1
-              and held_by(sc) == {butcher.id: [("hideA00001", 1)], quarter.id: [("wolfhide01", 1)]}
-              and len(cards_said(r)) == 2, (held_by(sc), said))
-    finally:
-        undo()
-        sc.g.close()
-
-
-case("a marked step whose goods a card holds", gated)
-
-
 # ---- 37. [red] the "who buys?" answer and the line's claims: on a stack its line's deal with that buyer partly holds, it takes the
 # rest; when that deal holds it all, the answer (its own input) restates the card unchanged; naming a buyer whose goods another card
 # of the line holds, it is refused with the short line and opens no card
@@ -1688,36 +1604,33 @@ def answer_claims():
 case("the answer and the line's claims", answer_claims)
 
 
-# ---- 38. [red] ordinary_sale: a sale step carrying any mark the step's way to on_sell reads, or with either trade trial on (c132,
-# c182), or with a social check, is not one the look ahead takes in; AHEAD_GATES is pinned to the marks run_step, prepare_step,
-# material_declaration.blocked and execute_deed read, less those named here as no gate, so a mark added there fails here
+# ---- 38. [red] ordinary_sale: a sale step carrying any mark the step's way to on_sell reads, or with a social check, is not one the look ahead takes in; AHEAD_GATES is pinned to the marks run_step, prepare_step,
+# and execute_deed read, less those named here as no gate, so a mark added there fails here
 NOT_GATES = {"_deed_key": "the deed's key (execute_deed), on every step of a deed's plan",
              "_stock_gift": "a give has already handled its stock before the final contract check (c273)",
              "_named": "the target the reader named (f824), kept before a handler fills one in",
              "_source_clause": "the step's own words",
              "_improv_outcome_checked": "set after on_<kind> has run (c201)", "_improv_unsettled": "read after on_<kind> has run (c201)",
-             "_repeat_minutes": "a watch's length", "approach": "a watch's (run_step reads it for look, wait, other, search, move)",
-             "choice": "a watch's", "_viewer": "a watch's", "_place": "a watch's", "_subjects": "a watch's", "_trail": "a watch's"}
+             "_repeat_minutes": "a watch's length", "approach": "a watch's (run_step reads it for look, wait, other, search, move)"}
 
 
 def step_marks(root) -> set:
     """The marks the step's way to on_sell reads: every name read off the step (getattr with a constant name, or an attribute) in
-    world.py run_step, prepare_step and execute_deed and material_declaration.blocked that is not an ActionIntent field or method."""
+    world.py run_step, prepare_step and execute_deed that is not an ActionIntent field or method."""
     from llm.contracts import ActionIntent
     found = set()
-    for rel, names, steps in (("scenes/world.py", {"run_step", "prepare_step", "execute_deed"}, {"intent"}),
-                              ("scenes/material_declaration.py", {"blocked"}, {"step"})):
-        tree = ast.parse((root / rel).read_text(encoding="utf-8"))
-        for fn in [f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name in names]:
-            def is_step(n):
-                return (isinstance(n, ast.Name) and n.id in steps or isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name)
-                        and n.value.id == "plan")
-            for n in ast.walk(fn):
-                if (isinstance(n, ast.Call) and getattr(n.func, "id", "") == "getattr" and len(n.args) >= 2 and is_step(n.args[0])
-                        and isinstance(n.args[1], ast.Constant)):
-                    found.add(n.args[1].value)
-                elif isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Load) and is_step(n.value):
-                    found.add(n.attr)
+    tree = ast.parse((root / "scenes/world.py").read_text(encoding="utf-8"))
+
+    def is_step(n):
+        return (isinstance(n, ast.Name) and n.id == "intent" or isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name)
+                and n.value.id == "plan")
+    for fn in [f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) and f.name in {"run_step", "prepare_step", "execute_deed"}]:
+        for n in ast.walk(fn):
+            if (isinstance(n, ast.Call) and getattr(n.func, "id", "") == "getattr" and len(n.args) >= 2 and is_step(n.args[0])
+                    and isinstance(n.args[1], ast.Constant)):
+                found.add(n.args[1].value)
+            elif isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Load) and is_step(n.value):
+                found.add(n.attr)
     return {m for m in found if m not in ActionIntent.model_fields and not callable(getattr(ActionIntent, m, None))}
 
 
@@ -1730,7 +1643,7 @@ def ordinary():
     check("[red] AHEAD_GATES is the marks the step's way to on_sell reads, less those named as no gate (a hand-kept list drifts)",
           gates is not None and set(gates) == marks - set(NOT_GATES) and len(set(gates)) == len(gates),
           (sorted(marks - set(NOT_GATES) - set(gates or ())), sorted(set(gates or ()) - marks)))
-    check("(the scan can tell: it finds marks, every one named as no gate among them)", len(marks) > 20 and set(NOT_GATES) <= marks,
+    check("(the scan can tell: it finds marks, every one named as no gate among them)", len(marks) >= 10 and set(NOT_GATES) <= marks,
           sorted(set(NOT_GATES) - marks))
     sc = scene("ordinary", goods=(BANDAGES(),))
     try:
@@ -1748,17 +1661,6 @@ def ordinary():
             check(f"[red] ...one carrying {g} is not", has and not w.ordinary_sale(step))
         check("[red] ...nor one with a social check (it is made a talk)", has and not w.ordinary_sale(plain(checks=["persuasion"])))
         check("[red] ...nor a step of another kind", has and not w.ordinary_sale(ActionIntent(kind="give", item="bandage", target=herb.id)))
-        for switch, trial in (("bind_typed_trades", "c132"), ("verify_purchase_authority", "c182")):
-            was = R.get(switch)
-            R[switch] = True
-            try:
-                check(f"[red] ...nor any sale step with {trial}'s switch on ({switch}): its trial reads the step again at its turn",
-                      has and not w.ordinary_sale(plain()))
-            finally:
-                if was is None:
-                    R.pop(switch, None)
-                else:
-                    R[switch] = was
     finally:
         sc.g.close()
 

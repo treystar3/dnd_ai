@@ -837,10 +837,10 @@ def said_of(scene, plan: list[dict], text: str, decided: list, deeds: list[dict]
     from types import SimpleNamespace
     from scenes import markup
 
-    def one(kind: str, op, intent, words: str) -> dict:
+    def one(kind: str, op, intent, words: str, others=()) -> dict:
         if any(op is d for d in decided):
             return {"kind": kind, "began": True, "said": "no" if op.unsaid else "yes", "rule_says": None}
-        return {"kind": kind, "began": True, "said": "undecided", "rule_says": bool(markup.spoken(intent, words).strip())}
+        return {"kind": kind, "began": True, "said": "undecided", "rule_says": bool(markup.spoken(intent, words, others).strip())}
     steps = []
     words = (getattr(scene, "line_text", "") or text) if plan else text
     if deeds is None:
@@ -856,7 +856,8 @@ def said_of(scene, plan: list[dict], text: str, decided: list, deeds: list[dict]
         if not began:
             steps.append({"kind": s.get("kind", ""), "began": False, "said": None, "rule_says": None})
         else:
-            steps.append(one(s.get("kind", ""), op, SimpleNamespace(speech=s.get("speech", "") or "", force=bool(s.get("force"))), words))
+            steps.append(one(s.get("kind", ""), op, SimpleNamespace(speech=s.get("speech", "") or "", force=bool(s.get("force"))), words,
+                             [x.get("speech", "") or "" for x in plan if x is not s]))      # (f915) as the game's words_said
     if not plan:
         for op in scene.line_ops + scene.line_failed:
             if op.kind == "line":

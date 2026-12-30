@@ -46,7 +46,7 @@ check("...held by the one told and no one else", not simlib.remembered(store, "c
       and not any(r["kind"] == "told" for r in simlib.remembered(store, "c2", about="Arwen")))
 check("(f485) ...while the one standing by keeps the name said aloud, as heard: hearsay, from the character",
       [(r["kind"], r["source"]) for r in simlib.remembered(store, "c2", about="Arwen")] == [("heard", ws.acting)]
-      and regard.of(store.load_npc("c2"), ws.acting).heard_of.get("certainty") == "hearsay", simlib.remembered(store, "c2", about="Arwen"))
+      and regard.of(store.load_npc("c2"), ws.acting).overheard.get("certainty") == "hearsay", simlib.remembered(store, "c2", about="Arwen"))
 news = " ".join(x.get("text", "") for x in (store.load_world_state() or {}).get("news", []))
 check("...and it moves nothing else: the claim is in no news, no fact of the world and nothing any rule reads",
       "baron" not in news.lower() and "Arwen" not in news

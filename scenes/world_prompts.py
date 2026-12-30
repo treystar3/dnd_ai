@@ -1,5 +1,6 @@
 """Prompts for the free-action loop: reading player input and narrating places."""
 
+import itertools
 import json
 
 from engine import actions as _ac
@@ -62,28 +63,44 @@ ENCOUNTER_SYSTEM = INTERPRET_SYSTEM.replace("kind:\n" + _ac.prompt_block(),
     "summary: name the player's present goal and whom or what it concerns. "
     "subject: current_quarry for the group in sight or the maker of its tracks, including referring to it indirectly. "
     "wider_world for independent deeds that concern other things.\n"
-    "kind for current_quarry (choose the hunter's actual purpose, including when they name a power):\n"
+    "kind for current_quarry (choose the player's actual purpose, including when they name a power):\n"
     + "\n".join(f"  {kind}: {desc}" for kind, (_, _, desc) in _ac.QUARRY_ACTIONS.items())
     + "\nFor looking, tracking or shadowing, stop names the player's END condition: " + ", ".join(_ac.QUARRY_STOPS) + ".\n"
-    + "The caller, their sound or power, their stance, and the hoped-for response form ONE draw_the_group_toward_me step. "
+    + "The player's call, their sound or power, their stance, and the hoped-for response form ONE draw_the_group_toward_me step. "
     "A named power fills that step's ability. A declined or future action is not attempted. "
     "For wait, purpose is deliberately_pass_time or hold_position_during_another_deed.\nkind for wider_world:\n"
     + _ac.prompt_block(_WIDER))
 
-# (f886) both readers' texts with interpret.yaml forage_seek_told on, built once beside today's: forage asks for seek, kind and field
-_SEEK = _ac.table(True)
-_SEEK_FIELDS = ("\n" + _SEEK_FIELD + "\n", "\nseek: for search, the creature kind named (e.g. wolves); for forage, what they gather; otherwise empty.\n")
-INTERPRET_SYSTEM_SEEK = INTERPRET_SYSTEM.replace(_ac.prompt_block(), _ac.prompt_block(rows=_SEEK)).replace(*_SEEK_FIELDS)
-ENCOUNTER_SYSTEM_SEEK = ENCOUNTER_SYSTEM.replace(_ac.prompt_block(_WIDER), _ac.prompt_block(_WIDER, _SEEK)).replace(*_SEEK_FIELDS)
+_FORAGE_FIELD = "seek: for search, the creature kind named (e.g. wolves); for forage, what they gather; otherwise empty."
+# (f1052) whole on its own: with a group in view the look kind's own line is not shown
+_LOOK_FIELD = ("looks_for: for look, what they are trying to find, in their words (e.g. my horse, any food), otherwise empty. Looking at, over or up at "
+               "something, or listening to it, is not trying to find it.")
 
 
-def interpret_system(encounter: bool = False, forage_seek: bool | None = None) -> str:
-    """(f886) The reader's system text, the encounter reader's or the plain one's, for interpret.yaml forage_seek_told as it is now
-    (or `forage_seek`): with the key off, today's text."""
-    on = _ac.forage_seek_told() if forage_seek is None else forage_seek
-    if encounter:
-        return ENCOUNTER_SYSTEM_SEEK if on else ENCOUNTER_SYSTEM
-    return INTERPRET_SYSTEM_SEEK if on else INTERPRET_SYSTEM
+def _swap(text: str, old: str, new: str) -> str:
+    """(f1052) A part of a text exchanged for another; one that is not there once fails at load, never in silence."""
+    if text.count(old) != 1:
+        raise ValueError(f"the reader's text holds this {text.count(old)} times, not once: {old[:60]!r}")
+    return text.replace(old, new)
+
+
+def _reader_text(encounter: bool, forage_seek: bool, look_sought: bool) -> str:
+    """(f886, f1052) A reader's text for one set of the keys (engine/actions.py READER_KEYS): the kinds' lines that change, and the
+    slots' field entries. With none on, the text above."""
+    text, compact = (ENCOUNTER_SYSTEM, _WIDER) if encounter else (INTERPRET_SYSTEM, ())
+    if forage_seek or look_sought:
+        text = _swap(text, _ac.prompt_block(compact), _ac.prompt_block(compact, _ac.table(forage_seek, look_sought)))
+        text = _swap(text, _SEEK_FIELD, (_FORAGE_FIELD if forage_seek else _SEEK_FIELD) + ("\n" + _LOOK_FIELD if look_sought else ""))
+    return text
+
+
+_TEXTS = {row: _reader_text(*row) for row in itertools.product((False, True), repeat=1 + len(_ac.READER_KEYS))}      # each built once, at load
+
+
+def interpret_system(encounter: bool = False, forage_seek: bool | None = None, look_sought: bool | None = None) -> str:
+    """(f886, f1052) The reader's system text, the encounter reader's or the plain one's, for the keys as interpret.yaml has them now
+    (or as given)."""
+    return _TEXTS[bool(encounter), *(now if given is None else bool(given) for now, given in zip(_ac.keys_told(), (forage_seek, look_sought)))]
 
 
 def recent_section(recent):
@@ -99,7 +116,7 @@ def interpret_request(time_label: str, place_name: str, places: list[tuple[str, 
                       ground: list[str] = (), box: list[str] | None = None, buyers: list[str] = (),
                       recipes: list[str] = (), keys: list[str] = (), markup: str = "", hint: str = "", board: list[str] = (),
                       contracts: list[str] = (), left_out: list[str] = (), encounter: str = "", trail: str = "", lost: str = "",
-                      *, recent: list | None = None, spot: str = "", permissions: list[str] | None = None) -> str:
+                      *, recent: list | None = None, spot: str = "") -> str:
     place_lines = "\n".join(f"  {pid}: {name}" for pid, name in places) or "  (none)"
     present = "\n".join(f"  {nid}: {label} - {desc}" for nid, label, desc in people) or "  (no one)"
     away = "\n".join(f"  {nid}: {label} - at {where}" for nid, label, where in elsewhere) or "  (no one)"
@@ -131,7 +148,6 @@ def interpret_request(time_label: str, place_name: str, places: list[tuple[str, 
             + "\n".join(f"  {b}" for b in board) + "\n") if board else "")
         + (f"CONTRACTS THE PLAYER HOLDS: {'; '.join(contracts)}\n" if contracts else "")
         + (f"CURRENT SPOT: {spot}\n" if spot else "")
-        + (f"PERSONAL PERMISSION HERE (to inspect in place): {', '.join(permissions) or 'none recorded'}\n" if permissions is not None else "")
         + (recent_section(recent) if recent is not None else "")
         + "\n"
         f'PLAYER TYPED: "{text}"'
@@ -146,6 +162,19 @@ SCENERY_PICKUP = ("The player reaches to pick up {thing}. It is not anything the
                   "(a stone, a stick, a leaf, a handful of dirt) would plausibly be here, describe them picking it up, turning it over, and keeping "
                   "it in hand or letting it fall. If {thing} would be anything of worth or use (coin, a weapon, gear, food, "
                   "something someone owns), they find nothing like that here; say so plainly. Either way nothing goes into their pack.")
+
+# (f1052) What a look's brief gains when it is for a particular thing: what the game holds for them here (engine/sought.py), each list
+# under its words, and the one rule for the rest. "Not in sight" is true of a hidden thing and of one that never was, so neither is given away.
+LOOK_HELD = {"lying": "lying or standing here", "wild": "grow in country like this, not in sight from here: found only by foraging", "sold": "sold here, not theirs unless they buy it", "theirs": "theirs, with them (worn, or in the pack on their back)",
+             "box": "theirs, in their item box here", "with": "travels with them", "made": "being made for them",
+             "ready": "finished for them, to be fetched", "mounts": "their mounts, not in sight from here",
+             "stable": "for sale in this city, not in sight from here", "ways": "next to this place or a way out of it, a walk away"}
+LOOK_FOR = (" They look for, or at: {thing}. What the game holds here{at}: {held}. If it is one of these, or someone or something the place shows, by "
+            "whatever name, answer from that; so too with the sky, the weather, what can be heard, or the place as a whole. An ordinary, "
+            "worthless bit of a place like this may be described. Anything else of worth or use, food, an animal, a person, or a thing they "
+            "own, ordered or were promised is not in sight from where they stand: say that "
+            "plainly, as not in sight, never that it does not exist, and do not say why. If an earlier passage showed it, it is no longer "
+            "there to be seen.")
 
 
 NARRATOR_SYSTEM = DM_VOICE + """

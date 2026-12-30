@@ -10,7 +10,7 @@ from typing import Callable, NamedTuple
 
 from core.models import Item
 import config
-from engine import encounters, entities, ground_words
+from engine import arcs, encounters, entities, ground_words, names
 from engine import ability_traits as AT
 from engine import accessories, inventory, clock, combat, events, failures, figures, items, ledger, loot, money, party, pools, quests
 from llm.contracts import AccessoryName, CombatIntent, LegendaryName, LootName, Narration
@@ -29,6 +29,22 @@ from services.fight import FightService, FightSpec, RoundIntent, ROLE_PROFILES, 
 TAG = re.compile(r"\s*(?:\(\s*[\[\{]\s*#?\s*h\d+\s*[\]\}]\s*\)|[\[\(\{]\s*#?\s*h\d+\s*[\]\)\}])", re.IGNORECASE)
 TAG_N = re.compile(r"\s*(?:\(\s*[\[\{]\s*#?\s*h(\d+)\s*[\]\}]\s*\)|[\[\(\{]\s*#?\s*h(\d+)\s*[\]\)\}])", re.IGNORECASE)
 
+_SAID = {k: "|".join(re.escape(w) for w in sorted(v, key=len, reverse=True)) for k, v in combat.RULES["said_in_a_fight"].items()}
+_CLEAR = rf"(?:(?:{_SAID['before']})\s+)*(?:{_SAID['clear_so']}|{_SAID['clear']})(?:\s+(?:{_SAID['after']}))*"
+CLEAR = re.compile(_CLEAR)                                    # (f1130) a clause of a line
+TELLS = re.compile(rf"(?:i )?(?:{_SAID['tells']})\b")
+TELLS_CLEAR = re.compile(rf"(?:i )?(?:{_SAID['tells']})\b.*?\s(?=(?:{_SAID['clear_so']})\b)")     # (f1170)
+CLEAR_AND = re.compile(rf"{_CLEAR}\s+(?:{_SAID['goes_on']}|{_SAID['clear_so']}|{_SAID['clear']})\b.*|(?:(?:{_SAID['before']})\s+)*(?:{_SAID['goes_on']})\b.*\s(?:{_SAID['clear_so']})(?:\s+(?:{_SAID['after']}))*")      # (f1142) run together
+I_AM = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*{combat.RULES['how_i_am']}")
+I_ACT, AT_IT, NOT_CLEAR = (re.compile(combat.RULES[k]) for k in ("how_i_act", "at_it", "not_clear"))
+I_AM_IN, CALLS_FOE = re.compile(combat.RULES["how_i_am"]), re.compile(combat.RULES["calls_foe"])
+TRIES = re.compile(r"^i(?:'ll| will|'m going to|'m gonna)? (?:(?:try|tried|trying|attempt|go|want|mean|manage) (?:to|and) )?")      # (f1184) what a blow is told with
+UNSURE = re.compile(rf"\b(?:{_SAID['unsure']})\b")
+A_HAND = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?:{_SAID['hand']})[\s,.!?]*")
+ASKS_ONLY = re.compile(rf"(?:(?:{_SAID['before']})[\s,.!]+)*(?!(?:{_SAID['asks_not']})\s+(?:just\s+)?(?:{_SAID['blows']})\b(?!.*\b(?:you|yourself|and)\b))(?:{_SAID['asks']})(?![\w'])[^.,;!?]*[.!?\s]*")              # (f1131) a whole line
+BLOW = re.compile(rf"\b(?:{_SAID['blows']})\b")                                    # (f1148) what a blow opens on
+OF_IT = re.compile(r"\b(?:it|it's|its|that|that's|thats|this|these|those|he|he's|him|they|them)\b", re.I)                     # (f1131) spoken of, or to
+TO_IT = re.compile(r"\b(?:you|you're|youre|your|yours|yourself)\b", re.I)
 SELF = ("", "self", "me", "myself", "you")                    # (f1057) the reader's words for the character's own use
 
 
@@ -66,6 +82,17 @@ def _sentence_spans(text: str) -> list[tuple[int, int]]:
     if text[start:].strip():
         spans.append((start, len(text.rstrip())))
     return spans
+
+
+def untold_falls(text: str, story: list[str]) -> list[str]:
+    """(f1159) The engine's own line for each foe that fell in a round whose telling has no word of a fall or a death (combat.yaml fallen)
+    in a sentence that is of a foe."""
+    falls = [f"{s.rstrip('.')}." for s in (TAG_N.sub("", x).strip() for x in story) if s.endswith(combat.RULES["falls"])]
+    foe = "|".join(re.escape(w) for w in [*combat.RULES["beast_words"], *(w.lower() for s in falls for w in s[:-len(combat.RULES["falls"]) - 1].split() if w.lower() != "the")])
+    fell = rf"\b(?:{'|'.join(combat.RULES['fallen'])})"
+    of_you = rf"\b(?:{combat.RULES['fells_you']})\b[^,;.!?]*|\byou(?:r \w+)? (?:\w+ )?{fell}\w*[^,;.!?]*"         # (f1166) you go down, and not the beast
+    told = any(re.search(rf"\b(?:{foe}|it|its|body|bodies)\b", s, re.I) and re.search(fell, re.sub(of_you, "", s, flags=re.I), re.I) for s in re.split(r"(?<=[.!?])\s", text))
+    return [] if told else falls
 
 
 def seat_missing(text: str, hits: list[dict], story: list[str]) -> str:
@@ -128,6 +155,12 @@ class Standing(NamedTuple):
     them (names, conditions, statuses), what a reading of what the talk is about is given in their place."""
     lines: list
     held: str
+
+
+def ended(ws) -> None:
+    """(f910) A fight ended in this turn: the turn's `ran` says so, for what reads only the turn's rows (engine/owed.py fought)."""
+    if isinstance(getattr(type(ws), "ran", None), actor.TurnField):
+        actor.turn_of(ws).add("ran", "fight")
 
 
 def service_of(ws, dice=None) -> FightService:
@@ -313,8 +346,7 @@ class CombatScene:
     @classmethod
     def begin(cls, ws, creature, enemies: list[combat.Fighter], how: str, reserves: list[combat.Fighter] | None = None,
               wave: tuple[int, int, int] = (2, 2, 1), prepare=None, duel: str = "", big: str = "",
-              initiated: bool = False, told: str = "", purpose: combat.Purpose | None = None, from_cover: bool = False,
-              wait_row: dict | None = None) -> "CombatScene":
+              initiated: bool = False, told: str = "", purpose: combat.Purpose | None = None, from_cover: bool = False) -> "CombatScene":
         # told (f404): the passage that already showed the foe arrive, a scripted entrance; the fight's opening is not narrated again
         # purpose (f765): what the fight is for beyond itself (purpose()), on the fight from its first row
         watch = {}
@@ -366,6 +398,8 @@ class CombatScene:
             ws.store.save_player(me)
         prep += opening.notes
         scene = cls(ws, fight, creature.name)
+        for one, _ in scene.service.cast(fight):
+            ws.end_company(one.id)                         # (f1092) nobody in it is sitting with anybody any more
         label, rate = opening.label, opening.rate
         console.debug(f"danger estimate: {label}, {rate:.0%} win rate")   # (f647) the label is the debug view's and the tools', never the player's
         opening_events = [TAG.sub("", e) for e in opening.events]      # the opening blows are logged, not narrated with figures
@@ -400,14 +434,9 @@ class CombatScene:
                 event += f" {wp.HABITS_HEAD}: {' '.join(start_habits)}"
             facts = {"foe": creature.name.lower(), "count": failures.count_phrase(len(enemies))}
             from engine import hunt_opening
-            observed = hunt_opening.HuntOpening.read(fight, enemies, creature.name, opening_events, scene.acting_fighter()) if hunted or wait_row else None
-            if wait_row:
-                # (c125) The elapsed wait and the first sight of its interrupter share their committed display order.
-                wait_row["wait_opening"] = wait_row["wait_line"] + " " + observed.fallback()
-                ws.mark_passage("opening", ws.opening_telling(event, scene, observed, wait_row), lambda rng: wait_row["wait_opening"])
-            else:
-                ws.mark_passage("opening", ws.opening_telling(event, scene, observed),
-                                lambda rng: observed.fallback() if observed else failures.fight_begun(facts, rng))   # (f498) a telling
+            observed = hunt_opening.HuntOpening.read(fight, enemies, creature.name, opening_events, scene.acting_fighter()) if hunted else None
+            ws.mark_passage("opening", ws.opening_telling(event, scene, observed),
+                            lambda rng: observed.fallback() if observed else failures.fight_begun(facts, rng))   # (f498) a telling
             # of its own, told once the fight's commit stands (Bundle C decision 1: a fight begun is never undone because its opening
             # could not be written; fight_begun stands in): the notes and the pane below keep their place on the page behind it
         for line in prep + tether_notes:
@@ -725,15 +754,16 @@ class CombatScene:
         found = self.orders_in(text)
         return found[0] if found else None
 
-    def orders_in(self, text: str, who: str = "") -> list[tuple]:
+    def orders_in(self, text: str, who: str = "", hers: bool = False) -> list[tuple]:
         """(f649) Every order the line gives, in order: (allies, kind, target). Who is told is who the line addresses (engine/addressing.py),
         never a companion named anywhere in it; the order is read from what is said to them, with the player's own abilities and worn
         gear taken out first and the player's own part of the words cut off. No model call, so an order never costs a turn.
-        (f853) who: the character whose line it is, by id; an ally is found by whatever they know them as too (known_forms)."""
+        (f853) who: the character whose line it is, by id; an ally is found by whatever they know them as too (known_forms).
+        (f1142) hers: what the one who has the beast in hand is told, too, which is no order: she is at it, and does nothing else (meant_here)."""
         import re
         from engine import addressing
         f = self.fight                                       # (f384) the animal companion too; (f1057) not one who waits on a word: hers to answer
-        allies = [a for a in f.allies() if combat.takes_orders(a) and not (f.waits_on_word and a is f.mentor_ally)]
+        allies = [a for a in f.allies() if combat.takes_orders(a) and (hers or not (f.mentor_troll and not f.mentor_struck and a is f.mentor_ally))]
         if not allies:
             return []
         people = self.addressees(allies, self.known_forms(allies, who))
@@ -868,7 +898,10 @@ class CombatScene:
         """One player turn. forced is an intent already decided (a fight opened with an ability, f248): it is not interpreted. (f847)
         who: the character whose line it is (the acting one when none is named), for a way out refused and a bystander's answer."""
         with actor.check_turn(self.ws, live=True, who=who):
+            self.answers = None
             self._take_turn(text, forced, who)
+            if self.answers and self.ws.combat is self:
+                self.ws.fight_notes(self.answers, who or self.ws.acting)       # (f1110) once the line has done all it does
 
     def _take_turn(self, text: str, forced, who: str) -> None:
         f = self.fight
@@ -881,7 +914,7 @@ class CombatScene:
         if orders:
             mine = self.own_part(text, orders[0][0], who=who)  # (f814) read before the order's write; own_part reads the order only when no companion stands
             own = self.read_for(mine, who) if mine and self.ws.combat is self and not f.over else None
-            given = None
+            given, had = None, len(f.mentor_clear)
             for k, o in enumerate(orders):                   # (f649) a refused order lets the next be given; one already given ends it
                 done = self.give_orders(*o, by=who)
                 if done is None or done:
@@ -894,7 +927,7 @@ class CombatScene:
             if own is not None and self.ws.combat is self and not f.over:      # (f406) "Jorn, heal yourself. I use spark bolt": both are done
                 self.act(own, mine, who)
             else:
-                self.stand_clear(text, who)
+                self.stand_clear(text, who, had)
             return
         if self.bystander_turn(text, who):
             return
@@ -918,6 +951,11 @@ class CombatScene:
         answer."""
         by = self.bystanders(who).keys() - {n.id for n in self.ws.captives_here()}
         return [n for n in self.ws.present if n.id in by] if len(by) == 1 else []
+
+    def fighting_beside(self) -> list:
+        """(f1090) The people of the world here who are allies in this fight and still in it: each can be spoken to. A hire answers by their own road."""
+        allies = self.fight.allies()
+        return [n for n in getattr(self.ws, "present", None) or [] if any(combat.fighter_for(self.fight, n.id, n.name) is a for a in allies)]
 
     def standing_by(self, person: str, who: str) -> Standing:
         """(f863) What the person `person` (an NPC's id), about to answer the character `who`'s line, is told of the fight
@@ -959,19 +997,25 @@ class CombatScene:
         out = [S["yielded" if x.surrendered else "fled"].format(name=named(x)) for x in others if x.alive and x.fled and bf.hostile(me, x)]
         lines = [S["round"].format(round=f.round), S["them"].format(condition=how(me))]
         lines += [S[k].format(list="; ".join(v)) for k, v in (("beside", beside), ("against", against), ("out", out)) if v]
-        if part := self.part_of(person, npc.name if npc is not None else ""):
+        if part := self.part_of(person, npc.name if npc is not None else "", who):
             lines.append(S[part])
         return Standing(lines, "; ".join([how(me), *beside, *against, *out]))
 
-    def part_of(self, person: str, name: str) -> str:
+    def part_of(self, person: str, name: str, who: str = "") -> str:
         """(f863) What the game decided somebody does in this fight, by its key: of one who is no fighter of it, only speak, or hold the floor;
         (f1057) of an ally in it, fight, or wait on a word. "" for a foe, for one yet to come in, and once it is over."""
         f, own = self.fight, combat.fighter_for(self.fight, person, name)
         if f.over:
             return ""
         if own is not None:
-            return "" if not any(a is own for a in f.allies()) else "waits" if f.waits_on_word and own is f.mentor_ally else "fights"
+            return "" if not any(a is own for a in f.allies()) else "fights" if own is not f.mentor_ally or not f.mentor_troll or f.mentor_struck else self.waits_for(who) if f.waits_on_word else "near"
         return "" if combat.fights_in(f, person, name) else "floor" if combat.holds_floor(f, person) else "only_speak"
+
+    def waits_for(self, who: str = "") -> str:
+        """(f1107) Whom the one who has it held waits on, as the character `who` (else the acting one) is told it: them alone (or nobody), them and another, or another."""
+        me = (self.fighter_in(who or self.ws.acting) or (None, None))[1]
+        left = combat.in_the_way(self.fight)
+        return "waits" if not left or left == [me] else "waits_all" if me in left else "waits_other"
 
     def said_to(self, text: str, who: str) -> str:
         """(f847) The one to whom every clause of a line is said, with nothing in it of the player's own (own_part): a person here who is not
@@ -997,28 +1041,157 @@ class CombatScene:
     def heard_by(self, intent, text: str, who: str) -> bool:
         """(f1057) A line read as words that somebody beside the character answers, free of a turn: a person here to whom it is said (said_to),
         or the one who waits on a word of theirs (Combat.waits_on_word), whomever it is said to, or (f1055) the only one who stands by
-        (only_hearer), when it is read as said to them; True when it was."""
+        (only_hearer) or (f1090) one who fights beside them, when it is read as said to them; True when it was."""
         f, ws = self.fight, self.ws
         if intent.kind not in ("talk", "other") or who != getattr(ws, "acting", ""):
             return False
         one = self.said_to(text, who)
         ally = f.get(one) if one else None
         if ally is not None:                                 # the person here whose fighter it is; a hire is none, and answers by their own road
-            one = next((n.id for n in getattr(ws, "present", None) or [] if combat.fighter_for(f, n.id, n.name) is ally), "")
+            one = self.person_of(ally)
         elif not one and intent.kind == "talk":
-            one = f.mentor_ally.id if f.waits_on_word else next((n.id for n in self.only_hearer(who) if n.id == intent.target), "")
+            one = self.person_of(self.asks_another(intent, text)) if f.waits_on_word and self.asks_another(intent, text) else f.mentor_ally.id if f.waits_on_word else next((n.id for n in [*self.only_hearer(who), *self.fighting_beside()] if n.id == intent.target), "") or (self.beside_alone(who) if f.mentor_troll and not intent.target and not (intent.approach and TO_IT.search(text)) else "")      # (f1158) said to nobody by name: to the one who has the beast; (f1173) "Back off, you brute" is to it
         return bool(one) and self.answered_by(one, text)
 
-    def stand_clear(self, text: str, who: str) -> None:
-        """(f1057) Once the one who waits on a word has it (combat.clear_to_strike), the round is fought at once, the character on their guard."""
-        if self.ws.combat is self and self.fight.waits_on_word and combat.clear_to_strike(self.fight):
-            from llm.contracts import CombatIntent
-            self.fought(CombatIntent(kind="defend"), text, who)
+    def beside_alone(self, who: str) -> str:
+        """(f1131) The one person here whom a word called out in this fight can be for: who stands by it, or fights beside the character; "" for none, or several."""
+        both = list(dict.fromkeys(n.id for n in [*self.only_hearer(who), *self.fighting_beside()]))
+        return both[0] if len(both) == 1 else ""
+
+    def unnamed_clauses(self, text: str, asked: bool = False) -> list[str]:
+        """The clauses of a line, without the name of whoever has the beast; of a question, none, unless `asked`."""
+        name = "|".join(map(re.escape, self.fight.mentor_ally.name.lower().split()))
+        return [re.sub(r"\bi am\b", "i'm", " ".join(re.sub(rf"\b(?:{name})\b", " ", c.lower().replace("’", "'")).split())) for s in re.findall(r"[^.!?]+[.!?]*", re.sub(r"[\"“”*]", " ", text)) if asked or "?" not in s for c in re.split(r"[.,;:!]+|\band\b", s)]      # (f1184) "Clear! Are you hurt?" tells and asks
+
+    def says_clear(self, text: str) -> bool:
+        """(f1130) Whether the line tells whoever has the beast that the character is out of the way (combat.yaml said_in_a_fight), and tells of nothing else they do."""
+        clauses = [c for c in self.unnamed_clauses(text) if c]
+        if self.taken_back(text):
+            return False
+        if len(clauses) > 1 and TELLS.match(clauses[-2]):          # (f1180) "I run back and shout, "I'm clear!""
+            clauses[-2:] = [" ".join(clauses[-2:])]
+        if (told := clauses and TELLS_CLEAR.match(clauses[-1])) and CLEAR.fullmatch(clauses[-1][told.end():]) and not UNSURE.search(told[0]):      # what they did first got them there, unless it was a blow
+            return not self.close_to_it(text) and not any(BLOW.match(TRIES.sub("", c)) or AT_IT.search(c) for c in clauses[:-1])
+        clear = [bool(CLEAR.fullmatch(c) or CLEAR_AND.fullmatch(c) and not UNSURE.search(c)) for c in clauses]
+        drunk = [bool(re.search(self.ITEM_VERBS, c) and self.names_consumable(c)) for c in clauses]      # (f1186) "I drink the draught. Clear!"
+        return any(clear) and not self.close_to_it(text) and not any(re.match(r"i\b|i'", c) and not k and not d for c, k, d in zip(clauses, clear, drunk))
+
+    def taken_back(self, text: str) -> bool:
+        """(f1184, f1186) Whether the last of a line says that they are not clear, or to wait, asked or told: "I'm clear! Don't swing, okay?"."""
+        ends = [c for c in self.unnamed_clauses(text, asked=True) if c][-2:]
+        return bool(ends) and bool(NOT_CLEAR.search(ends[-1]) or "?" in ends[-1] and len(ends[-1].split()) < 2 and NOT_CLEAR.search(ends[0]))
+
+    def told_clear(self, text: str) -> bool | None:
+        """(f1186) Whether a line is the word that they are clear, before anybody's words are found for it: None leaves it to the reading."""
+        if not self.fight.mentor_ally or not self.fight.mentor_troll or self.fight.mentor_struck:
+            return None
+        return True if self.says_clear(text) else None if self.may_be_clear(text) else False
+
+    def may_be_clear(self, text: str) -> bool:
+        """(f1184) Whether a line that was heard as the word that they are clear can be it: not one that takes it back, calls out to the foe, or tells of something
+        they do to it ("I try to draw its eye with a shout")."""
+        clauses = [c for c in self.unnamed_clauses(text) if c]
+        last = self.unnamed_clauses((re.findall(r"[^.!?]*\w[^.!?]*[.!?]*", text) or [""])[-1])
+        at_foe = any(CALLS_FOE.search(c) for c in clauses) or any(I_ACT.search(c) and OF_IT.search(c) and not I_AM_IN.search(c) for c in last)      # "I dodged it! Swing now!" is a word to her
+        return self.says_clear(text) or not (at_foe or self.taken_back(text) or any(NOT_CLEAR.search(c) for c in clauses))
+
+    def meant_here(self, intent, text: str, who: str, fighter: str = ""):
+        """What a line is in this fight, where the reading of it as a fight's leaves out who is there. (f1130) With somebody who has the beast in
+        hand: that they are clear is the word to her once she waits on it, and before it getting out of the way, as running is once she has it. (f1131) A line
+        that only asks what, who or how strikes nobody, and words that speak of a foe that will not be talked to, and not to it, are for who is beside them."""
+        f = self.fight
+        if who != getattr(self.ws, "acting", ""):
+            return intent
+        if f.mentor_troll and not f.mentor_struck:
+            if intent.kind == "move" and intent.move == "high_ground" and not AT_IT.search(text.lower()) and self.no_height(fighter):
+                intent = self.getting_back(intent, fighter)      # (f1173, f1180) "I jump the brambles and land clear on the far side", "I go sliding down the bank": told to get clear, that is what it is
+            clear = intent.kind != "item" and self.says_clear(text)      # (f1158) "I'm clear. Drink the draught": drunk, and then she strikes
+            if clear and f.waits_on_word:
+                return intent.model_copy(update={"kind": "talk", "target": f.mentor_ally.id, "approach": ""})
+            if clear or intent.kind == "flee":      # (f1057, f1182) told to get clear, to run from it is that, held or not
+                return self.getting_back(intent, fighter)
+            if f.mentor_ally and f.mentor_phase and intent.kind in ("defend", "move", "other") and self.how_they_are(text):
+                return intent.model_copy(update={"kind": "talk", "target": f.mentor_ally.id, "approach": ""})      # (f1158) "IM WELL CLEAR OF THAT SWORD"
+            told = next((o for o in self.orders_in(text, who=who, hers=True) if f.mentor_ally in o[0]), None) if f.mentor_ally else None
+            hers = told and not self.own_part(text, told[0], who=who) and not self.blow_beside(text) or f.mentor_ally and self.called_last(text)
+            if hers and intent.kind not in ("talk", "item"):       # (f1142) "Maren, kill it!" is no blow of theirs
+                return intent.model_copy(update={"kind": "talk", "target": f.mentor_ally.id, "approach": ""})
+        asks = intent.kind not in ("talk", "flee") and bool(ASKS_ONLY.fullmatch(" ".join(text.lower().split())))
+        lost = intent.kind == "talk" and combat.way_barred(f, "talk") and f.get(intent.target) in f.enemies() and (OF_IT.search(text) and not TO_IT.search(text) or self.asks_a_hand(text))
+        if (asks or lost) and (one := self.beside_alone(who)):
+            return intent.model_copy(update={"kind": "talk", "target": one, "approach": ""})
+        return intent
+
+    def how_they_are(self, text: str) -> bool:
+        """(f1158) Whether the line says how the character stands, and does nothing: said to whoever has the beast, whatever the words are. One that puts
+        them close to it is no such word."""
+        clauses = [c for c in self.unnamed_clauses(text) if c]
+        return any(I_AM.match(c) and not UNSURE.search(c) for c in clauses) and not self.close_to_it(text) and not any(I_ACT.search(c) for c in clauses)
+
+    def no_height(self, fighter: str) -> bool:
+        """(f1180) Whether this place has no higher ground to take, which is the one thing a climb is refused for here."""
+        why = self.service.refused(self.fight, RoundIntent(kind="move", move="high_ground", actor=fighter))
+        return why.lower().startswith(combat.no_high_ground(self.fight.get(fighter) or self.fight.player).lower())
+
+    def close_to_it(self, text: str) -> bool:
+        """(f1158) Whether the line puts the character close to the beast in so many words ("I'm on its back now")."""
+        return any(AT_IT.search(c) for c in self.unnamed_clauses(text) if I_AM.match(c))
+
+    def getting_back(self, intent, fighter: str = ""):
+        """(f1130) Out of the way: a step back, or on their guard where there is no stepping back."""
+        back = intent.model_copy(update={"kind": "move", "move": "back", "target": "", "ability": "", "item": "", "step": ""})
+        return intent.model_copy(update={"kind": "defend", "target": ""}) if self.service.refused(self.fight, RoundIntent(kind="move", move="back", actor=fighter)) else back
+
+    def blow_beside(self, text: str) -> bool:
+        """(f1148) Whether a line asks an ally to keep somebody safe and holds a blow besides, in a sentence without their name: it is the character's own
+        ("Maren, guard me. Attack the troll."). Whatever is cried beside an order to strike goes on with the order."""
+        names = "|".join(re.escape(w) for a in self.fight.allies() if combat.takes_orders(a) for w in a.name.lower().split()) or "(?!)"
+        said = [re.sub(rf"^\s*(?:(?:{_SAID['before']})[\s,]+)*", "", s) for s in re.split(r"[.;!?]+", text.lower())]
+        hers = [s for s in said if re.search(rf"\b(?:{names})\b", s)]
+        return any(self.order_kind(f" {s} ") in ("guard", "heal", "back") and not BLOW.search(s) for s in hers) and any(BLOW.match(s) for s in said if s not in hers)
+
+    def called_last(self, text: str) -> bool:
+        """(f1148) "kill the troll maren": a blow asked for, whole, and then the name of the one who has it in hand, with no comma typed."""
+        words = lambda x: "|".join(re.escape(w) for w in x.name.lower().split() if w != "the")
+        foes = "|".join(filter(None, map(words, self.fight.enemies()))) or "(?!)"
+        return bool(re.fullmatch(rf"(?:(?:{_SAID['before']})[\s,]+)*(?:{_SAID['blows']})\s+(?:it|him|that|(?:the |that )?(?:thing|{foes}))(?:\s+(?:now|please|for me|already|quick|quickly))*\s+(?:{words(self.fight.mentor_ally)})[\s.!]*", text.lower()))
+
+    def asks_a_hand(self, text: str) -> bool:
+        """(f1142) Whether the line only asks for a hand ("do your job", "Maren, help me!": combat.yaml said_in_a_fight), as no foe is asked."""
+        names = "|".join(re.escape(w) for a in self.fight.allies() for w in a.name.lower().split()) or "(?!)"
+        return bool(A_HAND.fullmatch(" ".join(re.sub(rf"\b(?:{names})\b[,!]*", " ", text.lower().replace("’", "'")).split())))
+
+    def person_of(self, ally) -> str:
+        """The person here whose fighter this is, by id; "" for a hire, who is none and answers by their own road."""
+        return next((n.id for n in getattr(self.ws, "present", None) or [] if combat.fighter_for(self.fight, n.id, n.name) is ally), "")
+
+    def asks_another(self, intent, text: str):
+        """(f1112) While one waits on a word, whom else in the fight a line that asks something is put to: (f1122) whom the reading has it said to, and only
+        when that is nobody, whom it names last, after "you" ("Are you hurt Odly?"). None for one that only speaks of them ("Odly's clear!", "How is
+        Odly?"), which may be the word."""
+        her = self.fight.mentor_ally
+        allies = [a for a in self.fight.allies() if a is not her]
+        called = {x.lower(): a for a in allies for x in (a.name, a.name.split()[0], *self.known_forms(allies).get(a.id, ()))}
+        asks = re.search(rf"\byou\b.*?(?:\b(?P<called>{'|'.join(map(re.escape, called)) or '(?!)'}))?\W*$|\?\W*$", text, re.I)
+        if not asks or intent.target:
+            return next((a for a in allies if asks and intent.target in (a.id, self.person_of(a))), None)
+        return called.get((asks["called"] or "").lower())
+
+    def stand_clear(self, text: str, who: str, had: int = 0) -> None:
+        """(f1057) Once the one who waits on a word has it (combat.clear_to_strike), the round is fought at once, the character on their guard.
+        (f1158) Told before she has it held (`had`: how often she had been, before this line), it is getting out of the way, and she need not be told again."""
+        f = self.fight
+        if self.ws.combat is not self or not f.mentor_troll or f.mentor_struck or not (combat.clear_to_strike(f) if f.waits_on_word else len(f.mentor_clear) > had):
+            return
+        from llm.contracts import CombatIntent
+        guard = CombatIntent(kind="defend")
+        self.fought(guard if f.waits_on_word else self.getting_back(guard), text, who)
 
     def answered_by(self, person: str, text: str) -> bool:
         """(f847) They answer as outside a fight, with nothing changing hands (scenes/world.py on_talk)."""
         from llm.contracts import ActionIntent
         self.ws.on_talk(ActionIntent(kind="talk", target=person), text, answer_only=True)
+        self.answers = next((n for n in getattr(self.ws, "present", None) or [] if n.id == person), None)
         self.show()
         return True
 
@@ -1065,7 +1238,7 @@ class CombatScene:
         from engine import quarry
         f = self.fight
         who = who or getattr(self.ws, "acting", "")
-        fighter = self.viewer(who) if combat.move_names_zone() or combat.RULES.get("position_passage") in ("count", "retry") else ""
+        fighter = self.viewer(who) if combat.move_names_zone() else ""
         if combat.move_names_zone():
             from engine import combat_position, features
             bound = combat_position.destination(text, f, read_move=intent.kind == "move")
@@ -1102,25 +1275,37 @@ class CombatScene:
         if away:                                                            # (f373) a power for outside a fight: say so, and no turn passes
             console.note(away)
             return
+        intent, had = self.meant_here(intent, text, who, fighter), len(f.mentor_clear)
+        if f.mentor_troll and not f.mentor_struck and who == getattr(self.ws, "acting", "") and (me := (self.fighter_in(who) or (None, None))[1]):      # (f1158) said once, it need not be said again, till they go back in
+            if intent.kind not in ("attack", "ability", "talk") and intent.move != "closer" and self.says_clear(text):
+                f.mentor_clear += [me.id] if me.id not in f.mentor_clear else []
+            elif intent.kind not in ("defend", "talk", "item", "flee", "move") and intent.move != "back" or self.close_to_it(text) or any(NOT_CLEAR.search(c) for c in self.unnamed_clauses(text)) or self.taken_back(text):
+                f.mentor_clear[:] = [x for x in f.mentor_clear if x != me.id]
         if self.heard_by(intent, text, who):
-            self.stand_clear(text, who)
+            if f.mentor_troll and not f.mentor_struck and self.says_clear(text) and (me := (self.fighter_in(who) or (None, None))[1]) and me.id not in f.mentor_clear:      # (f1184) in plain words it is heard, whatever the answer made of it
+                f.mentor_clear.append(me.id)
+            self.stand_clear(text, who, had)
             return
         hire = self.ws.hire_named(text) if intent.kind in ("talk", "other") else None
+        if not hire and f.waits_on_word and intent.kind == "talk" and (other := self.asks_another(intent, text)):      # (f1122) not named, and it is them all the same
+            hire = self.ws.hire_named(other.name)
         if hire and not self.ws.TALK_ACTIONS.search(text.lower()):    # (f308) a word to a companion mid-fight: they answer, and it costs no turn
             self.ws.said_aloud(intent, text)                 # (f825) what they keep of it
             self.ws.hire_talk(hire, text)
             self.show()
             return
-        if intent.kind == "flee" and f.waits_on_word:        # (f1057) held, it is after nobody: to run from it is to get out of the way
-            intent = intent.model_copy(update={"kind": "move", "move": "back"})
         if self.barred(intent, who):
             return
         if intent.kind == "item":
             self.free_item(intent, text, who)
             self.after_free(text, who)
+            if not self.past_item(text):                     # (f1184) "Drink the draught. Clear!"
+                self.stand_clear(text, who, had)
             return
         if self.refusal(intent, text):
             return
+        if intent.kind == "move" and intent.move != "back" and (me := (self.fighter_in(who) or (None, None))[1]):      # (f1166) a step that came to nothing takes nothing back
+            f.mentor_clear[:] = [x for x in f.mentor_clear if x != me.id or self.says_clear(text)]
         self.fought(self.aim(intent, text), text, who, fighter)
 
     def fought(self, intent, text: str, who: str, fighter: str = "") -> None:
@@ -1341,20 +1526,14 @@ class CombatScene:
             self.round_flight = self.ws.quarry_flight(self.ws.acting, self.fight)
             if self.round_flight:
                 combat.tell(self.fight, self.round_flight[2])          # (c104) without spoils the final round also tells where the quarry went
-        from engine import combat_position
-        evidence = (combat_position.position(self.fight, self.viewer(who))
-                    if combat.RULES.get("position_passage") in ("count", "retry") else None)
-        if evidence is None:
-            self.ws.mark_passage("round", lambda: self.narrate_round_now(text, place, when), failures.round_stood)
-        else:
-            self.ws.mark_passage("round", lambda: self.narrate_round_now(text, place, when, evidence), failures.round_stood)
+        self.ws.mark_passage("round", lambda: self.narrate_round_now(text, place, when), failures.round_stood)
 
-    def narrate_round_now(self, text: str, place: str | None = None, when: str | None = None, evidence=None) -> None:
+    def narrate_round_now(self, text: str, place: str | None = None, when: str | None = None) -> None:
         f = self.fight
         events = list(f.story)
         if not events:                                           # (f838) nothing happened: no telling is asked; the notes stand alone
             return
-        p = f.get(evidence.actor) if evidence is not None else f.player
+        p = f.player
         foes, gone = self.foes_now()
         you = combat.condition(p) + (", up on high ground" if "elevated" in p.position_tags else "")
         from engine import battlefield as bfm, voice_rules
@@ -1362,15 +1541,17 @@ class CombatScene:
         round_number = f.round if f.waiting_for() else f.round - 1
         result = fresh("combat_narrate", cp.NARRATE_SYSTEM,
                        cp.narrate_request(place or self.ws.place.name, when or self.ws.time_label(), text, events,
-                                          p.weapon_name, you, foes, round_number, self.ws.gear_line() if p is f.player else "",
+                                          p.weapon_name, you, foes, round_number, self.ws.gear_line(),
                                           self.ws.recent_narration, ground=bfm.narrative_snapshot(f, changed_only=True),
                                           shown=self.fight_shown, worn=self.ws.worn_words("prose"),                         # (f349)
-                                          looks=self.ability_looks() if p is f.player else [], allies=self.ally_looks(), gone=gone,
-                                          exemplars=self.ws.exemplars("fight")) + (evidence.prompt() if evidence is not None else ""),
-                       Narration, self.ws.recent_narration, max_tokens=config.PROSE_MAX_TOKENS, worn=self.ws.worn_words("prose"), said=text,
-                       context={"passage_check": evidence.check} if evidence is not None else None)
+                                          looks=self.ability_looks(), allies=self.ally_looks(), gone=gone,
+                                          exemplars=self.ws.exemplars("fight")),
+                       Narration, self.ws.recent_narration, max_tokens=config.PROSE_MAX_TOKENS, worn=self.ws.worn_words("prose"), said=text)
+        result.text = self.whose_hand(result.text)
         text_out = place_figures(result.text, [h for h in f.hits if not h.get("told")], console.windowed(), events)
         console.narrate(text_out)
+        for fall in untold_falls(result.text, events):
+            console.note(fall)
         self.ws.remember_narration(TAG.sub("", result.text))
         self.note_ground_told()                                  # (f571) the telling stood: what it was given of the ground is told
         self.note_fight_shown(result.text)
@@ -1463,6 +1644,17 @@ class CombatScene:
             return None, ground_words.say("no_hands", name=combat.called(f, me, one, head=True))
         return one, ""
 
+    def no_use_to(self, ally, name: str, text: str, lot_uid=None) -> str:
+        """(f1132) Why a thing is not handed to this ally: it only heals, and they are not hurt. It stays where it is. "" when it is of use."""
+        from engine import combat_perks
+        f = self.fight
+        item = ally and self.service.item_for(f, name, ally, lot_uid=lot_uid, clause=text or None)[0]
+        if not item:
+            return ""
+        g = inventory.GOODS[item.good]
+        useless = {*g.restores} == {"health"} and ally.hp >= ally.max_hp and not any(st in ally.statuses for st in g.cures) and not combat_perks.has(f.player, "overabundance", f)
+        return ground_words.say("not_hurt", name=combat.called(f, self.viewer(getattr(self.ws, "acting", "")), ally, head=True)) if useless else ""
+
     def use_item(self, name: str, target: "combat.Fighter | None" = None, *, lot_uid=None, clause=None) -> str | None:
         """Use a consumable mid-fight, on yourself or on a party member. It does not use up the action: see free_item. Frugal Hands (the
         scene's roll, on its own die) may keep the draught; the service drinks it."""
@@ -1487,13 +1679,13 @@ class CombatScene:
             return
         from engine import combat_perks
         p = f.player
-        used = p.counters.get("items_used", 0) if (f.item_round == f.round and p.counters.get("items_round") == f.round) else 0
-        if used >= combat_perks.item_limit(f, p):
+        used = combat_perks.items_used(f, p)
+        if combat_perks.item_spent(f, p):
             console.action_result("You've already used an item this turn. Do something else now, and use another next turn."
                                   if used == 1 else "Two items is all even you can manage in a turn. Do something else.", facts={"consumed": False})
             return
         ally, problem = self.handed_to(intent.buff_for, who)
-        problem = problem or self.use_item(intent.item or text, ally, lot_uid=lot_uid, clause=text or None)
+        problem = problem or self.no_use_to(ally, intent.item or text, text, lot_uid) or self.use_item(intent.item or text, ally, lot_uid=lot_uid, clause=text or None)
         if problem:
             console.action_result(problem, facts={"consumed": False})
             return
@@ -1532,6 +1724,7 @@ class CombatScene:
         ending = self.service.close(f)
         for note in ending.notes:
             console.note(note)
+        ended(ws)
         ws.combat = None
         console.combat_state(self.pane_data())                  # (f813) the end always carries the fight's last pane, with the figure
         console.combat_state(None)
@@ -1551,6 +1744,7 @@ class CombatScene:
             mercy.remember(ws, ws.acting, f)
         from engine import quarry_evidence
         quarry_evidence.after_fight(ws, ws.acting, f.fighters, f)
+        ended(ws)
         ws.combat = None                                     # minutes it took, who fell; FightEnded published
         console.combat_state(self.pane_data())                  # (f813) the end always carries the fight's last pane, with the figure
         console.combat_state(None)
@@ -1646,6 +1840,8 @@ class CombatScene:
     def victory(self, died: tuple | list = (), trail: str = "") -> None:
         """(f750) `died`: the ids of the hires this fight's end buried or killed (services/fight.py end)."""
         if self.fight.no_rewards:
+            if dead := self.service.fallen(self.fight):
+                self.service.remains(dead, earned=False)      # (f1091) what fell lies there, whoever's kill it was
             self.sync_player()
             return
         ws, f, svc = self.ws, self.fight, self.service
@@ -1866,6 +2062,7 @@ class CombatScene:
         del self.ws._after_starts[:-4]
         telling.noted(self.ws)                                       # (f761) kept in the save's telling row
         after_text = self.ws.unnamed(aftermath.text)                 # (f419) a name the player was never told stays hidden here too
+        after_text = self.whose_hand(after_text)
         console.narrate(after_text)
         self.ws.told_earlier(earlier, receipts)
         self.ws.remember_narration(after_text)
@@ -1890,6 +2087,21 @@ class CombatScene:
         """(f412) Who struck a fallen companion down in this fight, as the story named them; '' when the fight did not record it."""
         mid = str(getattr(ent, "ref", "")).split(":", 1)[-1]
         return self.fight.felled_by.get(f"ally_{mid}", "")
+
+    def whose_hand(self, text: str) -> str:
+        """(f1160) A passage of a fight in which nobody is a he: "he" and "his" in it are hers who fights beside them, where only she can be meant."""
+        f = self.fight
+        beasts = [e for e in f.fighters if e.side == "enemy"]
+        if any(e.category in arcs.A["people_categories"] or not e.category for e in beasts):
+            return text
+        members, pets = {f"ally_{m['id']}": m for m in self.ws.player.party if m.get("id")}, {f"ally_{c.id}": c for c in getattr(self.ws.player.character, "companions", None) or []}
+        by = {}
+        for a in f.fighters:
+            if a.side == "ally" and a is not f.player:
+                by[a.name] = (party.pronoun_of(members[a.id], self.ws.store.meta.seed, self.ws.player.party_used) if a.id in members else entities.identity(self.ws, a.id).pronoun if self.ws.store.npc_exists(a.id)
+                              else party.companion_pronoun(pets[a.id]) if a.id in pets else "")
+        others = [*(c.pronoun for c in self.ws.characters() if c.id != self.viewer(quiet=True)), *(entities.GENDER.get(n.gender, "they") for n in getattr(self.ws, "present", None) or [])]
+        return names.nobody_is_he(text, [*by], [x for e in beasts for w in e.name.lower().split() if w.isalpha() for x in (w, quests.plural(w))]) if by and set(by.values()) == {"she"} and "he" not in others else text
 
     def aftermath_facts(self, dead: list, skinnable: int) -> str:
         """(f404) What the after-fight passage keeps to: the bodies lie where they fell, whole (a night's play had wolves burnt to ash and

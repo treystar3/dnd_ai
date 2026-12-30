@@ -204,6 +204,7 @@ class Item(BaseModel):
     quantity: int = 1       # stack size for goods and raw materials
     reforged: bool = False  # its rolls have been reforged once; never again
     spell: dict = {}        # (f397) a codex: the named spell sealed in it {name, description, element, form, rank, level}
+    relic_id: str = Field(default="", exclude_if=lambda value: not value)   # (f1080) a dealer's named relic (relics.yaml), kept when a transfer gives it a new uid
 
 
 class PublicPersona(BaseModel):

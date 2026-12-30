@@ -9,9 +9,8 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import simlib
 from core.models import ItemProperty
-from engine import accessories, inventory, items, money, property as property_rules, regard, typed_trade
+from engine import accessories, items, property as property_rules, regard
 from phone_panes_c141_test import LIMITS, CharacterView, open_page, present, publish, with_phone_browser
-from scenes import typed_market
 from ui import console
 
 
@@ -41,33 +40,20 @@ class PhonePaneClarity(unittest.TestCase):
             publish(cls.view, "#gear", "gear", cls.gear)
             console.put("panel", lambda name, data: publish(cls.view, "#" + name, name, data) or True)
             scene.show_map()
-            with patch.dict(inventory.RULES, verify_purchase_authority=True):
-                rows, goods = typed_market.catalog(scene, scene.acting)
-                stock = next(r for r in rows if r.kind == "stock" and len(items.summary(goods[r.seller, r.kind, r.key][1])) > 90)
-                item = goods[stock.seller, stock.kind, stock.key][1]
-                cls.shelf_summary = scene.with_level(item, items.summary(item))
-                terms = typed_trade.Quote(scene.acting, stock.place, stock.seller, stock.kind, stock.key, 1, stock.unit_price)
-                cls.quoted_amount = money.words(terms.total)
-                with scene.operation("test:offer", "the seller quotes a price"):
-                    offer = typed_market.offer(scene, terms, item.name, binding=True)
-                shop = scene.shop_data()
-                listings = [row for seller in shop["sellers"] for row in seller["wares"] if row["key"] == stock.key]
-                cls.shelf = next(row for row in listings if not row.get("quote_ref"))
-                cls.quote = next(row for row in listings if row.get("quote_ref") == offer.ref)
-                cls.sell = next(row for row in shop["sell"] if row["uid"] == dagger.uid)
+            seller, item, price = next(row for row in scene.stock_here() if len(items.summary(row[1])) > 90)
+            cls.shelf_summary = scene.with_level(item, items.summary(item))
+            shop = scene.shop_data()
+            cls.shelf = next(row for who in shop["sellers"] for row in who["wares"] if row["key"] == item.uid)
+            cls.sell = next(row for row in shop["sell"] if row["uid"] == dagger.uid)
             cls.relic = property_rules.relic_item(next(iter(property_rules.RELICS)))
-            seller = goods[stock.seller, stock.kind, stock.key][0]
-            with patch.object(scene, "stock_here", return_value=[(seller, cls.relic, stock.unit_price)]):
+            with patch.object(scene, "stock_here", return_value=[(seller, cls.relic, price)]):
                 cls.relic_detail = next(row["detail"] for shop in scene.shop_data()["sellers"]
                                         for row in shop["wares"] if row["key"] == cls.relic.uid)
 
-    def test_shop_preserves_equipment_and_quote_details(self):
+    def test_shop_preserves_equipment_details(self):
         self.assertGreater(len(self.pack_summary), 90)
         with self.subTest("shelf"):
             self.assertEqual(self.shelf["detail"], self.shelf_summary)
-        with self.subTest("seller's quote"):
-            self.assertIn(self.shelf_summary, self.quote["detail"])
-            self.assertIn(self.quoted_amount, self.quote["detail"])
         with self.subTest("sell from pack"):
             self.assertEqual(self.sell["detail"], self.pack_summary)
         with self.subTest("authored relic"):

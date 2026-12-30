@@ -5,19 +5,16 @@ words. The grammar the model writes against is now made for the scene: targets b
 kind (never the situation itself), the fail, the check and the capabilities from their lists, a no that must say what happens instead,
 and short free text. The engine's own checks stand behind it unchanged, so a ruling validates as it did.
 Run: python tools/sim/act_grammar_606_test.py"""
-import copy
 import random
 import sys
-from unittest.mock import patch
 sys.path.insert(0, ".")
 import simlib
-import config
 stub = simlib.Stub("warrior", 6)
 simlib.install(stub)
 simlib.quiet_console()
 from engine import act, checks, features, objects, pulse, retrieval, ruling, situation_parts, situations, targets
 from llm import gbnf
-from llm.contracts import ActRuling, PlaceEffect, SituationParts
+from llm.contracts import ActRuling, SituationParts
 
 bad = []
 def check(n, ok, x=""):
@@ -50,12 +47,7 @@ with ws.operation("test", "looters, and a barrel") as op:
 assert op.state == "committed", op.state
 
 T = targets.targets_for(ws, ws.acting)
-with patch.object(config, "IMPROVISED_EFFECT_CHOICES", False):
-    normal = act.shape(ws, T).model_json_schema()
-with patch.object(config, "IMPROVISED_EFFECT_CHOICES", True):
-    Shaped = act.shape(ws, T)
-    with patch.object(act, "RULING_PROTOCOL", 1):
-        legacy = act.shape(ws, T).model_json_schema()
+Shaped = act.shape(ws, T)
 s = Shaped.model_json_schema()
 by_kind = {}
 for t in T.rows:
@@ -70,19 +62,6 @@ check("a no must say what happens instead: its answer is required and never empt
       "answer" in no["required"] and no["properties"]["answer"].get("minLength") == 1
       and sorted(other["properties"]["sense"]["enum"]) == ["cost", "yes"], (no.get("required"), other["properties"]["sense"]))
 props = other["properties"]
-check("old recordings keep the entire normal grammar, even with the current preview switch on", legacy == normal)
-# (c181) The one optional field is the entire difference, including required fields and the refusal branch.
-plain = copy.deepcopy(s)
-for branch in plain["anyOf"]:
-    branch["properties"].pop("place_effect")
-check("both normal branches match the preview exactly except for the scoped proposal",
-      plain == normal and bool(gbnf.grammar(normal)))
-preview = props["place_effect"]["anyOf"]
-effect_schema = PlaceEffect.model_json_schema()
-effect_schema["properties"]["target"] = {"enum": ["actor", "needed"] + [t.code for t in T.rows if t.kind in ("part", "object")]}
-check("a successful ruling can propose an optional effect on a current physical target; a refusal can propose only null",
-      preview == [effect_schema, {"type": "null"}] and no["properties"]["place_effect"] == {"type": "null"}
-      and all("place_effect" not in branch["required"] for branch in variants))
 check("the fail is one of FAIL, never free text (all 77 answers cut off were a loop there)", props["fail"].get("enum") == list(act.A["fails"]),
       props["fail"])
 check("the check is one of CHECKS or an attribute, or none", props["stakes"]["properties"]["check"]["enum"]
@@ -166,12 +145,6 @@ def fits(x, sch) -> bool:
 
 who = person_codes[-1]
 part = (by_kind.get("part") or [None])[0]
-proposal = dict(effect="signal", target=obj, subject="a barrel", source="I beat a barrel.", eligibility="unconditional")
-denied = dict(sense="no", answer="The barrel is out of reach.", requires=[])
-check("a typed proposal fits only an enabled successful ruling with an offered target",
-      fits({**good, "place_effect": proposal}, s) and not fits({**good, "place_effect": proposal}, normal)
-      and not fits({**good, "place_effect": {**proposal, "target": cond}}, s)
-      and fits({**denied, "place_effect": None}, s) and not fits({**denied, "place_effect": proposal}, s))
 fair = [good,
         {"sense": "cost", "why": "steel", "works": "They give up.", "stakes": {"check": "strength", "hard": "fair"}, "fail": "hurt",
          "changes": [{"target": who, "becomes": "surrenders", "who": who, "because": "force"}]},
@@ -204,8 +177,7 @@ def spy(task, system, user, schema, *a, **k):
 gateway.generate = spy
 try:
     stub.act_ruling = good
-    with patch.object(config, "IMPROVISED_EFFECT_CHOICES", True):
-        r = act.ask(ws, ws.acting, T, "drive off the looters", "I drive the looters off.")
+    r = act.ask(ws, ws.acting, T, "drive off the looters", "I drive the looters off.")
 finally:
     gateway.generate = orig
 check("the act's own call asks with the shaped grammar", seen and seen[-1].model_json_schema() == s and r is not None

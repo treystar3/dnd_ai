@@ -207,13 +207,13 @@ class QuirkActions:
             director.spoke(plan, by_id, self.minutes)
         self.store.save_player(self.player)
 
-    def chime_in(self, m: dict, text: str, reply: str, *, audience=None) -> None:
+    def chime_in(self, m: dict, text: str, reply: str) -> None:
         """The player spoke to one companion with others listening. Whether any of the others joins in is the director's, on real reasons
         only: the words are about them, they concern the whole party, they are close to their own life, or they are heavy enough that
         everyone has a say. Often nobody does. Several who join are one exchange."""
         from engine import banter, party_director as director
-        others = [o for o in self.quirk_crew() if o is not m and
-                  (audience is None or f"hire:{o['id']}" in audience)]
+        hushed = self.player_of(self.acting).hushed           # (f1120) asked for quiet, they join in with nothing
+        others = [o for o in self.quirk_crew() if o is not m and f"hire:{o['id']}" not in hushed]
         if not others or getattr(self, "_chimed", None) == self.store.meta.turn:
             self.last_plan = None                            # (f386) the others join in once a turn, however many the player spoke to
             return
@@ -242,7 +242,7 @@ class QuirkActions:
             if line:
                 from engine import severity
                 self.companion_show(o, line, text)
-                self.overheard([(o["name"], line)], audience=None if audience is None else {*audience, f"hire:{m['id']}"})   # (f991) and the one spoken to
+                self.overheard([(o["name"], line)])
                 if not severity.is_silent(line):
                     rules.said(o, line)
                 severity.note_reaction(hit, severity.is_silent(line))
@@ -419,7 +419,7 @@ class QuirkActions:
             if "cost" in E:
                 if c.coins < E["cost"]:
                     console.note(f"You cannot cover {money.fmt(E['cost'])}.")
-                    console.say(quirks.errand_text(m, "no_line", **extra).replace(m["name"].split()[0] + " ", "", 1), m["name"])
+                    console.narrate(quirks.errand_text(m, "no_line", **extra))       # (f913) what they do, not what they say
                     answered("no_line")
                     m["quirks"]["errand"] = "no"
                     end("released", "cannot_pay")

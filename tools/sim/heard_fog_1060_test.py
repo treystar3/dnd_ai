@@ -10,6 +10,7 @@ import simlib
 simlib.install(simlib.Stub("mage", 5))
 import ui.console as uc
 from engine import clock, mapview
+from storage import saves
 from ui.gui import server
 
 PANELS, bad = [], []
@@ -61,13 +62,14 @@ const drawn = data => {
   return {places, holes: all(every.find(n => n.tag === 'mask')).filter(n => n.tag === 'circle').map(n => [+n.at.cx, +n.at.cy, +n.at.r]),
           roads: every.filter(n => (n.at.class || '').startsWith('maproad')).length};
 };
-console.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0, 'utf8')).map(drawn)));
+console.log(JSON.stringify(VIEWS.map(drawn)));
 """
 
 
 def page(*views):
     source = (server.WEB / "game_panes.js").read_text(encoding="utf-8")
-    done = subprocess.run([shutil.which("node"), "-e", PAGE + source + READ], input=json.dumps(views), capture_output=True, text=True, encoding="utf-8", timeout=30)
+    script = f"{PAGE}{source}\nconst VIEWS = {json.dumps(views)};{READ}"             # read from stdin: too long for a Windows command line
+    done = subprocess.run([shutil.which("node"), "-"], input=script, capture_output=True, text=True, encoding="utf-8", timeout=30)
     if done.returncode:
         raise SystemExit(done.stderr)
     return json.loads(done.stdout)
@@ -118,5 +120,7 @@ ws.player.location, ws.player.visited, ws.player.heard = here, [here], [beyond]
 ws.command(f"#mapgo {beyond}")
 check("one heard of past a place never heard of is walked to as well", ws.player.location == beyond, ws.player.location)
 
+game.close()
+saves.drop("heard_fog_1060")
 print("ALL PASS" if not bad else "FAILED: " + ", ".join(bad))
 sys.exit(1 if bad else 0)

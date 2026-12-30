@@ -15,7 +15,7 @@ from engine.party import P
 from llm.contracts import ActionIntent, CompanionReply, PartyIntent
 from llm.gateway import LLMError, generate
 from scenes import party_prompts as ppr
-from engine import actions, actor, clock, ledger, money, questions, telling
+from engine import actions, actor, candidates, clock, ledger, money, questions, telling
 from ui import console
 
 G = quests.G
@@ -334,10 +334,21 @@ class PartyActions:
     ASSENT = actions.ASSENT                              # (f846) one pattern, the question rule's too
 
     def action_line(self, text: str) -> bool:
-        """A line that does something rather than answering someone: an action word outside the set phrases of assent, the player doing
-        something in the first person (engine/actions.first_person_action), or a proposal to do it together (party_proposal)."""
+        """A line that does something rather than answering someone: an action word outside the set phrases of assent, a deed of the
+        player's own anywhere in it (own_part_deed), or a proposal to do it together (party_proposal)."""
         low = self.ASSENT.sub(" ", (text or "").strip().lower())
-        return bool(self.TALK_ACTIONS.search(low)) or actions.first_person_action(text) or bool(self.party_proposal(text))
+        return bool(self.TALK_ACTIONS.search(low)) or self.own_part_deed(text, self.acting) or bool(self.party_proposal(text))
+
+    def own_part_deed(self, text: str, who: str = "") -> bool:
+        """(f914) A deed of the character `who` in a line that names no one: each sentence outside its quotes (the words in quotes are said),
+        and the part of it addressing's split gives as theirs ("Okay, I pocket it", "then I draw"), as a named line's own part is read. A
+        part whose verbs are only speech tags, or what they think or are ("I agree", "I'm fine"), is an answer (said_only)."""
+        from engine import addressing
+        for part, quoted in addressing.parts(text):
+            low = " ".join(part.lower().split())
+            if not quoted and any(c and self.own_deed(c, who) and not self.said_only(c, answers=True) for c in (low, addressing.split_mine(low)[1])):
+                return True
+        return False
 
     # (f386) "Let's keep moving toward the Ironcrown Peaks", "we need to head toward Parth", "can we go to the inn?", "may I search the
     # tidepools for the crabs now?": the player proposing what they all do next. A night's bot said such things 582 times; more than
@@ -517,9 +528,14 @@ class PartyActions:
         if not m:
             return False
         self.advance(clock.TALK_MINUTES)
-        self.tend_when_asked(m, text)                      # (f396) "Aldo, see to my wounds": done, then answered in their own voice
+        tended = self.tend_when_asked(m, text)             # (f396) "Aldo, see to my wounds": done, then answered in their own voice; (f911) from what happened
         self.said_aloud(None, text)                        # (f825) what was said, decided once, for what they keep of it
-        self.hire_talk(m, text)
+        said = ActionIntent(kind="talk", target=f"hire:{m['id']}", speech=text)
+        asked = self.asked_to_stay(answered=True)
+        self.company_step(said, text)
+        self.hire_talk(m, text, tended=tended)
+        self.company_said(said, text, asked)               # (f1103) one who asked them to sit down, and was told yes
+        self.going_said(said, text)                        # (f1138)
         return True
 
     def hire_wants_talk(self, text: str, forms: bool = True) -> dict | None:
@@ -548,20 +564,92 @@ class PartyActions:
         named) does? Asked of a line to a hire, before they take it ahead of the reader."""
         from engine import addressing
         who = who or self.acting
-        if any(self.pack_thing_in(a.said or a.clause, who) for a in found) or any(a.mine for a in found):
+        if any(self.pack_thing_in(a.said or a.clause, who) for a in found) or any(a.mine and not self.said_only(a.mine) for a in found):
             return False                                 # (f654) something handed over, or the player's own deed: the interpreter reads it
         if "?" not in text and self.goes_to_place(text.strip().lower(), who):
             return False                                 # (f708) "Morm, start the trek to Greyhollow.": a step, read with Morm as the one spoken to
         spoken = {a.clause for a in found}
         return not any(self.own_deed(c, who) for c in addressing.clauses(text) if c not in spoken)   # (f674) '"Pae, hold it off!" I cast ...'
 
-    SAYING = re.compile(r"^(?:and\s+)?i\s+(?:ask|say|said|tell|told|whisper|call|shout|yell|reply|answer|add|mutter|murmur|laugh|sigh|grin|smile|nod)\b")
+    SAYING = frozenset(("ask", "say", "said", "tell", "told", "whisper", "call", "shout", "yell", "reply", "answer", "add", "mutter", "murmur",
+                        "laugh", "sigh", "grin", "smile", "nod"))      # (f674) the verbs that tag speech: the one list
+    TAG_WHO = frozenset(candidates.I["tag_who"])            # (f914) interpret.yaml's small words, read once
+    SPEECH_OPENS = frozenset(candidates.I["speech_opens"])
+    CALLED = frozenset(candidates.I["called"])
+    TAG_JOINS = tuple(candidates.I["tag_joins"])
+    SUBJECT = re.compile(r"(?:i|we)(?:'(?:m|ll|d|ve|re))?|let's")
+
+    def said_only(self, clause: str, answers: bool = False) -> bool:
+        """(f914) Is every part of this clause of the player's words, read part by part to its end (parts end at a comma, colon or join,
+        TAG_JOINS)? A part is words when it is a speech tag (SAYING) with nothing after it but who it is said to and how (TAG_WHO, a word
+        in -ly, a greeting of before_a_called_name, questions.yaml's preps and what follows one) or what is asked or told (addressing.
+        ASKED_OF and what follows); after a comma, the words said (SPEECH_OPENS, a greeting, ", I think"), how it is said (a word in -ing
+        and its who and how) or a last word they are called by ("friend"); with answers, a verb of thinking or being (first_person_action reads no
+        deed in it) and what it thinks. Any other part is a deed, so when in doubt the line goes to the reader."""
+        from engine import addressing
+        w = re.findall(r"[a-z']+|[,:;]", (clause or "").lower().replace("\u2019", "'"))
+        asked, preps, stops = set(re.findall(r"[a-z]+", addressing.ASKED_OF)), set(questions.Q.get("preps") or []), (",", ":", ";")
+        how = lambda x: x in self.TAG_WHO or (x.endswith("ly") and len(x) > 4)
+        greets = [b.split() for b in addressing.BEFORE_WORDS]
+
+        def greeting(part: list, j: int) -> int:
+            return max((len(b) for b in greets if part[j:j + len(b)] == b), default=0)
+
+        def called(part: list) -> bool:                    # (f1064) "friend" or a hire's name, never a last word that is a deed ("climb")
+            return len(part) == 1 and (part[0] in self.CALLED or self.hire_named(part[0]) is not None)
+
+        def tail(part: list) -> bool:
+            j = 0
+            while j < len(part):
+                if part[j] in asked or part[j] in preps:
+                    return True
+                g = greeting(part, j)
+                if not g and not how(part[j]):
+                    return False
+                j += g or 1
+            return True
+
+        def words(part: list, opening: bool, crossed: bool, last: bool) -> bool:
+            while part and part[0] in ("and", "then", "so", "now", "but"):
+                part = part[1:]
+            if not part or all(how(x) for x in part):
+                return True
+            subj = bool(self.SUBJECT.fullmatch(part[0]))
+            if crossed:
+                if subj and not re.match(addressing.FIRST, " ".join(part)):
+                    return True
+                if not subj and (part[0] in self.SPEECH_OPENS or part[0] in asked or greeting(part, 0) or (last and called(part))
+                                 or (part[0].endswith("ing") and len(part[0]) > 4 and tail(part[1:]))):
+                    return True
+            v = 1 if part[0] == "i" else 0
+            while v < len(part) and how(part[v]):
+                v += 1
+            if v < len(part) and part[v] in self.SAYING and (part[0] == "i" or not opening):
+                return tail(part[v + 1:])
+            if not opening and part[0] in asked:
+                return True
+            return answers and not actions.first_person_action(" ".join(part if subj or opening else ["i", *part]))
+
+        n, k = len(w), 0
+        while k < n and w[k] in ("and", "then", "so", "now", "but"):
+            k += 1
+        if k >= n or not (w[k] == "i" or answers):
+            return False
+        opening, crossed = True, False
+        while k < n:
+            end = next((j for j in range(k, n) if w[j] in stops or w[j] in self.TAG_JOINS), n)
+            if not words(w[k:end], opening, crossed, end == n):
+                return False
+            opening, crossed, k = False, False, end
+            while k < n and (w[k] in stops or w[k] in self.TAG_JOINS):
+                crossed, k = w[k] in stops, k + 1        # (f1062) a comma opens said words only where the part starts at it
+        return True
 
     def own_deed(self, clause: str, who: str = "") -> bool:
         """(f674) A sentence of the player's own deed, said to no one: one that starts with what the player does ("I cast", "we go"), or
-        names one of the acting character's abilities; never the words that only tag speech ("I ask", "I say")."""
+        names one of the acting character's abilities; (f914) never one whose verbs only tag speech ("I ask", "I smile and nod")."""
         low = " ".join((clause or "").lower().split()).strip(" .!?,;:\"'")
-        if not low or self.SAYING.match(low):
+        if not low or self.said_only(low):
             return False
         names = [a.name.lower() for a in getattr(self.player_of(who or self.acting).character, "actives", []) or [] if a.name]
         return bool(re.match(r"(?:and\s+|then\s+)?(?:i|we|let's|let us)\b", low)) or any(re.search(rf"\b{re.escape(n)}\b", low) for n in names)
@@ -763,9 +851,10 @@ class PartyActions:
             log += [[who if to_them or who != "Player" else f"Player (to {to['name'].split()[0]})", words] for who, words in said]
             brief.page(log, least=len(said))                    # the same trimming every talk already has, never of what was just said
 
-    def hire_talk(self, m: dict, text: str, *, audience=None, recipients=()) -> None:
+    def hire_talk(self, m: dict, text: str, *, tended: str = "") -> None:
         """What the player says to a hire: the model answers as them from who they are, how they are with the player, what presses now
-        and what they remember. Anything worth keeping from the exchange is kept, on the same call."""
+        and what they remember. Anything worth keeping from the exchange is kept, on the same call. `tended` (f911): what came of a heal
+        the line asked for (tend_when_asked), theirs to speak from."""
         from engine import banter
         self._hire_last = (m.get("name"), self.store.meta.turn)       # the next line may go on with them (hire_followup)
         console.debug(f"talk -> {m['name']} (hire, {m.get('role')}, rank {m.get('rank')}): mood={rules.mood_now(m, self.minutes)!r} "
@@ -779,7 +868,11 @@ class PartyActions:
         called = quirks.nickname(m) or player
         from engine import canon, context, convo
         before = convo.find(m, text)
+        from engine import owed
         now = self.hire_now(m, text)
+        between = owed.lines(self, self.acting, m)             # (f910) what this turn did not do with them: beside what presses, not in its place
+        if tended:
+            now.append(tended)
         day = self.minutes // 1440
         fix = ""
         from engine import voice_profile
@@ -792,13 +885,13 @@ class PartyActions:
                                                          relation=voice_profile.relation_kind(bond_tier=rules.bond_tier(m)), toward="the player")
         answer_to = None
         if feeling in quirks.Q["answer_told"]["when"]:          # they told them something that matters: it is answered first, whatever is felt
-            answer_to = {"said": text, "scene": list(now)}
+            answer_to = {"said": text, "scene": list(now) + between}
             now = [quirks.Q["answer_told"]["rule"]] + now
         view = self.hire_view(m, text, brief_of=True)
         from engine import brief
         for attempt in range(2):
             heard = [t for who, t in recent[-6:] if not who.startswith("Player") and who != m["name"].split()[0]]   # (f382) what the others just said; (f991) the player's words to one of them are not theirs
-            ctx = {"recent": convo.others_lately(m.get("said", []), before), "member": m, "player": player, "heard": heard,
+            ctx = {"recent": [] if self.combat else convo.others_lately(m.get("said", []), before), "member": m, "player": player, "heard": heard,
                    "others": self.fellow_names(m), "said": text,                                                   # (f385)
                    "gesture_state": dict(quirks.gesture_state(m, self.gesturers(m)), **({"gesture_now": True} if move and reply_rules.wordless(move) else {})),   # (f728) a look may be the reply
                    "answer_to": answer_to, "known": view.scene.known_words(),
@@ -808,6 +901,7 @@ class PartyActions:
             try:
                 r = generate("hire_chat", ppr.TALK_SYSTEM,
                              ppr.talk_prompt(how, core, self.hire_relation(m), now, rules.pick_memories(m, text, day=self.minutes // 1440), list(recent), called, text,
+                                             owed=between,
                                              unsaid=banter.unsaid_rule(m.get("said", []), text) if not before else "",
                                              notes=quirks.voice_notes(m, solo=True), props=quirks.scene_props(m, self.place, where_given="here" in view.facets() and bool(view.lines("here"))),
                                              leaned=quirks.leaned_on(m), subtext=self.hire_subtext(m, text), offers=self.material_for(m),
@@ -817,9 +911,9 @@ class PartyActions:
                                              open_=self.hire_open(m, held), pronoun=brief.pronoun(self, self.acting),
                                              exemplars=self.exemplars("speech", "small_talk"), move=reply_rules.says(move) if move else ""),
                              CompanionReply, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, retries=1, validation_context=ctx,
-                             relaxed_context=dict(ctx, recent=[] if before else m.get("said", [])[-1:], answer_to=None, kit=False, worn=[]))
+                             relaxed_context=dict(ctx, recent=[] if before or self.combat else m.get("said", [])[-1:], answer_to=None, kit=False, worn=[]))
             except LLMError:
-                reply = P["temperaments"][(m.get("temper") or ["dry"])[0]].get("quip", "")
+                reply = "" if tended else P["temperaments"][(m.get("temper") or ["dry"])[0]].get("quip", "")   # (f911) a heal stands with its note; no stock line denies it
                 break
             fix = canon.settle(canon.read(m, m["name"], r.speech, text, day), attempt)
             if fix:                                             # it contradicted what is true of them: once more, told what is true; nothing kept
@@ -841,9 +935,7 @@ class PartyActions:
         if gesture and not reply:
             console.narrate(f"{m['name']} {gesture.rstrip('.')}.")
         elif reply:
-            # (c170) An addressed reply is shown without a shared frame that could attribute private words to a bystander.
-            self.companion_show(m, quirks.shown(reply, gesture, m["name"], rules.pronoun_of(m), named=True), text,
-                                why=[] if audience is not None else None)
+            self.companion_show(m, quirks.shown(reply, gesture, m["name"], rules.pronoun_of(m), named=True), text)
             rules.said(m, reply)
         quirks.note_line(m, gesture)
         if move and (reply or gesture):                      # (f728) kept for the next roll, no longer than the rule looks back
@@ -851,17 +943,13 @@ class PartyActions:
         said = [["Player", text[:250]]] + ([[m["name"].split()[0], reply[:300]]] if reply else ([[m["name"].split()[0], f"({gesture})"]] if gesture else []))
         recent += said
         brief.page(recent)                                  # (f488) cut only when full: a page turned, never slid each reply
-        from engine import presence                         # (f290) the others here heard it: 'what about you?' has something to follow on from;
-        for o in self.hearers(m, audience):                 # (f485) those here and awake (engine/presence.py), never one downed, fallen or away
+        for o in self.hearers(m):                           # (f290) the others here heard it: 'what about you?' has something to follow on from;
+            # (f485) those here and awake (engine/presence.py), never one downed, fallen or away
             log = o.setdefault("talk", [])
-            sender = "Player" if f"hire:{o['id']}" in recipients else f"Player (to {m['name'].split()[0]})"
-            log += [[sender, text[:250]]] + said[1:]
+            log += [[f"Player (to {m['name'].split()[0]})", text[:250]]] + said[1:]
             brief.page(log)
         if reply and m.get("permanent"):                    # the others travelling along heard it: whether any joins in is theirs to have reason for
-            if audience is None:
-                self.chime_in(m, text, reply)
-            elif any(f"hire:{o['id']}" in audience for o in presence.hires(self) if o is not m):
-                self.chime_in(m, text, reply, audience=audience)
+            self.chime_in(m, text, reply)
         day = self.minutes // 1440
         if m.get("talked_day") != day:
             m["talked_day"] = day
@@ -1103,14 +1191,17 @@ class PartyActions:
         self.store.save_player(self.player)
         return True
 
-    HEAL_ASK = re.compile(r"\b(heal|mend|tend|patch|bandage|see to|look at|treat|fix)\b[^.?!]*\b(me|my|us|wounds?|cuts?|injur(?:y|ies)|arm|leg|side)\b", re.I)
+    WOUND = r"wounds?|cuts?|injur(?:y|ies)|arms?|legs?|sides?|burns?|bites?|bleeding"   # (f911) "look at my map" is not a wound
+    HEAL_ASK = re.compile(rf"\b(?:(?:heal|mend|tend|patch|bandage|treat)\b[^.?!]*\b(?:me|us|{WOUND})|(?:look at|see to|fix)\b[^.?!]*\b(?:{WOUND})"
+                          rf"|see to (?:me|us)|fix (?:me|us) up)\b", re.I)
+    HEAL_TOLD = re.compile(r"\b(?:who|(?:how|when|where|why|what|which)\s+(?:do|does|did|is|are|was|were|would|to))\b[^.?!]*$", re.I)   # (f1064) asked about, not for
 
-    def tend_when_asked(self, m: dict, text: str) -> bool:
+    def tend_when_asked(self, m: dict, text: str) -> str:
         """(f396) A hire who can heal, asked to see to the player's wounds outside a fight: they do, once in a while, and it takes a little
-        time. Their answer in their own voice follows (hire_talk). True if the line was such an ask."""
-        if not self.HEAL_ASK.search(text or ""):
-            return False
-        return bool(self.tend_member(m))
+        time. Their answer in their own voice follows (hire_talk), (f911) from what came of it, returned here; "" for any other line."""
+        if not any(not self.HEAL_TOLD.search(text[:ask.start()]) for ask in self.HEAL_ASK.finditer(text or "")):
+            return ""
+        return self.tend_member(m) or "You could not provide this treatment. No treatment took place."
 
     def tend_member(self, m: dict) -> str:
         from engine import pools, techniques
@@ -1131,7 +1222,7 @@ class PartyActions:
         gained, tended = techniques.tend(c, player.party, pct, self.minutes, m)
         m["tended_at"] = self.minutes
         console.note(f"{first} sees to your wounds: +{gained} health" + (f", and tends {', '.join(n.split()[0] for n in tended)}" if tended else "") + ".")
-        ledger.add("tended", name=m["name"], say=f"{m['name']} tended the player's wounds.")
+        ledger.add("tended", name=m["name"], healer=f"hire:{m['id']}", of=self.acting, say=f"{m['name']} tended the player's wounds.")
         self.store.save_player(player)
         return (f"You spent {T['minutes']} minutes tending the player and restored {gained} health."
                 + (f" You also tended {', '.join(tended)}." if tended else ""))

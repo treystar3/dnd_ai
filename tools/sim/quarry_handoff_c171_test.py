@@ -6,14 +6,13 @@ from unittest.mock import patch
 sys.path.insert(0, ".")
 import simlib
 from core.models import Passive
-from engine import observation_answers, quarry, quarry_evidence
+from engine import quarry, quarry_evidence
 
 
 stub = simlib.Stub("ranger", 126)
 simlib.install(stub)
 simlib.quiet_console()
-with closing(simlib.campaign("quarry_handoff_c171", cls="ranger", seed=126, location="greywood", minutes=540)) as game, \
-        patch.dict(observation_answers.voice_rules.V["observation_answers"], mode="engine"):
+with closing(simlib.campaign("quarry_handoff_c171", cls="ranger", seed=126, location="greywood", minutes=540)) as game:
     scene = game.scene
     scene.opening()
     actor = scene.acting

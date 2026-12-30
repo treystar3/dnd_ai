@@ -8,7 +8,7 @@ from pydantic import BaseModel, StrictInt
 from engine import actor as actors, addressing, clock, failures, interpreter_context, inventory, items, ledger, memory, operation, regard, voice_rules
 from engine.actions import TIME_COST
 from llm.gateway import generate, LLMError
-from scenes import custody_address, trade_narration
+from scenes import custody_address
 from ui import console
 
 
@@ -36,9 +36,7 @@ class Return:
 
 
 def prepare(ws, intent, text, *, proposed=False):
-    if (intent.kind != "talk" or getattr(intent, "_private_delivery", None)
-            or getattr(intent, "_market_question", False) or getattr(intent, "_presented_observation", None)
-            or getattr(intent, "_work_bargain", None)):
+    if intent.kind != "talk":
         return None
     actor = ws.acting
     present = {n.id: n for n in ws.present if not n.gone}
@@ -60,10 +58,6 @@ def prepare(ws, intent, text, *, proposed=False):
         last = next((turn for turn in reversed(turns) if not ws.input_count or turn["steps"] < ws.input_count[0]), {})
         if last.get("steps") != recent.get("steps"):
             recent = {}
-    if (inventory.RULES.get("verify_purchase_authority") and not proposed and not lots
-            and not recent and actor not in npc.known_givers):
-        # (c182) Ownership in the speaker's pack alone gives this listener no return to resolve.
-        return None
     if not lots and not intent.item and not proposed and not recent and actor not in npc.known_givers:
         # (c169) A named article already in this character's pack warrants checking even after a return or failed gift.
         carried = {i.uid: (i.name, items.display_name(i)) for i in player.character.inventory}
@@ -162,7 +156,7 @@ def execute(ws, request):
         line, = failures.stood_lines([row], ws.rng)
         row["told"] = True
     else:
-        line = trade_narration.unsettled(npc.label(actor) if npc else "").public
+        line = inventory.RULES["trade_receipts"]["unsettled"].format(parties=f" with {npc.label(actor)}" if npc else "")
         ws.refuse_for(actor, line, needed_by_rest=False, shown=False)
     console.note(line)
     page = {"type": "note", "text": console.as_shown("note", line)}

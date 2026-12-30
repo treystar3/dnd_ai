@@ -96,6 +96,7 @@ check("a locked thing makes a lock", len(lk()) == 1 and lk()[0]["name"] == "the 
 check("the object waits inside it", len(hid()) == 1 and hid()[0].get("lock") == lk()[0]["id"] and not hid()[0]["taken"])
 check("nothing is taken and no roll is made", len(char.key_items) == n_keys and not CALLS)
 check("it is narrated as locked", "locked" in EVENTS[-1], EVENTS)
+check("the lock is one this character has been told of", locks.known(lk()[0], ws.acting), lk())      # (f1052)
 check("it costs no heat", ws.heat_here() == 0)
 
 # the key to it
@@ -145,6 +146,7 @@ setup_lock(); fix_degree("success"); fix_notice(set())
 t0 = ws.minutes
 ws.on_unlock(A(kind="unlock", item="the back room", target="m1"), "I pick the lock")
 check("a success opens it", lk()[0]["state"] == "open")
+check("...and it is one they have been told of", locks.known(lk()[0], ws.acting), lk())      # (f1052)
 check("it takes time", ws.minutes - t0 >= law.L["lock"]["minutes"]["success"])
 check("unseen, it costs no heat", ws.heat_here() == 0)
 check("the narration does not say what is inside", "Do not say what lies beyond" in EVENTS[-1], EVENTS[-1])
@@ -153,7 +155,7 @@ check("an open lock is just open", "already open" in EVENTS[-1])
 
 setup_lock(); fix_degree("failure"); fix_notice(set())
 ws.on_unlock(A(kind="unlock", item="the back room", target="m1"), "I pick the lock")
-check("a failure leaves it shut and jams it", lk()[0]["state"] == "locked" and lk()[0]["jam"] == law.L["lock"]["jam_step"], lk())
+check("a failure leaves it shut, told of, and jams it", locks.known(lk()[0], ws.acting) and lk()[0]["state"] == "locked" and lk()[0]["jam"] == law.L["lock"]["jam_step"], lk())
 for _ in range(5): ws.on_unlock(A(kind="unlock", item="the back room", target="m1"), "again")
 check("jams stop at the cap", lk()[0]["jam"] == law.L["lock"]["jam_cap"])
 check("the lock's difficulty reaches the roll", CALLS[-1][0][6] == locks.difficulty(lk()[0]), (CALLS[-1][0][6], lk()[0]))

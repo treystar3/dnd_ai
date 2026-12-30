@@ -17,6 +17,7 @@ check's length only (the next check reads every file again, so an edited one is 
 Each scan of the code keeps its answer for the process, by ROOT and the build fact (the code does not change while a process runs)."""
 from __future__ import annotations
 
+import itertools
 import re
 from pathlib import Path
 
@@ -614,15 +615,7 @@ def check() -> list[str]:
         if not ok:
             bad.append(msg)
 
-    # (c125) A heard remark or its absence must have viewer-safe wording on the trial camp route.
     arc_rules = _load("data/rules/arcs.yaml")
-    camp_words = arc_rules["camp_approach"].get("observation")
-    for name in ("voice", "unclear_words", "distant_words", "close", "distant", "watching", "asleep", "awake",
-                 "wary", "alarm", "withdraw"):
-        line = camp_words.get(name) if isinstance(camp_words, dict) else None
-        need(isinstance(line, str) and line.strip() and not DASHED.search(line),
-             f"arcs.yaml camp_approach.observation.{name}: needs a line of story text")
-
     # (c202) Each site can expose a public landmark without revealing its private clue.
     for template in [arc_rules["template_defaults"], *_load("data/world/arcs.yaml")]:
         landmark = template.get("site_landmark", arc_rules["template_defaults"].get("site_landmark"))
@@ -631,10 +624,18 @@ def check() -> list[str]:
 
     # (c111) A rejected hunting passage must always have a renderable account of the encounter.
     from string import Formatter
-    from engine import observation_answers
-    bad.extend(observation_answers.problems(_load("data/rules/voice.yaml").get("observation_answers")))
-    observation = _load("data/rules/creatures.yaml").get("observation", {})
-    for key in ("tracks", "lost_tracks", "lost", "close", "distant", "asleep_one", "asleep_many", "awake_one", "awake_many"):
+    creature_rules = _load("data/rules/creatures.yaml")
+    owned_in = creature_rules.get("owned_in")
+    need(isinstance(owned_in, list) and bool(owned_in) and set(owned_in) <= set(_load("data/world/world.yaml")["biomes"]),
+         "creatures.yaml owned_in: a list of biomes from world.yaml (f1063)")
+    for key in ("signs", "signs_said", "signs_on"):
+        signs = creature_rules.get(key)
+        need(isinstance(signs, list) and bool(signs) and all(isinstance(x, str) and x.strip() and x == x.lower() for x in signs), f"creatures.yaml {key}: words in small letters (f1114)")
+    feet = creature_rules.get("signs_feet")
+    need(isinstance(feet, dict) and bool(feet) and all(isinstance(of, list) and of and all(isinstance(x, str) and x == x.lower() for x in of) for of in feet.values()),
+         "creatures.yaml signs_feet: for each foot, words of the names of what has it (f1121)")
+    observation = creature_rules.get("observation", {})
+    for key in ("tracks", "lost_tracks", "lost_one", "lost_many", "close", "distant", "asleep_one", "asleep_many", "awake_one", "awake_many"):
         template = observation.get(key) if isinstance(observation, dict) else None
         try:
             fields = {name for _, name, _, _ in Formatter().parse(template or "") if name is not None}
@@ -797,8 +798,8 @@ def check() -> list[str]:
     except Exception as e:                            # the scene cannot import: that is its own failure, reported as one problem
         need(False, f"the scene cannot be imported to check the action registry against it: {e}")
     else:
-        for on in (False, True):                          # (f886) the reader's table and its text, forage_seek_told off and on
-            for p_ in _ac.problems(_WS, _wp.interpret_system(forage_seek=on), _ac.table(on)):
+        for keys in itertools.product((False, True), repeat=len(_ac.READER_KEYS)):     # (f886, f1052) the reader's table and text, each set of its keys
+            for p_ in _ac.problems(_WS, _wp.interpret_system(False, *keys), _ac.table(*keys)):
                 need(False, p_)
         from scenes import intercepts as _ic
         for p_ in _ic.problems(_WS):
@@ -813,10 +814,6 @@ def check() -> list[str]:
     from llm.contracts import WorldEffect as _WE
     import typing as _ty
     _pl = {p_["id"] for p_ in _load("data/world/places.yaml")}
-    from engine import shared_support
-    from scenes import support_actions
-    bad.extend(shared_support.problems(_load("data/rules/shared_support.yaml"), {row["id"] for row in _load("data/world/roads.yaml")}, _pl))
-    bad.extend(support_actions.problems())
     _cr = {c_["id"] for c_ in _load("data/world/bestiary.yaml")}
     for p_ in _th.problems({pr["id"]: pr for pr in _load("data/world/pressures.yaml")}, _ty.get_args(_WE.model_fields["kind"].annotation), _pl, _cr):
         need(False, p_)
@@ -874,7 +871,6 @@ def check() -> list[str]:
     for r_ in _load("data/rules/threads.yaml").get("never_roles") or ():                   # (f542's review) one list of trades never cast
         need(r_ in set(_sit.S.get("never_roles") or ()), f"situations.yaml never_roles: lacks '{r_}', which the engine's own situations never cast")
     RD_ = _load("data/rules/road.yaml")                                                       # (f427) what stops the walk, and who is there
-    need(RD_.get("journey_clock") in ("off", "count", "retry"), "road.yaml journey_clock: off, count or retry")
     need(isinstance(RD_.get("condition_needs"), bool), "road.yaml condition_needs: expected true or false")
     need(isinstance(RD_.get("condition_default_check"), bool), "road.yaml condition_default_check: expected true or false")
     from engine import checks as _road_checks, ruling as _road_ruling
@@ -972,6 +968,7 @@ def check() -> list[str]:
             need(False, f"improv.yaml {k_}: {e_}")
     _pw = _load("data/rules/guild.yaml").get("payer_words") or {}                        # (f694)
     need(all(_pw.get(k) for k in ("guild", "asker")), "guild.yaml payer_words: needs guild and asker")
+    bad += finishes_problems()                                                            # (f918) what finishes each asked kind
     bad += trial_problems()                                                               # (f771) who stands in a trial
     for t_ in Q.get("in_need", {}).get("kind", []) + Q.get("in_need", {}).get("hard", []):
         need(t_ in Q.get("blueprints", {}), f"quirks.yaml in_need: '{t_}' is not a temperament")
@@ -1054,7 +1051,8 @@ def check() -> list[str]:
     need(isinstance(_cd.I.get("exit_shortcut_aside"), bool), "interpret.yaml exit_shortcut_aside: true or false")   # (f884) the key
     need(_cd.I.get("exit_shortcut_aside") is not True or _cd.I.get("ways_out_shown") is True,     # (f884) the reader must be shown the ways
          "interpret.yaml exit_shortcut_aside on needs ways_out_shown on: the reader reads every leaving line and must be shown the ways out")
-    need(isinstance(_cd.I.get("forage_seek_told"), bool), "interpret.yaml forage_seek_told: true or false")   # (f886) the key
+    for key in _ac.READER_KEYS:                       # (f886, f1052) the keys of what the reader is told
+        need(isinstance(_cd.I.get(key), bool), f"interpret.yaml {key}: true or false")
     recent = _cd.I.get("recent_inputs")
     need(isinstance(recent, dict) and all(type(recent.get(k)) is int and recent[k] > 0 for k in
          ("turns", "input_chars", "excerpt_chars", "excerpts_per_kind", "outcomes")),
@@ -1062,6 +1060,9 @@ def check() -> list[str]:
     need(isinstance(_cd.I.get("before_a_called_name"), list) and _cd.I["before_a_called_name"]
          and all(isinstance(w, str) and re.fullmatch(r"[a-z']+(?: [a-z']+)*", w) for w in _cd.I["before_a_called_name"]),
          "interpret.yaml: before_a_called_name is a list of lower case words, the ones that may open a sentence before a called name (f841)")
+    for key in ("tag_who", "speech_opens", "tag_joins"):                 # (f914) said_only's small words
+        need(isinstance(_cd.I.get(key), list) and _cd.I[key] and all(isinstance(w, str) and re.fullmatch(r"[a-z']+", w) for w in _cd.I[key]),
+             f"interpret.yaml: {key} is a list of lower case words (f914: what may follow a speech tag, and what joins two verbs)")
     from engine import severity as _sv
     SVD = _sv.SV
     need(set(SVD.get("level") or {}) == {"light", "personal", "heavy"} and all(set(row) == {"self", "close", "known", "distant"}
@@ -1227,10 +1228,15 @@ def check() -> list[str]:
     need(isinstance(fk, int) and not isinstance(fk, bool) and fk > 0, "combat.yaml facts_keep: needs a whole number above 0")
     mz = _load("data/rules/combat.yaml")                               # (f828) the key for a move that names its zone, and its words
     need(isinstance(mz.get("move_names_zone"), bool), "combat.yaml move_names_zone: true or false")
-    need(mz.get("position_passage") in ("off", "count", "retry"), "combat.yaml position_passage: off, count or retry")
     mw = mz.get("move_ways")
     need(isinstance(mw, dict) and set(mw) == {"step", "hard"} and all(isinstance(v, str) and v.strip() for v in mw.values()),
          "combat.yaml move_ways: the words for a step and for hard going (engine/ways.py Way.by)")
+    worded = lambda k: isinstance(mz.get(k), list) and mz[k] and all(isinstance(w, str) and w for w in mz[k])
+    need(all(worded(k) for k in ("fallen", "beast_words", "beast_parts", "man_words")), "combat.yaml fallen, beast_words, beast_parts and man_words: lists of words")      # (f1159, f1160)
+    need(all(isinstance(mz.get(k), str) and mz[k] for k in ("falls", "how_i_am", "how_i_act", "at_it", "not_clear", "calls_foe", "fells_you")), "combat.yaml falls, how_i_am, how_i_act, at_it, not_clear, calls_foe and fells_you: their words")
+    sf = mz.get("said_in_a_fight")                                     # (f1130, f1142)
+    need(isinstance(sf, dict) and set(sf) == {"before", "clear", "clear_so", "after", "asks", "asks_not", "blows", "goes_on", "unsure", "hand", "tells"} and all(isinstance(v, list) and v and all(isinstance(w, str) and w.strip() and w == w.lower() for w in v) for v in sf.values()),
+         "combat.yaml said_in_a_fight: before, clear, clear_so, after, asks, asks_not, blows, goes_on, unsure, hand and tells, each a list of words in lower case")
     need("zone_not_near" in (_load("data/rules/told.yaml") or {}), "told.yaml zone_not_near: the words for a place not within a move")
     need({"sale_not_buyer", "sale_not_here", "sale_no_such", "sale_unlike", "sale_who", "sale_short", "sale_declined"} <= set(_load("data/rules/told.yaml") or {}),
          "told.yaml: the words for a sale refused (sale_not_buyer, sale_not_here, sale_no_such, sale_unlike, sale_short), asked (sale_who) and declined (sale_declined)")
@@ -1276,6 +1282,8 @@ def check() -> list[str]:
     bad += deal_problems()                                             # (f878) the deal card's words
     bad += verdicts_problems()                                         # (f1032) the judging-sentence banks and patterns
     bad += voiced_problems()                                           # (f1033) the townspeople's passages
+    from engine import company as _company
+    bad += _company.problems(_load("data/rules/company.yaml") or {})   # (f1092) the words of keeping somebody company
     bad += noticing_problems()                                         # (f1056) what a watcher notices in a fight
     from engine import inventory as _inventory
     bad += _inventory.word_problems()                                  # (f845) the gift words and the parting words
@@ -1288,6 +1296,22 @@ def check() -> list[str]:
     from llm import launch as _launch
     bad += _launch.problems()                                          # (f526) the load screen's lines, once the owner's are in
     bad += goods_problems()                                            # (f740) a good that carries its own state, one to a slot
+    bad += relic_problems()                                            # (f1080) the towns relics and shelves name each have a dealer
+    return bad
+
+
+def relic_problems(R: list | None = None, shelves: dict | None = None, places: list | None = None) -> list[str]:
+    """(f1080) A relic's home (relics.yaml) and a shelf count (property.yaml relic_shelves) name the town a relic dealer is in, and a relic
+    has a price: named any other way it is on no shelf a player can reach."""
+    R = _load("data/world/relics.yaml") if R is None else R
+    shelves = _load("data/rules/property.yaml").get("relic_shelves", {}) if shelves is None else shelves
+    places = _load("data/world/places.yaml") if places is None else places
+    dealers = {p.get("parent") or p["id"] for p in places if "relic_dealer" in (p.get("residents") or {})}
+    bad = [f"property.yaml relic_shelves.{t}: no relic dealer in that town" for t in shelves if t not in dealers]
+    for r in R:
+        bad += [f"relics.yaml {r['id']}: home '{t}' has no relic dealer" for t in r.get("home", []) if t not in dealers]
+        if not (isinstance(r.get("price"), int) and r["price"] > 0):
+            bad.append(f"relics.yaml {r['id']}: price needs a whole number above 0")
     return bad
 
 
@@ -1304,6 +1328,14 @@ def goods_problems(G: list | None = None) -> list[str]:
     return bad + [f"goods.yaml {g.get('id')}: a food must say what it restores, each share above 0"
                   for g in rows or [] if g.get("kind") == "food" and not (isinstance(g.get("restores"), dict) and g["restores"]
                   and all(isinstance(v, (int, float)) and v > 0 for v in g["restores"].values()))]
+
+
+def finishes_problems(G: dict | None = None) -> list[str]:
+    """(f918) Every kind the stakes call is told about (one with an issuers entry) has a line for what finishes it, and every line is a real kind."""
+    G = _load("data/rules/guild.yaml") if G is None else G
+    fin, asked = G.get("finishes") or {}, G.get("issuers") or {}
+    bad = [f"guild.yaml finishes: '{k}' has issuers but no line for what finishes it" for k in asked if not (isinstance(fin.get(k), str) and fin[k].strip())]
+    return bad + [f"guild.yaml finishes: '{k}' is not a kind in kinds" for k in fin if k not in (G.get("kinds") or {})]
 
 
 def trial_problems(T: dict | None = None) -> list[str]:
@@ -1416,6 +1448,10 @@ def authored_problems(N: dict | None = None) -> list[str]:
         out.append(f"{at}: role '{N.get('role')}' is not a role of roles.yaml")
     if N.get("people") not in peoples:
         out.append(f"{at}: people '{N.get('people')}' is not a people of peoples.yaml")
+    of = N.get("people_of") or {}
+    if not isinstance(of, dict) or any(not isinstance(p, dict) or p.get("is") not in ("she", "he") or not p.get("called") or any(not isinstance(w, str) or w != w.lower() or not w.isalpha() for w in p["called"])
+                                       for p in of.values()):
+        out.append(f"{at}: people_of: each needs `is`, she or he, and the lowercase words it is `called` by")
     if N.get("gender") not in GENDER:
         out.append(f"{at}: gender '{N.get('gender')}' is not one of {sorted(GENDER)}")
     if N.get("tier") not in tiers:
@@ -1432,6 +1468,8 @@ def authored_problems(N: dict | None = None) -> list[str]:
     if not all(isinstance(x, list) and x and all(isinstance(s, str) and s.strip() for s in x) for x in lines):
         out.append(f"{at} knows: a row's `asked` is a list of lines that ask for it, each in words")   # (f861)
     out += [f"{at} knows {r_.get('id')}: `says` is their own words for it" for r_ in held if "says" in r_ and not (isinstance(r_["says"], str) and r_["says"].strip())]
+    out += [f"{at} knows {r_.get('id')}: `shown` is the words that show it was told, of a row that is asked for" for r_ in held
+            if "shown" in r_ and not (r_.get("asked") and unasked.shows(r_["shown"]))]   # (f1094)
     out += [f"{at} knows {r_.get('id')}: `brings` is yes, and needs its `asked`" for r_ in held if "brings" in r_ and not (r_["brings"] is True and r_.get("asked"))]   # (f1055)
     if len({str(r_.get("id")) for r_ in held}) < len(held):
         out.append(f"{at} knows: each row's id is its own")
@@ -1497,7 +1535,7 @@ def day_problems(MT: dict | None = None) -> list[str]:
     out = _held("mentor.yaml ", mentor.problems, MT)
     meets = [] if out else [r for r in MT["day"] if (r.get("when") or {}).get("event") == "approach"]
     return out + [f"mentor.yaml day {r['id']}: needs her name in a line, for when no call gives it" for r in meets
-                  if not says_name(" ".join(t["line"] for t in r.get("tells") or ()), MT["name"])]
+                  if not says_name(" ".join(t.get("line", "") for t in r.get("tells") or ()), MT["name"])]
 
 
 STANDS = {**dict.fromkeys(("new", "met", "board", "hunt", "harvest", "done", "last_day", "without"), set()), "since": {"when"}, "looks": {"people_a"}, "armed": {"weapon_a"}}      # (f1055) each, and its slots
@@ -1845,37 +1883,14 @@ def reader_number_problems() -> list[str]:
             not W["min_minutes"] <= W["default_minutes"] <= W["max_minutes"]:
         bad.append("work.yaml: min_minutes, default_minutes and max_minutes, whole minutes, in that order")
     inventory = _load("data/rules/inventory.yaml") or {}
-    if not isinstance(inventory.get("bind_typed_trades"), bool):
-        bad.append("inventory.yaml bind_typed_trades: expected true or false")
     from string import Formatter
     prose_words = inventory.get("trade_prose_words")
     if not isinstance(prose_words, dict) or any(not isinstance(prose_words.get(key), str) or not prose_words[key].strip()
-                                              for key in ("connecting", "body", "movement", "exchange", "intransitive",
-                                                          "transitive", "manner")):
-        bad.append("inventory.yaml trade_prose_words: expected movement, body, grammar and exchange vocabulary")
-    def check_receipts(path, table, expected):
-        for name, fields in expected.items():
-            line = table.get(name) if isinstance(table, dict) else None
-            try:
-                valid = bool(line and isinstance(line, str)) and {key for _, key, _, _ in Formatter().parse(line) if key is not None} == fields
-            except ValueError:
-                valid = False
-            if not valid:
-                bad.append(f"{path}.{name}: needs {sorted(fields)}")
-    check_receipts("inventory.yaml trade_receipts", inventory.get("trade_receipts"), {
-        "purchase": {"seller", "amount", "item"}, "bid": {"seller", "amount", "item"},
-        "purchase_choice": {"seller", "item", "price"},
-        "room_until": {"until"}, "room_ended": {"until"}, "room_answer": {"until", "remaining"}, "already_booked": {"until"},
-        "quote": {"seller", "amount", "item"}, "coverage": {"item"}, "excludes": {"item"}, "unsettled": {"parties"},
-        "unaffordable": {"item", "price", "balance"}})
-    work_terms = {"seller", "reward", "duration", "task"}
-    check_receipts("work.yaml barter_receipts", W.get("barter_receipts"), {
-        "offer": work_terms, "counter": work_terms, "completed": work_terms,
-        "no_agreement": {"seller", "reward"}, "no_employer": set(), "declined": {"seller", "reward"}, "conditional": {"reward"},
-        "room": {"until"}, "pack": set(), "ground": set(), "meal": set(), "drink": set(), "ambiguous": set()})
-    for switch in ("bind_shop_clicks", "verify_purchase_authority"):
-        if not isinstance(inventory.get(switch), bool):
-            bad.append(f"inventory.yaml {switch}: expected true or false")
+                                              for key in ("body", "intransitive", "transitive", "manner")):
+        bad.append("inventory.yaml trade_prose_words: expected body, movement and manner vocabulary")
+    line = (inventory.get("trade_receipts") or {}).get("unsettled")
+    if not isinstance(line, str) or {key for _, key, _, _ in Formatter().parse(line) if key is not None} != {"parties"}:
+        bad.append("inventory.yaml trade_receipts.unsettled: needs {parties}")
     if not whole(inventory.get("most_at_once")):
         bad.append("inventory.yaml most_at_once: the most of a thing bought at once, a whole number")
     if not whole((_load("data/rules/guild.yaml") or {}).get("request_count_most")):

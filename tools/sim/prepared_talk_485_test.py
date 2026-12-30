@@ -198,7 +198,7 @@ ws.player.party = []
 presence.overheard_name(ws, next(n for n in ws.present if n.id == tid), ws.acting, "Arwen")
 rows = simlib.remembered(store, bid, about="Arwen")
 check("a bystander keeps a name given aloud, as heard, from the character, hearsay to them",
-      [(r["kind"], r["source"]) for r in rows] == [("heard", ws.acting)] and regard.of(store.load_npc(bid), ws.acting).heard_of.get("source") == ws.acting, rows)
+      [(r["kind"], r["source"]) for r in rows] == [("heard", ws.acting)] and regard.of(store.load_npc(bid), ws.acting).overheard.get("source") == ws.acting, rows)
 
 check("the spy was the model's source throughout, and every call it saw it answered", held.live() and LOG and sum(held.src.calls.values()) >= len(LOG),
       (held.live(), dict(held.src.calls), len(LOG)))

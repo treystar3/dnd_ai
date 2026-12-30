@@ -281,23 +281,18 @@ check("...and when all three say so to each other, all three lines are", sorted(
 # ---- someone joins in what the player said to another
 JOINS = "Count me in, whatever it is."
 stub.overheard = lambda u: {"about": [], "party": True, "weight": "light"}
-for left_out in ("", "h3"):                              # said in front of all three; then to Bram, in front of Isel alone
-    forget()
-    speakers(1)
-    UNASKED["You were listening, and you join in"] = JOINS
-    store.meta.turn += 1
-    if left_out:
-        moment(lambda: ws.hire_talk(by("h1"), "We go at first light.", audience=("hire:h1", "hire:h2"), recipients=("hire:h1",)))
-    else:
-        play('I say to Bram, "We go at first light."', dict(kind="talk", target="hire:h1", speech="We go at first light."))
-    UNASKED.clear()
-    joined = next((n for n in (ISEL, TAVI) if JOINS in said_by(n)), "?")
-    check(f"(one of the others joins in{', and it can only be Isel' if left_out else ''})", joined == ISEL or joined == TAVI and not left_out, shown)
-    kept = {who: [r for r in talk(who) if r[1] == JOINS] for who in ("h1", "h2", "h3")}
-    check("who joined in is known to " + ("those it was said in front of, and one left out has nothing new" if left_out else "the one spoken to and to all who listened"),
-          all(kept[who] == [(joined.split()[0], JOINS)] for who in kept if who != left_out) and (not left_out or talk(left_out) == []), kept)
-    got = told("h1", "What did they say?")
-    check("...and the one spoken to has it in the next request", got[-1:] == [f"{joined.split()[0]}: {JOINS}"], got)
+forget()
+speakers(1)
+UNASKED["You were listening, and you join in"] = JOINS
+store.meta.turn += 1
+play('I say to Bram, "We go at first light."', dict(kind="talk", target="hire:h1", speech="We go at first light."))
+UNASKED.clear()
+joined = next((n for n in (ISEL, TAVI) if JOINS in said_by(n)), "?")
+check("(one of the others joins in)", joined in (ISEL, TAVI), shown)
+kept = {who: [r for r in talk(who) if r[1] == JOINS] for who in ("h1", "h2", "h3")}
+check("who joined in is known to the one spoken to and to all who listened", all(got == [(joined.split()[0], JOINS)] for got in kept.values()), kept)
+got = told("h1", "What did they say?")
+check("...and the one spoken to has it in the next request", got[-1:] == [f"{joined.split()[0]}: {JOINS}"], got)
 stub.overheard = None
 
 # ---- a grave moment in front of two of them: one has words for it, the other only a gesture, and the third lies unconscious

@@ -103,6 +103,7 @@ FIELDS: dict[str, Field] = {
     "input_count": _f(LINE, fresh=type(None)),             # the count its input was given, kept across a failed operation (f753)
     "let_go": _f(LINE, ROLLED, fresh=str, default=""),     # (f833) the question the line left unanswered, for its rows
     "last_notes": _f(LINE, fresh=list),                    # (f1058) committed, told once all else of the input is (show_last_notes)
+    "answered_with": _f(LINE, ROLLED, fresh=str, default=""),      # (f1154) how the last talk was answered (reply.yaml's intents)
     "remarks": _f(LINE, ROLLED, fresh=list),               # (f850) what someone here is to say at its end (WorldScene.remark_due); none kept past it
     # ---- the step being done
     "step": _f(ROLLED, default=None),                      # the plan's step, while one is
@@ -187,7 +188,6 @@ OPENING: dict[str, Opening] = {
     **_opens(IN_SAVE, "convo partner stance moves last_spoken",
              "talk: put back once everyone here is present and the one spoken with among them (restore_talk)"),
     **_opens(IN_SAVE, "_hire_last", "talk: the hire who spoke last, by id, while a line could still go on with them (restore_talk)"),
-    **_opens(IN_SAVE, "_conversation_origin", "talk: actor, location and last actual speaker for a continued private address (c162)"),
     **_opens(IN_SAVE, "visitors", "visitors: who came looking, until when and where, read as the scene is made"),
     **_opens(IN_SAVE, "combat", "the fight's row, resumed by the opening, with what the fight is for"),
     **_opens(IN_SAVE, "_worn _said_in_town _after_starts _after_opened _exemplars _framed_hires _partings_heard",
@@ -215,7 +215,6 @@ OPENING: dict[str, Opening] = {
     **_opens(FORGOTTEN, "queued_buffs", "the line's own: every line sets it afresh", list),
     **_opens(FORGOTTEN, "fight_text", "the line's own: every line sets it afresh", str),
     **_opens(FORGOTTEN, "last_text", "the line last typed: every line sets it", str),
-    **_opens(FORGOTTEN, "_shop_offers _shop_generation", "the open shop pane: a fresh pane issues its own offers"),
     **_opens(FORGOTTEN, "pending_check pending_beats", "the step's own: every step sets it afresh"),
     **_opens(FORGOTTEN, "line_text line_read_steps dropped_steps last_interpret _asked_place _question_let_go repairs",
              "the reading of the line: written as each line is read"),

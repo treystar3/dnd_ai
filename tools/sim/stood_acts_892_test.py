@@ -44,10 +44,8 @@ DIRECT_KINDS = ["moved", "not_done"]                                     # drawn
 KINDS = sorted(FACT_KINDS + DIRECT_KINDS)
 # calls the scan cannot read: a ** splat of a name or an attribute may carry `facts`; each is read by hand and carries none
 UNREADABLE = {
-    ("engine/observation_answers.py", "happened"): "**beat.sighting: a sighting's own fields, no facts",
     ("engine/results.py", "?"): "result() writes the row its callers name: the scan reads each call of it",
     ("scenes/inventory_actions.py", "given"): "**receipt: the item and its count, no facts",
-    ("scenes/part_actions.py", "found"): "**audience: who may see a clue, no facts",
 }
 WHYS = yaml.safe_load(Path("data/rules/purse.yaml").read_text(encoding="utf-8"))["whys"]
 

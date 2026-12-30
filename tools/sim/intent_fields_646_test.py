@@ -26,7 +26,8 @@ import simlib
 stub = simlib.Stub("warrior", 10)
 simlib.install(stub)
 SHOWN = simlib.quiet_console()
-from engine import actions, inventory as inv, items, money, mounts, pools, situation_parts
+from engine import actions, candidates, inventory as inv, items, money, mounts, pools, situation_parts
+from llm import contracts
 from llm.contracts import ActionIntent as A
 from scenes import world_prompts
 from scenes.world import WorldScene
@@ -38,7 +39,6 @@ def check(n, ok, x=""):
 
 
 FIELDS = set(A.model_fields) - {"kind"}
-BY = {a.kind: a for a in actions.ACTIONS}
 GENERAL = {"summary", "checks", "mark", "force"}                       # every kind's; read by the turn
 
 
@@ -103,51 +103,64 @@ check("the reader of sources finds a field read directly, through a method hande
 check("...and credits nothing to a handler that reads none, whatever else has an attribute of that name", reads(Fake, "on_b") == set(), reads(Fake, "on_b"))
 check("...nor to one that only writes a field", reads(Fake, "on_c") == set(), reads(Fake, "on_c"))
 
-# ---- the fence: told and not read is declared, and nothing else is
-found = {a.kind: told(a) - reads(WorldScene, f"on_{a.kind}") for a in actions.ACTIONS}
-declared = {a.kind: set(getattr(a, "unread", ())) for a in actions.ACTIONS}
-check("every field a kind is told to fill is read by its handler, or declared as not read; and nothing declared is in fact read",
-      found == declared, {k: (sorted(found[k]), sorted(declared[k])) for k in found if found[k] != declared[k]})
-check("the table tells every kind something only of the reading's own fields",
-      all(told(a) <= FIELDS - GENERAL and set(getattr(a, "unread", ())) <= told(a) for a in actions.ACTIONS),
-      [a.kind for a in actions.ACTIONS if not told(a) <= FIELDS - GENERAL])
-check("the fields told and not read only fall in number (8 when the fence was built)", sum(len(v) for v in declared.values()) <= 8, declared)
-check("buying reads the count", "count" in told(BY["buy"]) and "count" not in declared["buy"], (told(BY["buy"]), declared["buy"]))
-check("no kind that moves goods or coin by a count leaves it unread",
-      not any("count" in declared[k] for k in ("buy", "sell", "use", "give", "drop", "discard", "store", "retrieve")), declared)
-check("the table is told of at least the kinds the instructions list for an item", sum("item" in told(a) for a in actions.ACTIONS) >= 13)
-
-# ---- the table and the interpreter's instructions agree
-text = world_prompts.INTERPRET_SYSTEM
-body = text[text.index("\ndestination:"):text.index("Respond only")]
-names = "|".join(sorted(FIELDS))
-marks = sorted((m.start(), m.group(1)) for m in re.finditer(r"(?:^|(?<=\. )|(?<=\)\. ))(" + names + r"): ", body, re.M))
-said: dict = {}
-for i, (at, f) in enumerate(marks):
-    said[f] = said.get(f, "") + body[at:marks[i + 1][0] if i + 1 < len(marks) else len(body)]
-check("the instructions describe every field of the reading", set(said) == FIELDS, sorted(FIELDS - set(said)))
-
-
+# ---- the fence: told and not read is declared, and nothing else is; the table and the instructions agree. (f1052) Held for what the
+# reader is told as shipped and with every key of interpret.yaml on (actions.READER_KEYS)
 def word(w: str, where: str, flags=0) -> bool:
     return bool(re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", where, flags))
 
 
-def backed(a, f: str) -> bool:
-    """The instructions tell this kind this field: the field's entry names the kind, the kind's own entry names the field, the kind
-    is aimed at someone, or (a count) the kind is one the item's entry lists, the count being told in that entry."""
-    return word(a.kind, said.get(f, "")) or word(f, a.prompt, re.I) or (f == "target" and a.targeted) \
-        or (f == "count" and word(a.kind, said.get("item", "")))
-
-
 NOT_AN_INSTRUCTION = {("use", "destination"), ("use", "target"), ("work", "speech"), ("talk", "count"), ("accept_quest", "count"),
                       ("train", "ability")}                            # "use that person's place id", "all count", "a new ability"
-SPECIFIC = sorted(FIELDS - GENERAL)
-loose = [(a.kind, f) for a in actions.ACTIONS for f in sorted(told(a)) if not backed(a, f)]
-check("the table tells a kind no field the instructions do not", not loose, loose)
-missing = [(a.kind, f) for a in actions.ACTIONS for f in SPECIFIC if backed(a, f) and f not in told(a) and (a.kind, f) not in NOT_AN_INSTRUCTION]
-check("the instructions tell a kind no field the table does not", not missing, missing)
-check("the words set aside as not an instruction are all words the instructions hold",
-      all(backed(BY[k], f) for k, f in NOT_AN_INSTRUCTION), [x for x in NOT_AN_INSTRUCTION if not backed(BY[x[0]], x[1])])
+
+
+def fence(rows, text: str, asked: set, when: str) -> None:
+    """The fields asked of the reader (its schema's), the table told and the instructions, held to one another and to the handlers."""
+    by = {a.kind: a for a in rows}
+    found = {a.kind: told(a) - reads(WorldScene, f"on_{a.kind}") for a in rows}
+    declared = {a.kind: set(getattr(a, "unread", ())) for a in rows}
+    check(f"{when}: every field a kind is told to fill is read by its handler, or declared as not read; and nothing declared is in fact read",
+          found == declared, {k: (sorted(found[k]), sorted(declared[k])) for k in found if found[k] != declared[k]})
+    check("the table tells every kind something only of the fields asked of the reader",
+          all(told(a) <= asked - GENERAL and set(getattr(a, "unread", ())) <= told(a) for a in rows), [a.kind for a in rows if not told(a) <= asked - GENERAL])
+    check("the fields told and not read only fall in number (8 when the fence was built)", sum(len(v) for v in declared.values()) <= 8, declared)
+    check("buying reads the count", "count" in told(by["buy"]) and "count" not in declared["buy"], (told(by["buy"]), declared["buy"]))
+    check("no kind that moves goods or coin by a count leaves it unread",
+          not any("count" in declared[k] for k in ("buy", "sell", "use", "give", "drop", "discard", "store", "retrieve")), declared)
+    check("the table is told of at least the kinds the instructions list for an item", sum("item" in told(a) for a in rows) >= 13)
+
+    body = text[text.index("\ndestination:"):text.index("Respond only")]
+    names = "|".join(sorted(asked))
+    marks = sorted((m.start(), m.group(1)) for m in re.finditer(r"(?:^|(?<=\. )|(?<=\)\. ))(" + names + r"): ", body, re.M))
+    said: dict = {}
+    for i, (at, f) in enumerate(marks):
+        said[f] = said.get(f, "") + body[at:marks[i + 1][0] if i + 1 < len(marks) else len(body)]
+    check("the instructions describe every field asked", set(said) == asked, sorted(asked - set(said)))
+
+    def backed(a, f: str) -> bool:
+        """The instructions tell this kind this field: the field's entry names the kind, the kind's own entry names the field, the kind
+        is aimed at someone, or (a count) the kind is one the item's entry lists, the count being told in that entry."""
+        return word(a.kind, said.get(f, "")) or word(f, a.prompt, re.I) or (f == "target" and a.targeted) \
+            or (f == "count" and word(a.kind, said.get("item", "")))
+    loose = [(a.kind, f) for a in rows for f in sorted(told(a)) if not backed(a, f)]
+    check("the table tells a kind no field the instructions do not", not loose, loose)
+    missing = [(a.kind, f) for a in rows for f in sorted(asked - GENERAL) if backed(a, f) and f not in told(a) and (a.kind, f) not in NOT_AN_INSTRUCTION]
+    check("the instructions tell a kind no field the table does not", not missing, missing)
+    check("the words set aside as not an instruction are all words the instructions hold",
+          all(backed(by[k], f) for k, f in NOT_AN_INSTRUCTION), [x for x in NOT_AN_INSTRUCTION if not backed(by[x[0]], x[1])])
+
+
+asked_now = lambda: set(contracts.reader_contract(contracts.ActionPlan).model_json_schema()["$defs"]["ActionIntent"]["properties"]) - {"kind"}
+text = world_prompts.interpret_system()
+fence(actions.table(*actions.keys_told()), text, asked_now(), "as shipped")
+kept_keys, every = {k: candidates.I[k] for k in actions.READER_KEYS}, (True,) * len(actions.READER_KEYS)
+try:
+    candidates.I.update(dict.fromkeys(actions.READER_KEYS, False))
+    fence(actions.ACTIONS, world_prompts.interpret_system(), asked_now(), "every key off")
+    candidates.I.update(dict.fromkeys(actions.READER_KEYS, True))
+    fence(actions.table(*every), world_prompts.interpret_system(), asked_now(), "every key on")
+    check("every field the reading holds is asked with every key on", asked_now() == FIELDS, sorted(FIELDS ^ asked_now()))
+finally:
+    candidates.I.update(kept_keys)
 
 # ---- the table checks itself at start-up
 kept_table = actions.ACTIONS

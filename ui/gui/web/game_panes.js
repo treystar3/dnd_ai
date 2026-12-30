@@ -57,7 +57,7 @@ function renderShop(d, side) {
       if (w.note) info.appendChild(el("div", "warn", w.note));
       const buy = el("div", "act");
       buy.appendChild(el("div", "pr" + (w.afford ? "" : " poor"), w.price_short || w.price_text));
-      buy.appendChild(shopButton("Buy", w.buy_command || `#shopbuy ${w.kind} ${s.id} ${w.key} ${w.price}`, w.afford));
+      buy.appendChild(shopButton("Buy", `#shopbuy ${w.kind} ${s.id} ${w.key} ${w.price}`, w.afford));
       row.append(info, buy); side.appendChild(row);
     }
   }

@@ -246,18 +246,8 @@ class Recorder:
             "save": store.meta.name,
             "profile": dict(budget.PROFILE), "limit_seconds": budget.B.get("limit_seconds"),     # (f468) the speeds the budget priced calls at
             "budget_cached": bool(budget.CACHED)}                  # (f538) and whether a reused prompt was charged as reused
-        from engine import inventory
         if act.RULING_PROTOCOL > 1:                    # (c181) An older recording had no marker and keeps its original shape.
             self.meta["act_ruling_protocol"] = act.RULING_PROTOCOL
-        if config.IMPROVISED_EFFECT_CHOICES:
-            self.meta["improvised_effect_choices"] = True
-        if inventory.RULES["bind_typed_trades"]:
-            self.meta["typed_trades"] = True
-        if inventory.RULES["verify_purchase_authority"]:
-            self.meta["verify_purchase_authority"] = True
-            self.meta["bind_shop_clicks"] = inventory.RULES["bind_shop_clicks"]
-        if inventory.RULES["bind_shop_clicks"] or inventory.RULES["verify_purchase_authority"]:
-            self.meta["shop_scope"] = store.shop_scope      # (c131) replay the same buttons from a scratch slot
         if budget.SLOW:                                     # (f526) made below the minimum card: a replay lifts the same time limits
             self.meta["slow"] = True
         from npc import voiced

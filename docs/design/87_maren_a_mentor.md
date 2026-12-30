@@ -37,8 +37,8 @@ actually did. Skin the wolves, rest, search again or start back and the troll fi
 **At the troll** she takes a blow. Her own draught rolls to you. You can hand it back, use it yourself or keep it. When she pins
 the troll at the end of round two, she strikes immediately if everyone is clear. Otherwise you can signal that you are clear or
 step back. If you stay in her way through rounds three and four, she pushes you clear and strikes in round five. Ordinary
-conversation leaves the round waiting. Afterwards her hands shake. Rest an hour there and she tells you whose sword she carries,
-and why she cares so much about drinking a draught in time.
+conversation leaves the round waiting. Afterwards her hands shake. Nothing is set from there (section 8): whose sword she carries,
+and why she cares so much about drinking a draught in time, she tells when she is asked, or when something you do gives her cause.
 
 **Back in Parth** a closed desk can mean an evening with her while she writes to her brother. When the clerk pays, she gives you
 the animal she has been carving since you met. Which of seven animals you get depends on the fight. On later visits she can ask
@@ -171,6 +171,11 @@ time. The game still interprets the next input normally and can remember a volun
 unexplained. The hand-in is no farewell and she asks no favour there. Characters together at acceptance share the lesson and
 receive their own carvings. Only the contract holder gets the money and experience. The approved game notes S1, T1, W1, W2, P1 to
 P3, D1, C1, C2 and J1 to J3 remain in force.
+
+On 29 December, of the fire after the troll: "I think this shouldn't be a forced scene but ideally something that naturally emerges
+if it makes sense to. She shouldn't always be programmed to stop and start a fire if the player isn't playing in a way that would
+make sense to do. The interaction with her should feel engaging and natural not robotic and forced." They also want, ideally, no
+supplied wording for her. Section 8 is what was built on that.
 
 ## 4. Seven choices, and the owner's answer
 
@@ -324,11 +329,11 @@ The owner then described her: "a mix of brienne of Tarth from game of thrones an
 "to come across as genuine and from a good place". What holds the two together is that she does not save things for later, because
 her teacher died with a full draught on her belt.
 
-So a row of `npc.knows` may say in the person's own words what it holds (`says`). The first call still picks what bears on the
+(Changed by f1133, section 8: the call is handed what a row knows, and no longer its words.) So a row of `npc.knows` may say in the person's own words what it holds (`says`). The first call still picks what bears on the
 line. npc/unasked.py:223 `answer` hands the second call those words for the nearest row, or for one row a question, and the call
 fits them to what was said and adds what she does. Once a character has been told, they get the fact without the words, so nothing
 is recited twice. A row marked `brings` is a story she tells of her own accord when a line asks for nothing and comes near it
-(config.SIM_BRINGS). `own.manner` is how one person talks, in place of the rule for everybody. The written lines of a day's moment
+(config.SIM_BRINGS), and nearer to it than to anything else she knows (f1098). `own.manner` is how one person talks, in place of the rule for everybody. The written lines of a day's moment
 are handed over as nearly what she says. All of it is for anyone written in data. The tests use a ferryman.
 
 A line for which nothing is written is still the model's own, and plainer.
@@ -484,7 +489,7 @@ sequences of play. The owner has yet to approve the changed wording.
 
 ## 7. Known limitations
 
-Of the newest voice: a thank-you is now and then read as "I didn't need you"; "What do we do now?" by the fire can miss what comes
+Of the newest voice: a thank-you is now and then read as "I didn't need you"; "What do we do now?" after the troll can miss what comes
 next; and an answer to her own question ("What's the first thing you'll buy?") has no words written for it.
 
 The live cases are in section 2. Claude also reported the following during development.
@@ -501,3 +506,106 @@ The live cases are in section 2. Claude also reported the following during devel
 Other findings include a boast read as a paid bet, a narrator placing Maren at the inn while she was at the hall, and a clerk
 shown at a shut desk. Help omits stamina, mana and healing. In an ordinary fight “Here, Maren, take it!” can become an attack
 order when the item is unnamed.
+
+## 8. After the troll, nothing is set (f1090 to f1149)
+
+**Status.** The owner said yes to building this on 29 December 2026, on a branch of its own (claude/project-thread-xj5ios). It is not merged.
+Six test players have played it on the real model; her words after the troll have still to be read by the owner in whole playthroughs. The goals reviewer and Codex
+each read the first build (f1090 to f1100) and said to hold it, and said so again of the second (f1101 to f1115); f1116 to f1129 answer what they
+found after that (meravia-evidence/2026-12-29_maren_one_plan/stage2: the reviews, and an answer to each finding).
+f1130 to f1149 answer what the test players showed. f1152 to f1157 answer Codex's reading of eight whole days.
+
+She is not sat down, no fire is lit and no hour is named. She has been through the troll with you, and Ansa is on her mind. What comes of that
+goes by what you do.
+
+| You | She |
+|---|---|
+| Ask about the sword, her teacher, the draught | answers then, one thing at a time, whenever it is |
+| Sit with her and say nothing | is quiet too. After a first quiet stretch, now and then (four times in ten) she says one thing out of what you have both been through, once in a sitting. One of her own only if you have asked about her before, and only with nobody else there to hear it |
+| Joke, thank her, say you drank it | answers that, as somebody who was there |
+| Skin the wolves and go home | comes along |
+| Ask to be left alone | leaves you be until you speak to her, wherever you go |
+
+| Feature | What the engine does |
+|---|---|
+| f1090 | A question to somebody beside you in a fight reaches them |
+| f1091 | What is around her is what is there: the dead, the hour, what she is doing, in place of a draw from a list. It is what the records hold, and no more: trees, weather and light are the place's own text |
+| f1092 | Keeping somebody company is a deed (`engine/company.py`, `data/rules/company.yaml`): "I sit with Maren" is time spent with her, and so is saying yes when anybody asks you to sit or stay a while. Walking on together is a move like any other, and ends it |
+| f1093, f1110 | What can get you killed in a fight is also said by the game, under her words: read once your line has done all it does, so that it is true, and once to a character |
+| f1094, f1104 | `lately` tells her what the two of you did, for as long as it is `fresh`. What she knows of Ansa is six facts, each told only once her words hold it (`shown`: the words that must all be there, in one of the ways listed) |
+| f1095, f1111 | The event `beside`, raised when a quiet stretch with her ends |
+| f1096, f1113 | What a person written in data says is drafted three times, unasked or in answer, unless they are given their own words for it. The one that misses least is shown, then the one least like what they said before, and what is asked for again is taken only when it is no worse |
+| f1097, f1105 | "She" and "he" in a question are whoever was last named in the talk (`people_of`), and what is known of that one comes first. Somebody else spoken of in the line itself ("my mother") is nobody of theirs |
+| f1098 | A line nearer to anything else she knows does not set off a story of hers |
+| f1099 | The lines written for what she is asked after the troll are gone; the facts stay |
+| f1100, f1106 | A thing held up, or over your hand, is not a gift until it leaves their hand, or they tell you to take it |
+| f1101 to f1103 | A yes answers the sentence that asked, and the one who asked it. The length is theirs, or the one you name |
+| f1107 | Two characters: whose draught it was and whether she had one are told apart, she holds the troll until each of them is clear, and what one is told the other has heard |
+| f1108 | Quiet asked of one person is kept by that person |
+| f1109 | A body that is not your kill says so |
+| f1112 | While she waits on a word, a question to somebody else in the fight is theirs |
+| f1114, f1118, f1121, f1128 | Where a contract's quarry is still to be found, a look for its signs is the search for it, in its time and once. A sign is the quarry's when nothing calls it another's, it is of a foot the quarry has, and it is looked for on the ground of the place (`creatures.yaml` signs) |
+| f1115 | A long talk is kept to the same last lines in play as in the save, so that opening the game again does not change whom "she" is |
+| f1116, f1120 | An invitation is the clause that asks, taken once, by a word or by sitting down. A question of hers that a wait answers is one however she puts it. A line that sits down and does or says more keeps every step of it. A day of your own is refused as any wait of a day is |
+| f1126 | Only the question she was to ask stands open, told by its own words (`asks` says), and a bare yes is to the last thing asked. "Leave me alone" ends the sitting: who sits down after it sits by themselves. "I keep sitting with her" is one more stretch with her |
+| f1127 | "Be quiet, I'm trying to think" asks for quiet; "Keep quiet, there's something in the trees" is a warning, and changes nothing. Every row she has for the guild house says whether it is for somebody who asked her for quiet: to them she gives the carving, says what it is, and no more |
+| f1117, f1125 | "Take it easy" gives nothing, nor does a last drop let fall; and somebody else leaning over the fire does not make a ring held out to you their own |
+| f1119, f1124, f1129 | "Like a mother to you" is nobody else; "a woman at the gate" is. A line asked in the very words of something she knows is about that, and with no helper model every word of it counts |
+| f1130 | With the troll in somebody's hands, "I'm clear" is the word to her once she waits on it, and before that it is stepping out of the way, however the fight's reader took it. One test player's line was read as running away and refused forty times, with no round between |
+| f1131 | In a fight, a line that only asks strikes nobody, and one that speaks of a foe that cannot be talked to ("that's not a wolf") is for whoever is beside the character |
+| f1132 | A draught that only heals stays in the pack while the one it is for is not hurt |
+| f1133 | Her written answers are never handed to the call that finds her words: she is given what she knows, and three drafts are made of it as of anything else. Asked "were you scared?" she had given, whole, the answer written for another question. The written words are kept, only to know that a thing has been told |
+| f1134 | A draft that makes a he of her teacher, or a she of Dov, or calls the character a boy when nobody has said so, loses to one that does not |
+| f1135, f1136 | "You owe me one" is not "I owe you one"; getting up, and stretching, are acts that need no ruling |
+| f1137 | Asked if something is there, or where it is, she says that she has not seen it when nothing she knows holds it. Two test players in three got tracks and a creek that were not there |
+| f1138 | "Ok let's go back and get paid", said to somebody who goes along, is going: to the one place it names, or the town by them. One reading in four of that line was words alone, and she agreed and nobody moved |
+| f1139 | Told "that was my drink" when she drank none, she says whose it was and that you have it still, or that it is gone. She had nothing to go on, and talked of being hungry. What she cuts at is a bit of wood and no more "kindling", for which the model lit fires that were not there (in four plays of fifteen), and nobody is "a man of your word" who has not said they are a man |
+| f1140 | Told that you drank yours, she says that it was for drinking |
+| f1141 | Told to stop following, she leaves you to yourself and says how: she gave her word to see you there and back, so she walks the same way a good stretch behind, and is seen well off from you until you speak to her. She had said she would stay behind, and then stood beside the player in town |
+| f1142 | In a fight, a line to her that says you are clear, or that asks for a hand, is heard as that and never as an order she cannot take: one player said it three times and the troll fight never moved on |
+| f1143 | A sum of money that nobody told her is not hers to name, and asked how much, how far or whether you have to, with nothing of hers on it, she says that she does not know |
+| f1144 | She knows what a draught costs, that the skins are yours, that the troll is on no contract, that the board pays by the job, and that once the hunt is paid she is not coming out again with you |
+| f1145 | She keeps the last twelve things you said to her, and is told of them when a line points back at one ("that thing I asked you for") |
+| f1146 | A question in the second half of a longer line is heard as one: each sentence is read by itself too. She says that she is walking back with you when asked |
+| f1147 | A word or two ("ah. trousers") no longer sets her off on an old story, and asked where the troll hit her she says that it hurts, and nothing of the lesson on wounds |
+| f1148 | From the third review: a blow typed beside an order to her is struck; "get out of the way!" and "nearly clear" are not "I'm clear"; "let's go back and look for the tracks" goes nowhere, and a place is gone to only when it is; told to be quiet she stays where she was, and keeps away only when asked to; what is thought and not said is not remembered as said; told to say what she does not know, she is told as well that what is her own she says as herself; fifty silver is not fifty copper; and four things she knows are held to the time and place where they are so |
+| f1149 | You are nobody's "he" or "she" to her by the back door either ("someone who faced a troll and kept his head"), until you have said which you are |
+| f1152 | Hurt by the troll, she asks to stop a while only of somebody who has asked about her on the way. Of anyone else she asks nothing. How often she caught you is no tally past a few ("again and again"), and her hands do not go on shaking for hours |
+| f1153 | A second reading of a line may change what is done, and never the words said: she hears what you typed, as anyone does |
+| f1154 | A small thing that comes to nothing does not end a sitting. "Can we just stay here a bit", asked of anyone, begins one when they do not turn it down; "sit down" by itself asks nobody |
+| f1155 | Of drafts as good, the one that says what she was asked is hers. When the same words tell two things of hers, the one you asked about is the one she has told |
+| f1156 | What you said before, once it is pointed at, is with her for the next two lines as well |
+| f1157 | "I am clear" is as good as "I'm clear" |
+| f1158 | Whether you are out of her way is hers to hear, however it is said, from the troll's first blow on; and said once, it is not asked for again unless you go back in |
+| f1159 | When the telling of a round leaves out that a foe fell, the game says it in its own line |
+| f1160 | In a fight where nobody is a he, "he" and "his" in the telling are made hers in a sentence that names her and no beast, or that names neither and follows one that does. Where it could be anybody else's, or a man is told of at all, it is left as it was told, so some wrong ones stay |
+| f1161 | "dont", "im" and the like are read as "don't" and "I'm" wherever somebody is asked for company or to be left alone |
+| f1162 | What you have just done in front of her is told her, in the words you typed, so that she can read what you wrote in the dirt: only what the game took as done, and nothing hidden or only thought |
+| f1163 | What somebody does beside their words never shows a blow landing on a foe: who strikes whom is the game's to decide and to tell |
+| f1164 | Asked to keep away, she stays away while you walk on, unless you say something to her or ask her along; and Ansa was already dead when they found her, said so plainly, since she told a player that Ansa was still breathing |
+| f1165 | Her name in a line only calls to her. "Goodbye, Maren." is among what may be asked of her, so any line with her name in it was near to it, and she was handed that she is in Parth some days yet |
+| f1166 | What Codex found in eight whole days: "I am not clear" takes "I am clear" back and a step that came to nothing does not; what is done while she keeps away she did not see; a letter of a guessing game is no name; only what a player asks for counts as asked; a fall of yours is not told for the troll's; wiping your mouth does not make her colder; and beside her words you do nothing you have not typed |
+| f1167 | What she makes of a line reaches her words: the reply's own note of it ("You want to learn how to write a word") is told with what the passage is for. Of her drafts with as little wrong with them the model itself reads which is said, by what is true and what was meant, and not the freshest. Asked to show how, she is not told to say she has not seen it; and she knows that nothing of the wolves has to be brought back |
+| f1168 | Asked to be left alone, what she does about it is settled before she speaks, and her words are found from that however it was asked: "dont come with me please" is answered as "Stop following me" is. And nobody written in data speaks of a mother, a husband or a child of theirs that nothing written of them holds |
+| f1169 | What a character does to their own body or what is worn on it, and to nothing else, is done, in the words typed: letting their hair down, wiping their mouth, a few long breaths. The game had answered that it could not be settled, so nobody had seen it |
+| f1170 | "I run for the roots and shout to her that I'm clear" tells her so as "I'm clear" does, whatever they did to get there, unless it was a blow or put them close to it |
+| f1171 | She tells of nobody that nothing handed to her holds: told of your apprentice, she makes up none of her own, and asked whom she first took out she tells no tale; nobody sends her out with beginners, and the guild asks for no proof of the wolves, and she knows both |
+| f1172 | A mark on your own body can be shown to somebody ("I show her the crescent above my wrist"), and more of what is done to nothing but oneself is done |
+| f1173 | With the beast in her hands, a climb to higher ground that this place has not is getting out of her way ("i jump the brambles and land clear on the far side"): it was refused every round, and she could not strike. Words put to the beast ("Back off, you brute") are not taken as said to her |
+| f1180 | "Tell her to wait until I'm clear" is not "I'm clear", and the word is heard with a full stop or quotes in it. What you do to yourself is done by a list of verbs, so getting free, treating a hurt and throwing gear stay with the ruling. A mark on you is shown however the line puts it, and so is a thing lying here ("i turn the stone round to show her the fluff"); a thing you do not have is not |
+| f1181 | Asked to stay on her side, over there or out of earshot, she keeps away, and does not hear what you say to yourself or to somebody else ("kit will you marry me"). The page says so, and that her name calls her back |
+| f1182 | To run from the troll is to get clear of it, from the first moment: she has just told you to. A thing you only show her stays yours: a draft in which she keeps it is a wrong one. What she is at (the bit of wood) is left out of what her words are found from while one of her last two replies showed it: over the same lines, wood in 7 replies of 10 without this and in 1 of 10 with it |
+| f1183 | What her first reading kept of a line says "their" of the player ("checking their gear", "their daughter"), and was handed on as hers: "You are checking her gear". So a haircut she was shown became a dent in her own armour. It is the player's now, and "my" and "me" there are hers |
+| f1184 | Codex's fifth read. A shout at the troll, or "I'm clear! Wait, don't swing!", is no leave to swing, whatever her answer made of it; "Clear! Are you hurt?" and "Drink the draught. Clear!" are. Asked to keep away, she is not the one the game's own question is put by. Somebody else named in her note of a line stays that person. "I kick the chest open with my boot" is the ruling's to settle. The clerk pays on your word, and she knows it |
+| f1185 | What a character did right before a line, with nothing said between, is told right beside the line, to the call that reads it and to the one that finds her words, and not among what she knows. What she is at is left out by the whole passages on the page: f1182 looked for it in her words alone, where it never is. A question of hers left unanswered is told once and let go |
+| f1186 | What the word that you are clear is, is settled by the fight's own reading before her words are found for it, so what she says and what she does agree. "I'm clear! Don't swing, okay?" takes it back, "I drink the draught. Clear!" gives it, "I dodged it! Swing now!" is a word to her. What was just done is told as done or tried, and no longer once something was shown or somewhere gone. Who you taught keeps their own wrist |
+| f1187 | What she knows of the pay says whose it is and when it is paid, and what she knows of the hunt says that you can set out at once. Asked by a player with rent due, she had it split between them and the leaving at dawn, with mules |
+| f1188 | Asked to keep away, somebody comes when they are called for without their name too: "i call out for her", "I wave at him" |
+| f1189 | The first time somebody is told of who is known only by sight, a passage says "an armored woman" and not "the armored woman", whoever they are (the owner, 2026-12-30). The storyteller was told "an" and wrote "The" in nine passages of ten |
+| f1122 | What you used out of your pack is not called a draught when it was none. Who fell back is out of her way however long she holds the troll |
+| f1123 | What you asked her about is kept apart from what you only heard (`Regard.drew`), and only that opens more of it unasked |
+
+With no call to answer, a quiet stretch stays quiet. The written lines of the moments after the troll are kept for that case alone and do not reach the
+call that writes her words. On the last day she stays, whatever a character she is fond of says to her brings her goodbye, as since f1055: that is for
+the owner to read and rule on. The older facts that carry words for them (`says`) no longer hand those
+to the call either (f1133): the words only show whether a thing has been told.

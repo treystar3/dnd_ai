@@ -357,7 +357,6 @@ def campaign_identity(store):
     handles = [CampaignStore.open_or_create(f"turn_purse_c306_{name}", store.root.parent) for name in ("left", "right")]
     try:
         for handle in handles:
-            handle.shop_scope = "same-replayed-shop"
             handle.save_player(store.load_player())
         starts = [start(handle) for handle in handles]
         for handle in handles:

@@ -1,9 +1,9 @@
 """One hunter's current trail or sighting, carried by the character across turns and saves."""
-from engine import combat, encounters, features, ledger, quarry_evidence, streams
+from engine import arcs, combat, encounters, features, ledger, quarry_evidence, streams
 
 
 class HuntActions:
-    def keep_quarry(self, who, stage, creature, foes, destination="", *, followed=False):
+    def keep_quarry(self, who, stage, creature, foes, destination=""):
         me = self.player_of(who)
         for foe in foes:
             if not foe.story_id:
@@ -22,10 +22,8 @@ class HuntActions:
                 lead["ref"] = ref
         if destination:
             lead["destination"] = destination
-        row = ledger.add("found", of=who, place=me.location, ref=foes[0].story_id if foes else "", quarry_stage=stage,
-                         species=creature.name, count=len(foes))
-        if followed:
-            row["activity"] = "sighted_trail_makers"
+        ledger.add("found", of=who, place=me.location, ref=foes[0].story_id if foes else "", quarry_stage=stage,
+                   species=creature.name, count=len(foes))
         me.hunt = lead
         self._trail = lead if stage == "tracks" else None
         self.wildlife = (creature, foes) if stage == "sight" else None
@@ -41,7 +39,8 @@ class HuntActions:
         row = None
         if creature and lead.get("place") == me.location:
             stage = "lost_tracks" if lead.get("stage") == "tracks" else "lost"
-            row = ledger.add("happened", of=who, place=me.location, quarry_stage=stage, species=creature.name, count=len(lead.get("foes", [])))
+            row = ledger.add("happened", of=who, place=me.location, quarry_stage=stage, species=creature.name, count=len(lead.get("foes", [])),
+                             person=creature.category in arcs.A["people_categories"])
         quarry_evidence.lost_sight(self, who)
         me.hunt = None
         self._trail = self.wildlife = self.wildlife_at = None
@@ -69,21 +68,17 @@ class HuntActions:
     def quarry_group(self, lead):
         return self.world.bestiary[lead["creature"]], [combat.Fighter.model_validate(row) for row in lead["foes"]]
 
-    def sight_quarry(self, who, creature, foes, how, *, followed=False):
+    def sight_quarry(self, who, creature, foes, how):
         from scenes import combat_prompts
-        self.keep_quarry(who, "sight", creature, foes, followed=followed)
+        self.keep_quarry(who, "sight", creature, foes)
         names = ", ".join(combat.plain_name(e.name) for e in foes)
         hurt = ", ".join(f"{combat.who(e)}: {combat.condition(e)}" for e in foes if e.hp < e.max_hp)
-        event = (f"{how} The hunter sees {names} at a distance, before engaging them."
+        event = (f"{how} {names} in sight at a distance, not yet engaged."
                  + (f" Wounds still visible: {hurt}." if hurt else ""))
         if self.buffering:
             self.narrate(event, self.last_text)
         else:
-            from engine import observation_answers
-            beat = observation_answers.for_step(self, "special")
-            tell = ((lambda: observation_answers.publish(self, beat)) if beat else
-                    (lambda: self.narrate_with(combat_prompts.START_SYSTEM, event)))
-            self.mark_passage("passage", tell,
+            self.mark_passage("passage", lambda: self.narrate_with(combat_prompts.START_SYSTEM, event),
                               self.line_standin if self.own_steps else self.stood_standin)
 
     def quarry_flight(self, who, fight):

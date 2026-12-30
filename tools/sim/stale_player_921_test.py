@@ -5,15 +5,14 @@ over the newer row. A row that changed but still holds this character is rebased
    opening, a typed line, a pane's view, #menu and a Character pane selection each end the sitting with one plain line.
 2. The row lost only at a failed operation's reload (give_back): a second connection to the save writes the row under another id
    once the operation's transaction has rolled back, as session.rollback runs inside give_back.
-3. The three saves made outside any operation (the opening, quit, #menu), with versioned actor rows off and on: another record
+3. The three saves made outside any operation (the opening, quit, #menu): another record
    changes a field of the same character just before the save (both changes stand), or saves the row as another character (nothing
    is written, the line is shown, no "Saved.").
 4. Control: an untouched sitting writes the row a plain save writes and shows the lines it showed before.
-5. Only a lost row is RowLost: another writer's change to the same character in a line's way is the retry line, and the next line
-   plays; one met by the opening's own save (walking into one's house, versioned rows) is taken and the opening goes on.
+5. A lost row has a refusal of its own, RowLost, a kind of StalePlayer.
 6. A record that never read a row, opened where none is saved, is written as the old opening save wrote it: no RowLost.
 7. A hire's memory not yet written survives another writer's change to the same character (refresh_player compares like for like).
-8. Where play() finds the row before any operation (versioned rows on, or a guest with its own row), a row read and then taken over
+8. Where play() finds the row before any operation (a guest with its own row), a row read and then taken over
    ends the sitting the same way; a record whose own row was never there (c131's unregistered buyer) is still told STALE_OFFER.
 Run: python tools/sim/stale_player_921_test.py"""
 import sys
@@ -25,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import simlib
 simlib.install(simlib.Stub("mage", 921))
 from core.models import Ability
-from engine import crashlog, memory, observation_answers
+from engine import crashlog, memory
 from engine import party as hires
 from engine import operation as _op
 from scenes import character_controls
@@ -66,9 +65,8 @@ def no_crash_log():
 
 
 # ---- 1. the row lost before an input
-def lost_before(tag, later=False):
-    """The first character saved as erlen in the first row and opened again; then the row saved as `other` by a record loaded apart
-    (later: by the function returned in place of the newer row, called when the test chooses)."""
+def lost_before(tag):
+    """The first character saved as erlen in the first row and opened again; then the row saved as `other` by a record loaded apart."""
     game = simlib.campaign(f"stale_921_{tag}", cls="mage", seed=9, location="trading_square")
     first = game.store.load_player()
     first.character.id = "erlen"
@@ -80,14 +78,11 @@ def lost_before(tag, later=False):
     if tag != "opening":
         scene.opening()
     token = next(iter(character_controls.choices(scene, "erlen")), "0" * 24)
-
-    def lose():
-        other = game.store.load_player()
-        other.character.id = "other"
-        game.store.save_player(other)
-        return game.store.player_text("player")
     assert scene.acting == "erlen"
-    return game, scene, lose if later else lose(), token
+    other = game.store.load_player()
+    other.character.id = "other"
+    game.store.save_player(other)
+    return game, scene, game.store.player_text("player"), token
 
 
 def run_quietly(scene):
@@ -169,11 +164,10 @@ game.close()
 
 
 # ---- 3. the saves outside any operation
-def outside(site, variant, versioned):
-    name = f"stale_921_{site}_{variant}_{int(versioned)}"
+def outside(site, variant):
+    name = f"stale_921_{site}_{variant}"
     game = simlib.campaign(name, seed=11, location="trading_square")
     scene = game.reopen(opening=False)
-    game.store._shared_actor_rows = versioned               # the property's cache: on, as a shared support's save has it
     if site != "opening":
         scene.opening()
     pronoun = game.store.load_player().character.pronoun
@@ -199,11 +193,11 @@ def outside(site, variant, versioned):
         console.put("ask", lambda *a, **k: (compete(), "quit")[1])
         got, err = attempt(scene.run)
     else:
-        real = observation_answers.position
-        with patch.object(observation_answers, "position", lambda ws, when: (real(ws, when), when == "after" and compete())):
+        real = scene.close_input
+        with patch.object(scene, "close_input", lambda *a: (compete(), real(*a))[1]):
             got, err = attempt(lambda: scene.play("#menu"))
     said = notes()[said0:]
-    label = f"{site}, {'versioned' if versioned else 'unversioned'}, {variant}"
+    label = f"{site}, {variant}"
     check(f"{label}: nothing leaves the scene", err is None and newer, err)
     saved = {"opening": [], "quit": [QUIT], "menu": ["Saved."]}[site]
     if variant == "same":
@@ -221,10 +215,9 @@ def outside(site, variant, versioned):
     game.close()
 
 
-for versioned in (False, True):
-    for site in ("opening", "quit", "menu"):
-        for variant in ("same", "other"):
-            outside(site, variant, versioned)
+for site in ("opening", "quit", "menu"):
+    for variant in ("same", "other"):
+        outside(site, variant)
 
 
 # ---- 4. control: an untouched sitting
@@ -282,19 +275,6 @@ def found_by_play(label, game, scene, slot, lose, act):
     return got
 
 
-for tag in ("typed", "places", "menu", "pane"):
-    game, scene, lose, token = lost_before("versioned_" + tag, later=True)
-    game.store._shared_actor_rows = True
-    got = found_by_play(f"lost row, versioned, {tag}", game, scene, "player", lose,
-                        {"typed": lambda: scene.play("I look around."), "places": lambda: scene.play("#places"),
-                         "menu": lambda lose, newer: menu_through_run(scene, lose, newer),
-                         "pane": lambda: scene.play(dict(pane="character", action="use_ability", choice=token))}[tag])
-    if tag == "menu":
-        check("lost row, versioned, #menu: one input, then no telling saved", got == (True, True), got)
-    else:
-        check(f"lost row, versioned, {tag}: play ends the loop", got is False, got)
-    game.close()
-
 for tag in ("typed", "menu"):
     game = simlib.campaign(f"stale_921_guest_{tag}", seed=17, location="trading_square")
     host = game.scene
@@ -319,57 +299,9 @@ for tag in ("typed", "menu"):
     game.close()
 
 
-# ---- 5. only a lost row is RowLost
+# ---- 5. a lost row has a refusal of its own
 RowLost = getattr(storage_campaign, "RowLost", None)
 check("RowLost is a StalePlayer of its own", RowLost is not None and issubclass(RowLost, storage_campaign.StalePlayer))
-
-game = simlib.campaign("stale_921_same_line", seed=13, location="trading_square")
-scene = game.reopen()
-game.store._shared_actor_rows = True
-said0, changed = len(notes()), []
-real_acts = scene.take_up_acts
-
-
-def changed_in_the_line(text):
-    if not changed:                                          # after the line's refresh, before its operation: another writer
-        changed.append(elsewhere(game.store, lambda rec: setattr(rec.character, "pronoun", "she")))
-    return real_acts(text)
-
-
-scene.take_up_acts = changed_in_the_line
-got, err = attempt(lambda: scene.play("I look around."))
-said = notes()[said0:]
-check("same character changed in a line: nothing leaves the scene, the line not taken", err is None and got is True and scene.stood is False,
-      (err, got, scene.stood))
-check("...told by the retry line, never the lost row, no menu", LINE not in said and scene.to_menu is False and said, said)
-del scene.take_up_acts
-got, err = attempt(lambda: scene.play("I look around."))
-check("...and the next line plays, the other writer's change kept", err is None and got is True and scene.stood is not False
-      and game.store.load_player().character.pronoun == "she", (err, got, scene.stood))
-game.close()
-
-game = simlib.campaign("stale_921_home", seed=14, location="parth")
-rec = game.store.load_player()
-rec.location = "home_parth"
-rec.homes["parth"] = {"day": 1, "upgrades": ["garden", "hearth"], "last_garden": -1, "last_hearth": -1}
-game.store.save_player(rec)
-scene = game.reopen(opening=False)
-scene.ensure_homes()
-game.store._shared_actor_rows = True
-real_home = scene.home_arrival
-scene.home_arrival = lambda: (elsewhere(game.store, lambda rec: setattr(rec.character, "pronoun", "she")), real_home())   # after open_world
-said0 = len(notes())
-got, err = attempt(scene.opening)
-said = notes()[said0:]
-check("the opening meets a newer row of its own character (its house's save): no traceback, no lost row", err is None and LINE not in said
-      and scene.to_menu is False, (err, said))
-check("...its arrival told once", sum(t.startswith("From the garden") for t in said) == 1 and said.count("A hot meal at your own hearth restores you.") == 1,
-      said)
-rec = game.store.load_player()
-check("...the other writer's change and the opening's own both stand", rec.character.pronoun == "she"
-      and rec.homes["parth"]["last_hearth"] >= 0 and "home_parth" in rec.visited, (rec.character.pronoun, rec.homes["parth"], rec.visited))
-game.close()
-
 
 # ---- 6. a record that never read a row, opened where none is saved
 from engine.session import CampaignSession

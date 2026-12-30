@@ -393,7 +393,7 @@ w.turn("Maren, is it hurt?")
 asked = since(n, *TALKS)
 req = asked[0][2] if asked else ""
 check("...a line to her: she is told how it stands and that she fights in it, never that she only speaks", ROUND.format(round=tf.round) in req
-      and "Against them: the troll" in req and reply_rules.R["standing_by"]["fights"] in req and ONLY not in req and FLOOR not in req, [a[:2] for a in ASKED[n:]])
+      and "Against them: the troll" in req and reply_rules.R["standing_by"]["near"] in req and ONLY not in req and FLOOR not in req, [a[:2] for a in ASKED[n:]])
 lines = " ".join(standing(w, HER, w.acting))
 her_names = {mentor.NAME, mentor.NAME.split()[0], mentor.M["unnamed"], combat.called(tf, tf.player.id, tf.mentor_ally)}
 check("...and she is never listed to herself: nothing she is handed of it names her or her label", lines and not any(n in lines for n in her_names), (her_names, lines))

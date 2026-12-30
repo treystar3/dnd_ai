@@ -99,6 +99,8 @@ class Stub:
         if fn is None and t in ("ObservedActionPlan", "ObservedEncounterPlan", "ObservedCampIntent"):
             fn = getattr(self, f"a_{t.removeprefix('Observed')}")
         out = fn(u, k) if fn else _fill(k["format"], k["format"])
+        if t == "NPCReply" and "they_are_clear" in k["format"].get("properties", {}) and isinstance(out, dict):      # (f1158) asked of whoever has the beast in a fight
+            out.setdefault("they_are_clear", False)
         if t == "NPCReply" and "heard_as" in k["format"].get("properties", {}) and isinstance(out, dict):      # (f1033) the kind of line it answers
             out = {"heard_as": "other", "need": "none", **out}
         if k.get("plain"):                          # (f793) a plain-text request: the passage alone
@@ -283,9 +285,6 @@ class Stub:
         if "MISHAP:" in u:
             out["mishap"] = "A mug goes past the player's ear as they come in."
         return out
-
-    def a_TradePassage(self, u, k):
-        return {**self.a_Narration(u, k), "gesture": None}
 
     def a_Narration(self, u, k):
         NARR_COUNTER[0] += 1
@@ -981,6 +980,26 @@ def quiet_console(kinds=("narrate", "say", "note", "ledger")) -> list:
         console.put(fn, lambda *a, _fn=fn, **k: shown.append((_fn, str(a[0]) if a else "")))
     console.put("panel", lambda *a, **k: False)
     return shown
+
+
+def pack_pane(c) -> tuple[dict, str]:
+    """The pack as show_inventory hands it to a window, and the text it prints where there is none."""
+    from ui import console
+
+    class Page(console.Channel):
+        data, text = None, ""
+
+        def write(self, text, end="\n"):
+            self.text += text + end
+
+        def panel(self, name, data):
+            self.data = data
+            return False
+
+    page = Page()
+    with console.use(page):
+        console.show_inventory(c)
+    return page.data, page.text
 
 
 # ---- (f476) the proof bench: what a person remembers and owes, read through the store by what it is, never by its wording
