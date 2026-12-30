@@ -327,7 +327,7 @@ day:
     when: {event: won, fight: troll, gave_draught: no, draught: yes, drew: &asked_of_her [sword, sword_hers, taught, party, home, scar, carts, fear_true, wood, ansa_died, why_drink, misses]}
     happened: "The troll is dead: {who} killed it, with one stroke. The draught that rolled over to you is still in your pack. Now it is over, and her hands will not keep still."
     around: *shaking
-    know: &hit_hard ["The troll hit her hard, once, and she has had nothing for it. She can walk, only not fast.", "Her hands always shake after a fight. They stop when there is wood in them, so she has got out the knife and the bit of wood."]
+    know: &hit_hard ["The troll hit her hard just now, once, and she has had nothing for it. She can walk, only not fast.", "Her hands always shake after a fight. They stop when there is wood in them, so she has got out the knife and the bit of wood."]
     fallback_only: yes
     tells:
       - {tell: "you are to keep the draught: she got by without it", says: "keep yours", line: "You kept the draught. It's yours, then. I got by without. Drink it when you need it, don't be polite about it."}
@@ -859,7 +859,7 @@ npc:
     - {id: next_pay, when: {stage: harvest, troll: yes}, text: "The clerk pays for the wolves at the desk in the guild house in Parth, from eight in the morning until six in the evening.",
        says: "You go and get paid! The clerk, at the desk in the guild house in Parth. Eight in the morning till six in the evening.",
        asked: ["What should I do now?", "Who pays me for this?", "Where do I turn in the contract?", "When do I get my money?"]}
-    - {id: pay, when: {stage: [board, hunt, harvest]}, text: "The wolf hunt pays {pay}, for the wolves, and nothing more for anything else that is killed on it.",
+    - {id: pay, when: {stage: [board, hunt, harvest]}, text: "The wolf hunt pays {pay}, for the three wolves, and nothing more for anything else that is killed on it.",
        says: "It's {pay}, for the wolves. Spend some of it on something stupid, the first time.",
        asked: ["What does it pay?", "How much will I get for this?", "Is it worth the money?", "What do I get for the wolves?"]}
     - {id: next_work, when: {stage: done, posted: yes}, text: "There is a contract up on the board that she would have you take next: {posted}. You do that one without her, and she thinks you can.",
