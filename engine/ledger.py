@@ -116,15 +116,6 @@ def this_turn() -> list[dict]:
     return list(actor.registers().rows)
 
 
-def mark_wait_shown(row: dict) -> None:
-    # (c125) Recovery can join a committed telling to the exact wait it has already presented.
-    if row.get("told"):
-        return
-    row["told"] = True
-    if row.get("op"):
-        add("happened", of=row["of"], wait_shown=row["op"])
-
-
 def count(kind: str) -> int:
     return actor.registers().totals[kind]
 

@@ -670,8 +670,6 @@ class ActionPlan(BaseModel):
         seen, kept = set(), []
         for a in self.actions:                      # (f386) One address to the party counts once.
             key = " ".join(re.sub(r"[^a-z0-9 ]+", " ", (a.speech or "").lower()).split()) if a.kind == "talk" else ""
-            if getattr(a, "utterance", None):
-                key = ""  # (c125) Distinct sourced utterances are validated against their own occurrence.
             target = a.target or ""
             if target.startswith(("hire:", "companion:")) or target == "maren":
                 source = " ".join(re.sub(r"[^a-z0-9 ]+", " ", player_line.lower()).split())

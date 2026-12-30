@@ -18,8 +18,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, ".")
 os.environ["MERAVIA_NO_SERVER"] = "1"
-SWITCHES = """PACK_OBSERVATION PERCEPTION_SUBJECT_AUTHORITY IMPROVISED_EFFECT_CHOICES
-OWNED_ACT_AUTHORITY OWNED_ACT_SEMANTIC""".split()
+SWITCHES = """IMPROVISED_EFFECT_CHOICES""".split()
 for switch in SWITCHES:
     os.environ["DND_" + switch] = "0"
 import config

@@ -211,8 +211,6 @@ LISTED = {
         ("data", [("data/rules/deal.yaml", "lapse_fact")]),
     ("engine/world_improv.py", "answer_effect", "ledger.add", "changed", "' '.join(said)"):
         ("builder", "improv"),
-    ("engine/markers.py", "place_marker", "ledger.add", "left", "say"):
-        ("data", [("data/rules/objects.yaml", "marker_text", "placed")]),
     ("scenes/field_actions.py", "FieldActionsBase.cross_chalk_door", "ledger.add", "moved", "said"):
         ("data", [("data/rules/features.yaml", "chalk_door", "through")]),
     ("scenes/mentor_actions.py", "MentorActions.mentor_comes_over", "self.bring_over", "", "M['meeting']['arrived']"):

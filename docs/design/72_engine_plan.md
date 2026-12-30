@@ -949,7 +949,7 @@ After it, a thing set down at a place at its cap lies there, and a thing made th
 | `make` calls `trim` | `engine/objects.py:123` | Edited: passes `keep=ref` |
 | `drop` calls `trim` | `engine/objects.py:272` | Edited: passes `keep=e.ref` |
 | `station_offcut` calls `make` | `engine/objects.py:139` | A workshop offcut, made once per place; reached from `features.ensure` (`engine/features.py:344`) only when the store's `contract_pilot` was set (gone with f962) |
-| `place_marker` calls `make` and `drop` | `engine/markers.py:196`, `:198` | Placing a marker. Its preparation already refuses with "full" when the place holds `per_place` or more such things (`engine/markers.py:183` to `:186`), so this path should not push a place past its cap `[mine, from reading]` |
+| `place_marker` calls `make` and `drop` | `engine/markers.py:196`, `:198` | Placing a marker. Its preparation already refuses with "full" when the place holds `per_place` or more such things (`engine/markers.py:183` to `:186`), so this path should not push a place past its cap `[mine, from reading]` (gone with f1151) |
 | placing a carried thing calls `drop` | `engine/physical_placement.py:391` | A thing in hand placed on a support (gone with f984) |
 | a ruling's new thing calls `make` | `engine/ruling.py:308` | A thing a ruling names is made at the place, with a `made` row and the line "<name> is here: ..." |
 | `drop_object` calls `drop` | `scenes/inventory_actions.py:445` | Today's set-down from the hand. Deleted in B5; the hand to lying pair calls `drop` instead |
@@ -2213,9 +2213,9 @@ today ("Now in hand: the boat pole."). Because `objects.change` takes the placin
 lying whole, mending it where it lies does not bring the bar back.
 
 **The limit of that.** It holds for every change of a loose thing's state that goes through `objects.take`,
-`objects.drop` or `objects.change`. That is every one that runs for every player today `[read]`. One switched-off
-trial still writes by another road: the markers (`engine/markers.py`, when `marker_relations` is on) write
-`data["part"]` themselves. The contract pilot and the placement trial did too, until f962 and f984. Such a writer leaves
+`objects.drop` or `objects.change`. That is every one that runs for every player today `[read]`. Three
+switched-off trials wrote `data["part"]` by a road of their own, and are gone: the contract pilot (f962), the placement
+trial (f984) and the markers (f1151). Such a writer leaves
 `placed` and `holds_until` behind. The bar still ends at once, because `stands` reads the thing's state and its
 part. But the thing would not age though it keeps nothing, and putting it back the same way (mending it, or
 writing the same part again) would bring the bar back. Nothing in this design catches that, and the fence of 4.4
@@ -3213,7 +3213,7 @@ other side has no way out by ordinary play (8.15; 11.3, D41).
 - the physical placement pilot (taken out by f984, 2026-12-25; `DND_PHYSICAL_PLACEMENT`; `engine/physical_placement.py`,
   `scenes/placement_play.py`) and the sealed folio (taken out by f1049, 2026-12-26;
   `DND_DECLARATION_READING`; `engine/folio_seal.py`);
-- markers (`marker_relations: false` in `data/rules/objects.yaml`; `engine/markers.py`);
+- markers (taken out by f1151; `marker_relations: false` in `data/rules/objects.yaml`, read by nothing; `engine/markers.py`);
 - registered openings (`DND_REGISTERED_OPENING`), whose refusal at kept doors would be silent;
 - the deed-first and prepared-offer trials (taken out by f985; `DND_DEED_FIRST_TRIAL`, `DND_PREPARED_OFFER_TRIAL`;
   `scenes/deed_first.py`), whose page would call a barred way open. `engine/deed_marks.py`, which ran for every

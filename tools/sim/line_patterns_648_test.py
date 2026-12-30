@@ -141,12 +141,7 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "engine/act.py": (1, "c201: a separately quoted, already bound utterance can survive a failed physical act without granting its proposed consequences"),
     "engine/act_object_scope.py": (2, "c201: distinguish the authorized patient's clause from a tool, landmark or qualified proposal before changing a portable object"),
     "engine/act_outcome.py": (7, "c201: bind the actor's present personal act or separately addressed utterance to its original clause and listener before confirming it"),
-    "engine/improv_material.py": (14, "c187: verify the reader's literal custody and tool spans, the grammatical owner of the "
-                                    "object and any remaining qualifications before using a held item or admitting a scene trifle"),
     "engine/interpreter_context.py": (2, "c160: compare proposed words with the acting character's current and earlier text to decide when to ask the reader again"),
-    "scenes/part_actions.py": (1, "c189: tokenize the observer's words to bind only facts in the public setting"),
-    "engine/arrival_people.py": (1, "c150: the addressee's observed activity can supply the referent of a question about it"),
-    "engine/markers.py": (17, "c151: distinguish commitment from a proposed placement, and qualify marker inspection by name and ownership"),
     "engine/wages.py": (1, "c101: the words of the offered task matched against what the character undertakes"),
     "scenes/work_actions.py": (11, "c101: the acting character accepts an actual offer, does its task, or volunteers labor; "
                                    "a question, quotation, unrelated action or mention of a job costs no wage or hour"),

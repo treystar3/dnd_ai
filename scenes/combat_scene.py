@@ -319,8 +319,7 @@ class CombatScene:
     @classmethod
     def begin(cls, ws, creature, enemies: list[combat.Fighter], how: str, reserves: list[combat.Fighter] | None = None,
               wave: tuple[int, int, int] = (2, 2, 1), prepare=None, duel: str = "", big: str = "",
-              initiated: bool = False, told: str = "", purpose: combat.Purpose | None = None, from_cover: bool = False,
-              wait_row: dict | None = None) -> "CombatScene":
+              initiated: bool = False, told: str = "", purpose: combat.Purpose | None = None, from_cover: bool = False) -> "CombatScene":
         # told (f404): the passage that already showed the foe arrive, a scripted entrance; the fight's opening is not narrated again
         # purpose (f765): what the fight is for beyond itself (purpose()), on the fight from its first row
         watch = {}
@@ -406,14 +405,9 @@ class CombatScene:
                 event += f" {wp.HABITS_HEAD}: {' '.join(start_habits)}"
             facts = {"foe": creature.name.lower(), "count": failures.count_phrase(len(enemies))}
             from engine import hunt_opening
-            observed = hunt_opening.HuntOpening.read(fight, enemies, creature.name, opening_events, scene.acting_fighter()) if hunted or wait_row else None
-            if wait_row:
-                # (c125) The elapsed wait and the first sight of its interrupter share their committed display order.
-                wait_row["wait_opening"] = wait_row["wait_line"] + " " + observed.fallback()
-                ws.mark_passage("opening", ws.opening_telling(event, scene, observed, wait_row), lambda rng: wait_row["wait_opening"])
-            else:
-                ws.mark_passage("opening", ws.opening_telling(event, scene, observed),
-                                lambda rng: observed.fallback() if observed else failures.fight_begun(facts, rng))   # (f498) a telling
+            observed = hunt_opening.HuntOpening.read(fight, enemies, creature.name, opening_events, scene.acting_fighter()) if hunted else None
+            ws.mark_passage("opening", ws.opening_telling(event, scene, observed),
+                            lambda rng: observed.fallback() if observed else failures.fight_begun(facts, rng))   # (f498) a telling
             # of its own, told once the fight's commit stands (Bundle C decision 1: a fight begun is never undone because its opening
             # could not be written; fight_begun stands in): the notes and the pane below keep their place on the page behind it
         for line in prep + tether_notes:
@@ -1071,7 +1065,7 @@ class CombatScene:
         from engine import quarry
         f = self.fight
         who = who or getattr(self.ws, "acting", "")
-        fighter = self.viewer(who) if combat.move_names_zone() or combat.RULES.get("position_passage") in ("count", "retry") else ""
+        fighter = self.viewer(who) if combat.move_names_zone() else ""
         if combat.move_names_zone():
             from engine import combat_position, features
             bound = combat_position.destination(text, f, read_move=intent.kind == "move")
@@ -1347,20 +1341,14 @@ class CombatScene:
             self.round_flight = self.ws.quarry_flight(self.ws.acting, self.fight)
             if self.round_flight:
                 combat.tell(self.fight, self.round_flight[2])          # (c104) without spoils the final round also tells where the quarry went
-        from engine import combat_position
-        evidence = (combat_position.position(self.fight, self.viewer(who))
-                    if combat.RULES.get("position_passage") in ("count", "retry") else None)
-        if evidence is None:
-            self.ws.mark_passage("round", lambda: self.narrate_round_now(text, place, when), failures.round_stood)
-        else:
-            self.ws.mark_passage("round", lambda: self.narrate_round_now(text, place, when, evidence), failures.round_stood)
+        self.ws.mark_passage("round", lambda: self.narrate_round_now(text, place, when), failures.round_stood)
 
-    def narrate_round_now(self, text: str, place: str | None = None, when: str | None = None, evidence=None) -> None:
+    def narrate_round_now(self, text: str, place: str | None = None, when: str | None = None) -> None:
         f = self.fight
         events = list(f.story)
         if not events:                                           # (f838) nothing happened: no telling is asked; the notes stand alone
             return
-        p = f.get(evidence.actor) if evidence is not None else f.player
+        p = f.player
         foes, gone = self.foes_now()
         you = combat.condition(p) + (", up on high ground" if "elevated" in p.position_tags else "")
         from engine import battlefield as bfm, voice_rules
@@ -1368,13 +1356,12 @@ class CombatScene:
         round_number = f.round if f.waiting_for() else f.round - 1
         result = fresh("combat_narrate", cp.NARRATE_SYSTEM,
                        cp.narrate_request(place or self.ws.place.name, when or self.ws.time_label(), text, events,
-                                          p.weapon_name, you, foes, round_number, self.ws.gear_line() if p is f.player else "",
+                                          p.weapon_name, you, foes, round_number, self.ws.gear_line(),
                                           self.ws.recent_narration, ground=bfm.narrative_snapshot(f, changed_only=True),
                                           shown=self.fight_shown, worn=self.ws.worn_words("prose"),                         # (f349)
-                                          looks=self.ability_looks() if p is f.player else [], allies=self.ally_looks(), gone=gone,
-                                          exemplars=self.ws.exemplars("fight")) + (evidence.prompt() if evidence is not None else ""),
-                       Narration, self.ws.recent_narration, max_tokens=config.PROSE_MAX_TOKENS, worn=self.ws.worn_words("prose"), said=text,
-                       context={"passage_check": evidence.check} if evidence is not None else None)
+                                          looks=self.ability_looks(), allies=self.ally_looks(), gone=gone,
+                                          exemplars=self.ws.exemplars("fight")),
+                       Narration, self.ws.recent_narration, max_tokens=config.PROSE_MAX_TOKENS, worn=self.ws.worn_words("prose"), said=text)
         text_out = place_figures(result.text, [h for h in f.hits if not h.get("told")], console.windowed(), events)
         console.narrate(text_out)
         self.ws.remember_narration(TAG.sub("", result.text))

@@ -1,7 +1,24 @@
 """The observable part of an ordinary ruling that the engine can affirm without a world change (c201)."""
 import re
 
-from engine import improv_material, passage_facts, wages
+from engine import inventory, passage_facts, wages
+
+
+def _body_words(what):
+    return inventory.RULES["trade_prose_words"][what].split()
+
+
+def _handling_verb(verb):
+    return verb in {w.removesuffix("s") for w in _body_words("transitive")}
+
+
+def _body_motion(source):
+    words = source.casefold().strip().removesuffix(".").split()
+    if len(words) < 4 or words[0] != "i" or not _handling_verb(words[1]) or words[2] != "my" or words[3] not in _body_words("body"):
+        return ""
+    if any(w not in _body_words("manner") and not re.fullmatch(r"[a-z]+ly", w) for w in words[4:]):
+        return ""
+    return " ".join(words[1:])
 
 
 def private_action(text, targets, rules, *, self_only=False):
@@ -39,7 +56,7 @@ def private_action(text, targets, rules, *, self_only=False):
 
 
 def _moment(action, rules, named, argument, self_only):
-    if gesture := improv_material._body_motion("i " + action):
+    if gesture := _body_motion("i " + action):
         return gesture
     verb, _, rest = action.partition(" ")
     if named and (sense := re.fullmatch(rf"(?:hold|press|put|place) my (ear|eye) (?:to|at|against) "
@@ -48,8 +65,8 @@ def _moment(action, rules, named, argument, self_only):
     if verb == "count" and rest.startswith("to "):
         count = rest[3:]
         return action if count in wages.SMALL_NUMBERS or count in wages.TENS else ""
-    manner = {*rules["manner"], *improv_material._body_words("manner")}
-    movement = {w.removesuffix("s") for w in improv_material._body_words("intransitive")}
+    manner = {*rules["manner"], *_body_words("manner")}
+    movement = {w.removesuffix("s") for w in _body_words("intransitive")}
     if verb in rules["sound"]:
         music = re.fullmatch(r"((?:(?:an?|the) (?:(?:old|new|slow|quick|marching|folk|simple) )*(?:song|melody|tune))?)"
                              r"(?: ?while i wait| for (?:the|a) [a-z]+)?", rest)
@@ -105,9 +122,7 @@ def addressed_step(ws, actor_id, targets, source):
 
 def tell(ws, event):
     # (c201) A buffered passage must keep its own outcome when the enclosing line is flushed.
-    passage = passage_facts.bind(event)
-    passage.sight_words = ""
-    ws.narrate(passage, "")
+    ws.narrate(passage_facts.Passage(event), "")
 
 
 def unsupported(ws, actor_id, targets, dropped):

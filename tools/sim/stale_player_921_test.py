@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import simlib
 simlib.install(simlib.Stub("mage", 921))
 from core.models import Ability
-from engine import crashlog, memory, observation_answers
+from engine import crashlog, memory
 from engine import party as hires
 from engine import operation as _op
 from scenes import character_controls
@@ -193,8 +193,8 @@ def outside(site, variant):
         console.put("ask", lambda *a, **k: (compete(), "quit")[1])
         got, err = attempt(scene.run)
     else:
-        real = observation_answers.position
-        with patch.object(observation_answers, "position", lambda ws, when: (real(ws, when), when == "after" and compete())):
+        real = scene.close_input
+        with patch.object(scene, "close_input", lambda *a: (compete(), real(*a))[1]):
             got, err = attempt(lambda: scene.play("#menu"))
     said = notes()[said0:]
     label = f"{site}, {variant}"

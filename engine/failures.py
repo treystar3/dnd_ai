@@ -89,7 +89,7 @@ def _fill(key: str, lines_: list[str], facts: dict, rng: random.Random | None) -
 
 def stood_line(row: dict, rng: random.Random | None = None) -> tuple[str, bool]:
     """(c272) One plain line for a row that stood, and whether it names the row's own facts (a generic line names none)."""
-    if row.get("wait_line") and row.get("elapsed_minutes"):
+    if row.get("wait_line"):                       # (f1151) a wait an older save has not told yet keeps its own words
         return row.get("wait_opening") or row["wait_line"], True
     kind = row.get("kind", "")
     lines = (F.get("stood") or {}).get(kind) or []

@@ -10,7 +10,6 @@ import simlib
 from core.models import Passive, PowerTier
 from engine import inventory, world_perks
 from scenes import custody_give
-from ui import console
 
 
 class Reader(simlib.Stub):
@@ -38,7 +37,7 @@ class PromptTests(unittest.TestCase):
 
     def test_eating_names_meal_plainly_and_reports_earned_gift(self):
         c = self.ws.player_of(self.ws.acting).character
-        pane, terminal = console.inventory_snapshot(c, [])
+        pane, terminal = simlib.pack_pane(c)
         self.assertEqual("hearty meal (brute beast)", pane["items"][0]["name"])
         self.assertIn("hearty meal (brute beast)", terminal)
         self.stub.plan = [{"kind": "use", "item": "hearty meal"}]
