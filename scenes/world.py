@@ -5494,7 +5494,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 seen.journal_note = " ".join(reply.journal_note.split())[:240]
                 seen.note_trust, seen.note_mem = seen.trust, kept.memory_total
             self.store.save_npc(kept)
-        if reply.they_are_clear:                                             # (f1057) the word they waited on in the fight: the round is the scene's
+        if reply.they_are_clear and self.combat.may_be_clear(text):                                             # (f1057) the word they waited on in the fight: the round is the scene's
             self.combat.fight.mentor_clear.append(self.combat.fighter_in(self.acting)[1].id)
         self.orenna_named(said)                                              # (f825) her name said aloud
         self.hear_names(reply.speech)

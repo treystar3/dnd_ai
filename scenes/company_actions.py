@@ -168,7 +168,7 @@ class CompanyActions:
     def lets_be(self, who: str, pid: str, text: str) -> str:
         """(f1168) What this line of the character `who` has got from this person, for their words to agree with: apart, quiet, or "" for neither."""
         me, words = self.player_of(who), self.company_words(who)
-        if pid not in me.hushed or not company.hushes(text, words):
+        if self.combat or pid not in me.hushed or not company.hushes(text, words):      # (f1184) in a fight it is the fight that is spoken of
             return ""
         return "apart" if pid in me.left_be and company.parts(text, words) else "quiet"
 

@@ -284,6 +284,8 @@ def meant(reply, called: str = "") -> str:
     note = re.sub(rf"\s*\((?:{who})\)", "", getattr(reply, "remember", "").strip(), flags=re.I)
     asked = rf"((?:{'|'.join(U['said_to_them'])}) )them\b"      # (f1183) in what they keep of a stranger, "their" is the stranger's; only one asked or told is them
     note = re.sub(asked, r"\1<them>", note, flags=re.I)
+    if other := re.search(r"\b(?:named|called) ([A-Z]\w+)", note):        # (f1184) somebody else in it: "had an apprentice named Lew and spoke of training them"
+        note = note if other[1] == called else note[:other.end()] + re.sub(r"\bthem\b", other[1], note[other.end():])
     for theirs, yours in (("themselves|themself", "yourself"), ("theirs", "yours"), ("their", "your"), ("them", "you"), ("they", "you")):
         note = re.sub(rf"\b(?<!<)(?:{theirs})\b(?!>)", yours, note, flags=re.I)
     for mine, theirs in (("i'm|i’m|i am", "they are"), ("i've|i’ve|i have", "they have"), ("i", "they"), ("me", "them"), ("my", "their"), ("myself", "themselves")):

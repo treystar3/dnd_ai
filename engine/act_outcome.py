@@ -45,7 +45,7 @@ def on_ones_body(words, rules):
     own = rf"\b(?:my|me|mine)(?= (?:[a-z]+ ){{0,2}}(?:{mine})\b)"
     said = " ".join(words.lower().split()).strip(" .!")
     plain = {*rules["small"], *rules["marks"], *rules["where"], *rules["own"], *improv_material._body_words("body"), "me", "mine"}
-    if not re.search(own, said) or any(w not in plain and not re.fullmatch(r"[a-z]+(?:ed|en|ly)", w) for w in said.split()):      # (f1180) every word of it: "my hand axe" is a thing
+    if not re.search(own, said) or any(w not in plain and not re.fullmatch(r"[a-z]{3,}(?:[^e]ed|ly)", w) for w in said.split()):      # (f1180) every word of it: "my hand axe" is a thing
         return ""
     return re.sub(r"\bmy\b", "their", re.sub(own, "their", said))
 
@@ -63,6 +63,8 @@ def _of_oneself(action, rules, named):
     off = "|".join(rules["comes_off"])
     if (re.search(rf"\b(?:out of|from) (?:the |a |some )?(?:{off})\b", words)                    # out of the mud, which has hold of it
             or verb in rules["frees"] and re.search(rf"\b(?:{'|'.join(mine)}) out$", words)):
+        return ""
+    if re.search(rf"\b(?:the|a|an|that|this) (?:{'|'.join(mine)})\b(?! of my\b)", words):      # (f1184) "kick the chest open with my boot"
         return ""
     if verb not in does and not (verb == "get" and re.search(rf"\b(?:{off})\b", words)) or not (breath or re.search(rf"\bmy (?:[a-z]+ ){{0,2}}(?:{'|'.join(mine)})\b", words)):
         return ""

@@ -33,7 +33,7 @@ private_actions:
   motion: [lean, sit, stand, walk, run, sprint, jog, climb, swing, jump, leap, crawl, duck, swim, wade, kneel, step]
   manner: [carefully, closely, quietly, intently, briefly, slowly, slightly, again, once, twice]
   # (f1169) what is done to nothing but oneself: a word of doing, then only one's own body and what is worn on it, what comes off them, and small words
-  own: [hair, ribs, neck, throat, ear, ears, chest, belly, stomach, side, sides, hip, hips, knee, knees, leg, legs, foot, feet, toes, heel, heels, elbow, elbows, wrist, wrists, knuckles, tongue, teeth, beard, palm, palms, fringe, plait, braid, fist, fists,
+  own: [hair, ribs, knuckle, neck, throat, ear, ears, chest, belly, stomach, side, sides, hip, hips, knee, knees, leg, legs, foot, feet, toes, heel, heels, elbow, elbows, wrist, wrists, knuckles, tongue, teeth, beard, palm, palms, fringe, plait, braid, fist, fists,
         shirt, sleeve, sleeves, collar, cuff, cuffs, trousers, skirt, skirts, apron, hem, buttons, button, laces, boot, boots, shoe, shoes, sock, socks, hat, cap, scarf, glove, gloves, breath, breaths]
   fastened: [cuff, cuffs, button, buttons, sleeve, sleeves, collar, laces, hem]      # (f1172) ...of which "the" is as good as "my", after one of these
   fastens: [do, undo, turn, roll, tuck, pull, tug, fasten, unfasten, straighten, smooth, button, unbutton, lace, tie, loosen]
@@ -45,7 +45,7 @@ private_actions:
   frees: [pull, tug, twist, slip, slide, squeeze]      # (f1180) ...with "out" after a hand or a foot, it was held by something
   # (f1172) what a body bears, which is no thing one could be carrying, and where on it that is
   marks: [scar, scars, bite, bites, brand, rash, cut, cuts, burn, burns, bruise, bruises, blister, blisters, callus, calluses, graze, scratch, scratches, scab, wound, wounds, mark, marks, birthmark, freckle, freckles, mole, tattoo, line, lines, crescent, patch, place, spot, lump, swelling, skin, dent, stain, stains]
-  where: [above, below, just, right, left, along, beside, near, that, this, those, these, old, new, red, white, all, how, where]
+  where: [broken, swollen, frozen, above, below, just, right, left, along, beside, near, that, this, those, these, old, new, red, white, all, how, where]
   quality: [distant, near, faint, loud, soft, quiet, rough, smooth, far, tall, low, upper, lower]
 
 # (c201) Only a present physical method on the nominated patient can reach the portable object's writer.

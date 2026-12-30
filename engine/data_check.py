@@ -1245,7 +1245,7 @@ def check() -> list[str]:
          "combat.yaml move_ways: the words for a step and for hard going (engine/ways.py Way.by)")
     worded = lambda k: isinstance(mz.get(k), list) and mz[k] and all(isinstance(w, str) and w for w in mz[k])
     need(all(worded(k) for k in ("fallen", "beast_words", "beast_parts", "man_words")), "combat.yaml fallen, beast_words, beast_parts and man_words: lists of words")      # (f1159, f1160)
-    need(all(isinstance(mz.get(k), str) and mz[k] for k in ("falls", "how_i_am", "how_i_act", "at_it", "not_clear", "fells_you")), "combat.yaml falls, how_i_am, how_i_act, at_it, not_clear and fells_you: their words")
+    need(all(isinstance(mz.get(k), str) and mz[k] for k in ("falls", "how_i_am", "how_i_act", "at_it", "not_clear", "calls_foe", "fells_you")), "combat.yaml falls, how_i_am, how_i_act, at_it, not_clear, calls_foe and fells_you: their words")
     sf = mz.get("said_in_a_fight")                                     # (f1130, f1142)
     need(isinstance(sf, dict) and set(sf) == {"before", "clear", "clear_so", "after", "asks", "asks_not", "blows", "goes_on", "unsure", "hand", "tells"} and all(isinstance(v, list) and v and all(isinstance(w, str) and w.strip() and w == w.lower() for w in v) for v in sf.values()),
          "combat.yaml said_in_a_fight: before, clear, clear_so, after, asks, asks_not, blows, goes_on, unsure, hand and tells, each a list of words in lower case")

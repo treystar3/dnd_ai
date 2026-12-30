@@ -328,7 +328,8 @@ g.close()
 
 g, w = her_fight("troll1057d")
 f, _, _ = says(w, "I run for it!", kind="flee")
-check("...there is no running from it before she has it held", f.round == 1 and not f.over, (f.round, f.over))
+check("...(f1182) to run from it before she has it held is getting out of the way: a round goes by", f.round == 2 and not f.over, (f.round, f.over))
+f.mentor_clear.clear()
 for _ in range(2):
     w.combat.turn("I set my guard")
 f, asked, told = says(w, "I run for it!", kind="flee")

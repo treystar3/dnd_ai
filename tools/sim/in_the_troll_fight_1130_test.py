@@ -48,24 +48,31 @@ who, went, got = said(ws, "Get back, you ugly brute!", kind="talk", target=foe)
 check("...but what is shouted at the foe is not", who == [] and "talked out of" in m.words(got), (who, got))
 who, went, got = said(ws, "Good dog, easy now.", kind="talk", target=foe, approach="persuade")
 check("...nor is what is crooned at it", who == [] and "talked out of" in m.words(got), (who, got))
-who, went, got = said(ws, "I run for it!", kind="flee")
-check("2. there is no running from it before she has it held", went == 0 and "can't run" in m.words(got), (went, got))
 who, went, got = said(ws, "I'm clear", kind="flee")
-check("...but \"I'm clear\" before anybody waits on it is getting out of the way: a round goes by, and nothing is refused", went == 1 and "can't run" not in m.words(got), (who, went, got))
+check("2. \"I'm clear\" before anybody waits on it is getting out of the way: a round goes by, and nothing is refused", went == 1 and "can't run" not in m.words(got), (who, went, got))
 m.put(ws, lambda f: f.mentor_clear.clear())                 # (f1158) else it need not be said again
-for _ in range(3):
-    if ws.combat.fight.waits_on_word:
-        break
-    said(ws, "I set my guard.", kind="defend")
-check("...and in a round or two she waits on the word", ws.combat.fight.waits_on_word, ws.combat.fight.mentor_phase)
-for text, read in (("all clear, hit him!", {"kind": "attack", "target": foe}), ("clear", {"kind": "other"}), ("I'm clear Maren", {"kind": "flee"}), ("ok im out of the way now", {"kind": "move", "move": "back"})):
-    who, went, got = said(ws, text, **read)
-    check(f"3. once she does, '{text}' is the word to her, however it was read", who == [HER], (who, went, got))
-who, went, got = said(ws, "maren love im clear you can hit it now", kind="attack", target=foe)
-check("...and so it is run together with what she is to do", who == [HER], (who, went, got))
-who, went, got = said(ws, "I swing at its leg and get clear", kind="attack", target=foe)
+def held(ws):
+    for _ in range(3):
+        if ws.combat.fight.waits_on_word:
+            break
+        said(ws, "I set my guard.", kind="defend")
+    return ws.combat.fight.waits_on_word
+
+
+check("...and in a round or two she waits on the word", held(ws), ws.combat.fight.mentor_phase)
+swing = lambda ws: said(ws, "I swing at its leg and get clear", kind="attack", target=ws.combat.fight.enemies()[0].id)
+who, went, got = swing(ws)
 check("...and a blow struck is a blow", who == [], (who, got))
 g.close()
+for n, (text, read) in enumerate((("all clear, hit him!", {"kind": "attack"}), ("clear", {"kind": "other"}), ("I'm clear Maren", {"kind": "flee"}), ("ok im out of the way now", {"kind": "move", "move": "back"}),
+                                   ("maren love im clear you can hit it now", {"kind": "attack"}))):
+    g, ws = by_the_troll(f"clear1130_{n}")
+    held(ws)
+    if read["kind"] == "attack":
+        read["target"] = ws.combat.fight.enemies()[0].id
+    who, went, got = said(ws, text, **read)
+    check(f"3. once she does, '{text}' is the word to her, however it was read, and (f1184) she strikes", who == [HER] and ws.combat is None, (who, went, got))
+    g.close()
 
 g, ws = by_the_troll("run_on1142")
 foe = ws.combat.fight.enemies()[0].id
