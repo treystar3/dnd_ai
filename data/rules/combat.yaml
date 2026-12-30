@@ -28,7 +28,8 @@ said_in_a_fight:         # (f1130, f1131) lines that are words to whoever fights
   clear: [clear, "all clear", "out of your way", "clear of it"]      # alone in its clause
   clear_so: ["i'm clear", "i am clear", "im clear", "i'm out", "im out", "i'm away", "im away", "i'm out of the way", "i am out of the way", "im out of the way", "i'm out of your way", "im out of your way", "i'm out the way", "im out the way", "i'm out your way", "im out your way",
              "i'm away from it", "im away from it", "i'm clear of it", "im clear of it", "we're clear", "were clear"]      # (f1148) ...and so said of oneself that more may stand beside it: "get out of the way!" is told to somebody
-  after: [now, here]                                     # ...and last
+  after: [now, here, over here, up here, down here, back here, over there]                                     # ...and last
+  tells: [shout, yell, call, call out, holler, tell, let, say, wave, signal, bellow, scream]      # (f1170) ...and a clause that gives it as told: "i run for the roots and shout to her that im clear"
   blows: [stab, hit, strike, slash, swing, attack, kill, cut, chop, stick, thrust, poke, punch, kick, shoot, lunge, charge, go for, aim for]      # (f1148) what a blow opens on
   goes_on: [you, go, do, hit, kill, strike, swing, finish, get, take, have, "so", "it's", its, "he's", hes]      # (f1142) what a line typed without a stop runs on with, or comes from
   unsure: [if, when, once, until, till, before, unless, nearly, almost, nearer, nowhere, not, "isn't", isnt, think, am]                           # ...but not with one of these in it

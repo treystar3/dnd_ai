@@ -54,6 +54,16 @@ m.fought(ws, "I climb onto the troll's back and hang on", kind="other", summary=
 f = ws.combat and ws.combat.fight
 check("...and it is no longer so of one who goes back in: she holds it, and waits", bool(f) and f.waits_on_word and not f.mentor_clear, f and (f.mentor_phase, f.mentor_clear))
 g.close()
+for n, (text, hears) in enumerate((("i get right over by the roots and shout across to her that im clear over here", True), ("I run up the bank and yell to Maren that I'm out of the way", True),
+                                   ("i stab the troll and shout that im clear", False), ("I climb on the troll's back and shout that I'm clear", False), ("i get behind the roots and shout at the troll", False))):      # (f1170)
+    g, ws = by_the_troll(f"clear1170_{n}")
+    m.fought(ws, "I set my guard.", kind="defend")
+    f = ws.combat.fight
+    check(f"2b. told that they are clear, in a line that got them there, or not: {text}", ws.combat.says_clear(text) == hears)
+    if hears:
+        m.fought(ws, text, kind="move")
+        check("...and she does not ask for it again", ws.combat is None or f.mentor_clear or f.mentor_struck, ws.combat and (f.mentor_phase, f.mentor_clear))
+    g.close()
 for n, (text, kind, hears) in enumerate((("IM WELL CLEAR OF THAT SWORD", "defend", True), ("Maren, I've got myself up the bank!", "move", True), ("im hurt", "defend", True),
                                          ("I'm getting behind that tree", "move", False), ("i leg it as fast as i can", "move", False))):
     g, ws = by_the_troll(f"clear1158_say{n}")

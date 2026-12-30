@@ -1247,8 +1247,8 @@ def check() -> list[str]:
     need(all(worded(k) for k in ("fallen", "beast_words", "beast_parts", "man_words")), "combat.yaml fallen, beast_words, beast_parts and man_words: lists of words")      # (f1159, f1160)
     need(all(isinstance(mz.get(k), str) and mz[k] for k in ("falls", "how_i_am", "how_i_act", "at_it", "not_clear", "fells_you")), "combat.yaml falls, how_i_am, how_i_act, at_it, not_clear and fells_you: their words")
     sf = mz.get("said_in_a_fight")                                     # (f1130, f1142)
-    need(isinstance(sf, dict) and set(sf) == {"before", "clear", "clear_so", "after", "asks", "asks_not", "blows", "goes_on", "unsure", "hand"} and all(isinstance(v, list) and v and all(isinstance(w, str) and w.strip() and w == w.lower() for w in v) for v in sf.values()),
-         "combat.yaml said_in_a_fight: before, clear, clear_so, after, asks, asks_not, blows, goes_on, unsure and hand, each a list of words in lower case")
+    need(isinstance(sf, dict) and set(sf) == {"before", "clear", "clear_so", "after", "asks", "asks_not", "blows", "goes_on", "unsure", "hand", "tells"} and all(isinstance(v, list) and v and all(isinstance(w, str) and w.strip() and w == w.lower() for w in v) for v in sf.values()),
+         "combat.yaml said_in_a_fight: before, clear, clear_so, after, asks, asks_not, blows, goes_on, unsure, hand and tells, each a list of words in lower case")
     need("zone_not_near" in (_load("data/rules/told.yaml") or {}), "told.yaml zone_not_near: the words for a place not within a move")
     need({"sale_not_buyer", "sale_not_here", "sale_no_such", "sale_unlike", "sale_who", "sale_short", "sale_declined"} <= set(_load("data/rules/told.yaml") or {}),
          "told.yaml: the words for a sale refused (sale_not_buyer, sale_not_here, sale_no_such, sale_unlike, sale_short), asked (sale_who) and declined (sale_declined)")
