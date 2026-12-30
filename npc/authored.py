@@ -125,6 +125,27 @@ def miscalled(npc_id: str, said: str, you: str = "") -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def own_kin(npc_id: str, said: str) -> list[str]:
+    """(f1168) Whom of their own family a person written in data speaks of though nothing written of them holds one: "I have a name for my
+    kid too". A line each."""
+    from npc import unasked, voiced
+    block, _ = written_as(npc_id)
+    if not block:
+        return []
+    ours = lambda x: ([x] if isinstance(x, str) else [t for k, v in x.items() if k not in ("asked", "exchanges") for t in ours(v)] if isinstance(x, dict)
+                      else [t for v in x for t in ours(v)] if isinstance(x, (list, tuple)) else [])      # what is asked of them says nothing of what is so
+    held = " ".join(ours(block)).lower()
+    has = lambda words: re.search(rf"\b(?:her|his|their|my) (?:\w+ ){{0,2}}?(?:{'|'.join(map(re.escape, words))})\b", held)      # hers, and not what she calls you
+    out = []
+    for group in unasked.U["kin"]:
+        one = "|".join(sorted(map(re.escape, group), key=len, reverse=True))
+        some = r"(?:\w+ ){0,2}?"
+        m = re.search(rf"\b(?:my|our) {some}({one})\b|\bI(?:'ve| have| had|'d| lost| left)(?: got| had| lost)? (?:an?|one|two|three|four) {some}({one})\b", " ".join(voiced.sentences(said)), re.I)
+        if m and not has(group):
+            out.append(unasked.U["no_kin"].format(kin=(m[1] or m[2]).lower()))
+    return out
+
+
 def _swaps(line: str, asked: str) -> bool:
     """(f1135) Whether two lines have you and me the other way round, by who stands before the words that they share: "You owe me one" does not ask
     what "I owe you one" does."""

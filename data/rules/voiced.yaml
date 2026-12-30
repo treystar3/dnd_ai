@@ -538,6 +538,8 @@ unasked:
   nearly: 'They say it nearly like this: "{lines}"'
   wrong_one: "{name} is {is}, never {never}."
   wrong_you: "They call you '{word}', and do not know that you are one."
+  no_kin: "They speak of a {kin} of their own, and WHO and KNOW give them none. They speak of nobody of theirs but whom those name."       # (f1168)
+  kin: [[mother, mum, mom, mam], [father, dad], [sister, sisters], [brother, brothers], [wife], [husband], [daughter, daughters, son, sons, child, children, kid, kids, baby, "little girl", "little boy"], [aunt], [uncle], [cousin, cousins], [niece, nephew], [grandmother, gran, grandfather, granddad]]      # one of a group held by what is written of them holds the rest
   brings_to: [good_news, other]
   tells: "They tell you all of this, in their own words: {tells}."
   asks: "they ask you {what}"
@@ -565,6 +567,10 @@ unasked:
   open_minutes: 60
   drafts: 3                               # (f1096) how many passages are asked for at first of one written in data, the best of them shown; one where their words are given them
   takes: "They take it so: {meant}"       # (f1167) what the reply made of the line, as it noted it, for the words to be found from
+  let_be:                                 # (f1168) what they do about it once you have asked for that, which the game has settled before they speak
+    apart: "You have asked to be by yourself, and they give you that at once. They stay behind or go a little way off, and a word or two is enough. They do not argue, warn you, give a reason, or say that they are staying with you."
+    known: "You have asked to be by yourself. What they do about it is settled, and KNOW has it: they say it in a few words, and they leave it there. They do not argue or warn you."
+    quiet: "You have asked for no talk, and they give you that at once: a word or two at most, or only a nod."
   chooses:                                # (f1167) of drafts with as little wrong with them, the model itself reads which one is said, by what no table can tell
     system: |-
       Drafts of one reply in a story are put to you. Pick the one to print.

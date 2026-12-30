@@ -276,4 +276,6 @@ def problems(rules: dict) -> list[str]:
             re.compile(str(pattern))
         except re.error as e:
             out.append(f"company.yaml {key}: '{pattern}' is no pattern ({e})")
+    if not hushes(str(rules.get("apart_as") or "")) or not parts(str(rules["apart_as"])):
+        out.append("company.yaml apart_as: a line that asks to be left to oneself")
     return out + [f"company.yaml {k}: needs a whole number of at least 1" for k in ("minutes", "lasts", "hushes_kept") if type(rules.get(k)) is not int or rules[k] < 1]

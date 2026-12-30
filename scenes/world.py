@@ -5573,7 +5573,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                                    here=self.on_the_ground(who) if voice.own else [], sights=sights,
                                    helpers=self.voice_helpers(npc, args["given_also"], [w for _, w in voice.talk]),
                                    decided=decided, things=[w.name for w in self.wares_of(npc)] + [re.split(r"[:(]", x)[0] for x in args["wares"] or () if not x.startswith("commissions:")],
-                                   gift=self.voice_gift(npc), asked=talk.own.asked, brings=talk.own.brings, says=talk.own.says, marks=talk.own.marks, shape=(unasked.ALONE,) if beside else (),
+                                   let_be=self.lets_be(who, npc.id, said) if voice.own else "", gift=self.voice_gift(npc), asked=talk.own.asked, brings=talk.own.brings, says=talk.own.says, marks=talk.own.marks, shape=(unasked.ALONE,) if beside else (),
                                    know=(*talk.own.rows, *((("", unasked.standing_by(beside[0], npc.gender, *beside[1:2])),) if beside else ())),
                                    awaits=unasked.open_to(regard.of(args.get("perceived") or npc, who), self.minutes).get("what", ""))
 
@@ -5668,7 +5668,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import reply as reply_rules
         from npc import prompts
         state = public_identity.state_for(self, who)
-        own = authored.lines_for(npc, speech, state, regard.of(npc, public_identity.visible_ref(state, who)), self.world, self.minutes,
+        own = authored.lines_for(npc, company.R["apart_as"] if self.lets_be(who, npc.id, speech) == "apart" else speech, state, regard.of(npc, public_identity.visible_ref(state, who)), self.world, self.minutes,
                                  beside=self.combat and self.combat.fighter_in(who), posted=self.posted_for(who) if authored.own_of(npc.id) else (),
                                  talk=[said for _, said in convo], here=self.names_by(who, npc.id) if authored.own_of(npc.id) else ())
         core, bears = self.npc_context_parts(npc, who)

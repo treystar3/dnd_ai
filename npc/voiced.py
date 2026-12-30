@@ -103,6 +103,7 @@ class Voice:
     marks: dict[str, tuple[str, ...]] = field(default_factory=dict)  # (f1094) ...and the words any one of which, said, shows that it was told
     awaits: str = ""                                 # (f1055) what they had asked the one they answer, while it stands open
     shape: tuple[str, ...] = ()                      # the shapes their answer may take; none, one of their own is dealt
+    let_be: str = ""                                 # (f1168) apart or quiet, when their line asks for that and the game has given it
     beside: tuple[str, ...] = ()                     # the fight they stand by (scenes/world.py beside_fight), and nothing for one by none
 
     def who(self, nature: bool = True) -> str:
@@ -609,7 +610,7 @@ def problems(D: dict | None = None) -> list[str]:
         for k, slots in {"kept": ["said"], "gift": ["gift"], "handed": ["what"], "lands": ["what"], "for_you": ["what"], "tells": ["line"], "marks": [], "retells": ["what"], "judged": ["line"],
                          "empty": [], "unknown": ["name"], "stock": ["words"], "repeats": ["words"], "write": [], "only_do": [], "do": []}.items():
             holds(f"again.{k}", D["again"][k], *slots)
-        for k, slots in {"system": ["manner"], "manner": [], "brings": [], "wrong_one": ["name", "is", "never"], "wrong_you": ["word"], "not_known": [], "asks_after": [], "not_sure": [], "asks_fact": [], "sum": [], "wrong_sum": ["sum"], "points_back": [], "thinks": [], "said_before": ["lines"], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
+        for k, slots in {"system": ["manner"], "manner": [], "brings": [], "wrong_one": ["name", "is", "never"], "wrong_you": ["word"], "no_kin": ["kin"], "not_known": [], "asks_after": [], "not_sure": [], "asks_fact": [], "sum": [], "wrong_sum": ["sum"], "points_back": [], "thinks": [], "said_before": ["lines"], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
                          "again": [], "words": [], "only": ["asks"], "first": [], "before": [], "plainly": ["answer"], "had": [],
                          "takes": ["meant"], "takes_up": ["asked"], "unsaid": ["asked"], "echoed": []}.items():
             holds(f"unasked.{k}", D["unasked"][k], *slots)
@@ -619,6 +620,9 @@ def problems(D: dict | None = None) -> list[str]:
             holds(f"unasked.standing_by.{k}", D["unasked"]["standing_by"][k], "foe")
         for k, slots in {"system": ["they", "them"], "ask": ["true", "talk", "said", "drafts", "THEM"], "turn": ["said", "name", "passage"], "none": []}.items():
             holds(f"unasked.chooses.{k}", D["unasked"]["chooses"][k], *slots)
+        for k in ("apart", "known", "quiet"):
+            holds(f"unasked.let_be.{k}", D["unasked"]["let_be"][k])
+        need(D["unasked"]["kin"] and all(isinstance(g, list) and g and all(map(text, g)) for g in D["unasked"]["kin"]), "unasked.kin: groups of words")
         need(whole(D["unasked"]["chooses"]["turns"]) and 0 < D["unasked"]["chooses"]["stale"] <= 1, "unasked.chooses: turns, a whole number above 0, and stale, a share")
         need(D["unasked"]["moods"] and all(map(text, D["unasked"]["moods"])), "unasked.moods: words")
         for k in ("open_minutes", "answer_chars", "drafts", "keeps_lines", "tells_lines", "still", "line_chars"):

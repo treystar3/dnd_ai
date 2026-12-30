@@ -160,6 +160,13 @@ class CompanyActions:
             me.hushed = dict([*((k, v) for k, v in me.hushed.items() if k != pid), *([(pid, self.minutes)] if quiet else [])][-company.R["hushes_kept"]:])
             self.save_company(who)
 
+    def lets_be(self, who: str, pid: str, text: str) -> str:
+        """(f1168) What this line of the character `who` has got from this person, for their words to agree with: apart, quiet, or "" for neither."""
+        me, words = self.player_of(who), self.company_words(who)
+        if pid not in me.hushed or not company.hushes(text, words):
+            return ""
+        return "apart" if pid in me.left_be and company.parts(text, words) else "quiet"
+
     def company_words(self, who: str) -> list[str]:
         """What everybody here is called by."""
         return [f for forms, _ in self.company_here(who).values() for f in forms]

@@ -350,7 +350,7 @@ seat(joss)
 remark(joss, CAST, ROPE)
 r = say(joss, "What did you mean?", {"speech": "The boat was going."}, '"The boat was off without you." Joss ties the rope with two turns.')
 check("2. what he said unasked a moment ago is an earlier turn, whole, with nobody having spoken to him", turns(r.voices[0])[-1] == (FIRST, ROPE), turns(r.voices[0])[-1])
-MORE = ['"Two turns, then under." Joss holds the end up.', '"My father\'s knot." Joss lets the end drop.', '"He drowned dry, in his bed." Joss picks at the tar.']
+MORE = ['"Two turns, then under." Joss holds the end up.', '"The last man\'s knot." Joss lets the end drop.', '"He drowned dry, in his bed." Joss picks at the tar.']
 for line, passage in zip(("How do you tie it?", "Who showed you that?", "Is he still about?"), MORE):
     r = say(joss, line, {"speech": "Like so."}, passage)
 check("...then what was said to him and what he answered, in order, no more than the table has", [b for _, b in turns(r.voices[0])[len(SAMPLES):]]

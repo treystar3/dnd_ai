@@ -9,6 +9,7 @@ A moment may come of a table's row (pick, moment): the start-up check holds each
 (table_problems). Nothing here writes: the scene keeps what was said (scenes/world.py remark)."""
 from __future__ import annotations
 
+import dataclasses
 import re
 from dataclasses import dataclass, field
 
@@ -293,6 +294,8 @@ def answer(npc, reply, voice, context: dict) -> str:
     from engine import entities, streams, truth
     from engine.figures import new_figures
     from llm.gateway import LLMError
+    if voice.let_be:                                         # (f1168) settled, and nothing of theirs is told beside it
+        voice, reply.reveals = dataclasses.replace(voice, asked=voice.asked if voice.let_be == "apart" else frozenset(), brings=("", "")), []
     dice = streams.keyed("voiced", npc.id, npc.id, len(voice.talk))
     near = [*([] if voice.doing else [dice.choice(voice.own["carries"])]), *voiced.dealt(voice, dice)][:int(voiced.V["around"])]
     if brings := bool(voice.brings[0] and reply.heard_as in U["brings_to"] and reply.intent not in U["decides"]
@@ -313,9 +316,11 @@ def answer(npc, reply, voice, context: dict) -> str:
     unknown = (U["not_known"] if re.search(U["asks_after"], voice.said, re.I) else ""      # (f1137) nor is it made up
                or (U["not_sure"] if not bears and re.search(U["asks_fact"], voice.said, re.I) else ""))
     asked = voice.awaits and (U["takes_up"] if answered(reply.they_answered, voice.said) else "" if know or reply.they_answered else U["unsaid"])
+    if voice.let_be:
+        know, unknown, asked = bears, "", ""
     moment = Moment(reply.heard_as, said=voice.said, bears=tuple(tells), around="; ".join(near), know=tuple(know), shape=voice.shape or tuple(() if know else U["bare"]),
                     decided=" ".join(entities.gendered(x, voice.pronoun) for x in
-                                     (U["brings"] if brings else "", asked.format(asked=voice.awaits), U["decides"].get(reply.intent, ""), unknown,
+                                     (U["brings"] if brings else "", asked.format(asked=voice.awaits), U["let_be"]["known" if bears else voice.let_be] if voice.let_be else U["decides"].get(reply.intent, ""), unknown,
                                       U["takes"].format(meant=meant(reply, voice.calls)) if getattr(reply, "remember", "").strip() and not reply.they_are_clear else "") if x))
     try:
         return passage(npc, moment, voice, context, reply.intent)
@@ -379,6 +384,7 @@ def _tried(npc, moment: Moment, voice, context: dict, why: list[str]) -> tuple[s
         text = _tidy(raw, moment)
         left, wrong = left_out(moment, text), voiced.misses(npc, text, "", given, checks.get("known") or (), [], moment.hands)
         over = [*each(reply_rules.oversteps(voiced.words(text), *voice.beside)), *authored.miscalled(npc.id, voiced.words(text), voice.theirs),
+                *authored.own_kin(npc.id, voiced.words(text)),
                 *(U["wrong_sum"].format(sum=s) for s in sums(voiced.words(text), given))]
         missed = ([*_asked_for(left, voice.pronoun), *wrong, *over]
                   or [*([U["echoed"]] if moment.id not in U["said_back"] and echoes(moment.said, text) else []), *voiced.faults(text, voiced.mine(voice), True, voice.label)])
