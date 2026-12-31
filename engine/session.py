@@ -97,7 +97,7 @@ class CampaignSession:
         self.recorder = None
         self.closed = False
         self._threads: list[threading.Thread] = []
-        self.story_reading: dict | None = None         # (f1219) the last input's passages, being read (engine/story_count.py)
+        self.story_reading: dict[str, dict] = {}       # (f1219) each character's last passages, being read (engine/story_count.py)
         self._first_character = None
         self._primary_scene = None
         self._guests = weakref.WeakValueDictionary()   # (c178) Closed guest scenes do not accumulate in a long-lived campaign.

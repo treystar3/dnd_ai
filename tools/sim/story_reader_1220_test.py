@@ -41,6 +41,10 @@ check("a thing goes out of the player's hands, in, among theirs, or among others
       [R.way(RECORD, claim(*w)) for w in (("the player", "the cook"), ("the cook", "the player"), ("Tam Reed", "the player"), ("the cook", "a guard"))] == ["out", "in", "own", "others"])
 check("somebody the scene has travelling with the player is of their side", R.way(RECORD, claim("the cook", "Sel Marr")) == "in")
 check("...and somebody who is only here is not", R.way(RECORD, claim("the player", "Oda Fenn")) == "out")
+with_them = {"rows": [], "party": ["Sergeant Hale, the baker", "Tam Reed"], "scene": ["With the player: Sergeant Hale, the baker, Tam Reed."]}
+check("those with the player are known by a part of their name, and not by a title that a stranger has too",
+      [R.ours(with_them, n) for n in ("Hale", "the baker", "Tam Reed, the scout", "Sergeant Voss", "Oda Reed", "the cook")] == [True, True, True, False, False, False])
+check("...in a record kept without their names as well", [R.ours({k: v for k, v in with_them.items() if k != "party"}, n) for n in ("Tam", "Oda Reed")] == [True, False])
 
 yes, no = R.odds({"yes": math.log(0.9), "Yes": math.log(0.05), "no": math.log(0.1)}, ("yes", "no"))
 check("odds are taken from the first token, whatever its case", abs(yes - math.log(9)) < 0.01 and abs(no + yes) < 0.01, (yes, no))

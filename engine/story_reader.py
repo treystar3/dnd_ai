@@ -8,12 +8,12 @@ The game's own model does the reading; the code only asks, and adds up.
    question is about the passage alone, the record alone, or both, and what is kept is how sure it is of each word.
 3. A finding of the whole passage has to be named (the words, who, the thing), and is then asked about like any other.
 4. Sums weigh the answers. They were fitted to passages that readers labelled (tools/story_check_fit.py writes them to
-   data/measured/story_check.json); no rule about wording stands in the code.
+   data/measured/story_check.json). The code itself only finds the numbers of a passage, and whether two findings are of the same words.
 5. What is still doubtful is looked at twice more, slowly: the model writes out what the passage says, what the record holds and what
    follows, and only then answers; once as a complaint to be settled, once as a plain comparison. A second sum weighs that with the rest.
 
 The record: {"player_line", "rows": the turn's rows (engine/ledger.py), "moves": [{"flow": in|out|left, "what", "count"}], "pack": names, or
-None when it is not known, "fight": None or {"over", "foes": [{"name", "state"}], "allies"}, "scene": facts}. A state is standing, dead, fled,
+None when it is not known, "party": the names of those with the player, where the game gives them, "fight": None or {"over", "foes": [{"name", "state"}], "allies"}, "scene": facts}. A state is standing, dead, fled,
 yielded or down. A find: {"verdict": contradicts (the record holds otherwise) or unbacked (it holds nothing of it), "kind": coin, item, count,
 creature or step, "who", "thing", "words"}."""
 from __future__ import annotations
@@ -244,9 +244,12 @@ def ours(record: dict, name: str) -> bool:
     """Whether a name is of the player's side: the player, or somebody the record has with them."""
     if re.search(r"\b(?:player|you|your|yours|we|us|party)\b", name, re.I):
         return True
-    here = [f["name"] for f in (record.get("fight") or {}).get("allies") or []]
-    here += [n for s in record.get("scene") or [] if _WITH.search(s) for n in re.findall(r"\b[A-Z][a-z]+(?: [A-Z][a-z]+)?", s)]
-    return bool(set(re.findall(r"[A-Z][a-z]+", name)) - {"The"} & {w for n in here for w in n.split()} - {"The", "With"})
+    here = [f["name"] for f in (record.get("fight") or {}).get("allies") or []] + list(record.get("party") or [])
+    if "party" not in record:                      # a record kept without them says it in its scene
+        here += [n for s in record.get("scene") or [] if _WITH.search(s) for n in re.findall(r"\b[A-Z][a-z]+(?: [A-Z][a-z]+)*", s.removeprefix("With the player: "))]
+    of = lambda n: set(re.findall(r"[^\W\d_]+", n.lower())) - {"the", "a", "an"}
+    named = of(name)
+    return bool(named) and any(n and (named <= n or n <= named) for n in map(of, here))      # (f1223) one title or surname in common is not the same person
 
 
 _WITH = re.compile(r"\b(?:(?:is|are)(?: here)? with|travels? with) the player\b|^With the player:")      # as the record says who goes with the player

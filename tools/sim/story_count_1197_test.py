@@ -65,8 +65,8 @@ def rows(path):
 
 def counted():
     """The rows of the story check's own file, the reading under way let finish."""
-    if ws.session.story_reading:
-        ws.session.story_reading["thread"].join(20)
+    if job := ws.session.story_reading.get(ws.acting):
+        job["thread"].join(20)
     return rows(turnlog.path().with_name(story_count.LOG))
 
 
@@ -220,8 +220,8 @@ for how, act in (("the next input", lambda: ws.play("#time")), ("closing the cam
     stub.plan = LOOK
     tell("The rain comes on.")
     ws.play("I look around.")
-    check(f"the input is over while its passage is still being read ({how})", started.wait(20) and ws.stood is True and ws.session.story_reading is not None)
-    job = ws.session.story_reading
+    check(f"the input is over while its passage is still being read ({how})", started.wait(20) and ws.stood is True and ws.acting in ws.session.story_reading)
+    job = ws.session.story_reading[ws.acting]
     threading.Timer(0.2, go.set).start()
     act()
     job["thread"].join(20)
@@ -240,7 +240,7 @@ memory.keep(friend, "{them} is said to be a duke.", day=1, turn=1, kind="heard",
 ws.present = [friend]
 ws.player.party = [{"id": "jor", "name": "Jorwin Elmcote", "role": "striker", "level": 2, "active": True}]
 ws.player.quests = [quests._quest("materials", "F", "Bring 3 wool cloth", ws.minutes, material="wool_cloth", count=3)]
-known = story_count._known(ws, who, {"untold": ["The mill has burned down."]})
+known = story_count._known(ws, who, {"untold": ["The mill has burned down."]}, story_count._party(ws, who))
 check("the record names who travels with the player", "With the player: Jorwin Elmcote." in known, known)
 check("...how far a job has come", any("Bring 3 wool cloth" in s and "0/3" in s for s in known), known)
 check("...what a person here has lived with this character, not with another, nor by hearsay",
@@ -265,7 +265,7 @@ tell("The rain comes on.")
 ws = simlib.campaign("story_count_1197_late", seed=8, location="parth", minutes=600).scene
 ws.enter("parth")
 ws.play("I look around.")
-late, held, there = ws.session.story_reading, turnlog.path(), len(rows(turnlog.path().with_name(story_count.LOG)))
+late, held, there = ws.session.story_reading[ws.acting], turnlog.path(), len(rows(turnlog.path().with_name(story_count.LOG)))
 started.wait(20)
 kept_path, turnlog.path = turnlog.path, lambda: held.with_name("elsewhere") / "turns.jsonl"
 story_count.stop(ws.session)
@@ -279,11 +279,22 @@ r, got = played("I look around.", LOOK, "The rain comes on.")
 check("a passage whose reading was cut off is not counted as read", got and got["shown"] and got["read"] == 0, got)
 reading.read = took
 lanes = set()
-reading.read = lambda *a, **k: lanes.add(ws.session.story_reading["lane"]) or []
+reading.read = lambda *a, **k: lanes.add(ws.session.story_reading[ws.acting]["lane"]) or []
 for _ in range(2):
     played("I look around.", LOOK, "The rain comes on.")
 check("each input's reading has calls of its own to cancel", len(lanes) == 2, lanes)
 reading.read = took
+
+config.STORY_CHECK, asked_for = "off", config.STORY_CHECK
+r, got = played("I look around.", LOOK, "Tam Reed looks up and hands you a wool blanket.")
+config.STORY_CHECK = asked_for
+check("switched off, nothing is read and nothing is logged", got is None and r["shown"], got)
+two = {w: {"stop": threading.Event(), "thread": threading.current_thread(), "lane": f"test:{w}"} for w in ("one", "other")}
+of_both = types.SimpleNamespace(story_reading=dict(two))
+story_count.stop(of_both, "one")
+check("one character's next input stops their own reading, not another's", two["one"]["stop"].is_set() and not two["other"]["stop"].is_set() and list(of_both.story_reading) == ["other"])
+story_count.stop(of_both)
+check("...and closing the campaign stops everyone's", two["other"]["stop"].is_set() and not of_both.story_reading)
 
 # ---- what goes wrong with it stays with it
 ws = simlib.campaign("story_count_1197_faults", seed=9, location="parth", minutes=600).scene

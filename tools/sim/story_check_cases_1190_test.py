@@ -40,6 +40,9 @@ passages, plays = ([{f(c) for c in cases} for cases in sets.values()]
                    for f in (lambda c: re.sub(r"\W+", "", c["text"].lower()), lambda c: str(Path(c["source"]["log"]).parent)))
 check("no passage is in both sets", not passages[0] & passages[1], len(passages[0] & passages[1]))
 check("no play is in both sets", not plays[0] & plays[1], len(plays[0] & plays[1]))
+learnt = score.load("fitting.jsonl")                                    # (f1223) what the sums are fitted to beside the practice set
+same = [({f(c) for c in learnt} & theirs[1]) for f, theirs in ((lambda c: re.sub(r"\W+", "", c["text"].lower()), passages), (lambda c: str(Path(c["source"]["log"]).parent), plays))]
+check("what the sums are fitted to shares no passage and no play with the held-out set", not any(same), [len(s) for s in same])
 
 from llm import passage_checks                                           # (f1221) the check reads with the game's model, and the suite has none: a stand-in finds nothing
 passage_checks.story = lambda text, record, speaker="": []

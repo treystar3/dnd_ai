@@ -17,6 +17,7 @@ import threading
 import time
 from collections import Counter
 
+import config
 from engine import actor, along, combat, crashlog, ledger, memory, money, presence, quests
 
 LOG = "story_check.jsonl"                                                # beside the turn log
@@ -28,11 +29,11 @@ _SAID = re.compile(r'(?m)^([^\n:"]{1,60}): (?=\S)')                     # how th
 def position(ws, phase: str) -> None:
     from engine import turnlog
     playing = actor.registers().open_turn
-    if playing is None or not turnlog.enabled():
+    if playing is None or not turnlog.enabled() or config.STORY_CHECK == "off":
         return
     with crashlog.carried("story_count"):
         if phase == "before":
-            stop(ws.session)
+            stop(ws.session, ws.acting)
             if reader().here():
                 playing["story_before"] = opened(ws, ws.acting)
         elif before := playing.pop("story_before", None):
@@ -56,7 +57,7 @@ def begin(ws, told: list[dict], rec: dict) -> None:
            "row": {**turnlog._head(), "turn": ws.store.meta.turn, "shown": len(told), "read": 0, "finds": []}}
     passages, rec, to, began = [words_of(s) for s in told], copy.deepcopy(rec), turnlog.beside(LOG), time.perf_counter()
     job["thread"] = threading.Thread(target=_read, args=(job, passages, rec, to, began), name="story check", daemon=True)
-    ws.session.story_reading = job
+    ws.session.story_reading[ws.acting] = job
     job["thread"].start()
     ws.session.own(job["thread"])
 
@@ -80,13 +81,14 @@ def _read(job: dict, passages: list[tuple[str, str]], rec: dict, to, began: floa
     turnlog.add_beside(to, {**row, "seconds": round(time.perf_counter() - began, 2)})
 
 
-def stop(session) -> None:
-    """The player has moved on, or the campaign closes: the reading ends where it is, and its call with it."""
+def stop(session, who: str | None = None) -> None:
+    """This character has moved on, or the campaign closes (everyone's): the reading ends where it is, and its call with it."""
     from llm import backend
-    job, session.story_reading = session.story_reading, None
-    if job and job["thread"].is_alive():
-        job["stop"].set()
-        backend.cancel_session(job["lane"])
+    for one in [who] if who else list(session.story_reading):
+        job = session.story_reading.pop(one, None)
+        if job and job["thread"].is_alive():
+            job["stop"].set()
+            backend.cancel_session(job["lane"])
 
 
 def fight_ended(fight) -> None:
@@ -113,9 +115,9 @@ def record(ws, who: str, before: dict) -> dict:
     """What the engine recorded of this character in the input that ends now, in the shape the check reads."""
     rows = ledger.last() if ledger.last() is not before["last"] else ledger.this_turn()[before["rows"]:]     # a line's rows are the last turn's by now
     rows = [r for r in (_named(r) for r in rows if r.get("of", who) == who) if any(r.get(k) for k in ("say", "why", "what", "step", "amount"))]
-    pack = _pack(ws, who)
-    return {"player_line": before.get("line", ""), "rows": rows, "moves": _moves(ws, who, before["pack"], pack),
-            "pack": [name if n == 1 else f"{name} x{n}" for name, n in pack.items()], "fight": _fight(ws, who, before), "scene": _scene(ws, who) + _known(ws, who, before)}
+    pack, party = _pack(ws, who), _party(ws, who)
+    return {"party": party, "player_line": before.get("line", ""), "rows": rows, "moves": _moves(ws, who, before["pack"], pack),
+            "pack": [name if n == 1 else f"{name} x{n}" for name, n in pack.items()], "fight": _fight(ws, who, before), "scene": _scene(ws, who) + _known(ws, who, before, party)}
 
 
 def _named(row: dict) -> dict:
@@ -187,12 +189,17 @@ def _scene(ws, who: str) -> list[str]:
     return [line for line in out if line]
 
 
-def _known(ws, who: str, before: dict) -> list[str]:
+def _party(ws, who: str) -> list[str]:
+    """(f1223) Who travels with this character, by name."""
+    kept = along.kept(ws.store, who)
+    party = [m["name"] for m in presence.hires(ws, who) if m.get("name")] + [c.name for c in ws.player_of(who).character.companions if c.active and c.name]
+    return party + [n.label(who) for n in ws.present if n.id in kept]
+
+
+def _known(ws, who: str, before: dict, party: list[str]) -> list[str]:
     """(f1220) What the game holds from before this input that a passage may well speak of: who travels with this character, how far their
     jobs have come, the room they have, what the people here have lived with them, and what happened that no passage had told yet."""
-    me, kept = ws.player_of(who), along.kept(ws.store, who)
-    party = [m["name"] for m in presence.hires(ws, who) if m.get("name")] + [c.name for c in me.character.companions if c.active and c.name]
-    party += [n.label(who) for n in ws.present if n.id in kept]
+    me = ws.player_of(who)
     out = ["With the player: " + ", ".join(party) + "." if party else ""]
     out.append(f"In the player's purse: {money.words(me.character.coins)}.")
     out += [f"The player's job: {quests.progress_line(q, me.character.inventory, ws.minutes, me.quests)}." for q in me.quests]
