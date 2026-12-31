@@ -11,7 +11,7 @@ import simlib
 stub = simlib.Stub("warrior", 7)
 simlib.install(stub)
 shown = simlib.quiet_console()
-from engine import inventory as inv, items, quests
+from engine import actor, inventory as inv, items, quests
 from llm.contracts import ActionIntent as A
 from npc.models import NPC
 from scenes import custody_give
@@ -58,7 +58,7 @@ def fresh(*gear):
 
 def do(kind, item, count, text, **k):
     ws.last_text = text
-    with ws.operation("test", text):
+    with actor.bind(ws.actor), ws.operation("test", text):
         getattr(ws, f"on_{kind}")(A(kind=kind, item=item, count=count, **k), text)
 
 

@@ -4280,6 +4280,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         elif kind != "lock" and not facts.untold and not facts.shown_success():
             console.narrate(voice_rules.ATTEMPT_ONLY)
         for row in facts.untold:
+            if kind == "encounter" and any(row is seen for seen in facts.encounter_rows):
+                continue                       # (f1176) the line above named it
             line, specific = failures.stood_line(row, self.rng)
             console.narrate(line)
             if specific:

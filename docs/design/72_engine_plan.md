@@ -77,7 +77,7 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 | **B2 (c268)** a result is declared | 4.3 | Integrated into `main` on 2026-12-08. Its follow-up c272 (4.3) integrated (2026-12-21) in `receipt_facts_c272_test`: gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner ruled on 2026-12-21 that this rule stands | D1, D2 and D3 approved 2026-12-08 |
 | **B3 (c269 with c270/c273)** one mover | 4.4 | Five routes on the uncommitted candidate. Land the three together after the full suite on the exact landing tree and a Claude re-check of the changed lines, then owner approval. | D1 and D4–D8 settled |
 | **B4** binding | 4.5 | Owner approved construction once B3 lands. | D1, D9 and D10 settled |
-| **B5** `drop` and `discard` moved | 4.6 | Owner approved construction once B4 lands. Finish Stage 0 before starting; c272 integrated (2026-12-21): gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner ruled on 2026-12-21 that this rule stands (§4.6). | D1 and D11–D14 settled |
+| **B5** `drop` and `discard` moved | 4.6 | Built as f1176 (2026-12-30). c272 integrated (2026-12-21): gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner ruled on 2026-12-21 that this rule stands (§4.6). | D1 and D11–D14 settled |
 | **The fences** | 5.1 (each is specified with its build) | Ready with B1, B3 and B5 | None of their own |
 | **B6** a read-only tool that lists lasting facts | 5.2 | Built as f922: `tools/holds_report.py`, test `holds_report_f922_test`. Its scope, its read-only opening and its tests were written out on 2026-12-04, after a review | D1 |
 | **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Earlier scratch rehearsals and the December 9 amendment exercise the engine with supplied rulings. Ordinary pickup and the receipt/identity gates are in §8.7. 4a places no typed action on the new placing path. | D1 for this build. D15, D17–D24, D42–D44 and D46 ruled December 9. D16 remains open by choice. |
@@ -1274,6 +1274,26 @@ The existing shop, mount and property code calls its purchase-specific helper `p
 **What it is.** `drop` is the first kind moved onto B1 to B4. `discard` is not a moved kind; only its use of the
 functions B5 deletes changes. The owner approved its start once B4 lands, subject to the following prerequisites.
 
+*Built as f1176 (2026-12-30, test `drop_moved_1176_test`).* Main had moved since this was written, and the build keeps what
+it had gained: gear answers a count, told as one (f980), so S17 below now sets two longswords down; a key item is meant only
+by its name (f919, f1064); the page's line names the lot's origin. The binder gained eight rules from 1,551 lines played
+before and after and 572 read by the real model, and §4.5's `bind` below lacks them:
+- words after "as" or "while" name nothing dropped;
+- with a blank item, a deed "without" holds back ("without wanting to drop it") names nothing, and "without a word I drop it" does;
+- a denial in the step's own words that reaches its object, key items included, says "You hold off for now.";
+- the reader's own shorter word finds the thing ("the axe", a battleaxe), so row 19 holds only for a blank reader item;
+- a longer name the step (or, for a step that names nothing but "it", the line) holds in full stands for the reader's shorter one ("the silver longsword", read as "longsword"), also
+  where the shorter one is another held thing's whole name: with a rope and a rope ladder held, the real model read "rope
+  ladder" as "rope" every time, and `by_name_c307_test` had expected a refusal there;
+- "take out the lamp, look at it and leave it on the ground": a drop whose object is "it" is the thing named last before
+  it, steps that say "it" and do not name it passed over;
+- "draw the silver longsword and drop it" never drops another blade: what the reader names is worn, so nothing is chosen (before,
+  the iron longsword in the pack was dropped). Setting down a weapon in use stays refused, as before;
+- a blank item whose verb no list holds ("throw away the torch") takes D9's whole own clause.
+Known and as before: two deeds read as one step, the drop under a verb no list holds ("I keep the rope ladder and throw away the
+coil", read as "rope"), still set the ladder down; and a denial shared by two steps ("I'm not going to
+stand here and drop the torch, then I look around.") is still told as a thing not carried.
+
 *Corrected 2026-12-21 (f930):* "Today" now reads `on_drop` and `on_discard` as they are, and "After" has the scene save
 its own player after the salvage hook with no `holding.save` (the owner's pick 9, approved 2026-12-13), answers a step
 held back by its own words "You hold off for now." while a thing not carried keeps "You aren't carrying that." (pick 5,
@@ -1306,8 +1326,8 @@ confirmed this on 2026-12-21: only the player is saved after the hook.
   draft, f923), pinned in `test_shop_receipts_agree`, which keeps today's standalone purchase and sale pages; a purchase
   and a sale still read differently from each other, as they do today. The other consistent rule, not built, is that the
   shop's till line covers its payment in every input, which would change today's standalone pages: the owner ruled on
-  2026-12-21 that the built rule stands. `test_real_win_names_its_rows` is the combat-win test. Open, to be decided before B5: in
-  `show_conflict`'s encounter branch beside a receipt a creature can be named twice; no production path reaches it before B5.
+  2026-12-21 that the built rule stands. `test_real_win_names_its_rows` is the combat-win test. In `show_conflict`'s encounter
+  branch beside a receipt a creature could be named twice: closed by f1176, which tells the sighting once.
 - At B5's start, inventory every still-reachable ground writer. B5's outgoing drop must preserve a separate,
   addressable ID for each new split pile (D8), including two successive one-unit drops from one stack. Reopen
   and identify both. Record any remaining duplicate-ID producer for 4a's S3 gate. B5 exposes only outgoing
@@ -1601,7 +1621,7 @@ The owner's decisions for these builds are in §11.1. The implementation order i
 | B2 | Approved 2026-12-08. D2 lets a complete receipt stand alone. D3 puts a new protected receipt before pending shared narration. |
 | B3 | Land c270/c273/c269 together, with the full suite on the exact landing tree, then a Claude check of the changed lines and owner approval. |
 | B4 | Approved after B3 lands. The by-name binder uses D9. D10 gives the preceding-transfer handoff to 4a. |
-| B5 | Approved after B4 lands. Finish Stage 0, integrate c272 and meet §4.6's two behavioral receipt conditions before its first callers. D11–D14 are recorded in §11.1. |
+| B5 | Built as f1176. Approved after B4 lands. Finish Stage 0, integrate c272 and meet §4.6's two behavioral receipt conditions before its first callers. D11–D14 are recorded in §11.1. |
 
 **Already decided** `[owner]`: a reference carries its owner and its place (2026-12-03); in a line of several steps
 an engine line that names a protected row comes before the line's one passage (2026-12-02); the builds stand on the

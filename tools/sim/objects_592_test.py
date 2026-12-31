@@ -12,7 +12,7 @@ import simlib
 stub = simlib.Stub("warrior", 4)
 simlib.install(stub)
 simlib.quiet_console()
-from engine import features, inventory as inv, ledger, objects, ruling
+from engine import actor, features, inventory as inv, ledger, objects, ruling
 from llm.contracts import Ruling
 from scenes import world_prompts as wp
 from ui import console
@@ -45,7 +45,7 @@ check("...and nothing a mark already tells is told again on the ground", ws.lyin
 
 
 def act(handler, item, text):
-    with ws.operation("action", text):
+    with actor.bind(ws.actor), ws.operation("action", text):
         handler(types.SimpleNamespace(item=item, count=1), text)
 
 

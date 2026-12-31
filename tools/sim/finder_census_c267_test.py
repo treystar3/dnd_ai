@@ -6,10 +6,10 @@ from pathlib import Path
 
 from game_files import ROOT, game_files
 
-CENSUS = 55        # (f1086) One went with the market trials, its only caller.
+CENSUS = 49        # (f1176) Six went with drop, which binds through engine/holding.py.
 MODULE_FINDERS = {"engine.inventory": {"find", "take", "select_lot"},
                   "engine.equipment": {"find"}, "engine.objects": {"find"}}
-METHOD_FINDERS = {"find_key", "carried_named", "named_loose_lot", "ware_asked", "lot_for_action", "sale_selection", "handin_stock"}
+METHOD_FINDERS = {"find_key", "named_loose_lot", "ware_asked", "lot_for_action", "sale_selection", "handin_stock"}
 SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
 COMPREHENSIONS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
 
