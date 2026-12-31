@@ -413,14 +413,14 @@ pack, ground, said, before, after, *_ = turn("boar_time", "sell", "I sell the bo
 check("mirror: I sell the boar meat one piece at a time. sells one for coin (main: refused)",
       pack.get("boar_meat", 0) == 2 and after - before == 6 and pack.get("boar_meat", 0) < 3 and after > before,
       (pack, said, before, after))
-# the own name through the turn, by a second character: a goods lot called elk antler moves as one called river stone. "One" drops
-# both pieces of such a named goods lot (river stone too, on main and now): a separate fault of the count, not this feature's.
-stone = Item(uid="stone956", base="goods", name="river stone", quantity=2)
+# the own name through the turn, by a second character: a goods lot called elk antler moves as one called river stone.
+# (f1176) One piece each: a goods lot that names no good never stacks, and the mover refuses a stack of one.
+stone = Item(uid="stone956", base="goods", name="river stone", quantity=1)
 stone = turn("stone", "drop", "I drop one river stone.", [stone], second=True)
-antler = Item(uid="antler956", base="goods", name="elk antler", quantity=2)
+antler = Item(uid="antler956", base="goods", name="elk antler", quantity=1)
 pack, ground, said, *_ = turn("antler", "drop", "I drop one elk antler.", [antler], second=True)
 check("own name: a second character drops the elk antler as the river stone is dropped (main: nothing moved)",
-      (pack.get("elk antler", 0), ground.get("elk antler", 0)) == (0, 2) ==
+      (pack.get("elk antler", 0), ground.get("elk antler", 0)) == (0, 1) ==
       (stone[0].get("river stone", 0), stone[1].get("river stone", 0)), (pack, ground, said, stone[:3]))
 
 if bad:
