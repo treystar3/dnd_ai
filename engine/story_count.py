@@ -23,18 +23,19 @@ from engine import actor, along, battlefield, combat, crashlog, ledger, memory, 
 LOG = "story_check.jsonl"                                                # beside the turn log
 
 _COUNTED = re.compile(r"\s+x(\d+)$")
-_SAID = re.compile(r'(?m)^([^\n:"]{1,60}): (?=\S)')                     # how the turn log writes a person's words, quoted or not (engine/turnlog.py)
+_SAID = [re.compile(rf'(?m)^([^\n:"]{{1,60}}): (?={first})') for first in ('"', r"\S")]      # how the turn log writes a person's words, quoted or (f1217) not (engine/turnlog.py)
 
 
 def position(ws, phase: str) -> None:
     from engine import turnlog
     playing = actor.registers().open_turn
+    if phase == "before":
+        stop(ws.session, ws.acting)                 # (f1226) whether or not this input is read in its turn
     if playing is None or not turnlog.enabled() or config.STORY_CHECK == "off":
         return
     with crashlog.carried("story_count"):
         if phase == "before":
-            stop(ws.session, ws.acting)
-            if reader().here():
+            if reader().here() and gives_way():
                 playing["story_before"] = opened(ws, ws.acting)
         elif before := playing.pop("story_before", None):
             before["fight"] = playing.pop("story_fight", None)
@@ -49,6 +50,12 @@ def reader():
     return story_reader
 
 
+def gives_way() -> bool:
+    """(f1226) Whether a call under way can be ended for the player's turn: a server started by hand has nobody to do it (llm/worker.py)."""
+    from llm import backend
+    return backend.facts().get("gives_way", True)
+
+
 def begin(ws, told: list[dict], rec: dict) -> None:
     """(f1219) Read what this input told, on a thread of the session's own; `stop` ends it at the next input. (f1220) What it reads, where
     its row goes and what its calls are held under are settled here: a reading that ends late touches nothing of a later input's."""
@@ -60,6 +67,8 @@ def begin(ws, told: list[dict], rec: dict) -> None:
     ws.session.story_reading[ws.acting] = job
     job["thread"].start()
     ws.session.own(job["thread"])
+    if ws.session.closed:                           # (f1226) closed from another thread meanwhile: nobody else would stop it
+        stop(ws.session)
 
 
 def _read(job: dict, passages: list[tuple[str, str]], rec: dict, to, began: float) -> None:
@@ -77,8 +86,8 @@ def _read(job: dict, passages: list[tuple[str, str]], rec: dict, to, began: floa
     except Cancelled:
         pass
     finally:
-        backend.reopen_session(job["lane"])         # nothing asks under it again: the worker need not remember it
-    turnlog.add_beside(to, {**row, "seconds": round(time.perf_counter() - began, 2)})
+        turnlog.add_beside(to, {**row, "seconds": round(time.perf_counter() - began, 2)})
+        backend.reopen_session(job["lane"])         # last (f1226): nothing asks under it again, and the worker need not remember it
 
 
 def stop(session, who: str | None = None) -> None:
@@ -105,7 +114,7 @@ def opened(ws, who: str) -> dict:
 def words_of(shown: dict) -> tuple[str, str]:
     """A thing shown, as the reader takes it: the text, and who speaks ("" for the narrator)."""
     text = shown["text"]
-    if shown["kind"] == "speech" and (said := _SAID.search(text)):
+    if shown["kind"] == "speech" and (said := _SAID[0].search(text) or _SAID[1].search(text)):
         words = text[said.end():]
         return text[:said.start()] + (words if '"' in words else f'"{words}"'), said[1]      # (f1217) a companion's line comes with no marks
     return text, ""
@@ -142,12 +151,15 @@ def _pack(ws, who: str) -> Counter:
 
 def _moves(ws, who: str, had: Counter, has: Counter) -> list[dict]:
     """What came, went and was left lying: by the operations' own transfers, and by the pack where a way in or out writes none."""
-    moved = Counter()
+    from engine import items
+    moved, sheet = Counter(), ws.player_of(who).character
+    named = {i.uid: items.display_name(i) for i in (*sheet.inventory, *sheet.equipment.values())}
     for op in ws.line_ops:
-        for of, flow, what, _ in op.transfers:
+        for of, flow, what, row in op.transfers:
             if of == who:
                 n = _COUNTED.search(what)
-                moved[flow, _COUNTED.sub("", what)] += int(n[1]) if n else 1
+                now = named.get((row or {}).get("item")) if flow == "in" else None                 # (f1226) a find may be given its name after it was taken
+                moved[flow, now or _COUNTED.sub("", what)] += int(n[1]) if n else 1
     for name in had.keys() | has.keys():
         more = has[name] - had[name] - moved["in", name] + moved["out", name]
         if more:

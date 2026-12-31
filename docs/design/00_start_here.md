@@ -154,7 +154,7 @@ no branch.
 | 37 | Prose the engine backs | part built | Three of six features; f798 was never built | W |
 | 38 | One purse: every coin through one function | built | f802 to f806 | W |
 | 39 | One reader of the typed line | approved, unbuilt | Approved 2026-11-22 | W |
-| 40 | What the turn did: one record for the narrator | part built | Step 0 built (f806); step 1 counts only (f1190 to f1225: the game's own model reads each passage beside the turn, and logs/story_check.jsonl says what was told as done and not recorded; nothing is sent back; on the held-out set 109 of 122 false claims caught, every kind 83% or more, and 6 of 352 true passages flagged, 31 December); the rest of step 1 and steps 2 to 6 not recorded as built | W |
+| 40 | What the turn did: one record for the narrator | part built | Step 0 built (f806); step 1 counts only (f1190 to f1226: the game's own model reads each passage beside the turn, and logs/story_check.jsonl says what was told as done and not recorded; nothing is sent back; on the held-out set 109 of 122 false claims caught, every kind 83% or more, and 6 of 352 true passages flagged, 31 December); the rest of step 1 and steps 2 to 6 not recorded as built | W |
 | 41 | Audit of the plans against each other | report | "Plans are being written faster than they are closed" | W |
 | 42 | The playable hour | **in force** | Approved 2026-11-23; scope frozen | W |
 | 42 gate | Report on doc 42's phase 1 gate | report | Written 2026-11-24 | M |

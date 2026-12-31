@@ -170,6 +170,19 @@ had = story_count.opened(ws, ws.acting)
 rec = story_count._moves(ws, ws.acting, had["pack"] + type(had["pack"])({"apple": 2}), had["pack"])
 check("a thing gone from the pack without a transfer has gone", {"flow": "out", "what": "apple", "count": 2} in rec, rec)
 
+# ---- (f1226) a find is named after it was taken: it came once, under the name it bears
+from engine import items
+held = ws.player.character.inventory[0]
+had, kept_ops = story_count._pack(ws, ws.acting), ws.line_ops
+had[items.display_name(held)] -= held.quantity
+ws.line_ops = [types.SimpleNamespace(transfers=[(ws.acting, "in", f"plain find x{held.quantity}", {"item": held.uid})])]
+came = story_count._moves(ws, ws.acting, had, story_count._pack(ws, ws.acting))
+ws.line_ops = kept_ops
+check("a find named after it was taken came once, under its name", came == [{"flow": "in", "what": items.display_name(held), "count": held.quantity}], came)
+signed = {"kind": "speech", "text": 'On the slate: PAID.\nOda: "That settles it."\nShe taps the chalk.'}
+check("the speaker is who the words are given to, not what stands before a colon above them", story_count.words_of(signed)[1] == "Oda", story_count.words_of(signed))
+check("...and words that come with no marks still have their speaker", story_count.words_of({"kind": "speech", "text": "Sel Marr: Over here."})[1] == "Sel Marr")
+
 # ---- it only counts: the same inputs from the same start, with it and without it
 real = story_count.position
 
@@ -288,6 +301,34 @@ config.STORY_CHECK, asked_for = "off", config.STORY_CHECK
 r, got = played("I look around.", LOOK, "Tam Reed looks up and hands you a wool blanket.")
 config.STORY_CHECK = asked_for
 check("switched off, nothing is read and nothing is logged", got is None and r["shown"], got)
+from llm import backend, llama
+real_facts, by_hand = backend.facts, llama.LlamaServer(llama.Server(9), None)
+backend.facts = by_hand.facts
+r, got = played("I look around.", LOOK, "Tam Reed looks up and hands you a wool blanket.")
+backend.facts = real_facts
+check("(f1226) a model nobody can take the card back from is not asked", got is None and r["shown"], got)
+started.clear(), go.clear()
+reading.read = slow
+stub.plan = LOOK
+tell("The rain comes on.")
+ws.play("I look around.")
+job = ws.session.story_reading[ws.acting]
+started.wait(20)
+config.STORY_CHECK = "off"
+ws.play("#time")
+config.STORY_CHECK = asked_for
+go.set()
+job["thread"].join(20)
+reading.read = took
+check("...and a reading under way ends at the next input, though the check was switched off since", job["stop"].is_set())
+ends = [threading.Thread(target=lambda: None) for _ in range(40)]
+adds = [threading.Thread(target=lambda t=t: (t.start(), ws.session.own(t))) for t in ends]
+wait = threading.Event()
+alive = threading.Thread(target=wait.wait, daemon=True)
+alive.start(), ws.session.own(alive)
+[t.start() for t in adds], [t.join() for t in adds]
+check("...and a thread of the campaign's still running is never lost among those that ended", alive in ws.session.threads())
+wait.set()
 two = {w: {"stop": threading.Event(), "thread": threading.current_thread(), "lane": f"test:{w}"} for w in ("one", "other")}
 of_both = types.SimpleNamespace(story_reading=dict(two))
 story_count.stop(of_both, "one")

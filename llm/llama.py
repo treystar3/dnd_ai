@@ -492,7 +492,7 @@ class LlamaServer:
 
     def facts(self) -> dict:
         return {"source": self.name, "model": config.MODEL, "embed_model": config.EMBED_MODEL, "embedder": self.embed_server is not None,
-                "slot_ctx": self.machine.get("slot_ctx")}
+                "slot_ctx": self.machine.get("slot_ctx"), "gives_way": self.worker is not None}      # (f1226) whether a background call can be ended for a turn
 
 
 # ------------------------------------------------------------------ the switch, and the data's check
