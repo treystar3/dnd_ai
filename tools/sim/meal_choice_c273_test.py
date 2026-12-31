@@ -48,7 +48,7 @@ def typed(game):
 def panel(game):
     ws = fixture(game)
     who = ws.acting
-    view, terminal = console.inventory_snapshot(ws.player_of(who).character, [])
+    view, terminal = simlib.pack_pane(ws.player_of(who).character)
     a, b = view["items"]
     assert a["name"] == "hearty meal (prey animal)" and b["name"] == "hearty meal (brute beast)"
     assert "Symbiosis: thunderous until you sleep" in b["detail"] and "Symbiosis: sure footed until you sleep" in a["detail"]
@@ -170,12 +170,12 @@ def preview_and_receipt(game):
     p = ws.player_of(ws.acting)
     p.character.inventory.extend([food("raw", "prey_animal", good="venison"), food("plain", "")])
     assert ws.sold_together(p.character.inventory[0], p.character.inventory[1])
-    view, _ = console.inventory_snapshot(p.character, [])
+    view, _ = simlib.pack_pane(p.character)
     assert view["items"][2]["name"] == "venison (prey animal)" and view["items"][3]["name"] == "hearty meal"
     assert all("Symbiosis" not in row["detail"] for row in view["items"][2:])
     before = p.character.model_dump()
     p.character.passives = []
-    plain, _ = console.inventory_snapshot(p.character, [])
+    plain, _ = simlib.pack_pane(p.character)
     assert all("Symbiosis" not in row["detail"] for row in plain["items"])
     p.character.passives = type(p.character).model_validate(before).passives
     p.character.inventory[1].quantity = 2

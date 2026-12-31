@@ -288,7 +288,8 @@ cr = w.world.bestiary["wolf"]
 foe = combat.fighter_from_creature(cr, 1, "normal", "e1", cr.name, "far")
 foe.hp = foe.max_hp = 10**6
 with (patch.object(type(w), "acting", new_callable=PropertyMock, return_value="vessa"),
-      patch.object(type(w), "mentor_round", lambda self, scene: None)):          # (f1056) asks for the first character's record, which this stand-in scene lacks
+      patch.object(type(w), "end_company", lambda self, who: None),              # (f1092) and this one, both
+      patch.object(type(w), "mentor_round", lambda self, scene: None)):          # (f1056) ask for the first character's record, which this stand-in scene lacks
     w.keep_quarry("vessa", "sight", cr, [foe])
     first.clear()
     her_pools = state(w)[1:]

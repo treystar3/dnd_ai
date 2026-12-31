@@ -530,7 +530,12 @@ class PartyActions:
         self.advance(clock.TALK_MINUTES)
         tended = self.tend_when_asked(m, text)             # (f396) "Aldo, see to my wounds": done, then answered in their own voice; (f911) from what happened
         self.said_aloud(None, text)                        # (f825) what was said, decided once, for what they keep of it
+        said = ActionIntent(kind="talk", target=f"hire:{m['id']}", speech=text)
+        asked = self.asked_to_stay(answered=True)
+        self.company_step(said, text)
         self.hire_talk(m, text, tended=tended)
+        self.company_said(said, text, asked)               # (f1103) one who asked them to sit down, and was told yes
+        self.going_said(said, text)                        # (f1138)
         return True
 
     def hire_wants_talk(self, text: str, forms: bool = True) -> dict | None:
@@ -886,7 +891,7 @@ class PartyActions:
         from engine import brief
         for attempt in range(2):
             heard = [t for who, t in recent[-6:] if not who.startswith("Player") and who != m["name"].split()[0]]   # (f382) what the others just said; (f991) the player's words to one of them are not theirs
-            ctx = {"recent": convo.others_lately(m.get("said", []), before), "member": m, "player": player, "heard": heard,
+            ctx = {"recent": [] if self.combat else convo.others_lately(m.get("said", []), before), "member": m, "player": player, "heard": heard,
                    "others": self.fellow_names(m), "said": text,                                                   # (f385)
                    "gesture_state": dict(quirks.gesture_state(m, self.gesturers(m)), **({"gesture_now": True} if move and reply_rules.wordless(move) else {})),   # (f728) a look may be the reply
                    "answer_to": answer_to, "known": view.scene.known_words(),
@@ -906,7 +911,7 @@ class PartyActions:
                                              open_=self.hire_open(m, held), pronoun=brief.pronoun(self, self.acting),
                                              exemplars=self.exemplars("speech", "small_talk"), move=reply_rules.says(move) if move else ""),
                              CompanionReply, temperature=0.8, max_tokens=config.PROSE_MAX_TOKENS, retries=1, validation_context=ctx,
-                             relaxed_context=dict(ctx, recent=[] if before else m.get("said", [])[-1:], answer_to=None, kit=False, worn=[]))
+                             relaxed_context=dict(ctx, recent=[] if before or self.combat else m.get("said", [])[-1:], answer_to=None, kit=False, worn=[]))
             except LLMError:
                 reply = "" if tended else P["temperaments"][(m.get("temper") or ["dry"])[0]].get("quip", "")   # (f911) a heal stands with its note; no stock line denies it
                 break

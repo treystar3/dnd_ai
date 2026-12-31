@@ -12,6 +12,7 @@ from pathlib import Path
 
 import yaml
 from core import yamlio
+from engine import streams
 
 ROOT = Path(__file__).resolve().parent.parent
 R = yamlio.safe_load((ROOT / "data" / "rules" / "reach.yaml").read_text(encoding="utf-8"))
@@ -31,9 +32,11 @@ def within(role: str = "", place_type: str = "", carries: list[str] | None = Non
     return out[:R["most"]]
 
 
-def about(place_type: str) -> list[str]:
-    """(f1055) The small things of such a place that are not anyone's to work with."""
-    return list(R["about"][place_type])
+def about(place_type: str, *where: str) -> list[str]:
+    """(f1055) The small things of such a place that are not anyone's to work with. (f1091) `where`, the place's id and the spot in it: the few
+    of them that this one has, the same whenever it is asked, so a stump that somebody sat on is there a line later."""
+    rows = list(R["about"][place_type])
+    return streams.fixed("around", *where).sample(rows, min(int(R["has"]), len(rows))) if where else rows
 
 
 def moment(role: str = "", trust: int | None = None, heat_tier: str = "", fight: bool = False) -> str:
@@ -58,6 +61,5 @@ def problems(roles: set[str], place_types: set[str]) -> list[str]:
     bad += [f"reach.yaml about: '{t}' is no place's type" for t in R["about"] if t not in place_types]
     bad += [f"reach.yaml about: the place type '{t}' needs what is around in it" for t in sorted(place_types) if not R["about"].get(t)]
     bad += [f"reach.yaml tense: '{r}' is not a role" for r in R["tense"]["roles"] + R["tense"]["watch_roles"] if r not in roles]
-    if not isinstance(R.get("most"), int) or R["most"] < 1:
-        bad.append("reach.yaml most: needs a whole number of at least 1")
+    bad += [f"reach.yaml {k}: needs a whole number of at least 1" for k in ("most", "has") if not isinstance(R.get(k), int) or R[k] < 1]
     return bad

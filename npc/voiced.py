@@ -10,6 +10,7 @@ Nothing here writes. The scene builds what is handed over (scenes/world.py voice
 motive or a matter's worry, and beside kept words nothing at all."""
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -84,6 +85,7 @@ class Voice:
     stands: str = ""                                 # (f1055) where the two of them stand, of one written in data: "you", so after all that is theirs
     calls: str = ""                                  # the name they know the one they answer by
     around: list[str] = field(default_factory=list)
+    here: list[str] = field(default_factory=list)    # (f1091) what the game knows to be lying here
     sights: list[str] = field(default_factory=list)
     helpers: dict[str, list[str]] = field(default_factory=dict)      # by need
     decided: bool = False                            # the game decided something of this reply: a check, a secret, a clue, an audience
@@ -92,13 +94,17 @@ class Voice:
     shown: list[str] = field(default_factory=list)   # the last passages on the page
     gift: Callable = lambda gives, intent: None      # the scene's rule of what may be given
     pronoun: str = "they"
+    theirs: str = ""                                 # (f1134) she, he or they, of the one they answer, once that is known
     own: dict | None = None                          # (f1054) the shapes and the exchanges of one written in data (npc/authored.py own_of)
     know: tuple[tuple[str, str], ...] = ()           # (f1055) what one written in data has to answer from, by the id a reply picks it by (npc/authored.py Own)...
     asked: frozenset[str] = frozenset()              # ...and what of it was asked for outright
     brings: tuple[str, str] = ("", "")               # ...and what they bring up when nothing is asked, by its id
-    says: dict[str, str] = field(default_factory=dict)               # ...and their own words for it, by its id
+    says: dict[str, str] = field(default_factory=dict)               # ...and words for it, by its id: (f1133) they show that it was told, and are never handed over
+    marks: dict[str, tuple[str, ...]] = field(default_factory=dict)  # (f1094) ...and the words any one of which, said, shows that it was told
     awaits: str = ""                                 # (f1055) what they had asked the one they answer, while it stands open
     shape: tuple[str, ...] = ()                      # the shapes their answer may take; none, one of their own is dealt
+    let_be: str = ""                                 # (f1168) apart or quiet, when their line asks for that and the game has given it
+    did: str = ""                                    # (f1185) what the one they answer did right before the line, told beside it
     beside: tuple[str, ...] = ()                     # the fight they stand by (scenes/world.py beside_fight), and nothing for one by none
 
     def who(self, nature: bool = True) -> str:
@@ -124,6 +130,17 @@ def system_for(system: str) -> str:
 
 
 # ---------- kept, or free
+
+def aloud(said: str, line: str, name: str = "") -> str:
+    """(f1148) What of a line was said to somebody (`name`), short enough to keep: "" for one that tells from end to end what the character thinks of her
+    or him, or how they look at them, with no words given for it."""
+    said, U = " ".join((said or "").split()), V["unasked"]
+    them = "|".join(re.escape(w) for w in name.lower().split() if len(w) > 2) or "(?!)"
+    thought = lambda s: re.search(U["thinks"], s, re.I) and re.search(rf"\b(?:she|he|{them})\b", re.sub(rf",\s*(?:{them})\W*$", "", s, flags=re.I), re.I) and not re.search(r"\byou", s, re.I)
+    if said == " ".join((line or "").split()) and said and all(map(thought, sentences(said))):
+        return ""
+    return said if len(said) <= int(U["line_chars"]) else said[:int(U["line_chars"])].rsplit(" ", 1)[0] + "..."
+
 
 def level(speech: str) -> list[str]:
     """The words of a line, one after another, and where it asks: case, the other marks and the contractions of the table apart."""
@@ -285,8 +302,10 @@ def known(reply, voice: Voice) -> list[str]:
 
 
 def dealt(voice: Voice, dice) -> list[str]:
-    """What is in reach that a passage is told of."""
-    return dice.sample(voice.around, min(int(V["around"]), len(voice.around)))
+    """What is in reach that a passage is told of: (f1091) one of the things the game knows to be here, when there are any, and the rest of
+    what such a place has."""
+    here = [dice.choice(voice.here)] if voice.here else []
+    return here + dice.sample(voice.around, min(int(V["around"]) - len(here), len(voice.around)))
 
 
 def request(reply, voice: Voice, speech: str, free: bool, gift: str, dice) -> str:
@@ -305,7 +324,7 @@ def request(reply, voice: Voice, speech: str, free: bool, gift: str, dice) -> st
     more += f"WHAT THEY DO: {V['move'].format(move=V['moves'][dice.choice(V['moved_by'][reply.heard_as])])}\n"
     ask, know = dice.choice(V["asks"]), known(reply, voice) if free else []
     return laid_out(voice.who(not (voice.decided or reply.intent in V["keeps_back"])), "; ".join(near) or V["nothing"], listed(know), shapes[shape]["text"],
-                    line_said(voice.said), _free_for(reply.heard_as, ask) if free else V["kept_for"], must="" if free else speech, gift=gift, more=more)
+                    "\n".join(x for x in (voice.did, line_said(voice.said)) if x), _free_for(reply.heard_as, ask) if free else V["kept_for"], must="" if free else speech, gift=gift, more=more)
 
 
 def held_to(first: str, voice: Voice) -> str:
@@ -376,6 +395,14 @@ def mended(passage: str) -> str:
 FIGURES = "none one two three four five six seven eight nine ten".split()
 
 
+@functools.cache
+def _lands() -> re.Pattern:
+    """(f1163) A blow told as landing on a foe, by any name the game has for one."""
+    from engine import combat, phantoms
+    foes = {w for name in phantoms._bestiary().values() for w in name.lower().split()[-1:]} | {*combat.RULES["beast_words"], *combat.RULES["beast_parts"]}
+    return re.compile(V["lands"].replace("{foe}", "|".join(rf"{re.escape(w)}(?:e?s)?" for w in sorted(foes))), re.I)
+
+
 def misses_shown(text: str, D: dict | None = None) -> list[str]:
     """The ways and figures a gesture shows that the words do not hold ("north" is held by "northern", "four" by "4")."""
     said = level(words(text))
@@ -392,13 +419,17 @@ def misses(npc, text: str, gift: str, given: str, known_, tells: list[str], hand
     out = [A["tells"].format(line=t) for t in tells]
     if re.search(r"[\"“”‘]|(?<!\w)'\w", done):
         out.append(A["marks"])
-    went = passing.passed(done, gift)
+    went = passing.passed(done, gift, words(text))
     if gift and passing.head(gift) not in went:
         out.append(A["gift"].format(gift=gift))
     if wrong := passing.refused(went, gift, *hands):
         out.append(A["handed"].format(what=", ".join(wrong)))
     if m := re.search(V["retells"], done, re.I):
         out.append(A["retells"].format(what=m[0]))
+    if m := _lands().search(done):
+        out.append(A["lands"].format(what=m[0]))
+    if m := re.search(V["for_you"], done, re.I):
+        out.append(A["for_you"].format(what=m[0]))
     if untold := misses_shown(text):
         out.append(A["retells"].format(what=", ".join(untold)))
     if stranger := truth.coined(done, given, set(known_) | set(re.findall(r"\w+", npc.name.lower()))):
@@ -577,17 +608,30 @@ def problems(D: dict | None = None) -> list[str]:
         for k, slots in {"reads": ["kinds", "needs"], "speech": ["kinds"], "said": ["said"], "must_say": ["said"], "must_do": ["gift"], "move": ["move"], "system": [], "nothing": [], "only": [],
                          "kept_for": [], "free_for": [], "own_trade": ["role"], "called": ["name"]}.items():
             holds(k, D[k], *slots)
-        for k, slots in {"kept": ["said"], "gift": ["gift"], "handed": ["what"], "tells": ["line"], "marks": [], "retells": ["what"], "judged": ["line"],
+        for k, slots in {"kept": ["said"], "gift": ["gift"], "handed": ["what"], "lands": ["what"], "for_you": ["what"], "tells": ["line"], "marks": [], "retells": ["what"], "judged": ["line"],
                          "empty": [], "unknown": ["name"], "stock": ["words"], "repeats": ["words"], "write": [], "only_do": [], "do": []}.items():
             holds(f"again.{k}", D["again"][k], *slots)
-        for k, slots in {"system": ["manner"], "manner": [], "brings": [], "says": ["text", "says"], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
-                         "again": [], "words": [], "only": ["asks"], "first": [], "before": [], "plainly": ["answer"],
-                         "takes_up": ["asked"], "unsaid": ["asked"], "echoed": []}.items():
+        for k, slots in {"system": ["manner"], "manner": [], "brings": [], "wrong_one": ["name", "is", "never"], "wrong_you": ["word"], "no_kin": ["kin"], "no_stranger": [], "not_known": [], "asks_after": [], "not_sure": [], "asks_fact": [], "sum": [], "wrong_sum": ["sum"], "points_back": [], "thinks": [], "said_before": ["lines"], "nearly": ["lines"], "tells": ["tells"], "asks": ["what"], "last": ["asks"], "answer": [], "happened": ["happened"], "left_out": ["left"],
+                         "again": [], "words": [], "only": ["asks"], "first": [], "before": [], "plainly": ["answer"], "had": [],
+                         "takes": ["meant"], "takes_up": ["asked"], "unsaid": ["asked"], "echoed": []}.items():
             holds(f"unasked.{k}", D["unasked"][k], *slots)
-        for k in ("only_speak", "floor", "fights", "waits", "strikes"):
+        for k in ("only_speak", "floor", "fights", "waits", "waits_all", "waits_other"):
             holds(f"unasked.standing_by.{k}", D["unasked"]["standing_by"][k])
+        for k in ("near", "heard", "clears", "strikes"):
+            holds(f"unasked.standing_by.{k}", D["unasked"]["standing_by"][k], "foe")
+        for k, slots in {"system": ["they", "them"], "ask": ["true", "talk", "said", "drafts", "THEM"], "turn": ["said", "name", "passage"], "none": []}.items():
+            holds(f"unasked.chooses.{k}", D["unasked"]["chooses"][k], *slots)
+        for k in ("apart", "known", "quiet"):
+            holds(f"unasked.let_be.{k}", D["unasked"]["let_be"][k])
+        need(isinstance(D["unasked"].get("beasts"), list) and D["unasked"]["beasts"] and all(map(text, D["unasked"]["beasts"])), "voiced.yaml unasked.beasts: the words for a beast")      # (f1180)
+        need(D["unasked"]["kin"] and all(isinstance(g, list) and g and all(map(text, g)) for g in D["unasked"]["kin"]), "unasked.kin: groups of words")
+        U = D["unasked"]                                     # (f1182)
+        need(whole(U.get("doing_kept")) and isinstance(U.get("doing_plain"), list) and all(map(text, U["doing_plain"])), "voiced.yaml unasked: doing_kept, a whole number above 0, and doing_plain, words")
+        need("(?P<thing>" in str(U.get("shows_them")) and set(U.get("keeps_it") or {}) == {"done", "given_back", "said"} and all(map(text, U["keeps_it"].values())),
+             "voiced.yaml unasked: shows_them, with its thing, and keeps_it: done, given_back and said")
+        need(whole(D["unasked"]["chooses"]["turns"]) and 0 < D["unasked"]["chooses"]["stale"] <= 1, "unasked.chooses: turns, a whole number above 0, and stale, a share")
         need(D["unasked"]["moods"] and all(map(text, D["unasked"]["moods"])), "unasked.moods: words")
-        for k in ("open_minutes", "answer_chars"):
+        for k in ("open_minutes", "answer_chars", "drafts", "keeps_lines", "tells_lines", "still", "line_chars"):
             need(whole(D["unasked"][k]), f"unasked.{k}: a whole number above 0")
         out += [f"voiced.yaml unasked.{x}" for x in unasked.problems(D["unasked"])]
         out += [f"voiced.yaml letters.{x}" for x in letters.problems(D["letters"])]
@@ -597,7 +641,7 @@ def problems(D: dict | None = None) -> list[str]:
         intents = set(get_args(NPCReply.model_fields["intent"].annotation))
         need({"withhold", "lie"} <= set(D["keeps_back"]) <= set(D["decides"]) <= intents, f"keeps_back: withhold and lie at least, each in decides, those some of {', '.join(sorted(intents))}")
         need(number(D["trust"]["high"].get("from")) and number(D["trust"]["low"].get("below")), "trust: high.from and low.below, numbers")
-        for k in ("on_the_spot", "measures", "idle", "aims", "stays", "touches", "shows", "lifts", "looks", "gets", "slides", "goes", "boards", "not_with", "packed", "bags"):
+        for k in ("on_the_spot", "measures", "idle", "aims", "stays", "touches", "shows", "lifts", "looks", "gets", "slides", "goes", "boards", "not_with", "packed", "bags", "held_by"):
             need(D["passing"][k] and all(map(text, D["passing"][k])), f"passing.{k}: words (one that reads as yes, no, on or off in quotation marks)")
         for k in ("to", "sent_words", "words", "known_as"):
             need(D["plain"][k] and all(map(text, D["plain"][k])), f"plain.{k}: words (one that reads as yes, no, on or off in quotation marks)")
@@ -609,7 +653,7 @@ def problems(D: dict | None = None) -> list[str]:
         need(number(D["style"]["repeats"]) and 0 < D["style"]["repeats"] <= 1, "style.repeats: a share, above 0 and at most 1")
         need(type(D["style"]["within"]) is int and D["style"]["within"] > 0, "style.within: a whole number, above 0")
         for where, pattern in [("plain", p) for p in (*D["plain"]["whole"], *(D["plain"][k].replace("{spot}", "x") for k in ("clause", "asked", "sent")), D["plain"]["no_question"].replace("{clause}", D["plain"]["clause"]), *(p for k in kinds.values() for p in k.get("says", ())))] \
-                + [("retells", D["retells"]), ("style.stock", D["style"]["stock"])] + [("plain.new", D["plain"]["new"]), ("tag", D["tag"]), ("shown", D["shown"]), ("plain.asserts", D["plain"]["asserts"]), ("plain.open", D["plain"]["open"].replace("{spot}", "x")), ("side_told", D["side_told"].replace("{side}", "left")), ("plain.never_asked", D["plain"]["never_asked"])] + [(t, p) for t in ("loosen", "swaps", "unslur") for p, _ in D[t]]:
+                + [("retells", D["retells"]), ("style.stock", D["style"]["stock"])] + [("plain.new", D["plain"]["new"]), ("tag", D["tag"]), ("lands", D["lands"]), ("for_you", D["for_you"]), ("shown", D["shown"]), *((f"passing.{k}", D["passing"][k]) for k in ("own_place", "lets_go", "says_take")), ("plain.asserts", D["plain"]["asserts"]), ("plain.open", D["plain"]["open"].replace("{spot}", "x")), ("side_told", D["side_told"].replace("{side}", "left")), ("plain.never_asked", D["plain"]["never_asked"])] + [(t, p) for t in ("loosen", "swaps", "unslur") for p, _ in D[t]]:
             try:
                 re.compile(pattern)
             except re.error as e:

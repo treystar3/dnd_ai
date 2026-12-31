@@ -1124,16 +1124,18 @@ class FightService:
         """(f851) The fallen whose remains can be worked: what the rewards count as skinnable and the first-time note reads, one test."""
         return [e for e in dead if loot.has_remains(e)]
 
-    def remains(self, dead: list, carried: dict | None = None) -> None:
+    def remains(self, dead: list, carried: dict | None = None, *, earned: bool = True) -> None:
         """(f1044) The fallen left where they fell, however the fight ended: a body each (with the piece they `carried`, by id), and a
-        carcass for each that can be worked."""
+        carcass for each that can be worked. (f1091) One this character did not earn (`earned`) lies there as well, and is not theirs to work."""
         me, now = self.actor.player, self.now()
         state = self.store.load_place(me.location)
-        for e in self.workable(dead):
+        for e in self.workable(dead) if earned else ():
             state.carcasses.append({"creature": e.creature, "level": e.level, "minute": now})
         bodies = []
         for e in dead:
             body = {"creature": e.creature, "name": e.name, "level": e.level, "category": e.category, "rank": e.rank, "minute": now, "asked": False}
+            if not earned and loot.has_remains(e):
+                body["unearned"] = True                      # (f1109) somebody else's kill: there to be seen, and no hide of theirs
             if e.quarry_ref:
                 body["quarry_ref"] = e.quarry_ref
             if carried and e.id in carried:

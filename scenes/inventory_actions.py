@@ -11,7 +11,7 @@ from itertools import chain
 from core.models import Item, KeyItem
 from engine import regard                                   # (f480)
 from engine import clock, crafting, encounters, equipment, inventory as inv, items, ledger, money, needs, pools, property as property_rules
-from engine import holding, objects, operation, purse
+from engine import act, act_outcome, holding, objects, operation, purse
 from npc.models import Memory
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -697,6 +697,10 @@ class InventoryActions:
         key = self.find_key(intent.item, text)
         thing = (f"{key.name} ({key.description})" if key else
                  (lambda i: f"{items.display_name(i)} ({items.summary(i)})" if i else "")(inv.find(self.pack, intent.item or text)))
+        if not thing and npc and npc in self.present:
+            told = re.sub(rf"^(?:her|him|them|{'|'.join(re.escape(w) for w in npc.name.lower().split())})\b ?(?:{'|'.join(re.escape(w) for w in npc.name.lower().split())})?", "", text.lower().partition(" show ")[2]).strip()
+            thing = act_outcome.on_ones_body(intent.item, act.A["private_actions"]) or act_outcome.on_ones_body(intent.item and told, act.A["private_actions"])      # (f1172)
+            thing = thing or self.shown_here(intent.item)
         if not thing:
             self.refuse("You don't have that to show.")
             return
@@ -709,6 +713,13 @@ class InventoryActions:
         intent.target = npc.id
         intent.speech = (intent.speech.strip() + " " if intent.speech.strip() else "") + f"[They show you {thing}.]"
         self.on_talk(intent, text)
+
+    def shown_here(self, phrase: str) -> str:
+        """(f1180) What is no thing of the pack and is here all the same, for showing it: a pebble tipped out of a boot, by what the place remembers of it. "" for none."""
+        said = " ".join(w for w in (phrase or "").lower().split() if w not in ("the", "a", "an", "my", "that", "this"))
+        if one := next((o for o in objects.within_reach(self, self.acting) if said and {*said.split()} <= {*o.name.lower().split()}), None):
+            return one.name
+        return next((f"the {name}" for m in self.store.load_place(self.player_of(self.acting).location).marks if (name := m.partition(":")[0].strip().lower().removeprefix("the ")) == said), "")
 
     def look_over(self, key: KeyItem) -> None:
         """(f1058) A kept thing in the hand: what it is, and what stands written on it, word for word."""

@@ -19,7 +19,7 @@ config.AUDIT_ENABLED = False
 stub = simlib.Stub("warrior", 7)
 simlib.install(stub)
 simlib.quiet_console(("narrate", "say", "note", "ledger", "status_block", "wait"))
-from engine import arrival_people, data_check, entities, mentor, roads, routines, voice_rules
+from engine import data_check, entities, mentor, roads, voice_rules
 from storage import saves
 from world.loader import authored
 
@@ -220,16 +220,6 @@ with playing("parth") as ws:
     got = event(walk(ws, "greyhollow"))
     check("a second character, who has not been there, is given a first sight of a town the first has seen",
           ws.acting == "second" and says("first", place=named("greyhollow")) in got and "been here before" not in got, (ws.acting, directive(got)))
-
-# ---- the arrival that points at a real person keeps its words and its check
-routines.R["arrival_visits"]["enabled"] = True
-try:
-    met = event(told("trading_square", ["parth"])[0])
-    check("an arrival that points at a real person keeps its own words", "arrives at" in met and not directive(met) and LEGACY not in met, met[-600:])
-finally:
-    routines.R["arrival_visits"]["enabled"] = False
-check("an arrival with no such person has nothing to check: the event goes on as it is",
-      all(arrival_people.bind(e, arrival_people.Arrival(d)) is e for e, d in (("x", LEGACY), ("y", whole))))
 
 check("the switch is as it shipped", W == SHIPPED)
 print("\nALL PASS" if not bad else "\nFAILED: " + ", ".join(bad), file=sys.__stdout__)

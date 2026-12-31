@@ -314,13 +314,13 @@ pulse.stay_for(stay, 5, NOON)                                          # the mor
 BROTHER = lambda n: {"brother": {"words": "that she fought a troll", "minute": stay.stays_until - n * DAY}}
 says = lambda **when: next(r["text"] for r in L["lines"] if (r.get("when") or {}) == when)
 COUNTED, NEVER, GAVE, HIM = says(gave_draught=False, downs=True), says(gave_draught=False, downs=False), says(gave_draught=True), says(answered={"brother": 3})
-ANSA, BOUGHT = says(told={"fire": False}), says(answered="buy")
+BOUGHT, ANSA = says(answered="buy"), "Ansa"       # (f1094) what she keeps of Ansa is for whoever asks her, and no letter tells it
 CASES = (
-    ("caught once", dict(saw={"downs": 1}), [COUNTED.format(times="once"), ANSA], [NEVER, GAVE, HIM]),
+    ("caught once", dict(saw={"downs": 1}), [COUNTED.format(times="once")], [NEVER, GAVE, HIM, ANSA]),
     ("caught three times", dict(saw={"downs": 3}), [COUNTED.format(times="three times")], [NEVER, GAVE]),
     ("never caught", dict(), [NEVER], [COUNTED.format(times="once"), GAVE]),
     ("the draught given to her", dict(saw={"downs": 1}, gave_draught=True), [GAVE], [COUNTED.format(times="once"), NEVER]),
-    ("whose sword it was, told by the fire", dict(told_of=["fire"]), [NEVER], [ANSA]),
+    ("whose sword it was, told when they asked", dict(told_of=["sword"]), [NEVER], [ANSA]),
     ("what they would buy", dict(answers={"buy": {"words": "a pair of dry boots", "minute": 0}}), [BOUGHT.format(buy="a pair of dry boots")], [HIM]),
     ("her brother, three days before she left", dict(answers=BROTHER(3)), [HIM], []),
     ("her brother, two days before she left: he has not answered her yet", dict(answers=BROTHER(2)), [], [HIM]))

@@ -150,6 +150,13 @@ passing:
   shows: [turns, turning, tilts, tilting, angles, opens, opening, shows, showing, spreads]      # a thing turned to you is shown
   lifts: [holds, holding, lifts, lifting, raises, raising]                                     # and one held up is, when it is for you to look at
   looks: [see, look, read, smell, hear, feel, judge]
+  held_by: [over, above, against, beside, near]      # (f1100) a thing held so is in their hand still
+  # (f1100) and one held out here is held out for themselves: said of the holding, and not of somebody else in the sentence (f1106)
+  own_place: "\\b(?:level with|against|beside|next to) (?:his|her|their) own\\b|\\bover the (?:fire|flames?|coals|water|edge)\\b|\\baway from you\\b"
+  # (f1106) unless what they do next says that it left; (f1117) `thing`: it, or what they hold by its name, so "lets the last drop fall" lets go of nothing
+  lets_go: "\\b(?:lets?|letting) (?:go(?: of {thing})?(?!\\w| of)|{thing} (?:go|fall|drop))\\b|\\b(?:drops|dropping|releases|releasing) {thing}\\b|\\b(?:it|they) (?:drops?|falls?|lands?)\\b|\\b(?:lowers?|tips?) (?:it|them) (?:in|into)\\b|\\bopens (?:his|her|their) (?:hand|fist|fingers|grip)\\b|\\b(?:until|till|and) (?:you (?:take|have|hold|grip)|your (?:fingers|hand|hands) (?:close|closes|fold|folds|curl|curls))\\b"
+  # or what they say with it: (f1117) a clause that says that and nothing else ("Take it easy" gives nothing)
+  says_take: "(?:(?:here|there|go on|please|now|well|no|yes|just|you) )*(?:(?:take|drink|keep|have|hold|catch) (?:this|that|these|those|one|{thing})|(?:it's|it is|they're|they are|that's|this is|this one's|these are) (?:yours|for you)|for you|yours)(?: (?:now|then|all|back|with you|for me|home|please|too))*"
   gets: [take, pocket, catch, accept, get, keep, receive, find, pick, carry]
   slides: [slides, sliding, pushes, pushing, hands, handing, passes, passing, reaches, reaching, shoves, shoving]
   goes: [goes, go, ends, falls, fall, drops, drop, slips, slip, lies, lie, lands, rests, rolls, roll, waits]                          # a thing does these as well as a person
@@ -162,6 +169,10 @@ side_told: '\b(?:the|your|my|go|turn|keep|bear|head|then|take|first|to) {side}\b
 shown: '\b(north|south|east|west)(?:ern|ward|wards)?\b|\b(?:points?|pointing|jabs?|nods?|waves?)\b[^.!?,]*\b(left|right)\b(?! (?:hand|arm|side|at|in|by|behind)\b)|\b(?:holds?|holding|puts?|putting|raises?|raising|lifts?|lifting|shows?|showing) (?:up )?(two|three|four|five|six|seven|eight|nine|ten) (?:\w+ )?fingers?\b'
 # what an action may not do beside the words: tell something in the teller's own voice. A bare tag ("she says,") is none
 retells: '\b(?:says|saying|tells|telling|asks|asking|mutters|muttering|whispers|whispering|murmurs|murmuring|explains|explaining|admits|admitting|announces|announcing|replies|answers|promises|promising|warns|warning|claims|claiming|insists|insisting|swears|swearing|confesses|denies|denying|mentions|mentioning|hints|speaks|speaking|talks (?:about|of)|talking (?:about|of)|mouths|mouthing|recalls|agrees|offers to|calls out|adds that|adding that|lets you know|points out)\b(?!\s*(?:[,.:;!?]|$|(?:as|and|while|with|without|before)\b(?![^.!?]*\b(?:that|about|how|whether|why|where|words? of)\b)))'
+# (f1163) ...or land a blow on a foe: who strikes whom is the game's to decide, and to tell
+lands: '\b(?:sword|greatsword|blade|steel|edge|axe|knife|dagger|spear|mace|hammer|staff|arrow|fist|blow|swing|strike)\b[^.!?]*\b(?:bit(?:es?|ing)|cut(?:s|ting)?|sinks?|sinking|sank|slic\w+|slash\w+|carv\w+|crash\w+|slam\w+|smash\w+|thud\w*|plung\w+|bur(?:y|ies|ied|ying)|tear\w*|rip\w*|hack\w*|cleav\w+|driv\w+|connect\w*|land\w*|strik\w+|hit\w*|pierc\w+|stab\w*)\b[^.!?]*?\b(?:the|its|a|his|her) (?:[\w-]+ ){0,2}(?:{foe})\b|\b(?:bit(?:es?|ing)|cut(?:s|ting)?|sinks?|sinking|sank|slic\w+|slash\w+|carv\w+|crash\w+|slam\w+|smash\w+|thud\w*|plung\w+|bur(?:y|ies|ied|ying)|tear\w*|rip\w*|hack\w*|cleav\w+|driv\w+|connect\w*|land\w*|strik\w+|hit\w*|pierc\w+|stab\w*)(?: \w+){0,2} (?:her|his|their|the) (?:[\w-]+ )?(?:sword|greatsword|blade|steel|edge|axe|knife|dagger|spear|mace|hammer|staff|arrow|fist|blow|swing|strike)\b (?:\w+ ){0,2}(?:in|into|through|across|against|on|onto) (?:the|its|a|his|her) (?:[\w-]+ ){0,2}(?:{foe})\b'
+# (f1166) ...or have the stranger do what they have not done: what "you" do is typed, and the game's to tell
+for_you: '\b(?:until|till|once|after) you(?: are|''re|''ve| have)? (?:\w+ly )?(?:mov\w+|step\w*|back\w*|shift\w*|scrambl\w+|retreat\w*|get|got|gone|go|well|safe\w*|clear|behind|out of|far|nod\w*|tak\w+)\b'
 asks:
   - "what the one who is gone was called"
   - "whether the stranger has somebody with them"
@@ -226,6 +237,8 @@ again:                                 # what the second asking says
   tells: "They tell the stranger nothing, and here they do: \"{line}\". A plain word, something asked of the stranger, or a seat or a drink offered."
   marks: "Quotation marks stand round what they say aloud, and nowhere else."
   retells: "What they do tells nothing they said. Without this: \"{what}\"."
+  lands: "No blow has landed, and here one does: \"{what}\". They do not strike it."
+  for_you: "The stranger has not done it, and here they do: \"{what}\". Leave out what they do."
   judged: "Not \"{line}\": that only judges it."
   empty: "Nothing they said would do."
   unknown: "Leave the name {name} out."
@@ -500,8 +513,14 @@ samples:
 #   brings_to     the kinds of line that ask for nothing: when nothing of theirs bears on one, they bring up something of their own, a row of
 #                 `knows` marked `brings` that they have not told yet (one with a `when` first, else the nearest that is near enough), and
 #                 `brings` says so in what it is for
-#   says          a row of `knows` with their own words for it, which they have until they have told it to that character
-#   said_whole    the shapes of an answer in such words: nothing is said after them
+#   asks_after    (f1137) how a line asks whether something is there, or where: what they know nothing of is not to be made up
+#   not_known     ...what the passage is for, then
+#   asks_fact     (f1143) how a line asks a thing that is so or is not: with nothing of theirs that bears on it, `not_sure` is what the passage is for
+#   sum           ...a sum of money said aloud (its `coin`): one that nothing they were told holds is of their own making, and `wrong_sum` says so
+#   thinks        a sentence that opens so, about the one it was read as said to, is a thought and was not said (line_chars: how much of a line is kept)
+#   points_back   (f1145) how a line speaks of what was said before: they are told the last things you said to them then (said_before)
+#   wrong_one     (f1134) they call somebody they speak of he who is a she, or the other way round (their block's people_of)
+#   wrong_you     ...or you a boy or a girl that you have not said you are
 #   nearly        their written lines of a moment, when somebody written in data tells it: nearly the words they use
 #   said_back     the kinds of line that are answered with the same words: a good night, a hello
 #   open_minutes  how long, in the game's minutes, a question of theirs stands open to the character they asked
@@ -517,8 +536,12 @@ unasked:
   manner: "Never: comparisons, sayings, talk about life, fear, grief or people in general, a feeling named, a lesson drawn, a description of their voice or breath or of what their eyes or face are like. A nod, a laugh, a frown are things done, and may be told. Never use a dash."
   brings: "What you said puts them in mind of what they know there, and they tell you it."
   nearly: 'They say it nearly like this: "{lines}"'
-  says: '{text} These are the words for it, and with them everything is said: "{says}"'
-  said_whole: [words_act, act_words]
+  wrong_one: "{name} is {is}, never {never}."
+  wrong_you: "They call you '{word}', and do not know that you are one."
+  no_kin: "They speak of a {kin} of their own, and WHO and KNOW give them none. They speak of nobody of theirs but whom those name."       # (f1168)
+  no_stranger: "They tell what somebody did, and KNOW holds nobody who did it. Of a person you speak of, they know what you say and no more: they ask, or say what they think of it."       # (f1171)
+  kin: [[mother, mum, mom, mam], [father, dad], [sister, sisters], [brother, brothers], [wife], [husband], [daughter, daughters, son, sons, child, children, kid, kids, baby, "little girl", "little boy"], [aunt], [uncle], [cousin, cousins], [niece, nephew], [grandmother, gran, grandfather, granddad]]      # one of a group held by what is written of them holds the rest
+  beasts: [troll, wolf, wolves, beast, brute, monster]       # (f1180) "he" of one of these is nobody they make up
   brings_to: [good_news, other]
   tells: "They tell you all of this, in their own words: {tells}."
   asks: "they ask you {what}"
@@ -538,12 +561,53 @@ unasked:
   unsaid: "They had asked you {asked}, and you have not told them."
   first: "Nobody has spoken to them just now, and they speak."
   plainly: "Put plainly, the answer has this in it: {answer}"
+  had: "They have told you this already."
+  kin_kept: [dog, cat, horse, mare, pony, mule, hound]      # (f1119) and these when they are the speaker's own
+  others: [mother, father, mum, mom, dad, parents, sister, brother, wife, husband, daughter, son, child, aunt, uncle, cousin, niece, nephew, grandmother, grandfather, gran, friend, woman, man, girl, boy, lady, lord, lad, lass, fellow, stranger, king, queen, prince, princess, master, mistress, teacher]     # (f1105) with every trade there is, who a line may speak of that is nobody of theirs: "My mother", "the clerk"
   plain_for: [asks_place]
   said_back: [greeting, leaving]
   open_minutes: 60
+  drafts: 3                               # (f1096) how many passages are asked for at first of one written in data, the best of them shown; one where their words are given them
+  takes: "They take it so: {meant}"       # (f1167) what the reply made of the line, as it noted it, for the words to be found from
+  let_be:                                 # (f1168) what they do about it once you have asked for that, which the game has settled before they speak
+    apart: "You have asked to be by yourself, and they give you that at once. They stay behind or go a little way off, and a word or two is enough. They do not argue, warn you, give a reason, or say that they are staying with you."
+    known: "You have asked to be by yourself. What they do about it is settled, and KNOW has it: they say it in a few words, and they leave it there. They do not argue or warn you."
+    quiet: "You have asked for no talk, and they give you that at once: a word or two at most, or only a nod."
+  said_to_them: [asked, asks, asking, told, tells, telling, thanked, thanks, offered, offers, invited, invites, promised, promises, warned, showed, shows, called, calls, wants, wanted, needs]      # (f1183) of what a reply kept of the stranger: after one of these, "them" is who was spoken to
+  doing_kept: 2                           # (f1182) what they are at is told again only when none of their last passages, this many, showed it
+  doing_plain: [her, his, him, she, one, two, its, bit, out, just, now, small, little, close, beside, behind, watching, standing, hands, hand, with, your, their, give, something, steps, away, back, keeping, over, near]      # words of it that tell nothing
+  # (f1182) a thing the stranger holds out to be looked at is theirs still
+  shows_them: "\\[They show you (?:the |a |an |your )?(?P<thing>[^.(\\]]+)"
+  keeps_it:
+    done: "\\b(?:takes?|taking|pockets?|pocketing|keeps?|keeping|tucks?|tucking|slips?|slipping|stows?|stowing) (?:the |your |that |this )?(?:\\w+ )?{thing}\\b"
+    given_back: "\\b(?:hands?|handing|gives?|giving|puts?|putting|presses|pressing|sets?|setting|drops?|dropping|passes|passing|tips?|tipping|returns?) (?:it|them|the \\w+) (?:back|in your|into your|on your|to you)\\b|\\bback (?:in|into|to|on) (?:you|your)\\b"
+    said: "\\bi(?:'ll| will) (?:keep|hold on to|look after|hang on to|mind|take) (?:it|them|this|that|the {thing})\\b"
+  chooses:                                # (f1167) of drafts with as little wrong with them, the model itself reads which one is said, by what no table can tell
+    system: |-
+      Drafts of one reply in a story are put to you. Pick the one to print.
+      A reply must take what was just said to {them} in the sense it was meant, by the talk before it, and answer that. It must say nothing false: nothing about {them}, the work, what anybody wants of it, or what happened, that is not in what is TRUE or in the talk, and nothing handed over that {they} was never said to have. Of those that do both, pick the one that is kindest to the point and plainest.
+      best: the letter of the draft.
+    ask: "TRUE: {true}\n\nTHE TALK BEFORE:\n{talk}\n\nJUST SAID TO {THEM}: \"{said}\"\n\n{drafts}"
+    turn: "Stranger: \"{said}\"\n{name}: {passage}"
+    none: "(nothing yet)"
+    turns: 3                              # how many of the exchanges before it are shown
+    stale: 0.4                            # a draft with this much of its words said already is not among them while a fresher one is
   answer_chars: 120
   happened: "WHAT HAS HAPPENED: {happened}"
   left_out: "They leave out something you were told to have them say: {left}."
+  asks_after: '(?<![iu] )(?<!we )(?<!they )(?<!he )\b(?:is|are|was|were)n?.?t? there\b|\bany\b[^.!?]*\b(?:here|near|nearby|around|about|close|close by)\b|\bdo you (?:see|know of|hear|smell)\b|\bcan you (?:see|hear|smell)\b(?! me\b)|\bcan you show\b(?! (?:me |us )?how\b)|^\W*show me\b(?! how\b)|\bwhere (?:is|are|can|could|do|would)\b'
+  not_known: "What you ask after, when KNOW does not hold it, they have not seen and do not know of, and they say so. What is theirs to say, of themselves and their own people, they say as themselves."
+  asks_fact: '\bhow (?:much|many|far|long|big|deep)\b|\b(?:do|does|did|must|should) (?:we|i|they|it|the \w+) (?:have|need|get)\b|\bwhat (?:do|does|did|would|will) [^.!?]*\b(?:cost|pay|get|go for|sell for)\b'
+  not_sure: "What you ask, when KNOW does not hold it, they do not know, and they say so. What is theirs to say, of themselves and their own people, they say as themselves."
+  sum: '\b(?P<n>(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|(?:a )?hundred|(?:a )?thousand|(?:a )?dozen|\d+)(?: and |[ -])?)+) ?(?P<coin>(?:coppers|silvers|golds|crowns|coins|pence|pennies|shillings)\b|(?:copper|silver|gold)\b(?! (?!(?:coins|pieces|this|is|was|has|does|his|its|as|less|plus|us|buys|gets|pays|covers|goes|comes|costs|keeps|makes|takes|always|perhaps|sometimes|towards|besides|unless|minus)\b)\w+s\b)(?! (?:ring|tooth|button|pot|kettle|chain|cup|knife|pin|clasp|buckle)\b))'
+  thinks: '^\W*i (?:just |quietly |silently |only |start to |begin to )*(?:wonder|think|suspect|believe|guess|doubt|reckon|stare|look|glance|watch|notice|consider)\b'
+  line_chars: 200
+  wrong_sum: "'{sum}' is a sum that nobody has told them. They name no sum but one that KNOW holds."
+  points_back: '\b(?:i|we) (?:asked|told|said to|promised) (?:you|her|him)\b|\b(?:you|she|he) (?:said|told me|promised)\b|\b(?:asked|told) you\b|\bdo you remember\b|\bremember (?:when|what|that|how)\b|\b(?:like|what|as) i said\b|\b(?:said|asked|told) (?:you )?(?:earlier|before)\b|\bchanged my mind\b'
+  said_before: "You have said to them, before this: {lines}."
+  keeps_lines: 12                         # (f1145) how many lines said to them by one character they keep, and how many of those they are told of when one points back
+  tells_lines: 6
+  still: 2                                # (f1156) and for how many lines after it is spoken of still
   echoed: "What they say gives your own words back to you. They answer in words of their own."
   again: "Write it again, whole."
   words: "words only; nothing is done or told beside them"
@@ -552,7 +616,12 @@ unasked:
     floor: "They are not fighting in it. They speak, and they catch a blow that would kill you: they strike no one, and they lead no one away."
     fights: "They are fighting in it themselves, beside you."
     waits: "They have it held, and cannot strike it while you stand so close. They strike it once you tell them that you are clear, and not before."
-    strikes: "You are clear of it, and they have your word for that. They strike it now, and what they say goes with the blow."
+    waits_all: "They have it held, and cannot strike it while anybody stands so close: you do, and you are not the only one. They strike it once all of you are clear, and not before."      # (f1107)
+    waits_other: "They have it held, and cannot strike it while somebody stands so close. You are clear of it, and somebody else is not."
+    near: "They are fighting the {foe} themselves, and do not have it held yet. They strike it once you are out of their way, and not before."      # (f1158)
+    heard: "You have got clear of the {foe}, and have told them so. Somebody else still stands too close, and they hold it until that one is clear too."
+    clears: "You have got out of their way, and have told them so. The {foe} is theirs now, and theirs alone: you have nothing more to do but keep back."      # (f1158) before they have it held
+    strikes: "You have got clear of the {foe}, and have told them so. They strike it themselves now, and what they say goes with their own blow. You have nothing more to do but keep back."
   shapes: [words_act_words, words_act_words, act_words, words_act]
   bare: [act_words, words_act]                                                  # of an answer with nothing of theirs to tell: they say one thing
   moods: [danger, grave]                                                        # a fight or worse; a loss

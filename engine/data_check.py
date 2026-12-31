@@ -615,15 +615,7 @@ def check() -> list[str]:
         if not ok:
             bad.append(msg)
 
-    # (c125) A heard remark or its absence must have viewer-safe wording on the trial camp route.
     arc_rules = _load("data/rules/arcs.yaml")
-    camp_words = arc_rules["camp_approach"].get("observation")
-    for name in ("voice", "unclear_words", "distant_words", "close", "distant", "watching", "asleep", "awake",
-                 "wary", "alarm", "withdraw"):
-        line = camp_words.get(name) if isinstance(camp_words, dict) else None
-        need(isinstance(line, str) and line.strip() and not DASHED.search(line),
-             f"arcs.yaml camp_approach.observation.{name}: needs a line of story text")
-
     # (c202) Each site can expose a public landmark without revealing its private clue.
     for template in [arc_rules["template_defaults"], *_load("data/world/arcs.yaml")]:
         landmark = template.get("site_landmark", arc_rules["template_defaults"].get("site_landmark"))
@@ -632,12 +624,16 @@ def check() -> list[str]:
 
     # (c111) A rejected hunting passage must always have a renderable account of the encounter.
     from string import Formatter
-    from engine import observation_answers
-    bad.extend(observation_answers.problems(_load("data/rules/voice.yaml").get("observation_answers")))
     creature_rules = _load("data/rules/creatures.yaml")
     owned_in = creature_rules.get("owned_in")
     need(isinstance(owned_in, list) and bool(owned_in) and set(owned_in) <= set(_load("data/world/world.yaml")["biomes"]),
          "creatures.yaml owned_in: a list of biomes from world.yaml (f1063)")
+    for key in ("signs", "signs_said", "signs_on"):
+        signs = creature_rules.get(key)
+        need(isinstance(signs, list) and bool(signs) and all(isinstance(x, str) and x.strip() and x == x.lower() for x in signs), f"creatures.yaml {key}: words in small letters (f1114)")
+    feet = creature_rules.get("signs_feet")
+    need(isinstance(feet, dict) and bool(feet) and all(isinstance(of, list) and of and all(isinstance(x, str) and x == x.lower() for x in of) for of in feet.values()),
+         "creatures.yaml signs_feet: for each foot, words of the names of what has it (f1121)")
     observation = creature_rules.get("observation", {})
     for key in ("tracks", "lost_tracks", "lost_one", "lost_many", "close", "distant", "asleep_one", "asleep_many", "awake_one", "awake_many"):
         template = observation.get(key) if isinstance(observation, dict) else None
@@ -875,7 +871,6 @@ def check() -> list[str]:
     for r_ in _load("data/rules/threads.yaml").get("never_roles") or ():                   # (f542's review) one list of trades never cast
         need(r_ in set(_sit.S.get("never_roles") or ()), f"situations.yaml never_roles: lacks '{r_}', which the engine's own situations never cast")
     RD_ = _load("data/rules/road.yaml")                                                       # (f427) what stops the walk, and who is there
-    need(RD_.get("journey_clock") in ("off", "count", "retry"), "road.yaml journey_clock: off, count or retry")
     need(isinstance(RD_.get("condition_needs"), bool), "road.yaml condition_needs: expected true or false")
     need(isinstance(RD_.get("condition_default_check"), bool), "road.yaml condition_default_check: expected true or false")
     from engine import checks as _road_checks, ruling as _road_ruling
@@ -1233,10 +1228,15 @@ def check() -> list[str]:
     need(isinstance(fk, int) and not isinstance(fk, bool) and fk > 0, "combat.yaml facts_keep: needs a whole number above 0")
     mz = _load("data/rules/combat.yaml")                               # (f828) the key for a move that names its zone, and its words
     need(isinstance(mz.get("move_names_zone"), bool), "combat.yaml move_names_zone: true or false")
-    need(mz.get("position_passage") in ("off", "count", "retry"), "combat.yaml position_passage: off, count or retry")
     mw = mz.get("move_ways")
     need(isinstance(mw, dict) and set(mw) == {"step", "hard"} and all(isinstance(v, str) and v.strip() for v in mw.values()),
          "combat.yaml move_ways: the words for a step and for hard going (engine/ways.py Way.by)")
+    worded = lambda k: isinstance(mz.get(k), list) and mz[k] and all(isinstance(w, str) and w for w in mz[k])
+    need(all(worded(k) for k in ("fallen", "beast_words", "beast_parts", "man_words")), "combat.yaml fallen, beast_words, beast_parts and man_words: lists of words")      # (f1159, f1160)
+    need(all(isinstance(mz.get(k), str) and mz[k] for k in ("falls", "how_i_am", "how_i_act", "at_it", "not_clear", "calls_foe", "fells_you")), "combat.yaml falls, how_i_am, how_i_act, at_it, not_clear, calls_foe and fells_you: their words")
+    sf = mz.get("said_in_a_fight")                                     # (f1130, f1142)
+    need(isinstance(sf, dict) and set(sf) == {"before", "clear", "clear_so", "after", "asks", "asks_not", "blows", "goes_on", "unsure", "hand", "tells"} and all(isinstance(v, list) and v and all(isinstance(w, str) and w.strip() and w == w.lower() for w in v) for v in sf.values()),
+         "combat.yaml said_in_a_fight: before, clear, clear_so, after, asks, asks_not, blows, goes_on, unsure, hand and tells, each a list of words in lower case")
     need("zone_not_near" in (_load("data/rules/told.yaml") or {}), "told.yaml zone_not_near: the words for a place not within a move")
     need({"sale_not_buyer", "sale_not_here", "sale_no_such", "sale_unlike", "sale_who", "sale_short", "sale_declined"} <= set(_load("data/rules/told.yaml") or {}),
          "told.yaml: the words for a sale refused (sale_not_buyer, sale_not_here, sale_no_such, sale_unlike, sale_short), asked (sale_who) and declined (sale_declined)")
@@ -1282,6 +1282,8 @@ def check() -> list[str]:
     bad += deal_problems()                                             # (f878) the deal card's words
     bad += verdicts_problems()                                         # (f1032) the judging-sentence banks and patterns
     bad += voiced_problems()                                           # (f1033) the townspeople's passages
+    from engine import company as _company
+    bad += _company.problems(_load("data/rules/company.yaml") or {})   # (f1092) the words of keeping somebody company
     bad += noticing_problems()                                         # (f1056) what a watcher notices in a fight
     from engine import inventory as _inventory
     bad += _inventory.word_problems()                                  # (f845) the gift words and the parting words
@@ -1446,6 +1448,10 @@ def authored_problems(N: dict | None = None) -> list[str]:
         out.append(f"{at}: role '{N.get('role')}' is not a role of roles.yaml")
     if N.get("people") not in peoples:
         out.append(f"{at}: people '{N.get('people')}' is not a people of peoples.yaml")
+    of = N.get("people_of") or {}
+    if not isinstance(of, dict) or any(not isinstance(p, dict) or p.get("is") not in ("she", "he") or not p.get("called") or any(not isinstance(w, str) or w != w.lower() or not w.isalpha() for w in p["called"])
+                                       for p in of.values()):
+        out.append(f"{at}: people_of: each needs `is`, she or he, and the lowercase words it is `called` by")
     if N.get("gender") not in GENDER:
         out.append(f"{at}: gender '{N.get('gender')}' is not one of {sorted(GENDER)}")
     if N.get("tier") not in tiers:
@@ -1462,6 +1468,8 @@ def authored_problems(N: dict | None = None) -> list[str]:
     if not all(isinstance(x, list) and x and all(isinstance(s, str) and s.strip() for s in x) for x in lines):
         out.append(f"{at} knows: a row's `asked` is a list of lines that ask for it, each in words")   # (f861)
     out += [f"{at} knows {r_.get('id')}: `says` is their own words for it" for r_ in held if "says" in r_ and not (isinstance(r_["says"], str) and r_["says"].strip())]
+    out += [f"{at} knows {r_.get('id')}: `shown` is the words that show it was told, of a row that is asked for" for r_ in held
+            if "shown" in r_ and not (r_.get("asked") and unasked.shows(r_["shown"]))]   # (f1094)
     out += [f"{at} knows {r_.get('id')}: `brings` is yes, and needs its `asked`" for r_ in held if "brings" in r_ and not (r_["brings"] is True and r_.get("asked"))]   # (f1055)
     if len({str(r_.get("id")) for r_ in held}) < len(held):
         out.append(f"{at} knows: each row's id is its own")
@@ -1527,7 +1535,7 @@ def day_problems(MT: dict | None = None) -> list[str]:
     out = _held("mentor.yaml ", mentor.problems, MT)
     meets = [] if out else [r for r in MT["day"] if (r.get("when") or {}).get("event") == "approach"]
     return out + [f"mentor.yaml day {r['id']}: needs her name in a line, for when no call gives it" for r in meets
-                  if not says_name(" ".join(t["line"] for t in r.get("tells") or ()), MT["name"])]
+                  if not says_name(" ".join(t.get("line", "") for t in r.get("tells") or ()), MT["name"])]
 
 
 STANDS = {**dict.fromkeys(("new", "met", "board", "hunt", "harvest", "done", "last_day", "without"), set()), "since": {"when"}, "looks": {"people_a"}, "armed": {"weapon_a"}}      # (f1055) each, and its slots

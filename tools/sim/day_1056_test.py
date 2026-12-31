@@ -8,7 +8,7 @@ present like any other. Held, through whole inputs, her words the table's own (t
    a thing due from a step on the map is said at that step;
 2. the day by typed lines: the approach, the signing, the taking (she goes along, the draught in hand), the wood, the pack found, that
    she stands by, a killing blow caught, again, no running, no talking, the pack dead by the character alone, the hides, the troll, her
-   draught, the word, the troll dead, the fire, the guild house shut, paid the next morning with the keepsake their fight earned, and the
+   draught, the word, the troll dead, the guild house shut, paid the next morning with the keepsake their fight earned, and the
    visits after; each row is said once, nothing is handed over twice, and she is one person in one place all day;
 3 to 9. the same by the pane, in another order, by two characters, from an older save and without her: day_more_1056_test.py;
 10. what she keeps of the day is written on her record when it happened, of the character by id.
@@ -106,7 +106,7 @@ check("...the draught is handed over by the game's own word, and then her words 
 check("...the posting is off the board, and nothing of hers is in the party", not ws.player.mentor.get("posting") and not ws.player.party)
 got = line(ws, "I head to the Greywood.", kind="move", destination=WOOD); COUNT.append(here(ws))
 check("...in the wood she tells how wolves are looked for, and asks what they will buy", ws.player.location == WOOD and lines_of(row("arrive")) in by_her(got), got)
-check("...she stands there with them, seen at her carving", hers(ws).location == WOOD and "kindling" in next(n.activity for n in ws.present if n.id == HER),
+check("...she stands there with them, seen at her carving", hers(ws).location == WOOD and "bit of wood" in next(n.activity for n in ws.present if n.id == HER),
       [(n.id, n.activity) for n in ws.present])
 with ws.operation("test", ""):
     her = next(n for n in ws.present if n.id == HER)
@@ -144,9 +144,8 @@ got = skin(ws); COUNT.append(here(ws))
 f = ws.combat.fight
 check("...the hides off, the troll comes, and she is a fighter of it", f.mentor_troll and f.mentor_ally.id == HER and f.floor_holder == HER and f.no_rewards
       and "You are still wiping the knife when" in words(got, "narrate") and lines_of(row("troll")) in by_her(got), got)
-rnd = f.round
-check("...there is no way out of it", ground_words.say("no_flight") in words(fought(ws, "I run.", kind="flee"), "note") and ws.combat.fight.round == rnd)
-got = fought(ws, "I set my guard.", kind="defend")
+got = fought(ws, "I run.", kind="flee")
+check("...to run from it is to get clear, as they were told to (f1182)", ground_words.say("no_flight") not in words(got, "note") and ws.combat.fight.mentor_troll, got)
 check("...its blow lands on her, her draught rolls over to them, and she asks for it", ws.player.mentor["given"] == ["draught", "hers"] and draughts(ws) == 2
       and "has rolled over to you" in words(got, "note") and lines_of(row("hurt")) in by_her(got), (ws.player.mentor["given"], draughts(ws), got))
 fought(ws, "I give Maren the healing draught.", kind="item", item="healing draught", buff_for=HER)
@@ -155,12 +154,10 @@ got = fought(ws, "I set my guard.", kind="defend")
 check("...she has the troll held, and waits to be told that they are clear", ws.combat.fight.waits_on_word and lines_of(row("held")) in by_her(got), got)
 got = fought(ws, "I'm clear! Do it!", kind="talk", target="", approach="")
 check("...what they then say to nobody by name is said to her", ws.last_spoken == HER, got)
-put(ws, lambda f: setattr(f, "mentor_word", True))
-got = fought(ws, "I set my guard.", kind="defend")
-check("...told so, she kills it", ws.combat is None and ws.player.mentor["troll_done"], got)
+check("...told so, she kills it, in the same breath (f1186)", ws.combat is None and ws.player.mentor["troll_done"], got)
 check("...and thanks them for the draught", ws.player.mentor["gave_draught"] and lines_of(row("trolldead", gave_draught=True)) in by_her(got), by_her(got))
 got = line(ws, "I rest here for an hour.", kind="wait", wait_minutes=60); COUNT.append(here(ws))
-check("...an hour by the fire, and she tells whose the sword was", lines_of(row("fire", event="rested")) in by_her(got), got)
+check("...an hour of rest there, and nothing of hers waits for it (f1094)", by_her(got) == "", got)
 line(ws, "I rest here until evening.", kind="wait", wait_minutes=(600 - ws.minutes) % DAY or 60)
 got = line(ws, "I walk back to the guild house in Parth.", kind="move", destination=HALL); COUNT.append(here(ws))
 check("...the guild house after the clerk has gone home: she says when they are paid, and asks what to tell her brother",

@@ -297,7 +297,7 @@ check("...in the troll's fight, hurt: she is in it as she was, and holds the flo
       (f.floor_holder, hers(ws).location))
 got = fought(ws, "I set my guard.", kind="defend")
 check("...she has the troll held, and her draught does not roll over to them again", ws.combat.fight.waits_on_word and draughts(ws) == had, (draughts(ws), had, got))
-put(ws, lambda f: setattr(f, "mentor_word", True))
+put(ws, lambda f: setattr(f, "mentor_clear", [p.id for p in f.player_fighters()]))
 fought(ws, "I set my guard.", kind="defend")
 check("...and at the word she ends it", ws.combat is None and ws.player.mentor["troll_done"] is True, ws.player.mentor)
 before(g, found=True, troll_done=True, troll=False)

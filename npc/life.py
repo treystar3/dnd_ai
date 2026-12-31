@@ -421,7 +421,7 @@ def _brief(npc, store, world, convo, player_text, rng, who, decision=None):
 
 
 def _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun, promised=False, exemplars="",
-             face="", plain=False, question=None, waits=False):
+             face="", plain=False, question=None, waits="", did=""):
     """(f487) A townsperson's request for one reply, whichever contract it goes under: the lore for the line, how they talk, what they
     sell, the request itself; promised (f493): what was said may promise them something, so the reply asks what; question (f1055): theirs
     and still open, so it asks what the line answers; waits (f1057): they wait on a word, so it asks whether the line is it. Returns
@@ -443,6 +443,7 @@ def _request(npc, store, world, catalog, convo, player_text, extra, truth_text, 
             plain=plain,                                                                      # (f1033)
             question=question,                                                                # (f1055)
             waits=waits,                                                                      # (f1057)
+            did=did,                                                                          # (f1185)
         )
     return prompt, b.picked, b.recent
 
@@ -458,7 +459,7 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
                   extra: list[str] = (), truth_text: str = "", known=frozenset(), stance: str = "", rng: random.Random | None = None,
                   worn: list[str] = (), house=(), wares: list[str] | None = None, *, who: str, pronoun: str = "", given_also: list[str] = (),
                   exemplars: str = "", noted: bool = False, said: str | None = None, perceived=None, face: str = "", voice=None,
-                  beside: tuple[str, ...] = (), **_):
+                  beside: tuple[str, ...] = (), did: str = "", **_):
     """(f850) The request one reply is asked by, built and not asked (converse asks it): the system prompt, the typed request, the
     contract and the checks' context. voice (f1033): the words are to be written as a passage after, so the reply also says what kind
     of line it answers (npc/voiced.py). beside (f1057): what they do in the fight they are at. The rest of what converse takes (a decision,
@@ -471,10 +472,11 @@ def reply_request(npc: NPC, store: CampaignStore, world: World, catalog: TraitCa
     promised = brief.promised(player_text) and aloud                   # (f493) only when the line may make one
     npc = perceived or npc
     question = unasked.open_to(regard.of(npc, who), store.meta.minutes) if aloud else {}      # (f1055) theirs, still open to the one who speaks
-    waits = aloud and beside[:1] == ("waits",)                                                # (f1057) on a word, and this line may be it
+    waits = next((b for b in beside[:1] if aloud and b in ("waits", "waits_all", "near")), "")                                          # (f1057) on a word, and this line may be it
     prompt, facts, recent = _request(npc, store, world, catalog, convo, player_text, extra, truth_text, stance, rng, worn, wares, who, pronoun,
-                                     promised, exemplars, face=face, plain=voice is not None, question=question, waits=waits)
-    context = {"known": known, "recent": recent, "last": npc.said[-1] if npc.said else "",      # (f349) last: no opener twice running
+                                     promised, exemplars, face=face, plain=voice is not None, question=question, waits=waits, did=did)
+    context = {"known": known, "recent": [] if beside else recent,       # (f1093) in a fight the same warning may be given twice
+               "last": npc.said[-1] if npc.said else "",                 # (f349) no opener twice running
                "given_also": list(given_also),              # (f486) the town's list, for the checks, given or not
                "kit": voices.kit_of(npc.speech), "house": set(house), "worn": list(worn),      # (f350) their kit; how everyone here talks; the worn words
                "uncontracted_ok": _plain_ok(npc)}                                                                   # (f714)
@@ -538,6 +540,8 @@ def converse(
     face: str = "",
     voice=None,
     beside: tuple[str, ...] = (),
+    did: str = "",
+    clear: bool | None = None,
 ) -> tuple[NPCReply, list[str]]:
     """One conversation turn. Returns the reply and the ids of facts the player learned. truth_text is this person's view of the moment
     from the truth layer (engine/truth.py, f313): who is here, what the town has, the board, happenings, news; known is the words of the
@@ -553,7 +557,7 @@ def converse(
         return speak(npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who, pronoun,
                      given_also, exemplars, decision, story, fair, promised, said, perceived, face)
     req = reply_request(perceived or npc, store, world, catalog, convo, player_text, extra, truth_text, known, stance, rng, worn, house, wares, who=who,
-                        pronoun=pronoun, given_also=given_also, exemplars=exemplars, noted=noted, said=said, face=face, voice=voice, beside=beside)
+                        pronoun=pronoun, given_also=given_also, exemplars=exemplars, noted=noted, said=said, face=face, voice=voice, beside=beside, did=did)
     def draft(reason):
         return draft_reply(req, reason)
 
@@ -562,6 +566,8 @@ def converse(
     if reply.they_are_clear:                                # (f1057) the word they wait on in a fight is said, never asked
         from npc import unasked
         reply.they_are_clear = not unasked.all_questions(player_text if said is None else said)
+    if clear is not None and beside[:1] and beside[0] in ("waits", "waits_all"):      # (f1186) the fight's own reading of the line, before words are found for it
+        reply.they_are_clear = clear
     if voice is not None:                                   # (f1033) decided; the words written before anything reads them
         from npc import voiced
         if voice.own:                                       # (f1055) a fact of the world is theirs to answer from as well
@@ -581,8 +587,14 @@ def converse(
 
     step, seen = apply_answer(npc, store, reply.answers(who)[0], who, player_text, reply.intent, reply.told_own_name, reply.speech, said, face=face,
                               earlier=[words for h, words in convo if h == "Stranger"])
-    if voice and reply.passage:                             # (f1055) what they bring up, or have their own words for, they tell once
-        seen.told = list(dict.fromkeys([*seen.told, *(i for i in reply.reveals if i in voice.says or i == voice.brings[0])]))
+    now_told = told_in(voice, reply)
+    from engine.convo import is_question
+    from npc import authored, voiced
+    seen.told = list(dict.fromkeys([*seen.told, *now_told]))
+    asks = is_question(authored.uncalled(player_text, npc.name))      # (f1166) what they asked for, and neither what was told beside it nor what a word that asks nothing brought out
+    seen.drew = list(dict.fromkeys([*seen.drew, *(i for i in now_told if asks and (i in voice.asked or i in reply.reveals and i != voice.brings[0]))]))      # (f1123) not what they brought up
+    if authored.written_as(npc.id)[0] and (aloud := voiced.aloud(player_text if said is None else said, player_text, npc.name)):      # (f1145) to be spoken of again, later that day
+        seen.lines = [*seen.lines, aloud][-int(voiced.V["unasked"]["keeps_lines"]):]
     store.save_npc(npc)
 
     console.debug(
@@ -696,7 +708,7 @@ def apply_answer(npc: NPC, store: CampaignStore, ans, who: str, words: str, inte
         regard.own(npc, who).name_known = True
     heard = words if said is None else said                 # (f825) a claim is the player's only in the words said aloud
     claimed = (ans.learned_name or "").strip()
-    if claimed and claimed.lower() in (heard or "").lower():
+    if len(claimed) > 1 and re.search(rf"(?<!\w){re.escape(claimed.lower())}(?!\w)", (heard or "").lower()):      # (f1166) a letter of a guessing game is no name
         seen.knows_as, seen.knows_as_source = claimed, "self"
         from engine import memory                            # (f482) what they were told, by whom: a claim, never a fact
         memory.keep(npc, f"{{them}} told me their name is {claimed}.", day=clock.day(store.meta.minutes), turn=store.meta.turn, kind="told",
@@ -721,6 +733,20 @@ def apply_answer(npc: NPC, store: CampaignStore, ans, who: str, words: str, inte
     if (question := unasked.open_to(seen, store.meta.minutes)) and (kept := unasked.answered(ans.they_answered, heard, *earlier)):
         seen.answers, seen.asked = {**seen.answers, question["id"]: {"words": kept, "minute": store.meta.minutes}}, {}
     return step, seen
+
+
+def told_in(voice, reply) -> list[str]:
+    """(f1094) What they know of their own that a reply told, by id: what its words hold, whoever picked it. (f1104) What they have words of their
+    own for, or brought up, is told when it is those words that were said."""
+    from npc import unasked
+    if not voice:
+        return []
+    aloud, brought = unasked.spoken(reply.speech), dict([voice.brings])
+    own = [i for i in reply.reveals if reply.passage and i not in voice.marks and (i in voice.says or i in brought)]
+    knew = dict(voice.know)                                  # (f1133) said in words of their own, it is told by what it is
+    answers = [voice.marks[i] for i in reply.reveals if i in voice.marks]      # (f1155) the same words tell two things: it is the one they answered with
+    shared = lambda ways: any(unasked.holds_it(aloud, {*ways} & {*mine}) for mine in answers)
+    return [*(i for i in own if any(unasked.told_so(aloud, x) for x in (voice.says.get(i), brought.get(i), knew.get(i)) if x)), *(i for i, ways in voice.marks.items() if unasked.holds_it(aloud, ways) and (i in reply.reveals or not shared(ways) or unasked.holds_it(aloud, {*ways}.difference(*answers))))]
 
 
 def converse_many(npc: NPC, store: CampaignStore, world: World, catalog: TraitCatalog, convo: list[tuple[str, str]], speakers: list,

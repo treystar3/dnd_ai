@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, ".")
 import simlib
-from engine import combat, encounters, observation_answers
+from engine import combat, encounters
 
 stub = simlib.Stub("ranger", 61)
 simlib.install(stub)
@@ -67,8 +67,7 @@ with closing(simlib.campaign("encounter_history_c172", cls="ranger", seed=61, mi
           play(scene, "Again.", approach, another, True), (0, [False, True], 0))
     check("the unavailable approach asks for clarification", bool(scene.pending_clarify), True)
 
-with closing(simlib.campaign("observed_history_c172", cls="ranger", seed=135, minutes=60, location="greywood")) as game, \
-        patch.dict(observation_answers.voice_rules.V["observation_answers"], mode="engine"):
+with closing(simlib.campaign("observed_history_c172", cls="ranger", seed=135, minutes=60, location="greywood")) as game:
     scene = game.scene
     scene.opening()
     sight(scene, "deer")
@@ -78,7 +77,7 @@ with closing(simlib.campaign("observed_history_c172", cls="ranger", seed=135, mi
     check("stationary watch", play(scene, words, watch)[0], 5)
     scene = game.reopen()
     for line in ("Do that again.", "Once more."):
-        check("verified stationary repeat " + line, play(scene, line, watch, another, True), (5, [False, True], 0))
+        check("verified stationary repeat " + line, play(scene, line, watch, another, True), (5, [False, True], 1))
     question = "Are they awake?"
     glance = dict(look, action_source=question, method="observe_from_here", questions=[
         dict(source=question, subject="they", referent="quarry", property="rest", sense="sight", time="current")])

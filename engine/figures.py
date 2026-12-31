@@ -21,6 +21,22 @@ def times(n: int) -> str:
     return {1: "once", 2: "twice"}.get(n) or f"{in_words(n)} times"
 
 
+TEENS = {"thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19}
+
+
+def amount(words: str) -> int:
+    """(f1148) The number that words or figures come to: "a hundred and fifty", "7", "two thousand five hundred", "two dozen"."""
+    whole, part = 0, 0
+    for w in re.findall(r"[a-z]+|\d+", words.lower()):
+        if w in ("hundred", "dozen"):
+            part = max(part, 1) * (100 if w == "hundred" else 12)
+        elif w == "thousand":
+            whole, part = whole + max(part, 1) * 1000, 0
+        else:
+            part += int(w) if w.isdigit() else {**WORD_NUM, **TEENS}.get(w, 0)
+    return whole + part
+
+
 def ago(days: int) -> str:
     return {0: "today", 1: "yesterday"}.get(days) or f"{in_words(days)} days ago"
 

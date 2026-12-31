@@ -208,7 +208,8 @@ class BanterActions:
         if self.combat or self.player.delve or mentor.tutorial_on(self.player) or self.player.party_mode != "with":
             return []
         state = self.player_of(self.acting)
-        return [m for m in state.party if m.get("permanent") and rules.stationed_here(state, m.get("station"))]
+        return [m for m in state.party if m.get("permanent") and rules.stationed_here(state, m.get("station"))
+                and f"hire:{m['id']}" not in state.hushed]             # (f1108) asked for quiet
 
     def banter_tick(self) -> None:
         """After every action: a fight just ended, a rest just finished, or the party has arrived somewhere new."""

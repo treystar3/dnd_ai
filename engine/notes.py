@@ -110,9 +110,9 @@ def hunt_here(ws, who: str, at: At) -> dict | None:
     me = _record(ws, who)
     if me is None:
         return None
-    q = next((x for x in me.quests if x.get("kind") in ("hunt", "bounty") and x.get("place") == me.location
-              and x.get("progress", 0) < x.get("count", 1) and x.get("creature") in ws.world.bestiary), None)
-    return {"quarry": quarry_word(ws.world, q["creature"])} if q else None
+    from engine import encounters
+    quarry = encounters.hunted_here(ws.world, me)
+    return {"quarry": quarry_word(ws.world, quarry)} if quarry else None
 
 
 def foe_word(world, fight) -> str:

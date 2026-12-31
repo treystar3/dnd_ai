@@ -102,6 +102,27 @@ tells:
   gather: "You ask their help with a need of yours: to bring you {count} {what}."
   deliver: "You ask their help with a need of yours: to carry {item} to {to}."
 
+# (f1162) What the character has lately done in front of somebody with a voice of their own, in the words it was typed in: a name written in the dirt is
+# read by whoever is asked to read it. Only a deed the game took as done, with that person there when it was, and nothing hidden or only thought
+done_here:
+  last: 3                   # so many lines at most,
+  inputs: 8                 # out of so many before this one,
+  minutes: 90               # done no longer ago than this,
+  chars: 300                # and none longer than this
+  kinds: [other, use, drop, craft]
+  ends: [move, explore, delve, leave_dungeon, round, aftermath]      # what was done before one of these is left behind
+  hidden_checks: [stealth, deception]      # a line read as a try at not being seen
+  # words with which a line is hidden or only thought. When in doubt it is left out: she then knows only what is said to her, as before
+  unseen: [secretly, "in secret", secret, sneak, sneakily, "(?:i|we|to|and|then) hide", hiding, hidden, quietly, silently, "under my breath", "unseen", "unnoticed", conceal, stash, palm, pocket, slip, slyly, discreetly, steal, swipe, pinch,
+           "behind (?:her|his|their|{them}(?:'s)?) back", "back is turned", "back's turned", "(?:not|n't|nobody|no one|no-one|nobody's|no one's|isnt|arent) (?:is |are )?(?:looking|watching|about|around)", "(?:can't|cannot|cant|won't|wont|doesn't|doesnt|don't|dont) (?:see|notice|know)",
+           "(?:before|without|so) (?:she|he|they|her|him|them|anyone|anybody|{them}) (?:sees?|seeing|notices?|noticing|knows?|knowing|can)", "(?:look|looks|looking|turns?|turned) away", "out of (?:her|his|their) sight", whisper, mutter,
+           think, thinking, thought, wonder, remember, imagine, pretend, wish, hope, decide, curse, trust, pray, swear to, "in my head", "in my mind", "to myself"]
+  told: "What the one you are speaking with has lately done here, or tried to do, in front of you, in their own words, the last of it last: {lines}. You saw it, and nothing more of it than this."
+  voiced: "What you last did here, or tried to do, in front of them, in your own words: {lines}."
+  # (f1185) ...and the last of them, when nothing was said since, right before the line it leads to: "How does it look?" is asked of the hair just taken down
+  just_told: 'THEY HAVE JUST DONE THIS, OR TRIED TO, IN FRONT OF YOU: "{line}"'
+  just_voiced: 'You have just done this, or tried to, in front of them: "{line}"'
+
 # (f863) what someone answering a line in a fight, or beside one, is told of it and of what they do there (combat_scene standing_by)
 standing_by:
   round: "A fight is going on around you. It is in round {round}."
@@ -116,6 +137,9 @@ standing_by:
   floor: "You are not fighting in it. What the game has decided you do in the fight: you speak, and you catch a blow that would kill the one you are speaking with. You strike no one and lead no one away."
   fights: "You are fighting in it yourself, on their side."
   waits: "You have it held, and you cannot strike it while they stand so close. What the game has decided you do in the fight: you hold it, and you strike it once they tell you that they are clear. You do not strike before that."
+  waits_all: "You have it held, and you cannot strike it while they stand so close, and they are not the only one who does. What the game has decided you do in the fight: you hold it, and you strike it once every one of them is clear. You do not strike before that."
+  waits_other: "You have it held, and you cannot strike it while somebody stands so close. The one you are speaking with is clear of it, and somebody else is not. What the game has decided you do in the fight: you hold it, and you strike it once they are clear too. You do not strike before that."
+  near: "You are fighting it yourself, and you do not have it held yet. What the game has decided you do in the fight: you keep it off them, and you strike it once they are out of your way. You do not strike before that."      # (f1158)
 
 # (f1055) What someone standing by a fight may not say they will do in it, for what they do there is the game's to decide (the last lines above;
 # engine/reply.py oversteps). Words said aloud that do are sent back once, with `again`, and what is said then stands.
@@ -165,6 +189,9 @@ oversteps:
     floor: [strikes, leads]
     fights: [leads]
     waits: [leads]
+    waits_all: [leads]
+    waits_other: [leads]
+    near: [leads]
   again: 'What anyone does in the fight is the game''s to decide, and these words promise to act in it: "{words}". Say it without them.'
 
 # (f910) what someone about to speak with a character is told of what is still owed between them, and of what this turn did not do

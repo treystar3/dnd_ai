@@ -1,8 +1,7 @@
 """The live tools' command lines work from a clean process, for the beam and for a case (c210 step S6c).
 
 Each check runs a tool as a process of its own with none of the trial's switches in the environment, as the owner will: --prepare-only
-writes a prepared folder (the beam, a case, the variant with no default check, and with a switch left on by the caller); --live and the
-relief game check pass every check before the attach and stop at the attach, on an empty folder so nothing can attach or start.
+writes a prepared folder (the beam, a case, and the variant with no default check); --live and the relief game check pass every check before the attach and stop at the attach, on an empty folder so nothing can attach or start.
 (The other tests import the controlled fixture first, so none of them saw the order of imports a command line has.)
 
 Run: python tools/sim/road_rescue_live_cli_c210_test.py"""
@@ -89,10 +88,6 @@ def main():
     holds("case", case_manifest, True)
     plain, plain_manifest = prepare("prepare a case, no default check", "--inputs", CASE, "--no-default-check")
     holds("no default check", plain_manifest, True, default_check=False)
-    over, over_manifest = prepare("prepare a case with a switch left on by the caller", "--inputs", CASE, DND_PACK_OBSERVATION="1")
-    holds("switch left on", over_manifest, True)
-    check(bool(over_manifest.get("disabled_switches")) and over_manifest["disabled_switches"] == case_manifest.get("disabled_switches"),
-          "a switch left on by the caller is overridden: the same profile is prepared")
 
     for name, prepared in (("beam", beam), ("case", case)):
         stops_at_attach(f"--live, {name}", "road_rescue_live.py", "--live", "--prepared", str(prepared), "--card", CARD)

@@ -3,7 +3,7 @@ from engine import arcs, combat, encounters, features, ledger, quarry_evidence, 
 
 
 class HuntActions:
-    def keep_quarry(self, who, stage, creature, foes, destination="", *, followed=False):
+    def keep_quarry(self, who, stage, creature, foes, destination=""):
         me = self.player_of(who)
         for foe in foes:
             if not foe.story_id:
@@ -22,10 +22,8 @@ class HuntActions:
                 lead["ref"] = ref
         if destination:
             lead["destination"] = destination
-        row = ledger.add("found", of=who, place=me.location, ref=foes[0].story_id if foes else "", quarry_stage=stage,
-                         species=creature.name, count=len(foes))
-        if followed:
-            row["activity"] = "sighted_trail_makers"
+        ledger.add("found", of=who, place=me.location, ref=foes[0].story_id if foes else "", quarry_stage=stage,
+                   species=creature.name, count=len(foes))
         me.hunt = lead
         self._trail = lead if stage == "tracks" else None
         self.wildlife = (creature, foes) if stage == "sight" else None
@@ -70,9 +68,9 @@ class HuntActions:
     def quarry_group(self, lead):
         return self.world.bestiary[lead["creature"]], [combat.Fighter.model_validate(row) for row in lead["foes"]]
 
-    def sight_quarry(self, who, creature, foes, how, *, followed=False):
+    def sight_quarry(self, who, creature, foes, how):
         from scenes import combat_prompts
-        self.keep_quarry(who, "sight", creature, foes, followed=followed)
+        self.keep_quarry(who, "sight", creature, foes)
         names = ", ".join(combat.plain_name(e.name) for e in foes)
         hurt = ", ".join(f"{combat.who(e)}: {combat.condition(e)}" for e in foes if e.hp < e.max_hp)
         event = (f"{how} {names} in sight at a distance, not yet engaged."
@@ -80,11 +78,7 @@ class HuntActions:
         if self.buffering:
             self.narrate(event, self.last_text)
         else:
-            from engine import observation_answers
-            beat = observation_answers.for_step(self, "special")
-            tell = ((lambda: observation_answers.publish(self, beat)) if beat else
-                    (lambda: self.narrate_with(combat_prompts.START_SYSTEM, event)))
-            self.mark_passage("passage", tell,
+            self.mark_passage("passage", lambda: self.narrate_with(combat_prompts.START_SYSTEM, event),
                               self.line_standin if self.own_steps else self.stood_standin)
 
     def quarry_flight(self, who, fight):

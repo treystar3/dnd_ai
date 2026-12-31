@@ -40,7 +40,7 @@ _writes = 0
 _lock = threading.Lock()
 _beside_lock = threading.Lock()                # (f1220) the files beside it
 SHOWN_KINDS = {"narrate": "narration", "say": "speech", "npc_says": "speech", "dialogue": "speech", "note": "note", "wait": "wait",
-               "ledger": "ledger", "combat_numbers": "numbers", "inventory_observation": "inventory"}
+               "ledger": "ledger", "combat_numbers": "numbers"}
 FIRST_RESULT, FIRST_RESULT_BY = "first_result", "first_result_by"   # (f821) a harness row's fields: seconds to the first result, what it was
 PANE_DRAWN, PANE_HANDED = "pane_drawn", "pane_handed"                # (f821) the fight pane's state as the channel answered: drawn, or only handed
 RESULTS = ("note", "ledger", "combat_numbers", "combat_panel", "legendary_reveal", "combat_state")   # (f821) what can show a result
@@ -161,8 +161,6 @@ def end(rolled_back: bool = False, command: dict | None = None, failure: str = "
         rows[-1]["rewrites"] = t["rewrites"]
     if t.get("voiced"):
         rows[-1]["voiced"] = t["voiced"]                       # (f1033) how each townsperson's passage ended
-    if t.get("observations"):
-        rows[-1]["observations"] = t["observations"]
     if stood:
         rows[-1]["stood"] = stood                              # (f463) all, part or none of what the line asked was done (f644: by its operations)
     if stand_in:
@@ -281,11 +279,6 @@ def tap() -> None:
         if getattr(fn, "_turnlog", False):
             continue
         def wrapped(*a, _fn=fn, _name=name, _kind=kind, **k):
-            if _name == "inventory_observation":
-                visible = _fn(*a, **k)                         # (c190) A disconnected display still owes this private receipt.
-                if visible:
-                    shown(_kind, visible)
-                return visible
             if _kind in PROSE:
                 _prose_called()                                # (f821) empty words too, as the harness's first word counts them
             shown(_kind, _shown_text(_name, a, k))
@@ -315,8 +308,6 @@ def _shown_text(name: str, a: tuple, k: dict) -> str:
         return "\n".join(x for x in (before, f'{speaker}: "{speech}"', after) if x and x.strip())
     if name == "combat_numbers":
         return "\n".join(str(l) for l in (a[0] if a else k.get("lines", [])))
-    if name == "inventory_observation":
-        return a[1] if len(a) > 1 else k["terminal"]
     return str(a[0] if a else next(iter(k.values()), ""))
 
 

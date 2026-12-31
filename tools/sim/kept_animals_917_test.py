@@ -110,15 +110,5 @@ for cid, line in (("bandit", "You lose sight of them."), ("raven", "You lose sig
     got = encounter_prose.read(w, w.acting, ledger.this_turn()).summary()
     assert got == line, (cid, got)
 
-# the refusal on a stale attentive watch counts the step's own subjects, not the (gone) hunt
-from llm import observation_reading as orr
-choice = orr.WatchChoice(input_index=0, start=0, source="watch", duration_source="", duration_input=0, concealment_source="", until_rest=False, quarry=True)
-for subjects, person, line in ((("a",), False, "You lose sight of it."), (("a",), True, "You lose sight of them."), (("a", "b"), False, "You lose sight of them.")):
-    step = orr.AttentiveStep(kind="look", choice=choice, summary="watch", action_source="watch", method="observe_from_here")
-    step._place, step._subjects, step._person, step._trail, step._viewer = "nowhere", subjects, person, False, w.acting
-    shown.clear()
-    w.halted = False
-    w.run_step(0, [step], "I keep watching.")
-    assert any(line in str(x) for x in shown), (subjects, person, shown)
 g.close()
 print("ok   kept animals", file=sys.__stdout__)

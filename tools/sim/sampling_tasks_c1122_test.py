@@ -10,7 +10,7 @@ from llm import sampling
 expected = {
     "hire_chat", "exchange", "npc_conversation", "npc_voice", "npc_letter",
     "narrate", "dialogue_frame", "combat_narrate", "combat_opening", "moment",
-    "player_line", "pair_dynamic", "persona_details", "live_judge", "canon_check", "relief_check",
+    "player_line", "pair_dynamic", "persona_details", "live_judge", "canon_check", "relief_check", "npc_choose",
 }
 actual = set(config.SAMPLING)
 assert actual == expected, {"missing": sorted(expected - actual), "unexpected": sorted(actual - expected)}

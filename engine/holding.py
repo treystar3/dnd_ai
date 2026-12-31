@@ -14,7 +14,7 @@ from engine import actions, actor, inventory, items, objects, operation, refusal
 
 SMALL = frozenset(objects._STOP | {"leave"})
 DOWN_VERBS = ("put", "set", "lay")
-_SITE_TERMS = (frozenset(objects.O["marker_words"]["relations"]) | set(objects.O["name_joins"])
+_SITE_TERMS = (frozenset(objects.O["relation_words"]) | set(objects.O["name_joins"])
                | {"into", "onto", "inside", "outside", "underneath"}) - {"of", "from", "for", "to", "with", "without"}
 _AT_SITE = re.compile(r"\b(?:" + "|".join(re.escape(term) for term in sorted(_SITE_TERMS, key=len, reverse=True)) + r")\b", re.I)
 _EXCEPTION = re.compile(r"\b(?:except|but|not|without|keeping|other\s+than|apart\s+from|rather\s+than|instead\s+of)\b", re.I)
