@@ -82,16 +82,21 @@ def repair_noted(note: dict) -> None:
         rows[-1]["repairs"] = [*rows[-1]["repairs"], note]
 
 
-def _write(entry: dict) -> None:
+def beside(name: str, entry: dict) -> None:
+    """(f1219) A row in a file of its own beside the turn log: what was learned of an input after its own row was written."""
+    _write(entry, path().with_name(name))
+
+
+def _write(entry: dict, to: Path | None = None) -> None:
     global _writes
     try:
-        p = path()
+        p = to or path()
         p.parent.mkdir(parents=True, exist_ok=True)
         with _lock:
             with p.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(entry, ensure_ascii=False, default=str) + "\n")
             _writes += 1
-            if _writes % 50 == 1:
+            if to or _writes % 50 == 1:
                 _trim(p)
     except OSError:
         pass
@@ -145,8 +150,6 @@ def end(rolled_back: bool = False, command: dict | None = None, failure: str = "
         rows[-1]["voiced"] = t["voiced"]                       # (f1033) how each townsperson's passage ended
     if t.get("observations"):
         rows[-1]["observations"] = t["observations"]
-    if t.get("story_check"):
-        rows[-1]["story_check"] = t["story_check"]             # (f1197) what was told as done and not recorded (engine/story_count.py)
     if stood:
         rows[-1]["stood"] = stood                              # (f463) all, part or none of what the line asked was done (f644: by its operations)
     if stand_in:

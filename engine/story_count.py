@@ -1,15 +1,24 @@
 """(f1197) The story check in play: what an input showed the player, read against what the engine recorded in that input.
 
-`position` is called as an input opens and as it ends (scenes/world.py play). Opened, it notes what the acting character carried; ended, it puts the input's record together from what the engine already keeps (the ledger's rows, the operations'
-transfers, the pack, the fight, the place's fallen), reads each passage and each person's reply with llm/passage_checks.py story, and
-leaves the finds in the input's row of the turn log. It counts only: it asks no model, writes nothing to the save or the ledger, sends
-nothing back and shows the player nothing. A fault in it is carried."""
+`position` is called as an input opens and as it ends (scenes/world.py play). Opened, it notes what the acting character carried; ended,
+it puts the input's record together from what the engine already keeps (the ledger's rows, the operations' transfers, the pack, the fight,
+the place's fallen), has each passage and each person's reply read (engine/story_reader.py), and leaves the finds in
+logs/story_check.jsonl, beside the turn log. It counts only: it writes nothing to the save or the ledger, sends nothing back and shows the
+player nothing. A fault in it is carried.
+
+(f1219) The game's own model does the reading, on a background thread, once the player has the passage. The next input stops it, so it
+never takes the card from a turn: what was not read by then is counted as not read. Where no model of the game's is there to ask (a
+replay, a recording, a test's stand-in) nothing is read."""
 from __future__ import annotations
 
 import re
+import threading
+import time
 from collections import Counter
 
 from engine import actor, combat, crashlog, ledger, operation
+
+LOG = "story_check.jsonl"                                                # beside the turn log
 
 _COUNTED = re.compile(r"\s+x(\d+)$")
 _SAID = re.compile(r'(?m)^([^\n:"]{1,60}): (?=\S)')                     # how the turn log writes a person's words, quoted or not (engine/turnlog.py)
@@ -22,13 +31,68 @@ def position(ws, phase: str) -> None:
         return
     with crashlog.carried("story_count"):
         if phase == "before":
+            stop(ws.session)
             playing["story_before"] = opened(ws, ws.acting)
         elif before := playing.pop("story_before", None):
             before["fight"] = playing.pop("story_fight", None)
             before["line"] = next((str(r["text"]) for r in playing["rows"] if r.get("text") and not str(r["text"]).startswith("#")), "")      # (f1210)
             told = [s for s in playing["shown"] if s["kind"] in turnlog.PROSE]
-            if told:
-                playing["story_check"] = {"read": len(told), "finds": finds(told, record(ws, ws.acting, before))}
+            if told and reader().here():
+                begin(ws, told, record(ws, ws.acting, before))
+
+
+def reader():
+    from engine import story_reader
+    return story_reader
+
+
+def begin(ws, told: list[dict], rec: dict) -> None:
+    """(f1219) Read what this input told, on a thread of the session's own; `stop` ends it at the next input."""
+    from llm import backend
+    job = {"stop": threading.Event(), "row": {**turn_head(ws), "shown": len(told), "read": 0, "finds": []}}
+    began = time.perf_counter()
+    backend.reopen_session(_lane(ws.session))
+
+    def run() -> None:
+        from llm.errors import Cancelled, Failure
+        try:
+            with crashlog.carried("story_count.read", quiet=Failure), backend.lane("background", session=_lane(ws.session)):
+                for text, speaker in map(words_of, told):
+                    found = reader().read(text, rec, speaker, stopped=job["stop"].is_set)
+                    job["row"]["read"] += 1
+                    job["row"]["finds"] += found
+        except Cancelled:
+            pass
+        write(job["row"], round(time.perf_counter() - began, 2))
+
+    job["thread"] = threading.Thread(target=run, name="story check", daemon=True)
+    ws.session.story_reading = job
+    job["thread"].start()
+    ws.session.own(job["thread"])
+
+
+def stop(session) -> None:
+    """The player has moved on, or the campaign closes: the reading ends where it is, and its call with it."""
+    from llm import backend
+    job, session.story_reading = session.story_reading, None
+    if job and job["thread"].is_alive():
+        job["stop"].set()
+        backend.cancel_session(_lane(session))
+
+
+def _lane(session) -> str:
+    """Whose calls the worker holds the reading's to be: this campaign's readings and nothing else of its."""
+    return f"{getattr(session.store, 'root', '') or ''}:story"
+
+
+def turn_head(ws) -> dict:
+    from engine import turnlog
+    return {**turnlog._head(), "turn": ws.store.meta.turn}
+
+
+def write(row: dict, seconds: float) -> None:
+    from engine import turnlog
+    turnlog.beside(LOG, {**row, "seconds": seconds})
 
 
 def fight_ended(fight) -> None:
@@ -42,16 +106,13 @@ def opened(ws, who: str) -> dict:
     return {"pack": _pack(ws, who), "fight": None, "rows": len(ledger.this_turn()), "last": ledger.last()}
 
 
-def finds(told: list[dict], rec: dict) -> list[dict]:
-    from llm import passage_checks
-    out = []
-    for shown in told:
-        text, speaker = shown["text"], ""
-        if shown["kind"] == "speech" and (said := _SAID.search(text)):
-            words = text[said.end():]
-            text, speaker = text[:said.start()] + (words if '"' in words else f'"{words}"'), said[1]      # (f1217) a companion's line comes with no marks
-        out += passage_checks.story(text, rec, speaker=speaker)
-    return out
+def words_of(shown: dict) -> tuple[str, str]:
+    """A thing shown, as the reader takes it: the text, and who speaks ("" for the narrator)."""
+    text = shown["text"]
+    if shown["kind"] == "speech" and (said := _SAID.search(text)):
+        words = text[said.end():]
+        return text[:said.start()] + (words if '"' in words else f'"{words}"'), said[1]      # (f1217) a companion's line comes with no marks
+    return text, ""
 
 
 def record(ws, who: str, before: dict) -> dict:

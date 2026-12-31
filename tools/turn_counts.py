@@ -35,7 +35,7 @@ ENDINGS = {"retry_passed": "Retry passed", "stand_in": "Stand-in told", "rolled_
            "rewrite_shown": "Rewrite shown", "draft_kept": "Draft kept", "draft_kept_rewrite_failed": "Draft kept, rewrite failed", "not_joined": "Not joined"}
 STAND_IN_OF = {"narrate": "passage", "combat_narrate": "round", "combat_aftermath": "aftermath", "combat_opening": "opening"}   # (f820) a lost telling's task, and the operation kind a stand-in is told for it
 NOT_BUILT = ("The general results pass (docs/design/42 rows 4b and 4d) is not built. The lock or item outcome row counts its own narration rewrites. "
-             "What that pass would find is counted from the turn log, in a table of its own (told_as_done), and sent back by nothing. "
+             "What that pass would find is counted by the story check, in a table of its own (told_as_done), and sent back by nothing. "
              "These are the send-backs made today, counted per call: the call log names no check for a try, so a refused try is named by the "
              "words data gave as its reason, and the endings are read from the gateway's own record of the calls that gave up.")
 HARNESS_TASKS = ("player_line",)                        # (f820) the harness's own gateway tasks (tools/nightbot.py model_line writes the bot's next line): no turn's send-back, left out of the evidence
@@ -49,12 +49,12 @@ WINDOW = ("A turn's window begins where the one before it ended: what is logged 
 
 
 def told_as_done(rows: list[dict]) -> list[str]:
-    """(f1197) What the story check found in a run's turn log (engine/story_count.py), by kind and by what the engine held of it. Counted only."""
-    checked = [r["story_check"] for r in rows if r.get("story_check")]
-    if not checked:
+    """(f1197) What the story check found in a run (its own file beside the turn log, engine/story_count.py), by kind and by what the
+    engine held of it. Counted only."""
+    if not rows:
         return ["No turn here was read by the story check."]
-    n = Counter((f["kind"], f["verdict"]) for c in checked for f in c["finds"])
-    return [f"{sum(c['read'] for c in checked)} passages and replies read in {len(checked)} turns; {sum(bool(c['finds']) for c in checked)} turns with a find.", "",
+    n = Counter((f["kind"], f["verdict"]) for r in rows for f in r["finds"])
+    return [f"{sum(r['read'] for r in rows)} of {sum(r['shown'] for r in rows)} passages and replies read in {len(rows)} turns; {sum(bool(r['finds']) for r in rows)} turns with a find.", "",
             "| Told as done | The engine recorded otherwise | Nothing recorded |", "| --- | --- | --- |",
             *(f"| {kind} | {n[kind, 'contradicts']} | {n[kind, 'unbacked']} |" for kind in ("coin", "item", "count", "creature", "step"))]
 

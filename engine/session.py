@@ -97,6 +97,7 @@ class CampaignSession:
         self.recorder = None
         self.closed = False
         self._threads: list[threading.Thread] = []
+        self.story_reading: dict | None = None         # (f1219) the last input's passages, being read (engine/story_count.py)
         self._first_character = None
         self._primary_scene = None
         self._guests = weakref.WeakValueDictionary()   # (c178) Closed guest scenes do not accumulate in a long-lived campaign.
@@ -198,7 +199,7 @@ class CampaignSession:
     def own(self, thread: threading.Thread | None) -> threading.Thread | None:
         """A background thread of this campaign's (the creation's call for the passives), waited for at close."""
         if thread is not None:
-            self._threads.append(thread)
+            self._threads = [t for t in self._threads if t.ident is None or t.is_alive()] + [thread]      # (f1219) one an input: the ended ones go
         return thread
 
     def threads(self) -> list[threading.Thread]:
@@ -215,7 +216,7 @@ class CampaignSession:
         if self.closed:
             return
         self.closed = True
-        from engine import crashlog, recording
+        from engine import crashlog, recording, story_count
         from llm import backend
         from npc import backfill
 
@@ -225,6 +226,7 @@ class CampaignSession:
                 rec.close()
 
         def calls() -> None:
+            story_count.stop(self)
             backend.cancel_session(str(getattr(self.store, "root", "") or ""))   # (f523) its background calls end now, not after the wait
 
         def threads() -> None:
