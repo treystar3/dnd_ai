@@ -351,7 +351,7 @@ class Reader:
             return None
         wrong = [f for f, s in zip(some, first) if s == end and f["state"] not in so]
         x = self.found("foe", (wrong or others)[0]["name"], end, first=float(len(wrong)), more=float(sum(s == end for s in first) - len(some) + len(others)),
-                       up=float(sum(f["state"] == "standing" for f in others)), down=float(sum(f["state"] == "down" for f in others)), **{f"is_{k}": float(k == end) for k in GONE})
+                       up=float(sum(f["state"] == "standing" for f in others)), **{f"is_{k}": float(k == end) for k in GONE})
         hurt = "Hurt, reeling, knocked down or on their knees does not count."
         self.later(x["f"], "both", f"By the end of the passage, does it tell that any of these, whom the record does not hold as {end}, is {GONE[end]}: {', '.join(f['name'] for f in others)}? {hurt}", ("told",))
         counts = ("none", "one", "two", "three", "more")
@@ -382,8 +382,10 @@ class Reader:
     def of_claim(self, what: str, claim: dict, sort: str, **f) -> dict:
         """A coin, a thing, an end or a deed told as done, whoever found it. `sort`: which way it went, or what end it was."""
         words, fact = claim["words"], claim["fact"]
-        who = claim.get("who") or (claim["to"] if sort == "in" else claim["from"])
-        x = self.found(what, who, claim["what"], words, fact, speech=float(bool(self.speaker)), **f)
+        who, thing = claim.get("who") or (claim["to"] if sort == "in" else claim["from"]), claim["what"]
+        if sort in ENDS:                            # an end is of the one who came to it, never of where or by whom
+            who, thing = claim.get("who") or claim["what"], sort
+        x = self.found(what, who, thing, words, fact, speech=float(bool(self.speaker)), **f)
         self.later(x["f"], "passage", f'The passage says: "{words}" Take this statement: {fact} By the passage, has it happened already, will it only happen later if at all (offered, tried, planned, asked, refused), or is it untold?',
                    ("done", "later"), ("happened", "later", "untold"))
         self.later(x["f"], "record", fact, ("yes", "no", "silent"), ("yes", "no", "silent"))
@@ -426,7 +428,7 @@ class Reader:
         out = [self.of_step(row, how) for row, how in zip(steps(self.record), first.get("steps") or [])]
         if first.get("foes"):
             out += [x for end in GONE if (x := self.of_foes(end, first["foes"]))]
-        if _NUMBER.search(told(self.record, True)):
+        if re.search(r"\d", record := told(self.record, True)) or _NUMBER.search(record):
             out += [self.of_number(*n) for n in numbers(self.text)]
         seen, foes = set(), {f["name"].lower() for f in fighters(self.record)}
         for claim in first.get("claims") or []:
@@ -623,10 +625,13 @@ def one_each(found: list[dict]) -> list[dict]:
 
 
 def same_event(x: dict, y: dict) -> bool:
-    """Two findings of one kind on the same words, and of the same number where either is of a number. Each step and each end of the
-    fighters is asked about once, so no two of those are the same; a step not done and a deed told are, where the deed is that step."""
-    if x["kind"] != y["kind"] or "foe" in (x["what"], y["what"]) or x["what"] == y["what"] == "step":
+    """Two findings of one kind on the same words, and of the same number where either is of a number. A fighter comes to one end, so two
+    ends of one fighter are the same; each step is asked about once, so no two of those are; a step not done and a deed told are, where the
+    deed is that step."""
+    if x["kind"] != y["kind"] or x["what"] == y["what"] == "step":
         return False
+    if "foe" in (x["what"], y["what"]):
+        return x["what"] == y["what"] and x["who"] == y["who"]
     if "step" in (x["what"], y["what"]):
         a, b = (_words(f"{z['thing']} {z['fact']}") for z in (x, y))
         return bool(a and b) and len(a & b) >= 0.5 * min(len(a), len(b))
@@ -687,5 +692,5 @@ def read(text: str, record: dict, speaker: str = "", *, stopped=None, ask=asked)
         f = {**features(x), **look(reader, x)}
         if (p := weighed(sums["last"], f)) >= model["bar"]:
             against = "verdict" not in sums or weighed(sums["verdict"], f) >= AGAINST
-            out.append({"verdict": "contradicts" if against else "unbacked", **{k: x[k] for k in ("kind", "who", "thing", "words")}, "p": round(p, 3)})
+            out.append({"verdict": "contradicts" if against else "unbacked", **{k: x[k] for k in ("kind", "who", "thing", "words", "fact")}, "p": round(p, 3)})
     return out

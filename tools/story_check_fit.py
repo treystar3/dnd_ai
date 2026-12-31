@@ -1,22 +1,25 @@
 """(f1220) Fits the sums the story check weighs its answers with (engine/story_reader.py), and writes them to data/measured/story_check.json.
 
-    python tools/story_check_fit.py --answers FILE [--workers 6] [--share 0.007] [--write]
+    python tools/story_check_fit.py --answers FILE [--workers 6] [--write]
 
 It reads the practice set and data/replay/story_check/fitting.jsonl (never the held-out set) with the game's model on DND_LLAMA_URL,
 through the reader's own questions and the game's own request. Every answer is kept in FILE, so a second run asks only what is new. Then
-each batch of cases is scored by sums fitted on the others: the figure to believe. With --write the sums fitted on all of them are kept.
+each batch of cases is scored by sums fitted on the others, near copies of its passages left out too: the figure to believe. The bar is the
+lowest that lets through no more true passages than BAR says. With --write the sums fitted on all of them are kept.
 It needs numpy, which the game does not."""
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import sys
 import threading
 import time
 import urllib.request
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -29,6 +32,7 @@ from story_check_score import KINDS, caught  # noqa: E402
 CASES = ROOT / "data" / "replay" / "story_check"
 PLAYS = {"docs/measure/prose": "practice: prose runs", "e2/live": "practice: live runs", "maren_one_plan": "practice: Maren's runs"}      # a batch must not be scored by sums that saw its own plays
 DOUBT = 0.08                                        # a finding less likely than this is not looked at again
+BAR = {"": 0.01, "practice": 0.015}               # the share of true passages the bar may let through, of all of them and of practice's: the target is 0.02
 PULL = 10.0                                         # how strongly the weights are held to nought
 VERDICTS = ("coin", "item", "creature")             # the groups whose finds may go either way: the others are held against a record that speaks
 
@@ -93,6 +97,18 @@ def asked_of() -> str:
             reader.look(r, x)
             asked.update(" ".join(sorted(reader.features(x))).encode("utf-8"))
     return asked.hexdigest()[:16]
+
+
+def copies(every: list[dict]) -> list[set[int]]:
+    """For each case, those that hold half of the same runs of four words, or more, counted by the shorter of the two."""
+    said = [re.findall(r"[a-z0-9]+", c["text"].lower()) for c in every]
+    runs = [{tuple(w[i:i + 4]) for i in range(max(1, len(w) - 3))} for w in said]
+    where: dict[tuple, list[int]] = {}
+    for i, mine in enumerate(runs):
+        for r in mine:
+            where.setdefault(r, []).append(i)
+    shared = [Counter(j for r in mine for j in where[r]) for mine in runs]
+    return [{j for j, n in some.items() if 2 * n >= min(len(runs[i]), len(runs[j]))} for i, some in enumerate(shared)]
 
 
 def words(text: str) -> set[str]:
@@ -192,13 +208,19 @@ def bar_at(rows, share: float) -> float:
     return top[int(share * len(top))] + 1e-6
 
 
-def report(scored: list, sets: list[str], share: float) -> float:
-    bar = bar_at(scored, share)
-    print(f"\nbar {bar:.3f}: {share:.1%} of the true passages, each batch scored by sums fitted without it")
+def bar_of(rows) -> float:
+    """The lowest hundredth that keeps to BAR."""
+    need = max(bar_at(some, share) for s, share in BAR.items() if (some := [r for r in rows if r[0]["set"].startswith(s)]))
+    return math.ceil(need * 100) / 100
+
+
+def report(scored: list, sets: list[str]) -> float:
+    bar = bar_of(scored)
+    print(f"\nbar {bar:.2f}, each batch scored by sums fitted without it")
     for name, keep in (("every batch", lambda s: True), ("practice", lambda s: s.startswith("practice")), ("the fitting batches", lambda s: not s.startswith("practice")), *((s, lambda t, s=s: t == s) for s in sets)):
         if rows := [(c, F) for c, F in scored if keep(c["set"])]:
             print(f"  {name:26s} {table(rows, bar)}")
-    others = {s: bar_at([(c, F) for c, F in scored if c["set"] != s], share) for s in sets}
+    others = {s: bar_of([(c, F) for c, F in scored if c["set"] != s]) for s in sets}
     print(f"  {'...bar from the others':26s} {table(scored, others)}", flush=True)
     return bar
 
@@ -208,7 +230,6 @@ def main() -> None:
     ap.add_argument("--answers", type=Path, required=True)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--sets", default="", help="only the batches whose names begin with these, by comma")
-    ap.add_argument("--share", type=float, default=0.007, help="the share of true passages the bar lets through")
     ap.add_argument("--keep", type=Path, help="write each case's finds, and the findings looked at again with their answers, here, to study")
     ap.add_argument("--write", action="store_true")
     a = ap.parse_args()
@@ -233,8 +254,9 @@ def main() -> None:
             x["at"], x["lead"] = (i, j), x["what"] == "foe" and x["f"]["told"] + x["f"]["many"] == max(ends)
     rows = [(c, x) for c, F in zip(every, found) for x in F]
     # A batch is kept out of everything that scores it: the first sums, the choice of what those looked at again taught, and the last sums.
-    texts = {s: {c["text"] for c in every if c["set"] == s} for s in sets}
-    without = lambda s: (lambda c: c["set"] != s and c["text"] not in texts[s]) if s else (lambda c: True)
+    near = {s: set().union(*(js for c, js in zip(every, copies(every)) if c["set"] == s)) for s in sets}      # its own cases among them
+    shut = {s: {every[j]["id"] for j in js} for s, js in near.items()}
+    without = lambda s: (lambda c: c["id"] not in shut[s]) if s else (lambda c: True)
     folds = {}
     for s in [*sets, ""]:
         sums = groups_of([(c, x) for c, x in rows if without(s)(c)], reader.features, "first")
@@ -251,14 +273,14 @@ def main() -> None:
         picked = folds[s][1]
         ends = groups_of([(c, x) for c, F in zip(every, picked) if without(s)(c) for x in F], looked, "last")
         scored += [(c, [f for x in F if (f := last(x, ends))]) for c, F in zip(every, picked) if c["set"] == s]
-    for share in sorted({0.005, 0.01, 0.015, 0.02} - {a.share}):
+    for share in (0.005, 0.01, 0.015, 0.02):
         print(f"{share:.1%}: {table(scored, bar_at(scored, share))}")
-    bar = report(scored, sets, a.share)
+    bar = report(scored, sets)
     if a.keep:
         a.keep.write_text(json.dumps([{"case": c["id"], "set": c["set"], "finds": F, "looked_at": G} for (c, F), G in zip(scored, folds[""][1])], ensure_ascii=False), encoding="utf-8")
     if a.write:
         sums, ends = folds[""][0], groups_of([(c, x) for c, F in zip(every, folds[""][1]) for x in F], looked, "last")
-        out = {"about": "Written by tools/story_check_fit.py, never by hand.", "asked": asked_of(), "cases": len(every), "doubt": DOUBT, "bar": round(bar + 5e-6, 5),
+        out = {"about": "Written by tools/story_check_fit.py, never by hand.", "asked": asked_of(), "cases": len(every), "doubt": DOUBT, "bar": bar,
                "groups": {g: {**sums[g], **ends[g]} for g in sums if g in ends}}
         reader.WEIGHTS.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
         print("written:", reader.WEIGHTS)

@@ -106,6 +106,8 @@ check("a look: nothing moved", not rec["moves"] and not any(r["kind"] in ("paid"
 row, got = played("I look around.", LOOK, "Tam Reed looks up and hands you a wool blanket.")
 check("a find is logged with who, the kind and the thing, beside the turn log", got and got["finds"][0]["thing"] == "a wool blanket" and got["read"] == got["shown"] >= 1
       and got["turn"] == ws.store.meta.turn and "seconds" in got, got)
+check("...and with which passage of the turn's row it is in, and who spoke it", got and got["finds"][0]["speaker"] == "" and "wool blanket" in story_count.words_of(
+      [s for s in row["shown"] if s["kind"] in turnlog.PROSE][got["finds"][0]["passage"] - 1])[0], (got, row))
 check("...and the turn's own row has nothing of it, nor is a word of the passage changed", "story_check" not in row
       and any("hands you a wool blanket" in s["text"] for s in row["shown"]), row)
 check("...read off the turn's own lane", READ and {r[3] for r in READ} == {"background"}, READ)

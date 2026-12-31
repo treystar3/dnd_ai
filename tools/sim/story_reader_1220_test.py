@@ -58,6 +58,8 @@ push = [found("step", "", thing="push past the traveler"), found("deed", "you pu
 check("a refused step, and the deed that is that step, are one event; another deed is another", len(R.one_each(push)) == 2, R.one_each(push))
 fight = lambda *states: {"rows": [], "fight": {"over": True, "foes": [{"name": f"wolf {i}", "state": s} for i, s in enumerate(states)]}}
 quiet = lambda *a, **k: ("no", {"no": 0.0})
+ends = [found("foe", "", who="wolf 1", thing="dead"), found("foe", "", who="wolf 1", thing="fled", p=0.9), found("foe", "", who="wolf 2", thing="dead")]
+check("a fighter comes to one end, the likeliest; another fighter's stands", sorted((x["who"], x["thing"]) for x in R.one_each(ends)) == [("wolf 1", "fled"), ("wolf 2", "dead")], R.one_each(ends))
 swapped = R.Reader("", fight("dead", "yielded"), "", quiet).of_foes("dead", ["not shown", "dead"])
 check("a death told of the wrong one of two foes is asked about, by name", swapped and swapped["who"] == "wolf 1" and swapped["f"]["first"] == 1.0, swapped)
 check("...and a death told of the one that died is not", R.Reader("", fight("dead", "dead"), "", quiet).of_foes("dead", ["dead", "dead"]) is None)
@@ -101,6 +103,11 @@ check("each step that did not come off is asked about", [x["thing"] for x in got
 check("...and the answers are kept as odds", next(x for x in got if x["what"] == "step")["f"]["told"] > 5)
 check("what passed between other people is nobody's business", [x["thing"] for x in got if x["what"] == "thing"] == ["two bowls"], [x["thing"] for x in got])
 check("a claim carries its own words, who and the thing", all(next(x for x in got if x["what"] == "thing")[k] for k in ("words", "who", "thing", "fact")))
+lost = {**NOBODY, "words": "the ferryman lies dead on the bank", "kind": "dead", "what": "the ferryman", "to": "the bank", "fact": "The ferryman is dead."}
+end = next(x for x in R.Reader("By dusk the ferryman lies dead on the bank.", {"rows": []}, "", answers({"claims": [lost]})).read() if x["what"] == "end")
+check("an end is of the one who came to it, not of where", (end["who"], end["thing"]) == ("the ferryman", "dead"), end)
+ropes = lambda pack: [x["number"] for x in R.Reader("You coil two ropes.", {"rows": [], "pack": pack}, "", answers({"claims": []})).read() if x["what"] == "number"]
+check("a number is asked about where the pack counts by a mark, and not where the record has no number at all", (ropes(["rope x4"]), ropes(["rope"])) == (["two"], []))
 check("a claim told as still to come is weighed like any other: no one answer lets it go", any(x["what"] == "thing" for x in R.Reader(PASSAGE, RECORD, "", answers(FIRST, told="later")).read()))
 check("a finding is weighed with what the whole passage said of its own kind, and of no other", all({k[2:] for k in x["f"] if k.startswith("w_")} == {k for k, w in R.WHOLE.items() if w[0] == x["kind"]} for x in got), got)
 check("the first reading is asked for one word a step and one a fighter", R.read_schema(RECORD)["properties"]["steps"]["maxItems"] == 2 and R.read_schema(RECORD)["properties"]["foes"]["maxItems"] == 3)
@@ -139,6 +146,11 @@ except Cancelled:
 check("a reading stops at the first question after the player has moved on", ended and len(asked) == 4, asked)
 sys.path.insert(0, "tools")
 import story_check_fit
+say = lambda i, text, of="d1", top=0.0: ({"id": i, "text": text, "set": of, "label": "true"}, [{"p": top}])
+near = story_check_fit.copies([say(i, t)[0] for i, t in enumerate(("You set the loaf down by the cold hearth and wait.", "You set the loaf down, by the cold hearth, and sit.", "Rain comes on over the ford."))])
+check("a passage a few words apart from another is a copy of it", near == [{0, 1}, {0, 1}, {2}], near)
+some = [say(i, "", top=i / 1000) for i in range(1000)]
+check("the bar is the lowest hundredth that keeps to its share of true passages", story_check_fit.bar_of(some) == 0.99, story_check_fit.bar_of(some))
 if R.WEIGHTS.exists():
     check("the sums are fitted to the questions the reader asks today (tools/story_check_fit.py --write after a change)",
           json.loads(R.WEIGHTS.read_text(encoding="utf-8"))["asked"] == story_check_fit.asked_of())

@@ -68,11 +68,11 @@ def _read(job: dict, passages: list[tuple[str, str]], rec: dict, to, began: floa
     row = job["row"]
     try:
         with crashlog.carried("story_count.read", quiet=Failure), backend.lane("background", session=job["lane"]):
-            for text, speaker in passages:
+            for i, (text, speaker) in enumerate(passages, 1):
                 found = reader().read(text, rec, speaker, stopped=job["stop"].is_set)
                 if found is not None:               # an answer cut off leaves its passage unread
                     row["read"] += 1
-                    row["finds"] += found
+                    row["finds"] += [{"passage": i, "speaker": speaker, **f} for f in found]      # (f1222) which of the turn's row's passages
     except Cancelled:
         pass
     finally:
