@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import sys
 from functools import lru_cache
 from pathlib import Path
 
@@ -697,3 +698,16 @@ def read(text: str, record: dict, speaker: str = "", *, stopped=None, ask=asked)
             against = "verdict" not in sums or weighed(sums["verdict"], f) >= AGAINST
             out.append({"verdict": "contradicts" if against else "unbacked", **{k: x[k] for k in ("kind", "who", "thing", "words", "fact")}, "p": round(p, 3)})
     return out
+
+
+def story(text: str, record: dict, speaker: str = "") -> list[dict]:
+    """(f1221) The finds of one passage or reply, for the tool that scores the check (tools/story_check_score.py); in play
+    engine/story_count.py has it read beside the turn. With no model to read with it is refused, never taken for nothing found."""
+    from llm import backend
+    if not here():
+        raise RuntimeError("the story check reads with the game's own model: start a llama-server and set DND_BACKEND=llama and DND_LLAMA_URL")
+    with backend.lane("background", session="story check"):
+        finds = read(text, record, speaker)
+    if finds is None:
+        print("a passage could not be read (the answer was cut off): it counts as one with no find", file=sys.stderr)
+    return finds or []

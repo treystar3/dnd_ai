@@ -1,7 +1,7 @@
 """(f1190) The story check scored on passages the game's model wrote (docs/design/40 step 1; docs/design/42 rows 4b to 4d).
 
 Each case is a passage, the engine's record of that moment, and a label two readers agreed on without seeing each other's
-(data/replay/story_check). The check (llm/passage_checks.py story) is given the passage and the record, never the label.
+(data/replay/story_check). The check (engine/story_reader.py story) is given the passage and the record, never the label.
 
 A false claim is caught when the check makes a find of its verdict (contradicts, or unbacked) and of its kind, or of another kind both
 readers held equally right for the same claim (`also`). A true passage is flagged when the check makes any find in it.
@@ -42,7 +42,7 @@ def load(name: str) -> list[dict]:
 
 
 def finds_of(case: dict) -> list[dict]:
-    from llm import passage_checks
+    from engine import story_reader as passage_checks
     story = getattr(passage_checks, "story", None)
     return story(case["text"], case["record"], speaker=case.get("speaker") or "") if story else []
 
