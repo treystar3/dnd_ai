@@ -38,6 +38,7 @@ from engine import actor, crashlog
 COUNTS: dict[str, int] = {}          # handled_by -> lines this session
 _writes = 0
 _lock = threading.Lock()
+_beside_lock = threading.Lock()                # (f1220) the files beside it
 SHOWN_KINDS = {"narrate": "narration", "say": "speech", "npc_says": "speech", "dialogue": "speech", "note": "note", "wait": "wait",
                "ledger": "ledger", "combat_numbers": "numbers", "inventory_observation": "inventory"}
 FIRST_RESULT, FIRST_RESULT_BY = "first_result", "first_result_by"   # (f821) a harness row's fields: seconds to the first result, what it was
@@ -82,21 +83,33 @@ def repair_noted(note: dict) -> None:
         rows[-1]["repairs"] = [*rows[-1]["repairs"], note]
 
 
-def beside(name: str, entry: dict) -> None:
-    """(f1219) A row in a file of its own beside the turn log: what was learned of an input after its own row was written."""
-    _write(entry, path().with_name(name))
+def beside(name: str) -> Path:
+    """(f1219) A file of its own beside the turn log, for what is learned of an input after its own row was written."""
+    return path().with_name(name)
 
 
-def _write(entry: dict, to: Path | None = None) -> None:
+def add_beside(to: Path, entry: dict) -> None:
+    """(f1220) A row in such a file, from a thread beside the turn: under a lock of its own, so that its trimming holds up no turn."""
+    try:
+        to.parent.mkdir(parents=True, exist_ok=True)
+        with _beside_lock:
+            with to.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(entry, ensure_ascii=False, default=str) + "\n")
+            _trim(to)
+    except OSError:
+        pass
+
+
+def _write(entry: dict) -> None:
     global _writes
     try:
-        p = to or path()
+        p = path()
         p.parent.mkdir(parents=True, exist_ok=True)
         with _lock:
             with p.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(entry, ensure_ascii=False, default=str) + "\n")
             _writes += 1
-            if to or _writes % 50 == 1:
+            if _writes % 50 == 1:
                 _trim(p)
     except OSError:
         pass

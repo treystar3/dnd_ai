@@ -95,7 +95,7 @@ LOOK = [{"kind": "look"}]
 rec = recorded("I buy a healing draught.", BUY, "Tam Reed slides a healing draught across the counter to you.")
 check("a buy: what was paid, what came, what the pack holds, where it was", any(r["kind"] == "paid" and r["amount"] > 0 for r in rec["rows"])
       and {"flow": "in", "what": "healing draught", "count": 1} in rec["moves"] and any("healing draught" in p for p in rec["pack"])
-      and rec["scene"][0].startswith("Place: ") and rec["player_line"] == "I buy a healing draught.", rec)
+      and any(s.startswith("In the player's purse: ") for s in rec["scene"]) and rec["scene"][0].startswith("Place: ") and rec["player_line"] == "I buy a healing draught.", rec)
 rec = recorded("I drop my golden crown.", [{"kind": "drop", "item": "golden crown"}, *LOOK], "You set the golden crown down on the cobbles.")
 check("a refused drop: the step, named by what it was after", any(r["kind"] in ("refused", "failed", "not_done") and "golden crown" in r.get("what", "") for r in rec["rows"])
       and not rec["moves"], rec)
@@ -133,6 +133,10 @@ DEAD = "The wolf hits the ground with a dull thud and lies still."
 stub.a_CombatNarration = stub.a_Narration
 wolf(4000)
 rec = story_count.record(ws, ws.acting, story_count.opened(ws, ws.acting))
+side = types.SimpleNamespace
+own = side(side="ally", id="ally_h1", alive=False, counters={}, surrendered=False, fled=False, unconscious_round=0)
+check("one of the player's own who falls is down, and dead only once the engine says that they died",
+      [story_count._state(own), story_count._state(own, died={"ally_h1"}), story_count._state(side(**{**vars(own), "counters": {"dead": 1}})), story_count._state(side(**{**vars(own), "side": "enemy"}))] == ["down", "dead", "dead", "dead"])
 check("a foe on its feet is recorded so", [f["state"] for f in rec["fight"]["foes"]] == ["standing"] and not rec["fight"]["over"], rec["fight"])
 wolf(1)
 for _ in range(8):
@@ -221,6 +225,62 @@ for how, act in (("the next input", lambda: ws.play("#time")), ("closing the cam
     job["thread"].join(20)
     got = rows(turnlog.path().with_name(story_count.LOG))[n:]
     check(f"...{how} stops it, and it is counted as not read", job["stop"].is_set() and got and got[0]["read"] < got[0]["shown"], got)
+reading.read = took
+
+# ---- (f1220) what the game holds from before, which a passage may well speak of
+from engine import memory, quests
+ws = simlib.campaign("story_count_1220_known", seed=11, location="parth", minutes=600).scene
+who, other = ws.acting, "somebody_else"
+friend = NPC(id="oda_fenn", name="Oda Fenn", people="human", role="baker", location="parth", epithet="the baker")
+memory.keep(friend, "{them} carried flour sacks in from the rain.", day=1, turn=1, kind="experienced", subject=who)
+memory.keep(friend, "{them} broke a jar.", day=1, turn=1, kind="experienced", subject=other)
+memory.keep(friend, "{them} is said to be a duke.", day=1, turn=1, kind="heard", subject=who, source="town")
+ws.present = [friend]
+ws.player.party = [{"id": "jor", "name": "Jorwin Elmcote", "role": "striker", "level": 2, "active": True}]
+ws.player.quests = [quests._quest("materials", "F", "Bring 3 wool cloth", ws.minutes, material="wool_cloth", count=3)]
+known = story_count._known(ws, who, {"untold": ["The mill has burned down."]})
+check("the record names who travels with the player", "With the player: Jorwin Elmcote." in known, known)
+check("...how far a job has come", any("Bring 3 wool cloth" in s and "0/3" in s for s in known), known)
+check("...what a person here has lived with this character, not with another, nor by hearsay",
+      any("flour sacks" in s for s in known) and not any("jar" in s or "duke" in s for s in known), known)
+check("...and what no passage had told yet", "Shortly before: The mill has burned down." in known, known)
+from engine import story_reader
+check("...in words the reader knows the player's side by", story_reader.ours({"scene": known}, "Jorwin") and not story_reader.ours({"scene": known}, "Oda Fenn"), known)
+
+# ---- (f1220) a row the engine keeps without a sentence says what its fields hold
+say = lambda **row: story_reader.told({"rows": [story_count._named(row)]}, True).split("\n")[1]
+check("a sighting names what was seen, and a quarry lost that it was lost", (say(kind="found", species="Draft Horse", quarry_stage="sight", count=1), say(kind="happened", species="Grey Wolf", quarry_stage="lost_tracks", count=2))
+      == ("- found: Draft Horse sight 1", "- happened: Grey Wolf lost tracks 2"), say(kind="happened", species="Grey Wolf", quarry_stage="lost_tracks", count=2))
+check("a try that failed names the try", story_reader.step_name(story_count._named({"kind": "failed", "attempt": "attentive_watch", "degree": "miss"})) == "attentive watch")
+check("a wait says what the player was told of it", say(kind="happened", wait_line="Four hours pass.", elapsed_minutes=240) == "- Four hours pass.")
+check("a row with a sentence of its own keeps it", say(kind="found", say="You find a brass key.", facts={"what": "brass key"}) == "- You find a brass key.")
+
+# ---- (f1220) a reading that ends late touches nothing of what came after it
+started.clear(), go.clear()
+reading.read = slow
+stub.plan = LOOK
+tell("The rain comes on.")
+ws = simlib.campaign("story_count_1197_late", seed=8, location="parth", minutes=600).scene
+ws.enter("parth")
+ws.play("I look around.")
+late, held, there = ws.session.story_reading, turnlog.path(), len(rows(turnlog.path().with_name(story_count.LOG)))
+started.wait(20)
+kept_path, turnlog.path = turnlog.path, lambda: held.with_name("elsewhere") / "turns.jsonl"
+story_count.stop(ws.session)
+go.set()
+late["thread"].join(20)
+turnlog.path = kept_path
+check("its row goes beside the turn log it was read under, though the log has moved since",
+      len(rows(held.with_name(story_count.LOG))) == there + 1 and not (held.with_name("elsewhere") / story_count.LOG).exists())
+reading.read = lambda text, rec, speaker, stopped=None: None
+r, got = played("I look around.", LOOK, "The rain comes on.")
+check("a passage whose reading was cut off is not counted as read", got and got["shown"] and got["read"] == 0, got)
+reading.read = took
+lanes = set()
+reading.read = lambda *a, **k: lanes.add(ws.session.story_reading["lane"]) or []
+for _ in range(2):
+    played("I look around.", LOOK, "The rain comes on.")
+check("each input's reading has calls of its own to cancel", len(lanes) == 2, lanes)
 reading.read = took
 
 # ---- what goes wrong with it stays with it

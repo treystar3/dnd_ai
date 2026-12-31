@@ -11,12 +11,13 @@ never takes the card from a turn: what was not read by then is counted as not re
 replay, a recording, a test's stand-in) nothing is read."""
 from __future__ import annotations
 
+import copy
 import re
 import threading
 import time
 from collections import Counter
 
-from engine import actor, combat, crashlog, ledger, operation
+from engine import actor, along, combat, crashlog, ledger, memory, money, presence, quests
 
 LOG = "story_check.jsonl"                                                # beside the turn log
 
@@ -32,12 +33,13 @@ def position(ws, phase: str) -> None:
     with crashlog.carried("story_count"):
         if phase == "before":
             stop(ws.session)
-            playing["story_before"] = opened(ws, ws.acting)
+            if reader().here():
+                playing["story_before"] = opened(ws, ws.acting)
         elif before := playing.pop("story_before", None):
             before["fight"] = playing.pop("story_fight", None)
             before["line"] = next((str(r["text"]) for r in playing["rows"] if r.get("text") and not str(r["text"]).startswith("#")), "")      # (f1210)
             told = [s for s in playing["shown"] if s["kind"] in turnlog.PROSE]
-            if told and reader().here():
+            if told:
                 begin(ws, told, record(ws, ws.acting, before))
 
 
@@ -47,28 +49,35 @@ def reader():
 
 
 def begin(ws, told: list[dict], rec: dict) -> None:
-    """(f1219) Read what this input told, on a thread of the session's own; `stop` ends it at the next input."""
-    from llm import backend
-    job = {"stop": threading.Event(), "row": {**turn_head(ws), "shown": len(told), "read": 0, "finds": []}}
-    began = time.perf_counter()
-    backend.reopen_session(_lane(ws.session))
-
-    def run() -> None:
-        from llm.errors import Cancelled, Failure
-        try:
-            with crashlog.carried("story_count.read", quiet=Failure), backend.lane("background", session=_lane(ws.session)):
-                for text, speaker in map(words_of, told):
-                    found = reader().read(text, rec, speaker, stopped=job["stop"].is_set)
-                    job["row"]["read"] += 1
-                    job["row"]["finds"] += found
-        except Cancelled:
-            pass
-        write(job["row"], round(time.perf_counter() - began, 2))
-
-    job["thread"] = threading.Thread(target=run, name="story check", daemon=True)
+    """(f1219) Read what this input told, on a thread of the session's own; `stop` ends it at the next input. (f1220) What it reads, where
+    its row goes and what its calls are held under are settled here: a reading that ends late touches nothing of a later input's."""
+    from engine import turnlog
+    job = {"stop": threading.Event(), "lane": f"{getattr(ws.session.store, 'root', '') or ''}:story:{time.perf_counter_ns()}",
+           "row": {**turnlog._head(), "turn": ws.store.meta.turn, "shown": len(told), "read": 0, "finds": []}}
+    passages, rec, to, began = [words_of(s) for s in told], copy.deepcopy(rec), turnlog.beside(LOG), time.perf_counter()
+    job["thread"] = threading.Thread(target=_read, args=(job, passages, rec, to, began), name="story check", daemon=True)
     ws.session.story_reading = job
     job["thread"].start()
     ws.session.own(job["thread"])
+
+
+def _read(job: dict, passages: list[tuple[str, str]], rec: dict, to, began: float) -> None:
+    from engine import turnlog
+    from llm import backend
+    from llm.errors import Cancelled, Failure
+    row = job["row"]
+    try:
+        with crashlog.carried("story_count.read", quiet=Failure), backend.lane("background", session=job["lane"]):
+            for text, speaker in passages:
+                found = reader().read(text, rec, speaker, stopped=job["stop"].is_set)
+                if found is not None:               # an answer cut off leaves its passage unread
+                    row["read"] += 1
+                    row["finds"] += found
+    except Cancelled:
+        pass
+    finally:
+        backend.reopen_session(job["lane"])         # nothing asks under it again: the worker need not remember it
+    turnlog.add_beside(to, {**row, "seconds": round(time.perf_counter() - began, 2)})
 
 
 def stop(session) -> None:
@@ -77,22 +86,7 @@ def stop(session) -> None:
     job, session.story_reading = session.story_reading, None
     if job and job["thread"].is_alive():
         job["stop"].set()
-        backend.cancel_session(_lane(session))
-
-
-def _lane(session) -> str:
-    """Whose calls the worker holds the reading's to be: this campaign's readings and nothing else of its."""
-    return f"{getattr(session.store, 'root', '') or ''}:story"
-
-
-def turn_head(ws) -> dict:
-    from engine import turnlog
-    return {**turnlog._head(), "turn": ws.store.meta.turn}
-
-
-def write(row: dict, seconds: float) -> None:
-    from engine import turnlog
-    turnlog.beside(LOG, {**row, "seconds": seconds})
+        backend.cancel_session(job["lane"])
 
 
 def fight_ended(fight) -> None:
@@ -103,7 +97,7 @@ def fight_ended(fight) -> None:
 
 def opened(ws, who: str) -> dict:
     """What an input finds: what this character carries, and where the ledger stands."""
-    return {"pack": _pack(ws, who), "fight": None, "rows": len(ledger.this_turn()), "last": ledger.last()}
+    return {"pack": _pack(ws, who), "fight": None, "rows": len(ledger.this_turn()), "last": ledger.last(), "untold": [say for _, say, _ in ws.earlier_lines(who)]}
 
 
 def words_of(shown: dict) -> tuple[str, str]:
@@ -118,18 +112,20 @@ def words_of(shown: dict) -> tuple[str, str]:
 def record(ws, who: str, before: dict) -> dict:
     """What the engine recorded of this character in the input that ends now, in the shape the check reads."""
     rows = ledger.last() if ledger.last() is not before["last"] else ledger.this_turn()[before["rows"]:]     # a line's rows are the last turn's by now
-    rows = [_named(r) for r in rows if r.get("of", who) == who]
+    rows = [r for r in (_named(r) for r in rows if r.get("of", who) == who) if any(r.get(k) for k in ("say", "why", "what", "step", "amount"))]
     pack = _pack(ws, who)
     return {"player_line": before.get("line", ""), "rows": rows, "moves": _moves(ws, who, before["pack"], pack),
-            "pack": [name if n == 1 else f"{name} x{n}" for name, n in pack.items()], "fight": _fight(ws, before), "scene": _scene(ws, who)}
+            "pack": [name if n == 1 else f"{name} x{n}" for name, n in pack.items()], "fight": _fight(ws, who, before), "scene": _scene(ws, who) + _known(ws, who, before)}
 
 
 def _named(row: dict) -> dict:
-    """A step not done says what it was after in its own words, or only as the thing it was after."""
-    after = row.get("after") or {}
-    thing = str(after.get("item") or after.get("ware") or "")
-    what = str(row.get("what") or "")
-    return row if not thing or thing.lower() in what.lower() else {**row, "what": f"{what} {thing}".strip()}
+    """The row in words: a step not done says what it was after in its own words, or only as the thing it was after, and (f1220) a row the
+    engine keeps without a sentence, as a sighting or a wait, says what its fields hold."""
+    of = lambda key: str(row.get(key) or "").replace("_", " ")
+    after, what = row.get("after") or {}, of("what") or of("attempt")
+    thing = str(after.get("item") or after.get("ware") or (row.get("facts") or {}).get("what") or of("species"))
+    what = " ".join(x for x in (what, "" if thing.lower() in what.lower() else thing, of("quarry_stage")) if x)
+    return {**row, **({"what": what} if what else {}), **({"say": row["wait_line"]} if row.get("wait_line") and not row.get("say") else {})}
 
 
 def _pack(ws, who: str) -> Counter:
@@ -157,16 +153,18 @@ def _moves(ws, who: str, had: Counter, has: Counter) -> list[dict]:
     return [{"flow": flow, "what": what, "count": n} for (flow, what), n in moved.items() if n > 0]
 
 
-def _state(f, duel: bool = False) -> str:
-    return ("down" if duel else "dead") if not f.alive else "yielded" if f.surrendered else "fled" if f.fled else "down" if f.unconscious_round else "standing"
+def _state(f, duel: bool = False, died=()) -> str:
+    """(f1220) One of the player's own is down, not dead, until the engine says that they died (`died`: those it has said it of)."""
+    return ("down" if duel or f.side == "ally" and not f.counters.get("dead") and f.id not in died else "dead") if not f.alive else "yielded" if f.surrendered else "fled" if f.fled else "down" if f.unconscious_round else "standing"
 
 
-def _fight(ws, before: dict) -> dict | None:
+def _fight(ws, who: str, before: dict) -> dict | None:
     """The fight as the input left it: the one still on, or the one that ended in it."""
     fight = ws.combat.fight if ws.combat else before["fight"]
     if not fight:
         return None
-    row = lambda side: [{"name": combat.who(f), "state": _state(f, fight.duel)} for f in fight.fighters if f.side == side]
+    died = {f"ally_{m['id']}" for m in ws.player_of(who).party if m.get("fallen")}
+    row = lambda side: [{"name": combat.who(f), "state": _state(f, fight.duel, died)} for f in fight.fighters if f.side == side]
     return {"over": not ws.combat, "foes": row("enemy"), "allies": row("ally")}
 
 
@@ -187,3 +185,19 @@ def _scene(ws, who: str) -> list[str]:
     if ws.combat:
         out += [f"{combat.who(f)} is {combat.condition(f)}." for f in ws.combat.fight.fighters if f.side == "enemy" and _state(f) == "standing"]
     return [line for line in out if line]
+
+
+def _known(ws, who: str, before: dict) -> list[str]:
+    """(f1220) What the game holds from before this input that a passage may well speak of: who travels with this character, how far their
+    jobs have come, the room they have, what the people here have lived with them, and what happened that no passage had told yet."""
+    me, kept = ws.player_of(who), along.kept(ws.store, who)
+    party = [m["name"] for m in presence.hires(ws, who) if m.get("name")] + [c.name for c in me.character.companions if c.active and c.name]
+    party += [n.label(who) for n in ws.present if n.id in kept]
+    out = ["With the player: " + ", ".join(party) + "." if party else ""]
+    out.append(f"In the player's purse: {money.words(me.character.coins)}.")
+    out += [f"The player's job: {quests.progress_line(q, me.character.inventory, ws.minutes, me.quests)}." for q in me.quests]
+    out.append("The player has a room here, paid for, until mid-morning." if me.room == me.location and me.room_until > ws.minutes else "")
+    for n in ws.present:
+        lived = [memory.render(m.text).strip() for m in n.memories if m.kind in memory.FIRST_HAND and memory.of(m, who)][-3:]
+        out += [f"What {n.label(who)} remembers of the player: {' '.join(lived)}"] if lived else []
+    return [line for line in out if line] + [f"Shortly before: {say}" for say in before.get("untold") or []]
