@@ -6,7 +6,10 @@ It reads the practice set and data/replay/story_check/fitting.jsonl (never the h
 through the reader's own questions and the game's own request. Every answer is kept in FILE, so a second run asks only what is new. Then
 each batch of cases is scored by sums fitted on the others, near copies of its passages left out too: the figure to believe. The bar is the
 lowest that lets through no more true passages than BAR says. With --write the sums fitted on all of them are kept.
-It needs numpy, which the game does not."""
+It needs numpy, which the game does not.
+
+(f1227) --holding does the same for the things a passage has the player carry (engine/story_reader.py holding), on cases of their own
+(data/replay/story_check/holding.jsonl): fitted on those marked learn, and scored on those marked check, which nothing is fitted on."""
 from __future__ import annotations
 
 import argparse
@@ -135,8 +138,8 @@ def label(case: dict, x: dict) -> int | None:
     return 1 if mine and len(mine & words(told)) / len(mine) >= 0.6 else None
 
 
-def fit(rows: list[tuple[dict, int]]) -> dict:
-    """A plain logistic sum over the answers, each answer first brought to one scale, held small (PULL), found by Newton's steps, and given
+def fit(rows: list[tuple[dict, int]], pull: float = PULL) -> dict:
+    """A plain logistic sum over the answers, each answer first brought to one scale, held small (`pull`), found by Newton's steps, and given
     back as weights on the answers themselves."""
     import numpy as np
     keys = sorted({k for f, _ in rows for k in f})
@@ -144,7 +147,7 @@ def fit(rows: list[tuple[dict, int]]) -> dict:
     mean, spread = a.mean(0), a.std(0)
     spread[spread == 0] = 1
     a, y = np.hstack([(a - mean) / spread, np.ones((len(rows), 1))]), np.array([y for _, y in rows], float)
-    pull, w = np.diag([PULL] * len(keys) + [0.0]), np.zeros(len(keys) + 1)
+    pull, w = np.diag([pull] * len(keys) + [0.0]), np.zeros(len(keys) + 1)
     loss = lambda w: np.logaddexp(0, a @ w).sum() - y @ (a @ w) + w @ pull @ w / 2
     for _ in range(100):
         p = 1 / (1 + np.exp(-(a @ w)))
@@ -225,6 +228,81 @@ def report(scored: list, sets: list[str]) -> float:
     return bar
 
 
+# ------------------------------------------------------------------ (f1227) what the player is told to carry
+def holding_asked() -> str:
+    """The questions of that reading on a few of its cases, in one hash."""
+    asked = hashlib.sha256()
+
+    def ask(system, user, schema=None, pick="", most=4):
+        asked.update(json.dumps([system, user, schema, pick, most], sort_keys=True, ensure_ascii=False).encode("utf-8"))
+        if not schema:
+            return "yes", {"yes": -0.1}
+        return json.dumps({"things": [{"words": " ".join(case["text"].split()[:8]), "what": "a loaf"}]} if schema["title"] == "StoryHas" else {"told": "t", "nearest": "0", "so": "s"}), {}
+    for case in holding_cases()[::40]:
+        for x in reader.holdings(case["text"], case["record"], case["speaker"], ask):
+            asked.update(" ".join(sorted(x["f"])).encode("utf-8"))
+    return asked.hexdigest()[:16]
+
+
+def holding_cases() -> list[dict]:
+    return [json.loads(line) for line in (CASES / "holding.jsonl").open(encoding="utf-8")]
+
+
+def holding_read(case: dict, ask) -> list[dict]:
+    try:
+        return reader.holdings(case["text"], case["record"], case["speaker"], ask)
+    except reader.Unread:                           # in play it is counted as not read: nothing is found in it
+        return []
+
+
+def holding_label(case: dict, x: dict) -> int | None:
+    if case["label"] == "true":
+        return 0
+    mine = words(f"{x['words']} {x['thing']}")
+    return 1 if any(words(x["thing"]) - {"the", "your"} & words(t) and len(mine & words(t)) >= 0.5 * min(len(mine), len(words(t)) or 1) for t in case["things"]) else None
+
+
+def holding_table(rows: list[tuple[dict, list[dict]]], sums, bar: float) -> str:
+    over = lambda c, F: [x for x in F if reader.weighed(sums(c), x["f"]) >= bar]
+    hit = [any(holding_label(c, x) for x in over(c, F)) for c, F in rows if c["label"] == "false"]
+    wrong = [c["id"] for c, F in rows if c["label"] == "true" and over(c, F)]
+    true = sum(c["label"] == "true" for c, _ in rows)
+    missed = [c["id"] for c, F in rows if c["label"] == "false" and not any(holding_label(c, x) for x in over(c, F))]
+    return f"caught {sum(hit)}/{len(hit)} {sum(hit) / max(1, len(hit)):.0%}  true flagged {len(wrong)}/{true} {len(wrong) / max(1, true):.1%}   missed {' '.join(missed)}   flagged {' '.join(wrong)}"
+
+
+def holding_bar(false: list[float], true: list[float]) -> float:
+    """The bar where what is caught is best worth what is wrongly flagged, a wrong flag being as dear as five catches, share for share; of
+    bars that do as well, the middle one, so that no single case sets it."""
+    worth = {b: sum(p * 100 >= b for p in false) / len(false) - 5 * sum(p * 100 >= b for p in true) / len(true) for b in range(50, 100)}
+    best = [b for b in worth if worth[b] > max(worth.values()) - 1e-9]
+    return best[len(best) // 2] / 100
+
+
+def holding(a) -> None:
+    kept, every = Kept(a.answers, os.environ.get("DND_LLAMA_URL", "http://127.0.0.1:18990")), holding_cases()
+    rows = list(zip(every, kept.each(lambda c: holding_read(c, kept.ask), every, a.workers)))
+    learn, check = ([r for r in rows if r[0]["set"] == s] for s in ("learn", "check"))
+    taught = lambda some: fit([(x["f"], y) for c, F in some for x in F if (y := holding_label(c, x)) is not None], 1.0)      # held less: at PULL every clear find lay within a hair of the bar
+    folds, near = 6, copies([c for c, _ in learn])
+    # a fold's cases, and the near copies of them, teach nothing of the sum that scores them
+    by = [taught([r for i, r in enumerate(learn) if not any(j % folds == k for j in near[i])]) for k in range(folds)]
+    where = {c["id"]: by[i % folds] for i, (c, _) in enumerate(learn)}
+    top = lambda c, F: max((reader.weighed(where[c["id"]], x["f"]) for x in F if c["label"] == "true" or holding_label(c, x)), default=0.0)
+    bar = holding_bar(*([top(c, F) for c, F in learn if c["label"] == label] for label in ("false", "true")))
+    print(f"bar {bar:.2f}, set on the learn cases alone")
+    print("  learn, by sums fitted without them ", holding_table(learn, lambda c: where[c["id"]], bar))
+    sums = taught(learn)
+    print("  check, which nothing was fitted on ", holding_table(check, lambda c: sums, bar))
+    if a.keep:
+        a.keep.write_text(json.dumps([{"case": c["id"], "label": c["label"], "finds": [{**x, "p": round(reader.weighed(sums, x["f"]), 3)} for x in F]} for c, F in rows], ensure_ascii=False, indent=1), encoding="utf-8")
+    if a.write:
+        out = json.loads(reader.WEIGHTS.read_text(encoding="utf-8"))
+        out["holding"] = {"asked": holding_asked(), "cases": len(learn), "bar": bar, **sums}
+        reader.WEIGHTS.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
+        print("written:", reader.WEIGHTS)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--answers", type=Path, required=True)
@@ -232,7 +310,10 @@ def main() -> None:
     ap.add_argument("--sets", default="", help="only the batches whose names begin with these, by comma")
     ap.add_argument("--keep", type=Path, help="write each case's finds, and the findings looked at again with their answers, here, to study")
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--holding", action="store_true", help="the things a passage has the player carry, on their own cases")
     a = ap.parse_args()
+    if a.holding:
+        return holding(a)
     every = [c for c in cases() if not a.sets or c["set"].startswith(tuple(a.sets.split(",")))]
     sets, kept, t = sorted({c["set"] for c in every}), Kept(a.answers, os.environ.get("DND_LLAMA_URL", "http://127.0.0.1:18990")), time.time()
     of = lambda c: reader.Reader(c["text"], c["record"], c.get("speaker") or "", kept.ask)
@@ -282,6 +363,8 @@ def main() -> None:
         sums, ends = folds[""][0], groups_of([(c, x) for c, F in zip(every, folds[""][1]) for x in F], looked, "last")
         out = {"about": "Written by tools/story_check_fit.py, never by hand.", "asked": asked_of(), "cases": len(every), "doubt": DOUBT, "bar": bar,
                "groups": {g: {**sums[g], **ends[g]} for g in sums if g in ends}}
+        if had := (reader.fitted() or {}).get("holding"):
+            out["holding"] = had                    # (f1227) fitted apart from these
         reader.WEIGHTS.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
         print("written:", reader.WEIGHTS)
 
