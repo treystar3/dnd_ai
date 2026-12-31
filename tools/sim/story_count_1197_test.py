@@ -254,7 +254,6 @@ say = lambda **row: story_reader.told({"rows": [story_count._named(row)]}, True)
 check("a sighting names what was seen, and a quarry lost that it was lost", (say(kind="found", species="Draft Horse", quarry_stage="sight", count=1), say(kind="happened", species="Grey Wolf", quarry_stage="lost_tracks", count=2))
       == ("- found: Draft Horse sight 1", "- happened: Grey Wolf lost tracks 2"), say(kind="happened", species="Grey Wolf", quarry_stage="lost_tracks", count=2))
 check("a try that failed names the try", story_reader.step_name(story_count._named({"kind": "failed", "attempt": "attentive_watch", "degree": "miss"})) == "attentive watch")
-check("a wait says what the player was told of it", say(kind="happened", wait_line="Four hours pass.", elapsed_minutes=240) == "- Four hours pass.")
 check("a row with a sentence of its own keeps it", say(kind="found", say="You find a brass key.", facts={"what": "brass key"}) == "- You find a brass key.")
 
 # ---- (f1220) a reading that ends late touches nothing of what came after it

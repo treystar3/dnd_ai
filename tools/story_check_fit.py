@@ -30,7 +30,7 @@ from engine import story_reader as reader  # noqa: E402
 from story_check_score import KINDS, caught  # noqa: E402
 
 CASES = ROOT / "data" / "replay" / "story_check"
-PLAYS = {"docs/measure/prose": "practice: prose runs", "e2/live": "practice: live runs", "maren_one_plan": "practice: Maren's runs"}      # a batch must not be scored by sums that saw its own plays
+PLAYS = {"measure/prose": "practice: prose runs", "e2/live": "practice: live runs", "maren_one_plan": "practice: Maren's runs"}      # a batch must not be scored by sums that saw its own plays
 DOUBT = 0.08                                        # a finding less likely than this is not looked at again
 BAR = {"": 0.01, "practice": 0.015}               # the share of true passages the bar may let through, of all of them and of practice's: the target is 0.02
 PULL = 10.0                                         # how strongly the weights are held to nought

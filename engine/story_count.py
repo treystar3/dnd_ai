@@ -18,7 +18,7 @@ import time
 from collections import Counter
 
 import config
-from engine import actor, along, combat, crashlog, ledger, memory, money, presence, quests
+from engine import actor, along, battlefield, combat, crashlog, ledger, memory, money, presence, quests
 
 LOG = "story_check.jsonl"                                                # beside the turn log
 
@@ -122,12 +122,12 @@ def record(ws, who: str, before: dict) -> dict:
 
 def _named(row: dict) -> dict:
     """The row in words: a step not done says what it was after in its own words, or only as the thing it was after, and (f1220) a row the
-    engine keeps without a sentence, as a sighting or a wait, says what its fields hold."""
+    engine keeps without a sentence, as a sighting, says what its fields hold."""
     of = lambda key: str(row.get(key) or "").replace("_", " ")
     after, what = row.get("after") or {}, of("what") or of("attempt")
     thing = str(after.get("item") or after.get("ware") or (row.get("facts") or {}).get("what") or of("species"))
     what = " ".join(x for x in (what, "" if thing.lower() in what.lower() else thing, of("quarry_stage")) if x)
-    return {**row, **({"what": what} if what else {}), **({"say": row["wait_line"]} if row.get("wait_line") and not row.get("say") else {})}
+    return {**row, **({"what": what} if what else {})}
 
 
 def _pack(ws, who: str) -> Counter:
@@ -185,7 +185,7 @@ def _scene(ws, who: str) -> list[str]:
     held = [n.label(who) for n in ws.present if n.id in ws.player_of(who).prisoners]
     out.append("Captives, bound: " + ", ".join(held) + "." if held else "")
     if ws.combat:
-        out += [f"{combat.who(f)} is {combat.condition(f)}." for f in ws.combat.fight.fighters if f.side == "enemy" and _state(f) == "standing"]
+        out += [f"{combat.who(f)} is {combat.condition(f)}." for f in ws.combat.fight.fighters if battlefield.is_foe(f) and _state(f) == "standing"]
     return [line for line in out if line]
 
 
