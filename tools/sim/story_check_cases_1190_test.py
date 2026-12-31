@@ -3,8 +3,9 @@ false claims, true passages and inventions, and the two sets share no passage an
 the held-out set is not to be read by whoever writes the check.
 
 Run: python tools/sim/story_check_cases_1190_test.py"""
+import contextlib
+import io
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -40,8 +41,11 @@ passages, plays = ([{f(c) for c in cases} for cases in sets.values()]
 check("no passage is in both sets", not passages[0] & passages[1], len(passages[0] & passages[1]))
 check("no play is in both sets", not plays[0] & plays[1], len(plays[0] & plays[1]))
 
-said = subprocess.run([sys.executable, str(ROOT / "tools" / "story_check_score.py")], cwd=ROOT, capture_output=True, text=True,
-                      encoding="utf-8").stdout
+from llm import passage_checks                                           # (f1221) the check reads with the game's model, and the suite has none: a stand-in finds nothing
+passage_checks.story = lambda text, record, speaker="": []
+with contextlib.redirect_stdout(io.StringIO()) as out:
+    score.main([])
+said = out.getvalue()
 check("the practice score prints a row for every kind", all(k in said for k in score.KINDS), said[-300:])
 
 print(f"\n{len(bad)} failed" if bad else "\nall passed")
