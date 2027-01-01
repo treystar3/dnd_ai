@@ -204,6 +204,15 @@ for other, label in ((loot, X), (own, f"{X} ({OWN})")):
 got = played([loot, ordered, own], f"I sell the {X} ({OWN}) to the smith.", "sell", X)
 check("[pinned] three makes: one's own is sold by its label", got[:2] == (["loot", "ordered"], 290), got)
 
+# ---- put down and thrown away, a plain piece and the ordered one both held: asked about as a sale is, and the whole label settles it
+for kind in ("drop", "discard"):
+    for pack in ([loot, ordered], [ordered, loot]):
+        both = [i.uid for i in pack]
+        got = played(pack, f"I {kind} the {X}.", kind, X)
+        check(f"[pinned] {both[0]} first: \"I {kind} the {X}\" asks which, and both are kept", got[:2] == (both, 0) and got[2].startswith("Which one: "), got)
+        got = played(pack, f"I {kind} the {X} ({MARK}).", kind, X)
+        check("[pinned] ...and by its whole label the ordered one alone goes", got[:2] == (["loot"], 0), got)
+
 # ---- the law of it: the mark changes no answer
 PHRASES = ["the plate", "plate armor", "the plate I made", "the plate I had made", "the plate made for me", "the made plate", "the plate from my order", "my order",
            "my orders", "the order", "order", "made", "mad", "the thing I made", "what I made", "the one I made", "the one I ordered", "the piece I ordered",
