@@ -5,7 +5,6 @@ Mixed into WorldScene, so every method can use the scene's state (player, place,
 
 import random
 import re
-from collections import Counter
 from dataclasses import dataclass, replace
 from itertools import chain
 
@@ -327,7 +326,6 @@ class InventoryActions:
         misplaced = bool(verb_spans and (a, b) not in verb_spans)
         if compound and intent.item:
             setting_down = kind in ("drop", "discard")
-            handling = setting_down or kind == "pick_up"
             if setting_down and holding.IT.search(clause):
                 worn = holding.reach(self, self.acting, ("worn",))
                 drawn = [holding.resolve(worn, step.item).ref for step in plan[:index] if step.kind == "equip"]
@@ -337,17 +335,12 @@ class InventoryActions:
             preceding = [clean[start:end] for start, end in pieces if end <= a]
             following = [clean[start:end] for start, end in pieces if start >= b]
 
-            def names_a_thing(words):
-                # (f1177) "drop the torch, look around, then pick it up": what speaks of nothing here cannot come between
-                here = holding.reach(self, self.acting, ("hand", "pack", "worn", "ground", "lying"))
-                return holding.resolve(here, words, whole_words=True).ref is not None
-
             def only_in_sibling(mentions):
                 # (f1176) "take out the lamp, look at it and leave it here": a step that says only "it" hides nothing named before it
-                spoken_of = preceding if not handling else [p for p in preceding if mentions(p) or not holding.IT.search(p) and names_a_thing(p)]
+                spoken_of = preceding if not setting_down else [p for p in preceding if mentions(p) or not holding.IT.search(p)]
                 if spoken_of and mentions(spoken_of[-1]):
                     # (f1176) "pick up the lantern and set it down", "take out the rope and leave it here": a drop has no verb list to lean on
-                    said_verbs = r"\w+" if handling else "|".join(map(re.escape, verbs)) or r"(?!)"
+                    said_verbs = r"\w+" if setting_down else "|".join(map(re.escape, verbs)) or r"(?!)"
                     if re.search(r"(?<!\w)(?:" + said_verbs + r")\s+(?:it|them)\b", clause, re.I):
                         return False
                     if index and kind == plan[index - 1].kind == "sell":
@@ -950,46 +943,30 @@ class InventoryActions:
         elif bound.how == "another lot":
             self.refuse("You cannot find it in that spot.")
         elif bound.ref is None:
-            self.nothing_lies(intent, text, self.lot_words(intent, text, stock=ground))
-        else:
-            n = bound.n or max(1, intent.count)                     # (f1177) the reader sees what lies here: its count is the pile's or the player's
-            if bound.how == "handed on":
-                lots = [bound.ref, *bound.also]
+            clause = self.lot_words(intent, text, stock=ground)
+            lying = holding.reach(self, self.acting, ("lying",)) if clause and not (intent.item or "").strip() else []
+            meant = objects.find([r.thing for r in lying], text)    # (f592) the reader gave no name: the line's words, as ever here
+            if meant:
+                self.lift(next(r for r in lying if r.thing is meant), max(1, intent.count), text)
             else:
-                lots = holding.lying_like(self, self.acting, bound, f"{intent.item} {said.text or said.line}", n)
-                spots = {r.where: r for r in reversed(lots)}
-                if len(spots) > 1 and n < sum(r.n for r in lots):
-                    self.refuse_lot_choice("Which one: " + ", or ".join(
-                        f"the {r.name.removeprefix('the ')} {f'at {r.where}' if r.where else 'in the open'}" for r in reversed(spots.values())) + "?")
-                    return
-            self.lift(lots, n, text)
+                self.nothing_lies(intent, text, clause)
+        else:
+            self.lift(bound.ref, max(1, intent.count), text)        # (f1177) the reader sees what lies here: its count is the pile's or the player's
 
-    def lift(self, lots: list[holding.Ref], n: int, text: str) -> None:
-        """These taken up, up to a count: like piles as one, loose things one by one, a good of the game to the pack and any other to the hand."""
-        moves = []
-        for ref, *also in holding.piles(lots):
-            to = "pack" if ref.store == "ground" or inv.is_good(ref.name) in inv.GOODS else "hand"
-            moves.append((ref, got := holding.move(self, self.acting, ref, to, n=min(n, ref.n + sum(r.n for r in also)),
-                                                   room=self.pack_slots(), also=also)))
-            n -= got.delivered
-            if not n or got.why in ("no_room", "full"):
-                break
-        told = []
-        if got := Counter(t.rows[0]["facts"]["what"] for _, t in moves if t.delivered):
-            what = " and ".join(f"{name} x{k}" if k > 1 else name for name, k in got.items())
-            carried = any(t.delivered and t.credits[0].store == "hand" for _, t in moves)
-            told.append(f"The player picks up {what}{f' and carries {'it' if got.total() == 1 else 'them'}' if carried else ''}.")
-        for ref, t in moves:
-            if t.delivered or t.why == "no_room":                   # the ground's own row has said it
-                continue
-            self.failed(self.acting, why=t.why)                     # (f839) not got: its mark on the turn's record
-            if t.why == "heavy":
-                told.append(f"The player tries to lift {ref.name}, but it is far too heavy to carry off; it stays where it lies.")
-            elif t.why == "full":
-                held = ", ".join(o.name for o in objects.carried(self.store, self.acting))
-                told.append(f"The player's hands are already full ({held}); {ref.name} stays where it lies.")
-        if told:
-            self.narrate(" ".join(told), text)
+    def lift(self, ref: holding.Ref, n: int, text: str) -> None:
+        to = "pack" if ref.store == "ground" or inv.is_good(ref.name) in inv.GOODS else "hand"
+        got = holding.move(self, self.acting, ref, to, n=n, room=self.pack_slots())
+        if got.delivered:
+            self.narrate(f"The player picks up {got.rows[0]['facts']['what']}{' and carries it' if to == 'hand' else ''}.", text)
+            return
+        if got.why == "no_room":                                    # the ground's own row has said it
+            return
+        self.failed(self.acting, why=got.why)                       # (f839) not got: its mark on the turn's record
+        if got.why == "heavy":
+            self.narrate(f"The player tries to lift {ref.name}, but it is far too heavy to carry off; it stays where it lies.", text)
+        elif got.why == "full":
+            held = ", ".join(o.name for o in objects.carried(self.store, self.acting))
+            self.narrate(f"The player's hands are already full ({held}); {ref.name} stays where it lies.", text)
 
     def nothing_lies(self, intent, text: str, clause: str) -> None:
         """Nothing the game keeps here is meant: coin, one of its own goods, or an ordinary bit of the place."""

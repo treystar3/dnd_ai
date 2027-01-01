@@ -62,7 +62,8 @@ for i, (s, line, want) in enumerate(cases):
             with ws.operation("test", "parts"):
                 ps = [features.register(ws, "willowmead", n, "room", "a part", "known", "authored") for n in ("the doors", "the rain barrel")]
             st = ws.store.load_place("willowmead"); st.ground = []
-            for j, p in enumerate(ps): inv.leave_on_ground(st, W(f"q{j}", "quarterstaff", "ash quarterstaff"), ws.minutes, p.ref)
+            for j, p in enumerate(ps):
+                inv.leave_on_ground(st, W(f"q{j}", "quarterstaff", "ash quarterstaff"), ws.minutes); st.ground[-1]["part"] = p.ref
             ws.store.save_place(st)
         del shown[:]; ws.turn(line)
         ground = [(x.uid, x.name, x.quantity) for x in ws.ground_here()]

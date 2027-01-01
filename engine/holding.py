@@ -71,7 +71,6 @@ class Ref:
     n: int = field(compare=False)
     thing: Entity | Item | KeyItem = field(compare=False)
     slot: str = field(default="", compare=False)
-    where: str = field(default="", compare=False)  # (f1178) The part of the place it lies at, by name; "" in the open.
 
 
 @dataclass(frozen=True)
@@ -86,7 +85,6 @@ class Bound:
     also: tuple[Ref, ...] = ()
     how: str = "nothing"
     refusal: str = ""
-    n: int = 0  # (f1177) How many a bare "it" or "them" means; 0 leaves it to the reader's count.
 
 
 @dataclass(frozen=True)
@@ -163,10 +161,10 @@ def head(text: str | None) -> str:
     return next((w for word in reversed(re.findall(r"[a-z]+", said)) for w in words(word)), "")
 
 
-def item_ref(owner: str, store: str, place: str, it: Item, slot: str = "", *, world=None, where: str = "") -> Ref:
+def item_ref(owner: str, store: str, place: str, it: Item, slot: str = "", *, world=None) -> Ref:
     extra = " ".join(part for part in (it.title, it.good, it.material, it.source, *inventory.origin_terms(it, world),
                                        items.base_of(it).name) if part)
-    return Ref(owner, store, place, it.uid, it.name, extra, it.quantity, it, slot, where)
+    return Ref(owner, store, place, it.uid, it.name, extra, it.quantity, it, slot)
 
 
 def reach(ws, actor_id: str, among: Iterable[str]) -> list[Ref]:
@@ -186,11 +184,10 @@ def reach(ws, actor_id: str, among: Iterable[str]) -> list[Ref]:
         elif store == "key":
             refs.extend(Ref(actor_id, store, "", k.id, k.name, "", 1, k) for k in character.key_items)
         elif store == "ground":
-            state = ws.store.load_place(place)
-            refs.extend(item_ref("", store, place, it, world=ws.world, where=features.name_in(ws.store, place, row.get("part", "")))
-                        for it, row in zip(inventory.ground_items(state, ws.minutes), state.ground))
+            ground = inventory.ground_items(ws.store.load_place(place), ws.minutes)
+            refs.extend(item_ref("", store, place, it, world=ws.world) for it in ground)
         elif store == "lying":
-            refs.extend(Ref("", store, place, e.ref, e.name, "", 1, e, where=features.name_in(ws.store, place, e.data.get("part", "")))
+            refs.extend(Ref("", store, place, e.ref, e.name, "", 1, e)
                         for e in objects.here(ws.store, place, ws.minutes))
         else:
             raise ValueError(f"unknown item store {store!r}")
@@ -199,42 +196,11 @@ def reach(ws, actor_id: str, among: Iterable[str]) -> list[Ref]:
 
 def ground_labels(ws, actor_id: str) -> list[str]:
     """(f1178) The piles lying where this character is, each with the part it lies at, for the lists a model is sent."""
-    return [inventory.label(r.thing) + (f" (at {r.where})" if r.where else "") for r in reach(ws, actor_id, ("ground",))]
-
-
-def lying_like(ws, actor_id: str, bound: Bound, clause: str, n: int) -> list[Ref]:
-    """(f1178) What was chosen and what the words fit as well, narrowed to those whose place or description the words name best.
-    What this character put down in this line comes first or last, and only as far as the count needs."""
-    ref, said = bound.ref, words(clause)
-    like = [ref, *(r for r in bound.also if r.store == ref.store)]
-    if ref.store == "ground":
-        like = [r for r in reach(ws, actor_id, ("ground",)) if r in like or _looks(r.thing) == _looks(ref.thing)]
-
-    def told(r):
-        place = words(r.where or "open") - words(r.name)
-        own = place | words(r.thing.data.get("what", "") if r.store == "lying" else "") - words(r.name)
-        return bool(place) and place <= said, sum(len(w) > 2 for w in own & said)
-    best = max(map(told, like))
-    like = [r for r in like if told(r) == best]
-    at = features.spot_of(ws, ws.player_of(actor_id))
-    put = [r for _, refs in put_down(ws, actor_id, like) for r in refs if r.where == (at.name if at else "")]
-    others = [r for r in like if r not in put]
-    # "Drop my sword and take the sword" is a swap where the two differ; "it" and "them", or two just alike, are what was put down.
-    back = [r for r in put if IT.search(clause) or r.store == "ground" and any(_alike(r.thing, o.thing) for o in others)]
-    lots: list[Ref] = []
-    for tier in (back, others, [r for r in put if r not in back]):
-        if sum(r.n for r in lots) < n:
-            lots += tier
-    return lots
-
-
-def _looks(it: Item) -> tuple:
-    """(f1178) All a player is told of a lot: two that differ only in quality are told apart by where they lie."""
-    return *inventory.kind_key(it), it.title, it.source, it.origin
-
-
-def _alike(a: Item, b: Item) -> bool:
-    return inventory.interchangeable_lots(a, b) or inventory.alike(a, b)
+    place = ws.player_of(actor_id).location
+    state = ws.store.load_place(place)
+    lots = inventory.ground_items(state, ws.minutes)                # first: it drops what has lain too long from the rows
+    parts = [features.name_in(ws.store, place, row.get("part", "")) for row in state.ground]
+    return [inventory.label(it) + (f" (at {at})" if at else "") for it, at in zip(lots, parts)]
 
 
 def same_lot(a: Ref, b: Ref) -> bool:
@@ -242,7 +208,7 @@ def same_lot(a: Ref, b: Ref) -> bool:
         return False
     if not isinstance(a.thing, Item) or not isinstance(b.thing, Item):
         return False
-    return _alike(a.thing, b.thing)
+    return inventory.interchangeable_lots(a.thing, b.thing) or inventory.alike(a.thing, b.thing)
 
 
 def shared_words(asked: set[str], candidates: set[str], whole_words: bool = False) -> set[str]:
@@ -428,50 +394,11 @@ def _said_in_full(refs: list[Ref], item: str, *texts: str | None) -> str:
     return item
 
 
-def piles(lots: list[Ref]) -> list[list[Ref]]:
-    """(f1177) These gathered into groups one move can take: piles just like each other together, a loose thing alone."""
-    groups: list[list[Ref]] = []
-    for ref in lots:
-        group = next((g for g in groups if ref.store == g[0].store == "ground" and _alike(ref.thing, g[0].thing)), None)
-        groups.append([ref]) if group is None else group.append(ref)
-    return groups
-
-
-def put_down(ws, actor_id: str, refs: list[Ref]) -> list[tuple[int, list[Ref]]]:
-    """(f1177) Which of these this character's earlier steps of this line put where they lie, the newest step first."""
-    live = {key(ref): ref for ref in refs}
-    return [(op.index, [live[key(c)] for t in op.moved for c in t.credits if key(c) in live])
-            for op in reversed(ws.line_ops) if op.actor == actor_id]
-
-
-def handed_on(ws, actor_id: str, refs: list[Ref], item: str | None, clause: str) -> Bound | None:
-    """(f1177) D10: "it" is what this character last moved in this line, while it still lies there: in the step just before,
-    or in an earlier one when the reader names it too. None where the words name another thing."""
-    head = _object_head(refs, clause)
-    pronoun = IT.search(head)
-    if not pronoun or resolve(refs, head, whole_words=True).ref is not None:
-        return None
-    steps = put_down(ws, actor_id, refs)
-    if (item or "").strip():
-        meant = resolve([ref for _, put in steps for ref in put], item).ref
-        steps = [(i, like) for i, put in steps if (like := [ref for ref in put if ref == meant or meant and same_lot(ref, meant)])]
-    else:
-        steps = [(i, put) for i, put in steps if put and i == operation.current().index - 1]
-    put = [ref for _, refs_ in (steps[:1] if pronoun[0].lower() == "it" else steps) for ref in refs_]
-    if not put:
-        return None
-    part_of_them = re.search(r"\bof\s+" + pronoun[0], head)         # "two of them": the reader's count, never past what was put down
-    return Bound(put[0], tuple(put[1:]), "handed on", n=0 if part_of_them else sum(ref.n for ref in put))
-
-
 def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iterable[str]) -> Bound:
     if said.how == "withheld" or said.how == "none" and not said.line:
         return Bound()
     refs = reach(ws, actor_id, among)
-    if said.how == "own" and (it := handed_on(ws, actor_id, refs, item, said.text)):
-        return it
-    holder = {} if "ground" not in among else {"holder": inventory.ground_names(ws.world.places.get(ws.player_of(actor_id).location))
-                                               | {r.where.casefold().removeprefix("the ") for r in refs if r.where}}
+    holder = {} if "ground" not in among else {"holder": inventory.ground_names(ws.world.places.get(ws.player_of(actor_id).location))}
     named = bool((item or "").strip())
     clause = said.text if said.how == "own" else None
     if named:
@@ -639,7 +566,7 @@ def _move_object(ws, who, held, to, n, template):
     return Transfer(n, 1, (debit,), (credit,), (entity,), "" if n == 1 else "short", (row,))
 
 
-def _into_pack(ws, who, held, n, room, template, also):
+def _into_pack(ws, who, held, n, room, template):
     player = ws.player_of(who)
     bag = player.character.inventory
     state = ws.store.load_place(player.location)
@@ -650,7 +577,8 @@ def _into_pack(ws, who, held, n, room, template, also):
     pile = held.store == "ground"
     if pile:
         source = held.thing
-        lots = [source, *(lot for lot in ground if lot.uid in {ref.id for ref in also} - {source.uid} and _alike(source, lot))]
+        lots = [source, *(lot for lot in ground if lot.uid != source.uid
+                          and (inventory.interchangeable_lots(source, lot) or inventory.alike(source, lot)))]   # (f1177) a count past one pile
         if any(not lot.uid or lot.good and lot.good not in inventory.GOODS or lot.quantity < 1
                or inventory.stack_size(lot) == 1 and lot.quantity != 1 for lot in lots):
             raise ValueError(f"invalid stock for ground lot {source.uid!r}")
@@ -714,10 +642,8 @@ def verify_move_row(ws, op) -> None:
     ws.store.require_current_pack(ws.player_of(who))
 
 
-def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like", room: int | None = None,
-         also: Iterable[Ref] = ()) -> Transfer:
-    """(c269) Recheck a selected lot in its actor's save operation before giving credit for moving it. `also`: the other piles
-    just like it that a count from the ground may go on to (f1177)."""
+def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like", room: int | None = None) -> Transfer:
+    """(c269) Recheck a selected lot in its actor's save operation before giving credit for moving it."""
     op = operation.current()
     if op is not None and op.move_origin is not None:
         op.verify_move_row = True
@@ -745,10 +671,10 @@ def move(ws, actor_id: str, ref: Ref, to: str, n: int = 1, reach_to: str = "like
         identity = _identity(held.thing)
         if identity is None or _identity(ref.thing) != identity:
             return Transfer(n, why="gone")
-        transfer = (_into_pack(ws, actor_id, held, n, room, template, also) if to == "pack"
+        transfer = (_into_pack(ws, actor_id, held, n, room, template) if to == "pack"
                     else _move_object(ws, actor_id, held, to, n, template))
     else:
-        transfer = _into_pack(ws, actor_id, held, n, room, template, also)
+        transfer = _into_pack(ws, actor_id, held, n, room, template)
     if transfer.credits:
         op.moved.append(transfer)
     op.unfinished_move = False
