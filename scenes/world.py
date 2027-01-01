@@ -68,7 +68,7 @@ from scenes.part_actions import PartActions
 from scenes.listening import Listening
 from scenes.spell_actions import SpellActions
 from scenes import markup
-from engine import company, entities, failures, features, hygiene, ledger, mapview, mentor, needs, pulse, pulselog, questions, quests, roads, turnlog
+from engine import company, entities, failures, features, holding, hygiene, ledger, mapview, mentor, needs, pulse, pulselog, questions, quests, roads, turnlog
 from engine import telling
 from engine import inventory as inv
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -188,12 +188,12 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 return n
         return self.store.load_npc(nid) if self.store.npc_exists(nid) else None
 
-    def lying_here(self) -> list[str]:
+    def lying_here(self, where: bool = True) -> list[str]:
         """(f592) The things lying where the player stands that the place's marks do not tell (one set down here), for the narrator."""
         from engine import mercy, objects
         fallen = [f"{mercy.label(self, self.acting, ref, row)} lies unconscious"
                   for ref, row in mercy.here(self, self.acting).items()]
-        return objects.lying_unmarked(self.store, self.player_of(self.acting).location, self.minutes) + fallen
+        return objects.lying_unmarked(self.store, self.player_of(self.acting).location, self.minutes, where) + fallen
 
     def carried_things(self) -> list:
         """(f592) The things in the world the acting character carries in hand (engine/objects.py), for the inventory."""
@@ -4231,7 +4231,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         place, event = road_reading.narrator_scene(self, self.acting, self.place, event)
         return wp.narration_request(self.time_label(), place, people, event, player_text,
                                        self.recent_narration, self.gear_line(), marks,
-                                       [inv.label(i) for i in self.ground_here()] + self.lying_here(),
+                                       holding.ground_labels(self, self.acting) + self.lying_here(),
                                        unseen, streets=streets,
                                        town=" ".join(prof.character.split()) if prof and not self.place.danger else "",
                                        news=here.lines("news")[:3],                                 # (f331) the narrator hears what the town is talking about
@@ -4531,7 +4531,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         history = self.store.recent_inputs(self.acting, self.input_count[0] if self.input_count else None, decisions=True)
         arguments = (self.time_label(), self.place.name, shown_places, people, elsewhere,
                      self.partner.id if self.partner else None, last, text, shown["wares"], shown["abilities"], shown["pack"],
-                     [inv.label(i) for i in self.ground_here()] + self.lying_here(), shown["stash"] if stash_all is not None else None,
+                     [inv.label(i) for i in self.ground_here()] + self.lying_here(where=False),   # (f1178) told where piles lie, the reader miscounts them
+                     shown["stash"] if stash_all is not None else None,
                      shown["buyers"], shown["recipes"], [k.name for k in self.player.character.key_items],
                      markup.describe(text) if markup.has_markup(text) else "")
         offers = self.board_data() if self.clerk_here() else {}
@@ -5722,7 +5723,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         from engine import figures, objects
         at = self.store.load_place(self.player_of(who).location)
         fallen = [f"dead {self.world.bestiary[b['creature']].name.lower()}" for b in self.keep_bodies(at.bodies) if b["creature"] in self.world.bestiary]
-        return [*([figures.things(fallen)] if fallen else []), *(inv.label(i) for i in inv.ground_items(at, self.minutes)),
+        return [*([figures.things(fallen)] if fallen else []), *holding.ground_labels(self, who),
                 *objects.lying_unmarked(self.store, at.id, self.minutes)]
 
     def reach_of(self, npc) -> tuple[list[str], str]:

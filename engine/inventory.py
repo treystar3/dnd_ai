@@ -826,9 +826,9 @@ def ground_items(state, now: int) -> list[Item]:
     return [Item.model_validate(g["item"]) for g in state.ground]
 
 
-def leave_on_ground(state, item: Item, now: int) -> Item:
-    """The pile as it lies there: (f1177) under an id of its own when its old one already lies there."""
-    state.ground.append({"item": item.model_dump(), "minute": now})
+def leave_on_ground(state, item: Item, now: int, part: str = "") -> Item:
+    """The pile as it lies there: (f1177) under an id of its own when its old one already lies there, (f1178) at a part of the place."""
+    state.ground.append({"item": item.model_dump(), "minute": now, **({"part": part} if part else {})})
     return ground_items(state, now)[-1]          # (f492) what has lain too long goes whenever the ground is written, not when it is read
 
 

@@ -11,7 +11,7 @@ from itertools import chain
 from core.models import Item, KeyItem
 from engine import regard                                   # (f480)
 from engine import clock, crafting, encounters, equipment, inventory as inv, items, ledger, money, needs, pools, property as property_rules
-from engine import act, act_outcome, holding, objects, operation, purse
+from engine import act, act_outcome, features, holding, objects, operation, purse
 from npc.models import Memory
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -462,7 +462,8 @@ class InventoryActions:
             operation.transfer(who, "in", inv.label(kept), row)
         if leftover:
             state = self.store.load_place(me.location)
-            leftover = inv.leave_on_ground(state, leftover, self.minutes)
+            at = features.spot_of(self, me)
+            leftover = inv.leave_on_ground(state, leftover, self.minutes, at.ref if at else "")
             self.store.save_place(state)
             if who == self.acting:
                 console.note(f"No room in your pack, so you leave {inv.label(leftover)} on the ground here.")

@@ -7,7 +7,7 @@ there until they pick it up, a hazard waits for how they mean to get past it, an
 
 import re
 
-from engine import checks, clock, encounters, inventory as inv, loot, money, pools, pulse, purse, roads, weather
+from engine import checks, clock, encounters, features, inventory as inv, loot, money, pools, pulse, purse, roads, weather
 from engine import effects, entities, worldstate
 from engine.road_prompts import SYSTEM, user
 from engine.roads import R
@@ -589,7 +589,8 @@ class RoadActions:
         road = self.player.road
         if kind == "find" and prize is not None:
             state = self.store.load_place(self.player.location)
-            prize = inv.leave_on_ground(state, prize, self.minutes)
+            at = features.spot_of(self, self.player_of(self.acting))
+            prize = inv.leave_on_ground(state, prize, self.minutes, at.ref if at else "")
             self.store.save_place(state)
             console.ledger(f"Lying here: {inv.label(prize)}.")
             stop = self.world.places[self.player_of(self.acting).location].name

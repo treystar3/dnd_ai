@@ -10,7 +10,7 @@ from string import Formatter
 
 from core import paths, yamlio
 from core.models import Entity, Item, KeyItem
-from engine import actions, actor, inventory, items, objects, operation, refusals, results
+from engine import actions, actor, features, inventory, items, objects, operation, refusals, results
 
 
 SMALL = frozenset(objects._STOP | {"leave"})
@@ -197,6 +197,15 @@ def reach(ws, actor_id: str, among: Iterable[str]) -> list[Ref]:
         else:
             raise ValueError(f"unknown item store {store!r}")
     return refs
+
+
+def ground_labels(ws, actor_id: str) -> list[str]:
+    """(f1178) The piles lying where this character is, each with the part it lies at, for the lists a model is sent."""
+    place = ws.player_of(actor_id).location
+    state = ws.store.load_place(place)
+    lots = inventory.ground_items(state, ws.minutes)                # first: it drops what has lain too long from the rows
+    parts = [features.name_in(ws.store, place, row.get("part", "")) for row in state.ground]
+    return [inventory.label(it) + (f" (at {at})" if at else "") for it, at in zip(lots, parts)]
 
 
 def same_lot(a: Ref, b: Ref) -> bool:
@@ -481,7 +490,7 @@ def _identity(entity: Entity) -> tuple[str, int] | None:
 def _drop_pack(ws, who, first, n, reach_to, template):
     player = ws.player_of(who)
     bag, place = player.character.inventory, player.location
-    state = ws.store.load_place(place)
+    state, at = ws.store.load_place(place), features.spot_of(ws, player)
     occupied = {it.uid for it in inventory.ground_items(state, ws.minutes)}
     reserved = occupied | {lot.uid for lot in bag}
     if first.good and first.good not in inventory.GOODS:
@@ -523,7 +532,7 @@ def _drop_pack(ws, who, first, n, reach_to, template):
 
     credits, rows = [], []
     for piece in groups:
-        inventory.leave_on_ground(state, piece, ws.minutes)
+        inventory.leave_on_ground(state, piece, ws.minutes, at.ref if at else "")
         credits.append(Credit("", "ground", place, piece.uid, piece.quantity))
     ws.store.save_place(state)
     ws.store.save_player(player)
@@ -551,7 +560,8 @@ def _move_object(ws, who, held, to, n, template):
                              say=f"The player picked up {what}.", carry=True)
         operation.transfer(who, "in", what, row)
     else:
-        objects.drop(ws.store, entity, place, ws.minutes)
+        at = features.spot_of(ws, ws.player_of(who))
+        objects.drop(ws.store, entity, place, ws.minutes, at.ref if at else "")
         credit = Credit("", to, place, held.id, 1)
         operation.transfer(who, "out", what)
         row = results.result("left", {"what": what}, of=who, cause="set_down", ref=held.id,

@@ -861,8 +861,8 @@ def _leave_twice():
     from engine import inventory as inv, actor
     real = inv.leave_on_ground
 
-    def fake(state, item, now):
-        lies = real(state, item, now)
+    def fake(state, item, now, part=""):
+        lies = real(state, item, now, part)
         p = actor.current().player
         if p is not None and item.uid not in {i.uid for i in p.character.inventory}:
             p.character.inventory.append(item.model_copy(deep=True))

@@ -403,6 +403,12 @@ def spot_of(ws, me=None):
     return e if e is not None and e.state != "gone" else None
 
 
+def name_in(store, place_id: str, ref: str) -> str:
+    """(f1178) What a known part of this place is called: where a thing lies."""
+    e = store.load_entity(ref) if ref.startswith(f"feature:{place_id}:") else None
+    return e.name if e is not None and e.state not in ("gone", "unseen") else ""
+
+
 def entry_of(ws, place_id: str):
     parts = here(ws.store, place_id)
     return next((e for e in parts if e.data.get("entry")), None) or next((e for e in parts if depth(e) == 0), None)
