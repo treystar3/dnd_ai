@@ -139,7 +139,7 @@ check("a count past the lot the words choose never reaches into another lot",
 for word in ("venison", "meat"):
     r = played(f"I drop the {word}.", drop(word), pack=LOTS)
     check(f"two lots the words do not tell apart: asked, nothing moved [{word}]", r["pack"] == {"prey": 2, "brute": 3}
-          and r["page"] == ["Which one: venison (prey animal) or venison (brute beast)?"], r)
+          and r["page"] == ["Which one: 1. venison (prey animal) or 2. venison (brute beast)?"], r)
 
 
 def again(g, ws):

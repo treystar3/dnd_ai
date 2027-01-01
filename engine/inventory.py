@@ -286,6 +286,13 @@ class LotSelection:
     choices: tuple[str, ...] = ()
     unavailable: bool = False
     qualified: bool = False
+    lots: tuple[str, ...] = ()          # (f1235) the uid each choice stands for, in the same order
+
+    @property
+    def question(self) -> str:
+        """(f1235) The refusal with each choice numbered: asked where the next line can answer it."""
+        each = [f"{i}. {c}" for i, c in enumerate(self.choices, 1)]
+        return "" if len(each) < 2 else "Which one: " + ", ".join(each[:-1]) + " or " + each[-1] + "?"
 
     @property
     def refusal(self) -> str:
@@ -586,8 +593,10 @@ def choose_lot(lots, *, unambiguous=False, qualified=False) -> LotSelection:
                    for it in lots[1:])
     if same:
         return LotSelection(first, qualified=qualified)
-    labels = (items.display_name(it, origin=True) + (f" ({it.source})" if it.source else "") for it in lots)
-    return LotSelection(choices=tuple(dict.fromkeys(labels)), qualified=qualified)
+    first_of = {}
+    for it in lots:
+        first_of.setdefault(items.display_name(it, origin=True) + (f" ({it.source})" if it.source else ""), it.uid)
+    return LotSelection(choices=tuple(first_of), lots=tuple(first_of.values()), qualified=qualified)
 
 
 def select_lot(bag: list[Item], name: str, *, clause: str | None = None, world=None,

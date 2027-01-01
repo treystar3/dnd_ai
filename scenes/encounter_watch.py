@@ -24,7 +24,11 @@ class EncounterWatch:
                     values.update(kind="other", destination="", checks=[], approach="close_in" if visible else "need_sight")
                     plan.append(EncounterStep.model_validate(values))
                     continue
-                plan.append(ActionIntent.model_validate(values))
+                base = ActionIntent
+                if "which" in values:                     # (f1235) the numbered thing asked about stays on its step
+                    from scenes import lot_reading
+                    base = lot_reading.step_type(ActionIntent)
+                plan.append(base.model_validate(values))
                 continue
             kind, mode, _ = actions.QUARRY_ACTIONS[action.kind]
             following = action.kind == "follow_the_groups_tracks"

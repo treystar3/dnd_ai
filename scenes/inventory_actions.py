@@ -412,12 +412,12 @@ class InventoryActions:
         return re.sub(pattern, omit, clause, flags=re.I), addressed
 
     def lot_for_action(self, bag, intent, text, *, unambiguous=False):
-        return inv.select_lot(bag, intent.item, clause=self.lot_words(intent, text),
+        return self.picked_lot(intent, bag) or inv.select_lot(bag, intent.item, clause=self.lot_words(intent, text),
                               world=self.world, unambiguous=unambiguous)
 
     def lot_recipient(self, intent, text, to):
         """(c273) A hire or a job paid at once must match the recipient the player actually addressed."""
-        words = self.lot_clause(intent, text, with_recipient=True)
+        words = getattr(intent, "_both_said", "") or self.lot_clause(intent, text, with_recipient=True)
         other_words, addressed = self.lot_address(intent, words)
         if addressed:
             return addressed == {to}
@@ -431,6 +431,146 @@ class InventoryActions:
     def refuse_lot_choice(self, line, fallback="", *, needed_by_rest=None):
         self.refuse_for(self.acting, line or fallback, needed_by_rest,
                         narrator_reason=self.LOT_UNCLEAR if line else "")
+
+    def ask_lot(self, choice, intent, text, fallback=""):
+        """(f1235) Which of the lots the words name equally: refused as it was, and kept as a question the next line answers."""
+        if not choice.question:
+            self.refuse_lot_choice("", fallback)
+            return
+        self.refuse_lot_choice(choice.question, needed_by_rest=True)
+        d = (getattr(intent, "_ask_again", None) or {}).get("data") or {}
+        step = intent.model_dump(exclude_defaults=True, exclude={"checks", "mark", "which"})
+        if d:                                                # asked again: as this line has it, but for the thing's name and the line first asked about
+            step, text = {**step, "item": d["step"].get("item", "")}, getattr(intent, "_both_said", "") or text
+        self.ask_next("lot_which", choice.question, show=False, actor=self.acting, lots=list(choice.lots), labels=list(choice.choices),
+                      step=step, text=text, first=d.get("first") or d.get("text") or text,
+                      **(self.sale_kept(intent, choice, text) if intent.kind == "sell" else {}))
+
+    def sale_kept(self, intent, choice, text: str) -> dict:
+        """(f1235) What a sale's line says of it beyond its own step: whether it was plain, and the input its deal belongs to (f878)."""
+        item = inv.by_uid(self.player_of(self.acting).character.inventory, choice.lots[0])
+        return {"simple": self.reading_is_simple(intent, item, text), "asked_in": self.input_count[0] if self.input_count else None}
+
+    def lot_answered(self, asked: dict, text: str) -> str:
+        """(f1235) The uid this answer picks: its place in the list, or one offered label, whole. A line that opens on a no is the reader's."""
+        from engine import questions
+        if questions.yes_no(text) is False:
+            return ""
+        d = asked["data"]
+        said = self.which_offer_chain(text)
+        at = questions.place_in_list(next((x for x in reversed(said) if x), ""), len(d["lots"]), bare_one=len(text.split()) == 1)
+        if at is not None:
+            return d["lots"][at] if at >= 0 else ""
+        hits = {uid for uid, label in zip(d["lots"], d["labels"]) for s in said if s and s.removeprefix("the ") == questions._norm(label)}
+        return hits.pop() if len(hits) == 1 else ""
+
+    def claims_lot_which(self, asked: dict, text: str) -> bool:
+        """(f1235) The question's own claim before the turn's rule: an answer, or a no with nothing else in it."""
+        from engine import questions
+        return bool(self.lot_answered(asked, text)) or questions.plain_no(text)
+
+    def lot_standing(self) -> dict | None:
+        """(f1235) The acting character's "Which one" question, while it stands."""
+        asked = self.store.load_question(self.acting)
+        return asked if asked and asked.get("kind") == "lot_which" and asked["data"].get("actor") == self.acting and not self.combat else None
+
+    def take_up_lot(self, steps, text: str, doubt: bool = False) -> None:
+        """(f1235) Each step the reader says is done with one of those asked about (scenes/lot_reading.py which) gets that very piece, unless
+        the step names another thing held. A number past the list, or two readings that differ (`doubt`), asks the question again."""
+        from engine import questions
+        from scenes import lot_reading
+        asked = self.lot_standing()
+        d = asked["data"] if asked else None
+        doubt = doubt or bool(d and questions.past_the_list(text, len(d["lots"])))
+        for step in steps if d else ():
+            at = lot_reading.picked(step, asked)
+            if at is None:
+                continue
+            me = self.player_of(self.acting)
+            bag = self.ground_here() if step.kind == "pick_up" else [*me.character.inventory, *me.stash]
+            named = inv.select_lot(bag, step.item) if step.item else inv.LotSelection()
+            held = {named.item.uid} if named.item else set(named.lots)
+            if held and not held & set(d["lots"]):
+                continue
+            if doubt or at < 0:
+                step._ask_again = asked
+                continue
+            step._lot, step.item = d["lots"][at], d["labels"][at]
+            step._read_item = step.item
+
+    def lot_for_whom(self, text: str, plan: list) -> None:
+        """(f1235) After the repairs: the gift first asked about, in a line read as for nobody, is for whom it was first for. A gift's own
+        check reads the line first asked about too, as "give him the second one" says alone of nobody; a sale for nobody asks who buys."""
+        asked = self.lot_standing()
+        d = asked["data"] if asked else None
+        for step in plan if d else ():
+            first = d["step"].get("target")
+            if not (getattr(step, "_lot", "") or getattr(step, "_ask_again", None)) or step.kind != "give" or d["step"]["kind"] != "give" or not first:
+                continue
+            if self.those_named(text) or self.named_away(text):
+                continue                                         # the line names them itself
+            if not step._named:
+                step.target = first
+            step._both_said = d["text"] if step._named == first else f"{d.get('first') or d['text']} {text}"
+
+    def let_lot_go(self, plan, text: str) -> None:
+        """(f1235) The line read, and none of its steps done with a piece asked about: the question goes and nothing is said of it (owner,
+        2027-01-01: "it can silently just do what the player wants"). A sale of one takes the first line's deal cards into this line."""
+        asked = self.lot_standing()
+        if plan is False or not asked:
+            return
+        if picked := [step for step in plan or () if getattr(step, "_lot", "") or getattr(step, "_ask_again", None)]:
+            d, now = asked["data"], self.input_count[0] if self.input_count else None
+            if d.get("asked_in") and now and any(step.kind == "sell" for step in picked):
+                from engine import obligations
+                with self.operation("line", text):                   # the first line's cards go on in this one (f878)
+                    for e in obligations.open_ones(self.store, "deal", None, self.acting):
+                        if e.data["terms"].get("input") == d["asked_in"]:
+                            e.data["terms"]["input"] = now
+                            self.store.save_entity(e)
+            return
+        with self.operation("line", text):
+            self.store.clear_question(self.acting)
+
+    def on_answer_lot_which(self, asked: dict, text: str):
+        """(f1235) The answer, a place in the list or one offered label: the deed first asked, done to that very piece in this operation. A
+        bare no drops the question with a line; any other line is None and goes to the reader (take_line)."""
+        from engine import questions
+        from llm.contracts import ActionIntent
+        d = asked["data"]
+        if d.get("actor") != self.acting or self.combat:
+            return None
+        uid = self.lot_answered(asked, text)
+        if not uid and questions.plain_no(text):
+            console.note(questions.dropped(self.rng, open_=True))
+            return True
+        if not uid:
+            return None
+        step = ActionIntent(**d["step"])
+        step._lot, step._simple, step._asked_in, step._source_clause = uid, d.get("simple"), d.get("asked_in"), d["text"]
+        self.step, self.plan_now, self.halted = step, [], False      # in no plan of its input, as a "who buys?" answer's step
+        self.line_text = self.last_text = d["text"]                  # the line asked about, not "2": what the step's readers read
+        getattr(self, f"on_{step.kind}")(step, d["text"])
+        return True
+
+    def clear_lot(self) -> None:
+        """(f1235) Answered: gone with the deed's own operation, so a deed taken back leaves it standing."""
+        asked = self.store.load_question(self.acting)
+        if asked and asked.get("kind") == "lot_which":
+            self.store.clear_question(self.acting)
+
+    def picked_lot(self, intent, bag):
+        """(f1235) The piece the player picked when asked, found by its uid in this bag; None when nothing was asked."""
+        uid = getattr(intent, "_lot", "")
+        if again := getattr(intent, "_ask_again", None):
+            self.clear_lot()
+            left = [(u, label) for u, label in zip(again["data"]["lots"], again["data"]["labels"]) if inv.by_uid(bag, u)]
+            return inv.LotSelection(choices=tuple(label for _, label in left), lots=tuple(u for u, _ in left), unavailable=len(left) < 2)
+        if not uid:
+            return None
+        self.clear_lot()
+        it = inv.by_uid(bag, uid)
+        return inv.LotSelection(it, unavailable=it is None, qualified=True)
 
     def held_off(self, intent, text: str, *, stock=None) -> bool:
         """(f930) A step the player's own words hold back is answered before any item is looked for: nothing moves, no time passes,
@@ -767,10 +907,10 @@ class InventoryActions:
             if bare_food or (name or "").strip().casefold() == "food" or (good and good.kind == "food"):
                 candidates = [i for i in pack if i.good in inv.GOODS and inv.GOODS[i.good].kind == "food"]
                 name = ""
-            choice = (inv.choose_lot(candidates, unambiguous=True) if bare_food else
+            choice = self.picked_lot(intent, pack) or (inv.choose_lot(candidates, unambiguous=True) if bare_food else
                       inv.select_lot(candidates, name, clause=clause, world=self.world))
             if choice.refusal:
-                self.refuse_lot_choice(choice.refusal)
+                self.ask_lot(choice, intent, source_words)
                 return
             item = choice.item
         if getattr(intent, "target", "").startswith("fallen:"):
@@ -905,9 +1045,18 @@ class InventoryActions:
 
     def thing_meant(self, intent, text: str, kind: str, among: tuple[str, ...], missing: str) -> holding.Ref | None:
         """(f1176) The one thing in these stores the step's words choose, or None with the reason said."""
+        if uid := getattr(intent, "_lot", ""):
+            self.clear_lot()
+            ref = next((r for r in holding.reach(self, self.acting, among) if r.store == "pack" and r.id == uid), None)
+            if ref is None:
+                self.refuse(missing)
+            return ref
+        if again := self.picked_lot(intent, self.player_of(self.acting).character.inventory):
+            self.ask_lot(again, intent, text, missing)
+            return None
         bound = holding.bind(self, self.acting, kind, intent.item, self.step_words(intent, text), among)
         if bound.refusal:
-            self.refuse_lot_choice(bound.refusal)
+            self.ask_lot(bound.choice, intent, text)
         elif bound.how == "denied":
             self.hold_off()
         elif bound.ref is None:
@@ -942,15 +1091,15 @@ class InventoryActions:
         ground, lying = inv.ground_items(self.store.load_place(here), self.minutes), objects.here(self.store, here, self.minutes)
         if self.held_off(intent, text, stock=ground):
             return
-        clause = self.lot_words(intent, text, stock=ground)
-        if not clause:
+        clause, answered = self.lot_words(intent, text, stock=ground), self.picked_lot(intent, ground)
+        if not clause and answered is None:
             self.refuse("I'm not sure what you meant. Could you say it another way?")
             return
-        choice = inv.select_lot(ground, intent.item, clause=clause, world=self.world, holder=inv.ground_names(self.world.places.get(here)))
-        meant = self.named_loose_lot(lying, ground, intent.item or clause, clause, choice)
+        choice = answered or inv.select_lot(ground, intent.item, clause=clause, world=self.world, holder=inv.ground_names(self.world.places.get(here)))
+        meant = None if answered else self.named_loose_lot(lying, ground, intent.item or clause, clause, choice)
         if not meant:
             if choice.refusal:
-                self.refuse_lot_choice(choice.refusal)
+                self.ask_lot(choice, intent, text)
                 return
             if choice.unavailable or choice.choices:
                 self.refuse("You cannot find it in that spot.")
@@ -1276,7 +1425,7 @@ class InventoryActions:
                 choice = self.lot_for_action(c.inventory, intent, text, unambiguous=True)
                 held = choice.item
                 if held is None:
-                    self.refuse_lot_choice(choice.refusal, "You aren't carrying that.")
+                    self.ask_lot(choice, intent, text, "You aren't carrying that.")
                     return
             if not self.lot_recipient(intent, text, f"hire:{m['id']}"):
                 self.refuse("Kept.")
@@ -1316,7 +1465,7 @@ class InventoryActions:
             intent._stock_gift = True
             choice = self.lot_for_action(self.player_of(self.acting).character.inventory, intent, text)
             if choice.refusal:
-                self.refuse_lot_choice(choice.refusal)
+                self.ask_lot(choice, intent, text)
                 return
             self.tend_fallen(intent, choice.item, text)
             return
@@ -1335,7 +1484,7 @@ class InventoryActions:
             choice = self.lot_for_action(player.character.inventory, intent, text, unambiguous=True)
             intent._stock_gift = bool(choice.item or choice.choices) or not self.coin_word(intent.item or "")
             if choice.refusal:
-                self.refuse_lot_choice(choice.refusal)
+                self.ask_lot(choice, intent, text)
                 return
             if not self.contract_asks(intent, text, f"hire:{hire['id']}", hire["name"], selected=choice.item):
                 self.give_to_hire(hire, intent, text, held=choice.item)
@@ -1355,7 +1504,7 @@ class InventoryActions:
             choice = self.lot_for_action(player.character.inventory, intent, text, unambiguous=True)
             if choice.choices or choice.unavailable:
                 intent._stock_gift = True
-                self.refuse_lot_choice(choice.refusal, "Kept.")
+                self.ask_lot(choice, intent, text, "Kept.")
                 return
             selected = choice.item
         if self.coin_word(named) and selected is None:
@@ -1513,13 +1662,14 @@ class InventoryActions:
         if held is None:
             choice = self.lot_for_action(pack, intent, text, unambiguous=True)
             if choice.item is None:
-                self.refuse_lot_choice(choice.refusal, "You aren't carrying that.")
+                self.ask_lot(choice, intent, text, "You aren't carrying that.")
                 return
             held = choice.item
         n = self.how_many(intent, held)
         if not confirmed:
             from scenes import custody_give
-            if not custody_give.authorized(self, self.last_text or text, npc, items.display_name(held), n):
+            said = getattr(intent, "_both_said", "") or (text if getattr(intent, "_lot", "") else self.last_text) or text
+            if not custody_give.authorized(self, said, npc, items.display_name(held), n):
                 self.refuse("Kept.")
                 return
         moved = inv.move_lots(pack, npc.possessions, held.uid, n, R["pack_slots"])
@@ -1557,14 +1707,14 @@ class InventoryActions:
         player = self.player_of(self.acting)
         pack = player.character.inventory
         clause = self.lot_words(intent, text)
-        choice = inv.select_lot(pack, intent.item, clause=clause, world=self.world)
+        choice = self.picked_lot(intent, pack) or inv.select_lot(pack, intent.item, clause=clause, world=self.world)
         if not choice.item and not choice.refusal and self.refuse_key(intent.item, "store", clause):
             return
         if not self.can_store():
             self.refuse("There's no item box here.")
             return
         if choice.refusal:
-            self.refuse_lot_choice(choice.refusal)
+            self.ask_lot(choice, intent, text)
             return
         pieces = inv.take_pieces(pack, choice.item, max(1, intent.count or 99)) if choice.item else []
         if not pieces:
@@ -1588,7 +1738,7 @@ class InventoryActions:
             return
         player = self.player_of(self.acting)
         clause = self.lot_words(intent, text)
-        choice = inv.select_lot(player.stash, intent.item, clause=clause, world=self.world, holder=inv.STASH_NAMES)
+        choice = self.picked_lot(intent, player.stash) or inv.select_lot(player.stash, intent.item, clause=clause, world=self.world, holder=inv.STASH_NAMES)
         held = inv.select_lot(player.character.inventory, intent.item, clause=clause, world=self.world).item if intent.item else None
         if held is not None and not choice.item and not choice.refusal:
             console.note(f"{cap_first(inv.label(held))} is already in your pack.")     # (f429) "I pocket the wand" just picked up: a yes
@@ -1597,7 +1747,7 @@ class InventoryActions:
             self.refuse("There's no item box here.")
             return
         if choice.refusal:
-            self.refuse_lot_choice(choice.refusal)
+            self.ask_lot(choice, intent, text)
             return
         pieces = inv.take_pieces(player.stash, choice.item, max(1, intent.count or 99)) if choice.item else []
         if not pieces:
@@ -1947,9 +2097,9 @@ class InventoryActions:
         if self.held_off(intent, text) or self.refuse_key(intent.item, "sell", named=True):
             return
         clause = self.lot_words(intent, text)
-        choice = self.sale_selection(self.acting, intent.item, clause=clause)
+        choice = self.picked_lot(intent, self.player_of(self.acting).character.inventory) or self.sale_selection(self.acting, intent.item, clause=clause)
         if choice.refusal:
-            self.refuse_lot_choice(choice.refusal)
+            self.ask_lot(choice, intent, text)
             return
         item = choice.item
         if not item:
@@ -1961,13 +2111,13 @@ class InventoryActions:
         count, buyer = max(1, intent.count), intent.target or ""
         plain = self.reading_is_simple(intent, item, text)               # (f878) kept with "who buys?" when it asks
         bound = self.bind_sale(self.acting, item.uid, count, buyer, text,
-                               ask_data={"simple": plain, "asked_in": self.input_count[0] if self.input_count else None})
+                               ask_data={"simple": plain, "asked_in": intent._asked_in or (self.input_count[0] if self.input_count else None)})
         if bound is None:
             return
         if self.sale_is_simple(intent, bound, text):
             self.settle_sale(self.acting, item.uid, count, buyer, text)    # (f822) the one function
         else:
-            self.propose_sale(self.acting, intent, bound, text)            # (f878) the exact deal shown before anything moves
+            self.propose_sale(self.acting, intent, bound, text, asked_in=intent._asked_in)   # (f878) the exact deal shown before anything moves
 
     def on_answer_sale_buyer(self, asked: dict, text: str):
         """(f822) The answer to 'who do you sell it to?': a line that, once its lead and tail words are set aside, IS the name of one of those

@@ -1012,18 +1012,9 @@ class GuildActions:
                                                    if len(words) > 1 and words[-1] in W["after"] else set())
         if named:
             return named
-        n = None
-        if len(words) == 1 or (len(words) == 2 and words[0] in W["number_lead"]):
-            n = int(words[-1]) if words[-1].isdigit() else W["number"].get(words[-1])
-            if len(words) == 1 and words[0] in W["number_needs_lead"]:
-                n = None                                # (f954) "one" alone or after "take" names none: only "number one" is a place
-        if n is None:
-            rest = words[1:] if words and words[0] in W["place_lead"] else words
-            rest = rest[:-1] if len(rest) > 1 and rest[-1] in W["after"] else rest
-            n = W["place"].get(rest[0]) if len(rest) == 1 else None
-        if n is not None:
-            n = len(offers) if n == -1 else n
-            return {offers[n - 1]} if 1 <= n <= len(offers) else set()
+        at = questions.place_in_list(said, len(offers))
+        if at is not None:
+            return {offers[at]} if at >= 0 else set()
         if not words or questions._any_asks(text):
             return set()                                # (f954) a question that names a request asks about it, never takes it
         stem = lambda w: inv._stem(w)[:5]

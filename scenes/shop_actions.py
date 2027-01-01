@@ -767,6 +767,8 @@ class ShopActions:
         words are set aside ("the silver wire" names none). A step that never passed the repairs has no reading of its item, and a step
         that names none is sold by the engine's search of the line's words: neither is plain. `text` is the line as the step reads it
         (run_step's line_text). The word tests are stop-gaps until the reader carries a sale's terms and exclusions (GOALS.md:162)."""
+        if intent._simple is not None:
+            return intent._simple                                      # (f1235) told when the lot was asked about
         from engine import intent_audit
         sells = [s for s in (self.plan_now or ()) if getattr(s, "kind", "") == "sell"]
         read = getattr(intent, "_read_item", None)

@@ -85,6 +85,7 @@ class Bound:
     also: tuple[Ref, ...] = ()
     how: str = "nothing"
     refusal: str = ""
+    choice: object = None                                           # (f1235) the lots a refusal asks between
 
 
 @dataclass(frozen=True)
@@ -460,7 +461,7 @@ def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iter
             if selection.item is not None or selection.refusal:
                 break
         if selection.refusal:
-            return Bound(refusal=selection.refusal)
+            return Bound(refusal=selection.refusal, choice=selection)
         if selection.unavailable or selection.item is None:
             return Bound()
         ref = next(lot for lot in lots if lot.thing is selection.item)

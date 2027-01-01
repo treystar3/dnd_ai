@@ -356,7 +356,7 @@ fresh(shirt(), shirt().model_copy(update={"title": "Gift of Bram", "gem": gem}))
 before, coins = pack_bytes(), c.coins
 out = sell("iron chain shirt", smith.id, 2)
 check("a named and an untitled shirt require the seller to choose the lot",
-      out == "Which one: iron chain shirt or iron chain shirt, Gift of Bram?", out)
+      out == "Which one: 1. iron chain shirt or 2. iron chain shirt, Gift of Bram?", out)
 untouched(before, coins, "...and the choice")
 fresh(shirt(), shirt().model_copy(update={"gem": gem}))
 before, coins = pack_bytes(), c.coins

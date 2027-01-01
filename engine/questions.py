@@ -307,6 +307,49 @@ def is_open(kind: str) -> bool:
     return kind in (Q.get("open_questions") or ())
 
 
+def after_no(text: str) -> str:
+    """(f1235) What follows the no a line opens on ("no, the second one": "the second one"); "" for a bare no and for a line with none."""
+    if yes_no(text) is not False:
+        return ""
+    t = _norm(text)
+    return t[len(max((p for p in map(_norm, map(str, Q["no"])) if _opens_with(t, p)), key=len)):].strip()
+
+
+def plain_no(text: str) -> bool:
+    """(f1235) A no, and nothing beside it but courtesies."""
+    return yes_no(text) is False and set(after_no(text).split()) <= COURTESIES
+
+
+def place_in_list(said: str, n: int, bare_one: bool = False) -> int | None:
+    """(f954, f1235) The place, from 0, that these words are in a list of `n` ("2", "number one", "the second one", "the last"); -1 past its
+    end; None for words that are no place. `bare_one`: "one" alone is the first."""
+    W, words = Q["offer_which"], said.split()
+    at = None
+    if len(words) == 1 or (len(words) == 2 and words[0] in W["number_lead"]):
+        at = int(words[-1]) if words[-1].isdigit() else W["number"].get(words[-1])
+        if not bare_one and len(words) == 1 and words[0] in W["number_needs_lead"]:
+            at = None                                # (f954) "one" alone or after "take" names none: only "number one" is a place
+    if at is None:
+        rest = words[1:] if words and words[0] in W["place_lead"] else words
+        rest = rest[:-1] if len(rest) > 1 and rest[-1] in W["after"] else rest
+        at = W["place"].get(rest[0]) if len(rest) == 1 else None
+    if at is None:
+        return None
+    at = n if at == -1 else at
+    return at - 1 if 1 <= at <= n else -1
+
+
+def past_the_list(text: str, n: int) -> bool:
+    """(f1235) The line gives a place past the end of a list of `n` ("the third one" of two) and none inside it. It only ever holds a
+    reading back: the model, offered numbers past the end or none at all, still gave "the fourth one" a place in every trial."""
+    W, words = Q["offer_which"], _norm(text).split()
+    ends = {"", "and", "then", *W["after"], *Q["sale_tail"]}            # "the third one", never "the third time"
+    at = [W["place"][w] for w, then in zip(words, [*words[1:], ""]) if w in W["place"] and (then in ends or W["place"][w] <= n)]
+    at += [int(w) if w.isdigit() else W["number"].get(w, 0) for lead, w in zip(words, words[1:]) if lead in W["number_lead"]]
+    at += [int(w) if w.isdigit() else W["number"].get(w, 0) for w in words if len(words) == 1]
+    return any(i > n for i in at) and not any(i == -1 or 1 <= i <= n for i in at)
+
+
 CARD = ("settle", "close")                      # (f879) the kinds of deal card word (questions.yaml deal)
 
 

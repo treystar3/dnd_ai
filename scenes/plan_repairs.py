@@ -159,6 +159,7 @@ class PlanRepairs:
                 was, now = brief(before), brief(after)
                 self.repairs.append({"rule": r.name, "before": was, "after": now})
                 console.debug(f"repair {r.name}: {was} -> {now}")
+        self.lot_for_whom(text, plan)
         return plan
 
     def here_map(self) -> dict:

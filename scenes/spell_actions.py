@@ -54,7 +54,7 @@ class SpellActions:
         intent = ActionIntent(kind="use", item=named)
         choice = self.lot_for_action(books, intent, text)
         if choice.refusal:
-            self.refuse_lot_choice(choice.refusal)
+            self.ask_lot(choice, intent, text)
         elif not choice.item:
             return False
         elif spells.is_codex(choice.item):

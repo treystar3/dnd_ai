@@ -44,6 +44,7 @@ deed:
   wait_hours: [command, deed]
   coin_for: [command, deed]
   offer_which: [command, deed]
+  lot_which: [command, deed]
 # (f846) The words a bare command opens on, one list read through one test (engine/questions.py command), not followed by a comma
 # ("look, ...") nor by "me" or "us". command_words: the hire's own, read by the hire's test of a line plainly not for the hire who spoke
 # last (scenes/party_actions.py not_to_them) as they stood; command_words_here: those f846 added, which the hire's test takes only where
@@ -91,7 +92,7 @@ going:
 # (f845) Which questions those are, by kind: the line read when one of these is let go is drawn from dropped_open, chosen once by the
 # turn's rule (scenes/world.py take_line); every other kind asks a yes or a no and draws from dropped.
 open_questions: [coin_for, sale_buyer, deal_which, wait_hours, wait_long, fork, law, yield, reforge_keep, reforge_take, orenna_name,
-                 offer_which]
+                 offer_which, lot_which]
 dropped_open:
   - "Never mind the question, then."
   - "You let the question pass."
@@ -146,8 +147,9 @@ offer_which:
           "i'll help", "i will help", "i help"]
   after: ["one", "request", "job", "offer", "task", "work"]
   filler: ["the", "a", "an", "some", "that", "those", "these", "this"]
-  place: {first: 1, 1st: 1, second: 2, 2nd: 2, third: 3, 3rd: 3, fourth: 4, 4th: 4, fifth: 5, 5th: 5, sixth: 6, 6th: 6, last: -1}
+  place: {first: 1, 1st: 1, second: 2, 2nd: 2, third: 3, 3rd: 3, fourth: 4, 4th: 4, fifth: 5, 5th: 5, sixth: 6, 6th: 6, seventh: 7, 7th: 7, eighth: 8, 8th: 8,
+          ninth: 9, 9th: 9, tenth: 10, 10th: 10, last: -1}
   place_lead: ["the", "that"]
-  number: {one: 1, two: 2, three: 3, four: 4, five: 5, six: 6}
+  number: {one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10}
   number_lead: ["number"]
   number_needs_lead: ["one"]

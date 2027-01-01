@@ -153,13 +153,18 @@ def refusal_handoff(game):
     start = len(page)
     with patch.object(stub, "a_Narration", wraps=stub.a_Narration) as told:
         play(scene, "I eat the hearty meal, then look around.", "use", "hearty meal", later=[dict(kind="look")])
-    prompt = "\n".join(call.args[0] for call in told.call_args_list)
     rows = [r for op in scene.line_ops for r in op.rows if r["kind"] == "refused"]
     assert len(rows) == 1, "two distinct lots require a refusal"
     refused = rows[0]
     assert refused["why"].startswith("Which one: ") and page[start:].count(("note", refused["why"])) == 1
-    assert refused["say"] in prompt and "NOT DONE" in refused["say"], (refused, prompt)
-    assert "hearty meal (" not in prompt and "?." not in refused["say"], refused
+    assert "NOT DONE" in refused["say"] and "hearty meal (" not in refused["say"] and "?." not in refused["say"], refused
+    assert not told.call_args_list, "(f1235) the question ends the line: the look after it is not done, and nothing is told"
+    scene = stage(game, families())
+    with patch.object(stub, "a_Narration", wraps=stub.a_Narration) as told:
+        play(scene, "I look around, then eat the hearty meal.", "use", "hearty meal", earlier=[dict(kind="look")])
+    prompt = "\n".join(call.args[0] for call in told.call_args_list)
+    refused, = [r for op in scene.line_ops for r in op.rows if r["kind"] == "refused"]
+    assert refused["say"] in prompt and "hearty meal (" not in prompt, (refused, prompt)
 
 
 def wrong_contract_recipient(game, absent=False, hire=False):
@@ -202,11 +207,12 @@ def choose_line(game, kind):
     words = f"I give the hearty meal to {first}." if kind == "give" else f"I {kind} the hearty meal."
     start = len(page)
     play(scene, words, kind if kind != "eat" else "use", "hearty meal", target=npc.id if kind == "give" else "")
-    expect = "Which one: hearty meal (prey animal) or hearty meal (brute beast)?"
+    expect = "Which one: 1. hearty meal (prey animal) or 2. hearty meal (brute beast)?"
     assert page[start:].count(("note", expect)) == 1, page[start:]
     player, ground = saved(game)
     assert stock(player.stash if kind == "retrieve" else player.character.inventory) == stock(families())
-    assert not game.store.load_question(scene.acting) and not ground and not game.store.load_npc(npc.id).possessions
+    assert game.store.load_question(scene.acting)["question"] == expect, "(f1235) the question is kept: the next line answers it"
+    assert not ground and not game.store.load_npc(npc.id).possessions
 
 
 def gift(game, *, same=False, authorize=True):

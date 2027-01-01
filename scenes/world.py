@@ -2755,6 +2755,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if not taken:                              # (f470) the understanding outside any transaction: the interpreter and the audit read
                 if selected is None:
                     plan = self.understood(text)
+                    self.let_lot_go(plan, text)
                 else:
                     # (c122) A pane selection starts a new action even when the previous one was refused.
                     self.pending, self.halted = [], False
@@ -3354,6 +3355,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.take_line(text):
             return None
         plan = self.understand(text)
+        self.let_lot_go(plan, text)
         if plan is not None:
             self.pending_clarify = None                 # (f321) read, whether first time or as the answer to a question
         return plan
@@ -3398,7 +3400,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             else:
                 handler = getattr(self, f"on_answer_{asked.get('kind', '')}", None)
                 taken = handler(asked, text) if handler else None
-            if taken is None:
+            if taken is None and asked["kind"] == "lot_which":             # (f1235) it stands until the line is read (let_lot_go)
+                if asked["data"].get("actor") == self.acting and not self.combat:
+                    self.store.save_question(asked, self.acting)
+            elif taken is None:
                 console.note(questions.dropped(self.rng, open_=unsure or questions.is_open(asked.get("kind", ""))))   # (f845) let go: a line of its kind; (f990) a yes with a doubt was no "neither"
             if taken:
                 self.took(text, f"answer:{asked['kind']}")
@@ -3409,13 +3414,16 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             return self.take_fight_line(text)
         from engine import candidates as cand
         aside = _intercepts.ASIDE if cand.I.get("exit_shortcut_aside") else ()     # (f884) only the reader can tell a line's acts apart
+        held = self.lot_standing()
         for ic in self.INTERCEPT_TABLE:                     # the intercepts, in their declared order (scenes/intercepts.py)
-            if ic.name in aside:
+            if ic.name in aside or (ic.name == "spell_book" and held):       # (f1235) it reads no number: the reader does
                 continue
             if getattr(self, ic.method)(text, **dict(ic.kw)):
                 if ic.after:
                     getattr(self, ic.after)()
                 console.debug(f"intercept: {ic.name} took the line")
+                if held and self.store.load_question(self.acting) == held:       # (f1235) the line was for something else
+                    self.clear_lot()
                 self.took(text, ic.name)
                 return True
         return False if touched else None
@@ -4560,6 +4568,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if road_option and not road_option["helped"]:
             extra += road_reading.instructions(road_option, road_rescue.holder_label(self, self.acting, road_option))
             schema = road_reading.contract(schema)
+        from scenes import lot_reading
+        if lot := self.lot_standing():
+            extra += lot_reading.instructions(lot)
+            schema = lot_reading.contract(schema, lot)
         from engine import interpreter_context
 
         def parse(recent, note, contract, instruction=""):
@@ -4594,7 +4606,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         read, initial = parse([{k: v for k, v in turn.items() if k != "decisions"} for turn in history], hint, schema)
         mechanical_read = mechanical_plan(read)
         repeated = interpreter_context.repeats_choice(mechanical_read, history, here, text, self.minutes)
-        unresolved_repeat = False
+        unresolved_repeat, doubt = False, False
         if repeated or interpreter_context.copied(read, history, text):
             initial["corroboration"] = "repeated mechanical choice" if repeated else "copied wording"
             initial["selected"] = False
@@ -4617,6 +4629,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 bound = interpreter_context.bind_references(read, check, text, history, independent["request"])
                 if bound:
                     independent["bound_references"] = bound
+                doubt = bool(lot) and lot_reading.differ(read, check, lot)       # (f1235)
                 read = check
                 mechanical_read = mechanical_plan(read)
                 # (c172) A repeat with no usable antecedent cannot spend a turn as an improvised action.
@@ -4632,6 +4645,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.dropped_steps = read.dropped_words
         if road_option and not road_option["helped"]:
             road_reading.bind(actions, self.acting, road_option, text)
+        self.take_up_lot(actions, text, doubt)
         from engine import quarry
         for step in actions:
             if step.kind == "ability" and step.ability in quarry.PERKS:

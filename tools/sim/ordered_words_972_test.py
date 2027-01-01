@@ -115,7 +115,8 @@ def played(pack, line, kind, item):
 ordered, own = piece("plate", "ordered", MARK), piece("plate", "own", OWN)
 iron = piece("plate", "ordered", MARK, "iron", 10)                   # ordered too, of another metal: a different make from one's own bronze one
 X = items.display_name(ordered)
-ASK = f"Which one: {X} ({{}}) or {X} ({{}})?"
+ASK = f"Which one: {X} ({{}}) or {X} ({{}})?"         # what bind refuses with
+ASKED = f"Which one: 1. {X} ({{}}) or 2. {X} ({{}})?"   # (f1235) what the page asks, numbered
 NOT_HELD = "You aren't carrying that."
 
 # ---- an ordered plate and one of one's own, both held
@@ -175,7 +176,7 @@ check("[pinned] only the ordered plate held, \"I sell the plate I made\" sells i
 # ---- played: "I sell the plate I made", an ordered plate and one's own both held
 LINE = "I sell the plate I made to the smith."
 for pack in ([ordered, own], [own, ordered]):
-    ask = ASK.format(*(i.source for i in pack))
+    ask = ASKED.format(*(i.source for i in pack))
     for item in ("plate", X, "plate I made"):
         got = played(pack, LINE, "sell", item)
         check(f"[pinned] one make, {pack[0].uid} first, read as \"{item}\": the game asks which and sells neither", got == ([i.uid for i in pack], 0, ask), got)
@@ -192,7 +193,7 @@ for pack in ([iron, own], [own, iron]):
 loot = piece("plate", "loot")
 for other, label in ((loot, X), (own, f"{X} ({OWN})")):
     pack = [other, ordered]
-    ask = f"Which one: {label} or {X} ({MARK})?"
+    ask = f"Which one: 1. {label} or 2. {X} ({MARK})?"
     got = played(pack, f"I sell the {X} to the smith.", "sell", X)
     check(f"[pinned] {ask}", got == ([other.uid, "ordered"], 0, ask), got)
     for said in (f"{X} ({MARK})", f"{X}, {MARK}", f"{X} {MARK}"):
