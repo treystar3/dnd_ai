@@ -403,7 +403,7 @@ button.locked:disabled { opacity: .25; }
 #homever { text-align: center; color: var(--ink2); font-size: 12px; margin-top: auto; padding-top: 28px; }   /* the very bottom of the window, or below the list when it is long */
 
 /* (f388) character creation as pages: tabs, the goddess's last words, one card per step (app.js showCreation) */
-#creation { position: fixed; inset: 0; z-index: 85; background: var(--bg); overflow-y: auto; font-family: var(--mono); color: var(--ink); }
+#creation { position: fixed; inset: 0; z-index: 85; background: var(--bg); overflow-y: auto; scrollbar-gutter: stable; font-family: var(--mono); color: var(--ink); }
 #creation[hidden] { display: none; }
 #creation .cr-inner { max-width: 860px; margin: 0 auto; padding: 18px 20px 28px; box-sizing: border-box; }
 .cr-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
