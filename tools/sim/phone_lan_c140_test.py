@@ -51,6 +51,16 @@ def tls_fixture(profile, hostname="localhost"):
     return origin, profile / "test-cert.pem"
 
 
+def refused(address):                                       # (f1236) another program asks for an address in use
+    with socket.socket() as other:
+        other.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            other.bind(address)
+        except OSError:
+            return True
+    return False
+
+
 def b64(raw):
     return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
 
@@ -124,6 +134,7 @@ def run(profile):
     try:
         with bridge.campaign("trial", "first", outcomes=store.input_outcomes):
             check("explicit enable binds just the selected interface", host.enable()["enabled"] and host.listener.server_address[0] == "127.0.0.1")
+            check("no other program can take the port while phone play is on", refused((interface, port)))
             with closing(http.client.HTTPConnection(*local.server_address, timeout=4)) as con:
                 con.request("POST", "/input", body="{}", headers={"Content-Type": "application/json"})
                 response = con.getresponse()
