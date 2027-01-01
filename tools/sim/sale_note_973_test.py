@@ -93,8 +93,10 @@ says("a draught with no perks", draught, "")
 standing(**TOP)
 says("a draught with haggler 20, rank A and apothecary 50", draught, SHOP)
 standing()
-says("a relic worth more than its dealer asks", prop.relic_item("stoneheart_plate"), SHOP)
-says("a relic worth less", prop.relic_item("tidemages_robe"), "")
+says("a relic, valued at its dealer's price (f1080)", prop.relic_item("stoneheart_plate"), "")
+standing(haggler=20, veterans_eye=30, fence_friend=50)
+says("a relic where the perks would lift the sale past what it costs to buy", prop.relic_item("reapers_tally_ring"), SHOP)
+standing()
 
 # ---- one's own work, work made to order, and loot
 says("one's own common bronze plate", made("plate", "common", "bronze", OWN), MINE)

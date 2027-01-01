@@ -1,9 +1,8 @@
 """(f970) A thing a shop sells at a fixed price is never bought back for more than the shop would charge this character for it today.
-Before this an iron bar bought at 90 sold for 125 at the smith who sold it and 166 at a merchant, 34 of the 52 named relics sold for
-more than their dealer asks, and a draught bought with every standing discount sold for more than it cost.
+Before this an iron bar bought at 90 sold for 125 at the smith who sold it and 166 at a merchant, and a draught bought with every standing discount sold for more than it cost.
 The rule (scenes/shop_actions.py): a raw material a trade sells is valued at the lower of its worth and that trade's price
 (sale_value), and no sale pays more than the least the acting character would be quoted for the thing (least_cost), an active barter
-and a won haggle left out. (f974) A relic is valued at the lower of its worth and its dealer's price too. Everything else sells as it did.
+and a won haggle left out. A relic's value is its dealer's price (f1080), and the same floor holds it. Everything else sells as it did.
 Each check is marked [red] (fails on the code before f970) or [pinned] (the same before and after).
 Run: python tools/sim/sale_floor_970_test.py"""
 import os
@@ -128,26 +127,24 @@ try:
 finally:
     pulse.price_factor = real_factor
 
-# ---- relics: known in the pack by what the pack keeps, never by the uid, which changes there
-above, below = "stoneheart_plate", "tidemages_robe"
+# ---- relics: known in the pack by the relic's own id, never by the uid, which changes there
+above, below = "stoneheart_plate", "tidemages_robe"                     # worth more by its parts than its dealer asks, and less
 for rid in (above, below):
     it, = packed(prop.relic_item(rid))
-    check(f"({rid} has a uid of the pack's own)", not it.uid.startswith("relic_"), it.uid)
-    price, was = prop.RELICS[rid]["price"], as_main(it, merchant)
-    check(f"({rid} sold for {'more' if rid == above else 'less'} than its dealer's price before)", (was > price) == (rid == above), (was, price))
-    got = ws.sell_total(it, merchant)
-    if rid == above:
-        check("[red] a relic worth more than its dealer asks sells at the merchant's share of the dealer's price", got == round(price * 0.4), (got, price))     # (f974)
-        standing(haggler=10)
-        check("[red] ...haggler 10 raising the share, under what it would cost", ws.sell_total(it, merchant) == round(price * 0.44) < ws.price_of(price, dealer), ws.sell_total(it, merchant))
-        standing()
-        coins = c.coins
-        ok = ws.settle_sale(ws.acting, it.uid, 1, merchant.id, quiet=True)
-        check("[red] ...and a sale of it settles at that", ok and c.coins - coins == round(price * 0.4) and not ws.pack, (ok, c.coins - coins, price))
-    else:
-        check("[pinned] a relic worth less sells as it did", got == was, (got, was))
-over = [rid for rid in prop.RELICS if ws.sell_total(prop.relic_item(rid), merchant) != round(min(inv.unit_value(prop.relic_item(rid)), prop.RELICS[rid]["price"]) * 0.4)]
-check(f"[red] every relic of the {len(prop.RELICS)}: the merchant's share of the lower of its worth and its dealer's price", not over, over)     # (f974)
+    price = prop.RELICS[rid]["price"]
+    check(f"({rid} has a uid of the pack's own, and is valued at its dealer's price (f1080))", not it.uid.startswith("relic_") and inv.unit_value(it) == price,
+          (it.uid, inv.unit_value(it)))
+    check(f"[red] {rid} has a floor: what this character would be quoted for it", ws.least_cost(it) == ws.price_of(price, dealer) == price, ws.least_cost(it))
+    check(f"[pinned] {rid} sells at the merchant's share of the dealer's price", ws.sell_total(it, merchant) == round(price * 0.4) == as_main(it, merchant),
+          ws.sell_total(it, merchant))
+    standing(haggler=10)
+    check("[pinned] ...haggler 10 raising the share, under what it would cost", ws.sell_total(it, merchant) == round(price * 0.44) < ws.price_of(price, dealer), ws.sell_total(it, merchant))
+    standing()
+    coins = c.coins
+    ok = ws.settle_sale(ws.acting, it.uid, 1, merchant.id, quiet=True)
+    check("[pinned] ...and a sale of it settles at that", ok and c.coins - coins == round(price * 0.4) and not ws.pack, (ok, c.coins - coins, price))
+over = [rid for rid in prop.RELICS if ws.sell_total(prop.relic_item(rid), merchant) != round(prop.RELICS[rid]["price"] * 0.4)]
+check(f"[pinned] every relic of the {len(prop.RELICS)}: the merchant's share of its dealer's price", not over, over)
 
 # ---- no shop's thing: loot, and a worked piece (its floor is another feature's)
 sword = items.make("longsword", "rare", 30, material="iron")

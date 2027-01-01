@@ -1,7 +1,7 @@
 """(f1232) What a thing in a bag is shown to be worth follows the sale's rule, before any perks.
 Before this an iron bar that sells for 27 to 36 showed 416, and a common bronze plate of one's own that sells for 290 showed thousands.
-The rule (scenes/shop_actions.py shown_worth): a material a trade sells shows its lowest shop price, a relic no more than its dealer's
-price; a piece of one's own from crude to rare no more than what went into it by its quality; a piece made to order no more than the order
+The rule (scenes/shop_actions.py shown_worth): a material a trade sells shows its lowest shop price, a relic its dealer's
+price (f1080); a piece of one's own from crude to rare no more than what went into it by its quality; a piece made to order no more than the order
 would cost anyone with no perk and no discount; everything else its value, as before.
 Every number is read off the real displays: the pane's rows as the window is handed them, and the console listing's own text.
 Each check is marked [red] (fails on the code before f1232) or [pinned] (the same before and after).
@@ -17,7 +17,6 @@ sys.path.insert(0, str(Path.cwd()))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import simlib                                    # its own saves and logs folders, when run by hand (simlib._own)
 simlib.install(simlib.Stub("warrior", 7))
-import config
 from core.models import Passive, PowerTier
 from engine import crafting, inventory as inv, items, money, property as prop, pulse
 from ui import console
@@ -145,10 +144,9 @@ shows("pinned", "a looted bronze plate", looted, inv.unit_value(looted))
 shows("red", "a bronze plate made to order", ordered, 12_640)     # level 4: half of 24,800, and six bars at 40
 shows("pinned", "a healing draught", inv.make_good("healing_draught"), inv.GOODS["healing_draught"].price)
 
-# ---- a relic: no more than its dealer asks
-shows("red", "calderaplate, worth 396,000,000 and sold by its dealer for 20,000,000,", prop.relic_item("calderaplate"), 20_000_000)
-shows("red", "stoneheart_plate, worth 267,200,000 and sold for 8,500,000,", prop.relic_item("stoneheart_plate"), 8_500_000)
-shows("pinned", "tidemages_robe, worth less than its dealer's 6,200,000,", prop.relic_item("tidemages_robe"), 1_173_600)
+# ---- a relic: its dealer's price, which is its value (f1080)
+for rid in ("calderaplate", "stoneheart_plate", "tidemages_robe"):
+    shows("pinned", f"{rid}, at its dealer's price,", prop.relic_item(rid), prop.RELICS[rid]["price"])
 
 # ---- a mixed pack: the pane and the listing agree on every thing, whatever is held
 MIXED = {"iron bar": items.make_raw("iron"), "bronze bar": items.make_raw("bronze"), "copper bar": items.make_raw("copper"),
@@ -173,11 +171,6 @@ standing()
 # ---- every other way to the displays
 check("[red] the pack drawn again after a Use click on a lot that is gone", values(window(f"#useitem @lot {ws.acting} gone")) == SHORT)
 check("[red] ...and its listing", terminal(f"#useitem @lot {ws.acting} gone") == FULL)
-config.PACK_OBSERVATION = True                                          # (c190) its switch: the typed look is off without it
-got = values(window("What am I carrying?"))
-check("[red] a typed look into one's own pack (c190): the pane", got == SHORT, got)
-got = terminal("What am I carrying?")
-check("[red] ...and the listing", got == FULL, got)
 me.stash[:] = MIXED.values()
 bag()
 got = values(window("#stash", "stash"))

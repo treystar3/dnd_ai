@@ -179,21 +179,13 @@ class ShopActions:
             rate *= 1 + self.has("veterans_eye") / 100
         return rate * self.sell_multiplier(item)
 
-    VALUED_AT_SHOP = ("material", "relic")  # (f970) the kinds a sale values at a trade's price; (f974) relic: dealer's at most, then rate
-
-    @staticmethod
-    def relic_of(item) -> dict | None:
-        """(f970) The named relic this is, by what a pack keeps of it (inv.add gives it a new uid), or None."""
-        if not item.title:
-            return None
-        return next((r for r in property_rules.RELICS.values()
-                     if (r["name"], r.get("title", ""), r["base"]) == (item.name, item.title, item.base)), None)
+    VALUED_AT_SHOP = ("material",)     # (f970) the kinds a sale values at a trade's price; a relic's value is its dealer's price already (f1080)
 
     def fixed_prices(self, item) -> list:
         """(f970) Every fixed price a trade sells this thing at, before any discount: [(kind, price, role id, good)]."""
         roles = self.world.roles
-        if (relic := self.relic_of(item)) is not None:
-            return [("relic", relic["price"], rid, "") for rid, r in roles.items() if r.relics]
+        if item.relic_id in property_rules.RELICS:
+            return [("relic", property_rules.RELICS[item.relic_id]["price"], rid, "") for rid, r in roles.items() if r.relics]
         kind, sold = ("item", item.good) if item.good else ("material", item.material) if item.base == "raw_material" else ("", "")
         return [(kind, w.price, rid, item.good) for rid, r in roles.items() for w in r.sells if sold and (w.kind, w.item) == (kind, sold)]
 

@@ -1,7 +1,7 @@
-"""(f974) A named relic is valued for a sale the way a bar is: at the lower of its worth and its dealer's price, and then the buyer's
-usual rate (the owner's ruling, 2026-12-25). f970 held a relic only to its dealer's price, so one bought with a won haggle (a quarter
-off one purchase) sold straight back for that whole price: 20,000,000 for a relic just had for 15,000,000. f970's floor stays on top.
-Each check is marked [red] (fails on the code before f974) or [pinned] (the same before and after).
+"""(f974) A named relic sells the way a bar does: its dealer's price at the buyer's usual rate (the owner's ruling, 2026-12-25), and never
+for more than it would cost this character to buy. Since f1080 a relic's value is its dealer's price, so the first half stands by that;
+the second is f970's floor, which bites when selling perks and buying discounts are both held.
+Each check is marked [red] (fails on main before f970) or [pinned] (the same before and after).
 Run: python tools/sim/relic_value_974_test.py"""
 import os
 import sys
@@ -56,32 +56,19 @@ def standing(rank="", barter=0, **perks):
 
 
 def before(item, buyer, n=1):
-    """What this sale paid on the commit before f974: the thing's whole worth at the buyer's rate, held to f970's floor."""
-    worth = items.price(item) if item.title else ws.sale_value(item)      # f970 valued a relic at its worth, whatever its dealer asks
-    floor = ws.least_cost(item)
-    return max(1, round(min(worth * n * ws.sell_rate(item, buyer), floor * n))) if floor is not None else \
-        max(1, round(worth * n * ws.sell_rate(item, buyer)))
+    """What this sale paid before f970: the thing's value at the buyer's rate, with nothing to hold it."""
+    return max(1, round(inv.unit_value(item) * n * ws.sell_rate(item, buyer)))
 
 
-# ---- a relic worth far more than its dealer asks
-# calderaplate (data/world/relics.yaml): dealer 20,000,000, worth 396,000,000. Merchant 20,000,000 x 0.4 = 8,000,000; x 0.3 = 6,000,000.
-# stoneheart_plate: dealer 8,500,000, worth 267,200,000. Merchant x 0.4 = 3,400,000; x 0.3 = 2,550,000.
+# ---- at the dealer's price, whatever its parts are worth (calderaplate 396,000,000, stoneheart_plate 267,200,000, tidemages_robe 1,173,600)
 standing()
-for rid, price, worth, at_merchant, at_store in (("calderaplate", 20_000_000, 396_000_000, 8_000_000, 6_000_000),
-                                                 ("stoneheart_plate", 8_500_000, 267_200_000, 3_400_000, 2_550_000)):
+for rid, price, at_merchant, at_store in (("calderaplate", 20_000_000, 8_000_000, 6_000_000), ("stoneheart_plate", 8_500_000, 3_400_000, 2_550_000),
+                                          ("tidemages_robe", 6_200_000, 2_480_000, 1_860_000)):
     it = prop.relic_item(rid)
-    check(f"({rid}: its dealer asks {price:,} and it is worth {worth:,})", (prop.RELICS[rid]["price"], inv.unit_value(it)) == (price, worth),
-          (prop.RELICS[rid]["price"], inv.unit_value(it)))
+    check(f"({rid} is valued at the {price:,} its dealer asks)", prop.RELICS[rid]["price"] == price == inv.unit_value(it), inv.unit_value(it))
     got = ws.sell_total(it, merchant), ws.sell_total(it, store_master)
-    check(f"[red] {rid} sells for {at_merchant:,} at a merchant and {at_store:,} at a quartermaster", got == (at_merchant, at_store),
-          (got, before(it, merchant), before(it, store_master)))
-    check(f"[red] ...two of it twice that", ws.sell_total(it, merchant, 2) == 2 * at_merchant, ws.sell_total(it, merchant, 2))
-
-# ---- a relic worth less than its dealer asks: tidemages_robe, dealer 6,200,000, worth 1,173,600. x 0.4 = 469,440; x 0.3 = 352,080.
-low = prop.relic_item("tidemages_robe")
-check("(tidemages_robe is worth less than its dealer asks)", inv.unit_value(low) == 1_173_600 < prop.RELICS["tidemages_robe"]["price"] == 6_200_000)
-got = ws.sell_total(low, merchant), ws.sell_total(low, store_master)
-check("[pinned] a relic worth less than its dealer asks sells for its worth at the buyer's rate", got == (469_440, 352_080), got)
+    check(f"[pinned] {rid} sells for {at_merchant:,} at a merchant and {at_store:,} at a quartermaster", got == (at_merchant, at_store), got)
+    check("[pinned] ...two of it twice that", ws.sell_total(it, merchant, 2) == 2 * at_merchant, ws.sell_total(it, merchant, 2))
 
 # ---- the hole: bought through a won haggle, sold straight back. 20,000,000 less a quarter = 15,000,000 paid.
 real_stock, real_resolve = prop.stock, ws.resolve
@@ -102,7 +89,7 @@ try:
         coins = c.coins
         ok = ws.settle_sale(ws.acting, ws.pack[0].uid, 1, merchant.id, quiet=True)
         back = c.coins - coins
-        check("[red] sold straight back to a merchant it brings less than was paid: 8,000,000", ok and back == 8_000_000 < paid and not ws.pack, (ok, back, paid))
+        check("[pinned] sold straight back to a merchant it brings less than was paid: 8,000,000", ok and back == 8_000_000 < paid and not ws.pack, (ok, back, paid))
 finally:
     prop.stock, ws.resolve = real_stock, real_resolve
 
@@ -113,7 +100,7 @@ for rid in ("calderaplate", "stoneheart_plate", "tidemages_robe"):
     cost, got = ws.price_of(price, dealer), ws.sell_total(it, merchant)
     check(f"[pinned] with haggler 20 and rank A {rid} sells for no more than it costs", cost == round(price * 0.6) and got <= cost, (got, cost))
 # haggler 20 raises the merchant's 0.4 to 0.48: 20,000,000 x 0.48 = 9,600,000, under the 12,000,000 it costs
-check("[red] ...calderaplate for 9,600,000, the dealer's price at the raised rate", ws.sell_total(prop.relic_item("calderaplate"), merchant) == 9_600_000,
+check("[pinned] ...calderaplate for 9,600,000, the dealer's price at the raised rate", ws.sell_total(prop.relic_item("calderaplate"), merchant) == 9_600_000,
       ws.sell_total(prop.relic_item("calderaplate"), merchant))
 
 # ---- where f970's floor decides: reapers_tally_ring, dealer 15,000,000 (data/world/relics.yaml), worth far more. A merchant pays 0.4,
@@ -122,12 +109,12 @@ check("[red] ...calderaplate for 9,600,000, the dealer's price at the raised rat
 standing(haggler=20, veterans_eye=30, fence_friend=50)
 ring = prop.relic_item("reapers_tally_ring")
 got = ws.sell_total(ring, merchant)
-check("[pinned] with selling perks a relic is still held to what it would cost: reapers_tally_ring pays 12,000,000", got == 12_000_000, got)
+check("[red] with selling perks a relic is held to what it would cost: reapers_tally_ring pays 12,000,000", got == 12_000_000, got)
 real_floor = ws.least_cost
 ws.least_cost = lambda item: None
 try:
     got = ws.sell_total(ring, merchant)
-    check("[red] ...and without the floor the same sale would pay 14,040,000", got == 14_040_000, got)
+    check("[pinned] ...and without the floor the same sale would pay 14,040,000", got == 14_040_000, got)
 finally:
     ws.least_cost = real_floor
 
@@ -149,15 +136,15 @@ for held in (dict(), dict(barter=25, haggler=20, fence_friend=50)):
                 above.append((rid, role, held, got))
 print(f"     {rows} rows: {len(prop.RELICS)} relics, each role that buys it, no perks and haggler 20 + fence_friend 50 + barter 25")
 check("[pinned] no relic sells for more than before", rows > 0 and not over, over[:5])
-check("[red] no relic sells for more than its dealer's price at the buyer's full rate", not above, (len(above), above[:3]))
+check("[pinned] no relic sells for more than its dealer's price at the buyer's full rate", not above, (len(above), above[:3]))
 
-# ---- nothing that is not a relic moves
+# ---- nothing that is not a relic is held by a relic's price
 standing()
 for what, it, want in (("a bar of iron", items.make_raw("iron"), 36), ("a draught", inv.make_good("healing_draught"), 60),
                        ("a looted blade", items.make("longsword", "rare", 30, material="iron"), None),
                        ("a plate of one's own", items.make("plate", "common", 4, material="bronze").model_copy(update={"source": "your own work"}), 290)):
-    got, was = ws.sell_total(it, merchant), before(it, merchant)
-    check(f"[pinned] {what} sells as it did", got == was and (want is None or got == want), (got, was, want))
+    got = ws.sell_total(it, merchant)
+    check(f"(as f970 and f971 left it) {what} sells for {want or 'its value at the rate'}", got == (want or before(it, merchant)), got)
 
 g.close()
 print("\nALL PASS" if not bad else f"\nFAILED ({len(bad)}): " + ", ".join(bad))
