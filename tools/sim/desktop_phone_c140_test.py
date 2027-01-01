@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 def launch_probe():
     _, _, frozen, flag = sys.argv
-    profile = Path(os.environ["MERAVIA_PHONE_PROFILE"])
+    profile = Path(os.environ["MERAVIA_PHONE_PROFILE"]).resolve()   # as profile_dir() gives it
     installed = profile.parent / "installed"
     if frozen == "built":
         installed.mkdir(exist_ok=True)
