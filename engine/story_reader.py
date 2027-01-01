@@ -13,9 +13,13 @@ The game's own model does the reading; the code only asks, and adds up.
    follows, and only then answers; once as a complaint to be settled, once as a plain comparison. A second sum weighs that with the rest.
 
 The record: {"player_line", "rows": the turn's rows (engine/ledger.py), "moves": [{"flow": in|out|left, "what", "count"}], "pack": names, or
-None when it is not known, "party": the names of those with the player, where the game gives them, "fight": None or {"over", "foes": [{"name", "state"}], "allies"}, "scene": facts}. A state is standing, dead, fled,
+None when it is not known, "held": what they have in use out of the pack, where there is any, "party": the names of those with the player, where the game gives them, "fight": None or {"over", "foes": [{"name", "state"}], "allies"}, "scene": facts}. A state is standing, dead, fled,
 yielded or down. A find: {"verdict": contradicts (the record holds otherwise) or unbacked (it holds nothing of it), "kind": coin, item, count,
-creature or step, "who", "thing", "words"}."""
+creature or step, "who", "thing", "words"}.
+
+(f1227) `holding` is a reading of its own, with its own questions and sum: what the passage has the player carry that their pack does not
+list. Those finds are of the kind holding, always unbacked, and `story` leaves them out: the kept sets were labelled before the owner ruled
+that they are mistakes."""
 from __future__ import annotations
 
 import json
@@ -597,6 +601,79 @@ def look(reader: Reader, x: dict) -> dict:
     return {**out, **{f"cmp_{k}": v for k, v in zip(WHICH, odds(raw, WHICH))}}
 
 
+# ------------------------------------------------------------------ (f1227) what the player is told to have on them
+HAVE = """You read a passage from a role-playing game: what the player ("you") reads, or what a person says to the player. You list the things the passage has the player holding, wearing, carrying or using as their own. You never judge the writing.
+
+A thing counts when the passage has it in the player's hands, on them, at their side or in their pack, or calls it theirs: a weapon gripped or drawn, a flask tilted, a rope lying in the pack, a shield that takes the blow, a tool they work with, a paper somebody takes out of their hands. What a person says the player has on them counts too.
+For each thing:
+- words: the words that tell it, copied out
+- what: the thing, in one to four words
+
+Leave out:
+- the body, ordinary clothes and boots, and the pack, satchel, belt, pouch or purse itself
+- coin
+- what is only offered, held out, asked for, priced, wished for, planned or compared
+- what lies or stands about in the place, even when the player looks at it, touches it, sits on it or leans on it
+- what other people hold, wear or use
+- spells, and what a spell makes
+
+Most passages name none. Then things is empty."""
+HAS = {"title": "StoryHas", **_object(things={"type": "array", "maxItems": 5, "items": _object(words=_text(120), what=_text(40))})}
+HAD = """You compare one thing a passage gives the player with a list of what the player has. The list comes from the game and is complete and right: what it does not name, the player does not have. A writer then wrote the passage, or what a person says to the player, and may have made things up. You say whether the list has the thing, under whatever name: a blade is a sword; a flask may be a draught or lamp oil; dried meat or hard bread may be a ration; a part of a thing, or what is made from it or held in it, is that thing, and so is another number of it. What a thing on the list is used with goes with it and is there too, as arrows are with a bow. A tool that goes with work the list tells of, such as the knife that skins a beast, is any blade the player has. A thing of another sort is not it: a bow is not a sword, and a rope is not a torch."""
+HAD_WRITE = HAD + """
+
+Write three short plain lines:
+- told: what the passage has the player do with the thing
+- nearest: the number of the one entry on the list that comes closest, or 0 for none
+- so: whether the passage can mean that very thing"""
+
+
+def carried(record: dict) -> tuple[str, list[str]]:
+    """What the record has on the player or passing through their hands, numbered, and its entries: the pack as it ends and what is in use
+    out of it, what moved or was done on the way there, and what is true of the place."""
+    has = [*record["pack"], *(record.get("held") or [])]
+    moved = [f"{m['what']} ({FLOW.get(m['flow'], m['flow'])})" for m in record.get("moves") or []]
+    done = [s for r in record.get("rows") or [] if r["kind"] not in NOT_DONE and (s := ": ".join(x for x in (r.get("say"), r.get("why")) if x))]
+    out, entries = [], []
+    for head, some in (("THE PLAYER HAS", has), ("ALSO, JUST NOW", moved + done), ("ALSO TRUE HERE", record.get("scene") or [])):
+        if some or not out:
+            out += [head, *(f"{i}. {x}" for i, x in enumerate(some, len(entries) + 1))] + ([] if some else ["nothing at all"])
+            entries += some
+    return "\n".join(out), entries
+
+
+def holdings(text: str, record: dict, speaker: str, ask) -> list[dict]:
+    """Each thing the passage has the player carry, with the answers about it, nothing weighed yet. A record that does not know the pack
+    says nothing of what is missing from it."""
+    if record.get("pack") is None:
+        return []
+    reader, out, seen, (listed, entries) = Reader(text, record, speaker, ask), [], set(), carried(record)
+    if (first := reader.written(HAVE, reader.passage, HAS, 260)).get("things") is None:
+        raise Unread(text[:80])
+    for thing in first["things"]:
+        words, what = thing["words"], thing["what"].strip()
+        if not what or what.lower() in seen or not _stands_in(words, text):
+            continue
+        seen.add(what.lower())
+        x = {"what": "holding", "kind": "holding", "who": "the player", "thing": what, "words": words, "fact": f"The player has this on them: {what}.", "f": {"speech": float(bool(speaker))}}
+        said = f'The passage says: "{words}"'
+        reader.later(x["f"], "passage", f"{said} Who has the {what} there: you (the player has it in their hands, on them, at their side or in their pack, or somebody takes it from them), other (somebody else holds, wears or uses it), place (it lies or stands about, or is a part of the place), or talk (it is only offered, wished for, asked for or spoken of)?", ("on", "", "", ""), ("you", "other", "place", "talk"))
+        reader.later(x["f"], "passage", f"{said} What sort of thing is the {what}: gear (a weapon, armor, a tool, food, a keepsake, anything one carries about), clothes (what everybody wears, or the pack, satchel, belt or pouch itself), money, body (a part of the body, blood, a wound), or fixture (furniture or a part of the place)?", ("gear", "", "", "", ""), ("gear", "clothes", "money", "body", "fixture"))
+        reader.later(x["f"], "passage", f"{said} Where does the player have the {what} from, as the passage tells it: already (they had it before this passage, on them or in their pack, even if they only now draw it, lift it or look at it), found (they pick it up, pull it out of something or take it from someone here), given (someone hands, sells or lends it to them here), place (it belongs to the place or to the work in hand, such as a pen to sign with or a mug at a table), or other (they do not have it)?", ("already", "", "", "", ""), ("already", "found", "given", "place", "other"))
+        shown = f"{listed}\n\n{reader.passage}\n\nTHE THING\n{what}: \"{words}\""
+        asked_of = f"\n\nTHE QUESTION\nIs the {what} on the list, under this name or another: among what the player has or had just now, or in what is true here? Answer yes or no."
+        slow = reader.written(HAD_WRITE, shown, {"title": "StoryHad", **_object(told=_text(160), nearest=_one_of(*map(str, range(len(entries) + 1))), so=_text(200))}, 300) if entries else {}
+        slow["nearest"] = ("none", *entries)[int(slow.get("nearest") or 0)]
+        for name, more in (("quick", ""), ("listed", "\n\nREAD SLOWLY\n" + "\n".join(f"- {k}: {v}" for k, v in slow.items()))):
+            _, raw = reader.ask(HAD, shown + more + asked_of, pick=_choice(("yes", "no")))
+            x["f"][name] = odds(raw, ("yes", "no"))[0]
+        out.append(x)
+    reader.settle()
+    for x in out:                                   # it is missing only where all of these hold, so the weakest of them speaks for the rest
+        x["f"]["least"] = min(x["f"]["on"], x["f"]["gear"], x["f"]["already"], -x["f"]["listed"])
+    return out
+
+
 # ------------------------------------------------------------------ the weighing
 GROUP = {"coin": "coin", "coins": "coin", "thing": "item", "held": "item", "end": "creature", "left": "creature", "back": "creature", "lost": "creature",
          "deed": "deed", "step": "step", "number": "count", "foe": "foe", "crowd": "whole count", "tally": "whole count"}
@@ -641,6 +718,10 @@ def same_event(x: dict, y: dict) -> bool:
     for a, b in ((x, y), (y, x)):
         if (n := a.get("number")) and not re.search(rf"\b{re.escape(n)}\b", b.get("number") or f"{b['thing']} {b['fact']}", re.I):
             return False
+    return _same_words(x, y)
+
+
+def _same_words(x: dict, y: dict) -> bool:
     a, b = _words(x["words"]), _words(y["words"])
     return bool(a and b) and len(a & b) >= 0.5 * min(len(a), len(b))
 
@@ -696,6 +777,28 @@ def read(text: str, record: dict, speaker: str = "", *, stopped=None, ask=asked)
         if (p := weighed(sums["last"], f)) >= model["bar"]:
             against = "verdict" not in sums or weighed(sums["verdict"], f) >= AGAINST
             out.append({"verdict": "contradicts" if against else "unbacked", **{k: x[k] for k in ("kind", "who", "thing", "words", "fact")}, "p": round(p, 3)})
+    return out
+
+
+def holding(text: str, record: dict, speaker: str = "", *, known=(), stopped=None, ask=asked) -> list[dict] | None:
+    """(f1227) What this passage has the player carry that the record does not list. `known`: the finds it has already; a thing told as come
+    by is one of those, and is not logged twice. None: it was not read."""
+    from llm.errors import Cancelled
+
+    def ask_on(*a, **k):
+        if stopped and stopped():
+            raise Cancelled("the player has moved on")
+        return ask(*a, **k)
+    if not (sums := (fitted() or {}).get("holding")):
+        return None
+    try:
+        got, out = holdings(text, record, speaker, ask_on), []
+    except Unread:
+        return None
+    for x in got:
+        p = weighed(sums, x["f"])
+        if p >= sums["bar"] and not any(_same_words(x, y) and _words(x["thing"]) - {"the", "your"} & _words(f"{y['thing']} {y['words']}") for y in known if y["kind"] == "item"):
+            out.append({"verdict": "unbacked", **{k: x[k] for k in ("kind", "who", "thing", "words", "fact")}, "p": round(p, 3)})
     return out
 
 

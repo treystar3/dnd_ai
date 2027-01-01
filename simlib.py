@@ -7,6 +7,7 @@ import random
 import re
 import sys
 import types
+from contextlib import contextmanager
 from pathlib import Path
 
 # ------------------------------------------------------------------ (f741) a test's saves are its own
@@ -1129,6 +1130,15 @@ def _second_character(ws):
     other.name = "Second " + other.name.split()[-1] if other.name else "Second Traveller"
     other.id = "second"                                      # (f480) a character of their own, by id
     return other
+
+
+@contextmanager
+def acts(ws, title: str = "a typed line"):
+    """(f1177) The bound operation a typed line runs in: a handler called by itself needs one to move a thing."""
+    from engine import actor
+    with actor.bind(ws.actor), ws.store.character_rows(ws.acting), ws.operation("test", title) as op:
+        yield op
+    assert op.state == "committed", op.failure
 
 
 def copy_for_guest(player, actor_id: str):

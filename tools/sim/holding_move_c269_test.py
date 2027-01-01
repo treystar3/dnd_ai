@@ -372,7 +372,7 @@ def incoming(game):
             (8, 5, 2, 1, 2, "", 0), (10, 5, 2, 1, 0, "no_room", 2),
             (9, 8, 7, 2, 7, "", 0)):
         seed(ws, lot("pack", owned))
-        put_ground(ws, lot("ground", available), lot("neighbor", 2))
+        put_ground(ws, lot("ground", available), lot("neighbor", 2, "other"))       # not just like it (f1177)
         source = selected(ws, "ground", "ground")
         t = move(ws, source, "pack", n=ask, room=room)
         assert (t.asked, t.delivered, t.why) == (ask, delivered, why)
@@ -405,7 +405,7 @@ def identity_on_entry(game):
     gear = next(iter(ws.player_of(ws.acting).character.equipment.values())).model_copy(update={"uid": "gear"})
     for source, bag, ask, intact in ((lot("intact", 2), [], 2, True), (lot("partial", 3), [], 2, False),
             (lot("big", 12), [], 12, False), (lot("collision", 2), [lot("collision", 1, "other")], 2, False),
-            (gear, [], 1, False)):
+            (gear, [], 1, True)):
         seed(ws, *bag)
         put_ground(ws, source, lot("reserved", 3))
         ref = selected(ws, "ground", source.uid)
@@ -416,8 +416,8 @@ def identity_on_entry(game):
     seed(ws)
     put_ground(ws, lot("repeat", 1), lot("repeat", 2))
     with actor.bind(ws.actor), ws.store.character_rows(ws.acting), ws.operation("test:duplicate") as op:
-        rejects(lambda: holding.move(ws, ws.acting, selected(ws, "ground", "repeat"), "pack", room=3))
-    assert not op.rows and not ws.player_of(ws.acting).character.inventory
+        holding.move(ws, ws.acting, selected(ws, "ground", "repeat"), "pack", room=3)
+    assert op.state == "committed" and counts(ground(ws)) == {"repeat~2": 2}       # (f1177) two piles under one id are two piles
 
 
 def loose_good(game):

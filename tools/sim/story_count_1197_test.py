@@ -39,7 +39,15 @@ def took(text, rec, speaker, stopped=None):
     return [{"verdict": "unbacked", "kind": "item", "who": speaker, "thing": "a wool blanket", "words": text}] if "blanket" in text else []
 
 
-reading = types.SimpleNamespace(here=lambda: True, read=took)
+HELD = []                                                                # (f1227) what was asked about as carried: (text, the finds it had)
+
+
+def carries(text, rec, speaker, known=(), stopped=None):
+    HELD.append((text, list(known), len(READ)))
+    return [{"verdict": "unbacked", "kind": "holding", "who": "the player", "thing": "a wool blanket", "words": text}] if "blanket" in text and rec["pack"] is not None else []
+
+
+reading = types.SimpleNamespace(here=lambda: True, read=took, holding=carries)
 no_model = story_count.reader().here()
 story_count.reader = lambda: reading
 check("with a stand-in for the model there is nobody to read", no_model is False, no_model)
@@ -110,6 +118,9 @@ check("...and with which passage of the turn's row it is in, and who spoke it", 
       [s for s in row["shown"] if s["kind"] in turnlog.PROSE][got["finds"][0]["passage"] - 1])[0], (got, row))
 check("...and the turn's own row has nothing of it, nor is a word of the passage changed", "story_check" not in row
       and any("hands you a wool blanket" in s["text"] for s in row["shown"]), row)
+last = [h for h in HELD if "wool blanket" in h[0]][-1:]
+check("(f1227) what the player is told to carry is looked for once every passage has been read, with what was found in it already", last and last[0][2] == len(READ)
+      and [f["kind"] for f in last[0][1]] == ["item"] and "holding" in [f["kind"] for f in got["finds"]] and got["pack_read"] == got["shown"], (last, got))
 check("...read off the turn's own lane", READ and {r[3] for r in READ} == {"background"}, READ)
 
 # ---- a person's reply: the speaker is who the reader is told of
@@ -333,6 +344,10 @@ two = {w: {"stop": threading.Event(), "thread": threading.current_thread(), "lan
 of_both = types.SimpleNamespace(story_reading=dict(two))
 story_count.stop(of_both, "one")
 check("one character's next input stops their own reading, not another's", two["one"]["stop"].is_set() and not two["other"]["stop"].is_set() and list(of_both.story_reading) == ["other"])
+unborn = {"stop": threading.Event(), "lane": "x", "thread": threading.Thread(target=lambda: None)}
+of_both.story_reading["third"] = unborn
+story_count.stop(of_both, "third")
+check("(f1227) a reading told to stop before its thread has started will stop all the same", unborn["stop"].is_set())
 story_count.stop(of_both)
 check("...and closing the campaign stops everyone's", two["other"]["stop"].is_set() and not of_both.story_reading)
 
@@ -355,6 +370,38 @@ reading.read, faults = gone, len(crashlog.SESSION)
 r, got = played("I look around.", LOOK, "The rain comes on.")
 check("a model that cannot be reached leaves the passage unread, and is no fault of the game's", got and got["read"] == 0 and len(crashlog.SESSION) == faults, (got, crashlog.SESSION[faults:]))
 reading.read = took
+
+
+def cut_short(error):
+    def holds(*a, **k):
+        raise error
+    return holds
+
+
+for how, error in (("the next input stops it", Cancelled("stopped")), ("the model goes", Failure("unreachable", "gone"))):
+    reading.holding, faults = cut_short(error), len(crashlog.SESSION)
+    r, got = played("I look around.", LOOK, "Tam Reed hands you a wool blanket.")
+    check(f"(f1227) where {how} on the way to what the player carries, the rest of the reading stands", got and got["read"] == got["shown"] and got["pack_read"] == 0
+          and [f["kind"] for f in got["finds"]] == ["item"] and len(crashlog.SESSION) == faults, (got, crashlog.SESSION[faults:]))
+reading.holding = lambda *a, **k: None
+r, got = played("I look around.", LOOK, "Tam Reed hands you a wool blanket.")
+check("...and a passage it could not read is not counted as read", got and got["pack_read"] == 0 and got["read"] == got["shown"], got)
+reading.holding = carries
+me = ws.player_of(ws.acting)
+was, me.delve = me.delve, {"dungeon": "a_dark_hole"}
+me.field["lit"] = {"dungeon": "a_dark_hole", "until": ws.minutes + 60}
+lit = story_count.record(ws, ws.acting, story_count.opened(ws, ws.acting))
+me.field["lit"]["until"] = ws.minutes
+out = story_count.record(ws, ws.acting, story_count.opened(ws, ws.acting))
+me.field.pop("lit"), setattr(me, "delve", was)
+check("a light that burns below is had in hand, though it has left the pack; a spent one is not", any("torch" in x for x in lit["held"]) and out["held"] == [], (lit["held"], out["held"]))
+from engine import items
+held = []
+for base in (next(b.id for b in items.CATALOG.values() if b.reach == reach and b.damage == "physical") for reach in ("ranged", "melee")):
+    ws.player_of(ws.acting).character.inventory.append(thing := items.make(base, "common", 1))
+    held.append((items.display_name(thing), story_count._held(ws, ws.acting)))
+    ws.player_of(ws.acting).character.inventory.remove(thing)
+check("who has a bow has what it shoots, which no pack lists; a sword brings nothing", len(held[0][1]) == 1 and held[0][0] in held[0][1][0] and "arrows" in held[0][1][0] and held[1][1] == [], held)
 reading.here = lambda: False
 r, got = played("I look around.", LOOK, "Tam Reed hands you a wool blanket.")
 check("with no model to ask nothing is read", got is None and not READ, got)
@@ -368,10 +415,10 @@ turnlog.end()
 # ---- a run's report counts them
 sys.path.insert(0, "tools")
 import turn_counts
-table = turn_counts.told_as_done([{"shown": 2, "read": 2, "finds": [{"kind": "coin", "verdict": "unbacked"}, {"kind": "coin", "verdict": "contradicts"}]},
+table = turn_counts.told_as_done([{"shown": 2, "read": 2, "pack_read": 1, "finds": [{"kind": "coin", "verdict": "unbacked"}, {"kind": "coin", "verdict": "contradicts"}]},
                                   {"shown": 2, "read": 1, "finds": []}])
 check("the report counts what was read and what was not, the turns with a find, and each kind both ways",
-      table[0].startswith("3 of 4 passages and replies read in 2 turns; 1 turns") and "| coin | 1 | 1 |" in table and "| step | 0 | 0 |" in table, table)
+      table[0].startswith("3 of 4 passages and replies read in 2 turns; 1 turns") and "looked for in 1." in table[0] and "| coin | 1 | 1 |" in table and "| step | 0 | 0 |" in table and "| holding | 0 | 0 |" in table, table)
 check("...and says so when a run was never read, not nought", turn_counts.told_as_done([]) == ["No turn here was read by the story check."])
 
 print(f"\n{len(bad)} failed" if bad else "\nall passed")

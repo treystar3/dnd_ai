@@ -126,7 +126,8 @@ th1 = thread_of("The sold berth")
 check("...and the matter is met as before: touched, answered, found, ended", th1["touched"] and th1["answered"] and th1["status"] != "active"
       and any(d["kind"] == "found" and d.get("thread") == th1["id"] for d in st.get("deeds", [])), (th1["status"], th1["touched"]))
 told.clear()
-ws.on_pick_up(ActionIntent(kind="pick_up", item="the torn page"), "I pick up the torn page.")
+with simlib.acts(ws):
+    ws.on_pick_up(ActionIntent(kind="pick_up", item="the torn page"), "I pick up the torn page.")
 check("a pick-up takes it: carried, as the inventory lists it, and gone from the ground",
       any("torn page" in e.name for e in ws.carried_things()) and not lying("watch_tower", "torn page")
       and not any("torn page" in x for x in ws.lying_here()), ([e.name for e in ws.carried_things()], told))

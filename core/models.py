@@ -189,7 +189,7 @@ class Item(BaseModel):
     name: str
     rarity: str = "common"
     item_level: int = 1
-    source: str = ""                           # "your own work" for gear the player crafted
+    source: str = ""                           # "your own work" for gear the player crafted, "made to order" for gear a crafter made for them
     material: str = ""
     gem: str = ""
     properties: list[ItemProperty] = []

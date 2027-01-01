@@ -393,9 +393,9 @@ check("I eat one venison: one eaten", pack.get("venison") == 2, (pack, said))
 check("I eat one venison: not told there is nothing to use", "You have nothing like that you can use." not in said, said)
 pack, ground, said, *_ = turn("pick", "pick_up", "I pick up one venison.", [], ground=[("venison", 3)])
 rope_pack, rope_ground, *_ = turn("rope", "pick_up", "I pick up one rope.", [], ground=[("rope", 3)])
-# (f956) A pick-up lifts the whole lot whatever its count, rope too (doc 72's B5); venison now moves as rope does.
-check("I pick up one venison: the whole lot comes off the ground, as one rope does (main: not found)",
-      (pack.get("venison", 0), ground.get("venison", 0)) == (3, 0) == (rope_pack.get("rope", 0), rope_ground.get("rope", 0)),
+# (f1177) A pick-up lifts the count said, rope and venison alike.
+check("I pick up one venison: one comes off the ground, as one rope does",
+      (pack.get("venison", 0), ground.get("venison", 0)) == (1, 2) == (rope_pack.get("rope", 0), rope_ground.get("rope", 0)),
       (pack, ground, said, rope_pack, rope_ground))
 check("I pick up one venison: not told it cannot be found", "You cannot find it in that spot." not in said, said)
 pack, ground, said, *_ = turn("second", "drop", "I drop one venison.", [("venison", 3)], second=True)

@@ -34,7 +34,9 @@ function renderShop(d, side) {
       box.append(el("div", "pr", r.total_short),
         shopButton("-", less ? `#deal change ${c.id} ${less.uid} ${less.qty - 1}` : "", !!less),
         shopButton("+", more ? `#deal change ${c.id} ${more.uid} ${more.qty + 1}` : "", !!more));
-      row.append(el("div", "info", r.name), box);
+      const info = el("div", "info", r.name);
+      if (r.note) info.appendChild(el("div", "dt", r.note));   // (f973) why its price was lowered
+      row.append(info, box);
       side.appendChild(row);
     }
     side.appendChild(el("div", "dt", c.text));
@@ -67,6 +69,7 @@ function renderShop(d, side) {
     const row = el("div", "shoprow"), info = el("div", "info");
     const xn = el("div", "nm"); xn.appendChild(named(x, x.name)); info.appendChild(xn);
     info.appendChild(el("div", "dt", (x.detail ? tidy(x.detail) + " · " : "") + "to " + x.buyer_name));
+    if (x.note) info.appendChild(el("div", "dt", x.note));   // (f973)
     const act = el("div", "act");
     act.appendChild(el("div", "pr", x.total_short || x.total_text));
     act.appendChild(shopButton("Sell", `#shopsell ${x.buyer} ${x.uid} ${x.qty} ${x.total}`, true, x.legendary));

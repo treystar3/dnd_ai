@@ -27,10 +27,11 @@ told = []
 ws.narrate = lambda what, text="", *a, **k: told.append(what)
 
 
-def pick(thing):
+def pick(thing, n=1):
     told.clear()
     before = len([r for r in ledger.this_turn() if r.get("kind") == "refused"])
-    ws.on_pick_up(ActionIntent(kind="pick_up", item=thing), f"I pick up the {thing}.")
+    with simlib.acts(ws):
+        ws.on_pick_up(ActionIntent(kind="pick_up", item=thing, count=n), f"I pick up the {thing}.")
     return len([r for r in ledger.this_turn() if r.get("kind") == "refused"]) > before
 
 
@@ -49,8 +50,8 @@ del ws.refuse
 state = store.load_place(ws.player.location)
 inv.leave_on_ground(state, inv.make_good("silverleaf", 2), ws.minutes)
 store.save_place(state)
-refused = pick("silverleaf")
-check("one lying here is taken as before", not refused and inv.count_of(ws.pack, "silverleaf") == 2, (refused, inv.count_of(ws.pack, "silverleaf")))
+refused = pick("silverleaf", 2)
+check("two lying here are taken when two are meant (f1177)", not refused and inv.count_of(ws.pack, "silverleaf") == 2, (refused, inv.count_of(ws.pack, "silverleaf")))
 refused = pick("smooth stone")
 check("an ordinary bit of the place still goes to the scenery passage", not refused and told, (refused, told))
 shutil.rmtree("saves/pickup_goods_677_test", ignore_errors=True)

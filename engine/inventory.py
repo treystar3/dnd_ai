@@ -3,6 +3,7 @@
 Goods (herbs, food, consumables) and raw materials stack; gear takes a slot per piece.
 """
 
+import itertools
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +19,7 @@ from engine import streams
 ROOT = Path(__file__).resolve().parent.parent
 RULES = yamlio.safe_load((ROOT / "data" / "rules" / "inventory.yaml").read_text(encoding="utf-8"))
 RAW_STACK = 10
+MADE_TO_ORDER = "made to order"     # (f972) the source of a piece a crafter made for the player: never "your own work"
 
 
 class Good(BaseModel):
@@ -814,15 +816,20 @@ def find_recipe(name: str) -> Recipe | None:
 
 
 def ground_items(state, now: int) -> list[Item]:
-    """Items still lying in a place; drops ones that have been there too long."""
-    limit = RULES["ground_days"] * 1440
+    """Items still lying in a place; drops ones that have been there too long. (f1177) No two piles answer to one id."""
+    limit, seen = RULES["ground_days"] * 1440, set()
     state.ground = [g for g in state.ground if now - g["minute"] < limit]
+    for g in state.ground:
+        uid = g["item"]["uid"]
+        g["item"]["uid"] = next(u for u in itertools.chain([uid], (f"{uid}~{n}" for n in itertools.count(2))) if u not in seen)
+        seen.add(g["item"]["uid"])
     return [Item.model_validate(g["item"]) for g in state.ground]
 
 
-def leave_on_ground(state, item: Item, now: int) -> None:
-    ground_items(state, now)                     # (f492) what has lain too long goes whenever the ground is written, not when it is read
-    state.ground.append({"item": item.model_dump(), "minute": now})
+def leave_on_ground(state, item: Item, now: int, part: str = "") -> Item:
+    """The pile as it lies there: (f1177) under an id of its own when its old one already lies there, (f1178) at a part of the place."""
+    state.ground.append({"item": item.model_dump(), "minute": now, **({"part": part} if part else {})})
+    return ground_items(state, now)[-1]          # (f492) what has lain too long goes whenever the ground is written, not when it is read
 
 
 def take_from_ground(state, uid: str, count: int) -> None:

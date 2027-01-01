@@ -85,7 +85,7 @@ class Handler(BaseHTTPRequestHandler):
 
 class Listener(ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = False
+    allow_reuse_address = not hasattr(socket, "SO_EXCLUSIVEADDRUSE")     # (f1236) Linux holds a closed port for a minute; on Windows reuse lets others in
 
     def __init__(self, host, settings):
         self.host, self.settings = host, settings

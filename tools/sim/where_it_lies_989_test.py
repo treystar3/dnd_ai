@@ -35,7 +35,7 @@ def pick_up(name, what):
         e = objects.make(store, here, name, what, minute=ws.minutes)
     told.clear()
     line = f"I pick up {objects.name_of(name)}"
-    with ws.operation("action", line):
+    with simlib.acts(ws, line):
         ws.on_pick_up(types.SimpleNamespace(item=objects.name_of(name), count=1), line)
     got = store.load_entity(e.ref)
     with ws.operation("test", "clear"):

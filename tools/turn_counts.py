@@ -54,9 +54,9 @@ def told_as_done(rows: list[dict]) -> list[str]:
     if not rows:
         return ["No turn here was read by the story check."]
     n = Counter((f["kind"], f["verdict"]) for r in rows for f in r["finds"])
-    return [f"{sum(r['read'] for r in rows)} of {sum(r['shown'] for r in rows)} passages and replies read in {len(rows)} turns; {sum(bool(r['finds']) for r in rows)} turns with a find.", "",
+    return [f"{sum(r['read'] for r in rows)} of {sum(r['shown'] for r in rows)} passages and replies read in {len(rows)} turns; {sum(bool(r['finds']) for r in rows)} turns with a find. What the player has on them was looked for in {sum(r.get('pack_read', 0) for r in rows)}.", "",
             "| Told as done | The engine recorded otherwise | Nothing recorded |", "| --- | --- | --- |",
-            *(f"| {kind} | {n[kind, 'contradicts']} | {n[kind, 'unbacked']} |" for kind in ("coin", "item", "count", "creature", "step"))]
+            *(f"| {kind} | {n[kind, 'contradicts']} | {n[kind, 'unbacked']} |" for kind in ("coin", "item", "count", "creature", "step", "holding"))]      # (f1227) holding: had on them, and not in the pack
 
 
 # ------------------------------------------------------------------ the bar and the time beside it

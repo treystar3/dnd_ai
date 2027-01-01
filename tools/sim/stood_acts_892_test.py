@@ -248,7 +248,6 @@ def undraw():
 
 # ---- "pick up the lantern and set it down", the line's passage lost
 here = ws.player.location
-seen_c, seen_l, both = [], [], True
 for i in range(6):
     with ws.operation("test", "a lantern"):
         objects.make(store, here, "a lantern", "", minute=ws.minutes)
@@ -260,13 +259,11 @@ for i in range(6):
     undraw()
     LOST["on"] = False
     lines = narrated()
-    carried = [failures.F["stood"]["carried"][i].format(what="the lantern")]
-    left = [failures.F["stood"]["left"][i].format(what="the lantern")]
-    seen_c.append(carried[0] in lines)
-    seen_l.append(left[0] in lines)
+    stood = [failures.F["stood"][k][i].format(what="the lantern") for k in ("carried", "left")]
+    page = [t for k, t in SHOWN if k == "ledger" and "lantern" in t]
     wrong = [t for t in lines if BANNED.search(t) and "lantern" in t]
-    check(f"pick up the lantern and set it down, passage lost, line {i + 1}: the carried line and the engine's own 'Left here' are shown, none with the lantern in hand",
-          ok is True and carried[0] in lines and ("ledger", "Left here: the lantern.") in SHOWN and left[0] not in lines and not wrong, (ok, lines, wrong, SHOWN[-6:]))
+    check(f"pick up the lantern and set it down, passage lost, line {i + 1}: the engine's own two lines tell it in order (f1177), no stand-in tells it again or has the lantern in hand",
+          ok is True and page == ["Now in hand: the lantern.", "Left here: the lantern."] and not set(stood) & set(lines) and not wrong, (ok, lines, wrong, SHOWN[-6:]))
     stub.plan = None
     for e in objects.here(store, here):
         if "lantern" in e.name:
@@ -301,8 +298,9 @@ for i in range(6):
     lines = narrated()
     want = failures.F["stood"]["gained"][i].format(what="silverleaf")
     wrong = [t for t in lines if "silverleaf" in t.lower() and BANNED.search(t)]
-    check(f"a pick-up whose later step is refused, line {i + 1}: show_conflict shows the gained line, none that has it in the pack now",
-          True in conflicts and want in lines and steal_claim not in lines and not wrong, (conflicts, lines, want, wrong))
+    check(f"a pick-up whose later step is refused, line {i + 1}: the engine's own line tells the gain once (f1177), show_conflict turns the false passage away and adds no stand-in",
+          True in conflicts and [t for k, t in SHOWN if k == "ledger" and "silverleaf" in t] == ["Now in the pack: silverleaf."] and want not in lines
+          and steal_claim not in lines and not wrong, (conflicts, lines, want, wrong))
     stub.plan = None
     ws.player.character.inventory = [x for x in ws.player.character.inventory if x.good != "silverleaf"]
     store.save_player(ws.player)
