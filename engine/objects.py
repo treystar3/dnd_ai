@@ -148,7 +148,7 @@ def _unmark(store, e) -> None:
         store.save_place(st)
 
 
-def lying_unmarked(store, place: str, now: int | None = None) -> list[str]:
+def lying_unmarked(store, place: str, now: int | None = None, where: bool = True) -> list[str]:
     """The things lying at a place that its marks do not tell (set down there, or their words since dropped from the place), as the
     narrator is given them."""
     marks = {m.lower() for m in store.load_place(place).marks}
@@ -157,7 +157,7 @@ def lying_unmarked(store, place: str, now: int | None = None) -> list[str]:
         condition = condition_of(e)
         if (e.data.get("mark") or "").lower() in marks:
             continue
-        at = features.name_in(store, place, e.data.get("part", ""))
+        at = where and features.name_in(store, place, e.data.get("part", ""))
         noted = ", ".join(filter(None, (condition, at and f"at {at}")))
         out.append(e.name + (f" ({noted})" if noted else "") + (f": {e.data['what']}" if e.data.get("what") else ""))
     return out
@@ -201,6 +201,13 @@ def find(things: list, phrase: str):
         if s > score:
             best, score = e, s
     return best if score >= 3 else None
+
+
+def number(store, e) -> None:
+    """(f1177) A thing made before things were numbered gets its number when it is first picked up: the mover asks for one."""
+    if not {"instance", "incarnation"} & e.data.keys():
+        e.data["instance"] = store.next_object_incarnation()
+        store.save_entity(e)
 
 
 def take(store, e, cid: str, minute: int) -> str:

@@ -5,7 +5,7 @@ Mixed into WorldScene, so every method can use the scene's state (player, place,
 
 import random
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from itertools import chain
 
 from core.models import Item, KeyItem
@@ -893,6 +893,16 @@ class InventoryActions:
         """Frugal Hands: a consumable that is not used up, some of the time (the mechanic's value is the percent)."""
         return self.owns("frugal_hands") and self.rng.random() * 100 < self.mech("frugal_hands")
 
+    def named_loose_lot(self, loose, stock, name, clause, choice):
+        """(c273) An explicitly named loose object can share a word with several inventory lots."""
+        if choice.qualified or choice.unavailable:
+            return None
+        for obj in loose:
+            if (objects.same_thing(obj.name, name) and objects._head(obj.name) in objects._words(clause)
+                    and not any(objects.same_thing(obj.name, it.name) for it in stock)):
+                return obj
+        return None
+
     def thing_meant(self, intent, text: str, kind: str, among: tuple[str, ...], missing: str) -> holding.Ref | None:
         """(f1176) The one thing in these stores the step's words choose, or None with the reason said."""
         bound = holding.bind(self, self.acting, kind, intent.item, self.step_words(intent, text), among)
@@ -928,36 +938,48 @@ class InventoryActions:
         self.narrate(f"The player sets down {what} and leaves it here.", text)
 
     def on_pick_up(self, intent, text: str) -> None:
-        """What the step names, taken up from where it lies: a loose thing that is no good of the game goes to the hand, the rest to the pack."""
-        ground = self.ground_here()
+        here = self.player_of(self.acting).location
+        ground, lying = inv.ground_items(self.store.load_place(here), self.minutes), objects.here(self.store, here, self.minutes)
         if self.held_off(intent, text, stock=ground):
             return
-        said = self.step_words(intent, text, stock=ground)
-        if said.how == "withheld" and said.text:                    # (f1177) "look at the daggers and take one": the reader's item stands, as ever here
-            said = replace(said, how="own")
-        bound = holding.bind(self, self.acting, "pick_up", intent.item, said, ("ground", "lying"))
-        if bound.refusal:
-            self.refuse_lot_choice(bound.refusal)
-        elif bound.how == "denied":
-            self.hold_off()
-        elif bound.how == "another lot":
-            self.refuse("You cannot find it in that spot.")
-        elif bound.ref is None:
-            clause = self.lot_words(intent, text, stock=ground)
-            lying = holding.reach(self, self.acting, ("lying",)) if clause and not (intent.item or "").strip() else []
-            meant = objects.find([r.thing for r in lying], text)    # (f592) the reader gave no name: the line's words, as ever here
-            if meant:
-                self.lift(next(r for r in lying if r.thing is meant), max(1, intent.count), text)
-            else:
-                self.nothing_lies(intent, text, clause)
-        else:
-            self.lift(bound.ref, max(1, intent.count), text)        # (f1177) the reader sees what lies here: its count is the pile's or the player's
+        clause = self.lot_words(intent, text, stock=ground)
+        if not clause:
+            self.refuse("I'm not sure what you meant. Could you say it another way?")
+            return
+        choice = inv.select_lot(ground, intent.item, clause=clause, world=self.world, holder=inv.ground_names(self.world.places.get(here)))
+        meant = self.named_loose_lot(lying, ground, intent.item or clause, clause, choice)
+        if not meant:
+            if choice.refusal:
+                self.refuse_lot_choice(choice.refusal)
+                return
+            if choice.unavailable or choice.choices:
+                self.refuse("You cannot find it in that spot.")
+                return
+            if not choice.item and self.coin_word(intent.item or text):     # (f384) loot coin goes straight to the purse
+                self.refuse(f"There's no coin lying here. Any worth taking is already in your purse ({money.fmt(self.player.character.coins)}).")
+                return
+            meant = choice.item or objects.find(lying, intent.item or text)  # (f592) a thing lying here, made real by a ruling
+        good = inv.is_good(intent.item or "")
+        if meant:
+            self.lift(meant, max(1, intent.count), text)
+        elif good:                                           # (f677) one of the game's own goods, and none lies here: the engine says so
+            from engine import told                          # (f680) in the good's own name, never the line's words
+            self.refuse(told.say("none_here", self.store.meta.turn, thing=inv.good_name(good)))
+        else:                                                # not an item the game keeps: an ordinary bit of the scenery is narrated, and kept nowhere
+            from scenes import world_prompts as wp
+            self.narrate(wp.SCENERY_PICKUP.format(thing=(intent.item or "it").strip()), text)
 
-    def lift(self, ref: holding.Ref, n: int, text: str) -> None:
-        to = "pack" if ref.store == "ground" or inv.is_good(ref.name) in inv.GOODS else "hand"
+    def lift(self, thing, n: int, text: str) -> None:
+        """(f1177) `n` of a pile, or a loose thing, moved from where it lies: a thing that is no good of the game goes to the hand."""
+        pile = isinstance(thing, Item)
+        if not pile:
+            objects.number(self.store, thing)
+        ref = next(r for r in holding.reach(self, self.acting, ("ground" if pile else "lying",)) if r.id == (thing.uid if pile else thing.ref))
+        to = "pack" if pile or inv.is_good(ref.name) in inv.GOODS else "hand"
         got = holding.move(self, self.acting, ref, to, n=n, room=self.pack_slots())
         if got.delivered:
-            self.narrate(f"The player picks up {got.rows[0]['facts']['what']}{' and carries it' if to == 'hand' else ''}.", text)
+            what = got.rows[0]["facts"]["what"] if pile else ref.name
+            self.narrate(f"The player picks up {what}{' and carries it' if to == 'hand' else ''}.", text)
             return
         if got.why == "no_room":                                    # the ground's own row has said it
             return
@@ -967,20 +989,6 @@ class InventoryActions:
         elif got.why == "full":
             held = ", ".join(o.name for o in objects.carried(self.store, self.acting))
             self.narrate(f"The player's hands are already full ({held}); {ref.name} stays where it lies.", text)
-
-    def nothing_lies(self, intent, text: str, clause: str) -> None:
-        """Nothing the game keeps here is meant: coin, one of its own goods, or an ordinary bit of the place."""
-        good = inv.is_good(intent.item or "")
-        if not clause:
-            self.refuse("I'm not sure what you meant. Could you say it another way?")
-        elif self.coin_word(intent.item or text):                   # (f384) loot coin goes straight to the purse
-            self.refuse(f"There's no coin lying here. Any worth taking is already in your purse ({money.fmt(self.player.character.coins)}).")
-        elif good:                                                  # (f677) none lies here: said (f680) in the good's own name, never the line's words
-            from engine import told
-            self.refuse(told.say("none_here", self.store.meta.turn, thing=inv.good_name(good)))
-        else:                                                       # an ordinary bit of the scenery is narrated, and kept nowhere
-            from scenes import world_prompts as wp
-            self.narrate(wp.SCENERY_PICKUP.format(thing=(intent.item or "it").strip()), text)
 
     # (f420) coin as a whole word: never 'silverleaf', 'golden', 'feet', and never 'a silver signet ring' - a metal named before a thing
     # is that thing; it is coin alone, with a number, or with 'coins', 'pieces' and the like

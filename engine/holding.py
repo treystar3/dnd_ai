@@ -398,7 +398,6 @@ def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iter
     if said.how == "withheld" or said.how == "none" and not said.line:
         return Bound()
     refs = reach(ws, actor_id, among)
-    holder = {} if "ground" not in among else {"holder": inventory.ground_names(ws.world.places.get(ws.player_of(actor_id).location))}
     named = bool((item or "").strip())
     clause = said.text if said.how == "own" else None
     if named:
@@ -437,7 +436,7 @@ def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iter
         if unlisted and words(item) <= named_words:
             typed = set()                                           # (f1176) "let go of the sword": the reader's own word was typed
         elif named_words and not typed and _known_item_name(named_words):
-            return Bound(how="another lot")
+            return Bound()
         elif not typed and named_words - words(item):
             unknown = _typed_noun(refs, clause if unlisted else object_words)  # (f929) pick 4: the reader's item stands, logged
     if isinstance(ref.thing, Item):
@@ -452,20 +451,20 @@ def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iter
         # (c307) B1 understands irregular plurals; B3 chooses between lots of its match.
         # (f1176) The reader's own word first: "the axe" can be the battleaxe held.
         for name in dict.fromkeys((item if named else ref.thing.name, ref.thing.name)):
-            selection = inventory.select_lot([lot.thing for lot in lots], name, clause=clause, world=ws.world, **holder)
+            selection = inventory.select_lot([lot.thing for lot in lots], name, clause=clause, world=ws.world)
             if selection.item is not None or selection.refusal:
                 break
         if selection.refusal:
             return Bound(refusal=selection.refusal)
         if selection.unavailable or selection.item is None:
-            return Bound(how="another lot")
+            return Bound()
         ref = next(lot for lot in lots if lot.thing is selection.item)
         also = tuple(other for other in also if not same_kind(other))
-    elif ref.store in ("hand", "lying") and (inventory.is_good(ref.name) or not words(ref.name) <= words(item if named else clause)):
+    elif ref.store in ("hand", "lying") and not words(ref.name) <= words(item if named else clause):
         # (c273) "the shortsword called Harbour" is no hilt: a name that only touches the thing's own yields to a lot that is not here.
         lots = [other.thing for other in refs if isinstance(other.thing, Item)]
-        if inventory.select_lot(lots, item or "", clause=clause, world=ws.world, **holder).unavailable:
-            return Bound(how="another lot")
+        if inventory.select_lot(lots, item or "", clause=clause, world=ws.world).unavailable:
+            return Bound()
     if typed and ref not in typed and not any(same_lot(ref, other) for other in typed):
         return Bound()
     if named and not typed and not words(ref.name) <= words(item) and any(
@@ -577,8 +576,10 @@ def _into_pack(ws, who, held, n, room, template):
     pile = held.store == "ground"
     if pile:
         source = held.thing
-        lots = [source, *(lot for lot in ground if lot.uid != source.uid
-                          and (inventory.interchangeable_lots(source, lot) or inventory.alike(source, lot)))]   # (f1177) a count past one pile
+        at = {row["item"]["uid"]: row.get("part", "") for row in state.ground}
+        lots = [source, *(lot for lot in ground if lot.uid != source.uid        # (f1177) a count past one pile: gear from anywhere here, as
+                          and (inventory.stack_size(lot) == 1 or at[lot.uid] == at[source.uid])        # ever; a stack from the same part
+                          and (inventory.interchangeable_lots(source, lot) or inventory.alike(source, lot)))]
         if any(not lot.uid or lot.good and lot.good not in inventory.GOODS or lot.quantity < 1
                or inventory.stack_size(lot) == 1 and lot.quantity != 1 for lot in lots):
             raise ValueError(f"invalid stock for ground lot {source.uid!r}")
