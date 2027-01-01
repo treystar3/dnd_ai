@@ -1720,11 +1720,13 @@ class CombatScene:
 
     def finish_duel(self) -> None:
         """A trial of rank is over: nobody dies, nothing is looted, and the hall tells you how it went."""
+        from engine import story_count
         f, ws = self.fight, self.ws
         ending = self.service.close(f)
         for note in ending.notes:
             console.note(note)
         ended(ws)
+        story_count.fight_ended(f)                              # (f1197) as it was left, for what the input told of it
         ws.combat = None
         console.combat_state(self.pane_data())                  # (f813) the end always carries the fight's last pane, with the figure
         console.combat_state(None)
@@ -1742,9 +1744,10 @@ class CombatScene:
         if any(e.unconscious_round for e in f.fighters):
             from engine import mercy
             mercy.remember(ws, ws.acting, f)
-        from engine import quarry_evidence
+        from engine import quarry_evidence, story_count
         quarry_evidence.after_fight(ws, ws.acting, f.fighters, f)
         ended(ws)
+        story_count.fight_ended(f)                           # (f1197)
         ws.combat = None                                     # minutes it took, who fell; FightEnded published
         console.combat_state(self.pane_data())                  # (f813) the end always carries the fight's last pane, with the figure
         console.combat_state(None)

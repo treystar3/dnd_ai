@@ -50,6 +50,7 @@ AUDIT_ENABLED = True       # a second opinion on risky action plans (several ste
 #                            (f778) not the audit log, whose one switch is AUDIT_LOG below
 TURN_LOG = True            # every line the player types is a row in TURN_LOG_PATH, naming what handled it (engine/turnlog.py)
 TURN_LOG_PATH = "logs/turns.jsonl"  # one line per typed line: what handled it; for an interpreted line, what was read and what the audit changed
+STORY_CHECK = "count"      # (f1223) "count": the game's model reads what each input told, once the player has it, and logs what the engine did not record (engine/story_count.py); "off": no such calls
 SESSION_STATS_PATH = "logs/sessions.jsonl"  # one line per session: lines by handler, model calls and failures by task, refusals by kind
 REFUSALS_LOG = True
 # (f440) Record each play session so the real turn can replay it (engine/recording.py, tools/rerun.py): the save as it opened, every

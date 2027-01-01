@@ -51,6 +51,7 @@ class Reply:
     text: str
     finish: str | None = "stop"
     usage: dict | None = None
+    odds: dict | None = None        # (f1218) a pick's first token: each candidate's log-probability, by its text
 
 # (f517) The ranks of the three layers, lowest outermost: the recorder sees every call whole (its seconds include the layers inside it,
 # as when it patched the client last), then the night's counter, then the busy light. A worker, if f523 ever makes it a layer rather
@@ -73,6 +74,7 @@ class ChatRequest:
     max_tokens: int
     voice: str | None = None
     plain: str = ""                 # (f793) the prose field a plain-text answer fills; '' answers as JSON under the grammar
+    pick: str = ""                  # (f1218) the grammar of a short answer picked from a few, its first token's odds given back; '' as above
 
 
 # ------------------------------------------------------------------ the old client's errors, on the neutral kinds (f516)
@@ -170,6 +172,8 @@ def legacy_kwargs(req: ChatRequest) -> dict:
                options={"temperature": s.temperature, "num_ctx": config.NUM_CTX, "num_predict": req.max_tokens + room, **s.explicit})
     if req.plain:
         out["plain"] = req.plain                    # (f793) a plain-text request: the stand-in answers the passage alone
+    if req.pick:
+        out["pick"] = req.pick                      # (f1218) the stand-in answers one of these, and may give a Reply with its odds
     return out
 
 
@@ -192,6 +196,8 @@ def neutral_request(req: ChatRequest) -> dict:
            "sampling": s.resolved(), "max_tokens": int(req.max_tokens) + room, "think": thinks, "voice": req.voice or None}
     if req.plain:
         out["plain"] = req.plain                    # (f793) only when plain: a JSON request fingerprints as it always did
+    if req.pick:
+        out["pick"] = req.pick                      # (f1218) only when a pick, for the same reason
     return out
 
 
@@ -527,8 +533,8 @@ def _cancelled(run):
 
 
 def chat(messages: list, schema: type, sampling: Sampling, max_tokens: int, deadline=None, voice: str | None = None,
-         plain: str = "") -> Reply:
-    req = ChatRequest(messages=messages, schema=schema, sampling=sampling, max_tokens=max_tokens, voice=voice, plain=plain)
+         plain: str = "", pick: str = "") -> Reply:
+    req = ChatRequest(messages=messages, schema=schema, sampling=sampling, max_tokens=max_tokens, voice=voice, plain=plain, pick=pick)
     src = source()
     reply = _cancelled(lambda: _through("chat", req, lambda r: src.chat(r, deadline=deadline)))
     if getattr(reply, "finish", None) == "cancelled":

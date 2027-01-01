@@ -182,6 +182,38 @@ def _tally(task: str, ok: bool, attempts: int) -> None:
         t["attempts"] += attempts
 
 
+class _Shape:
+    """(f1218) A plain schema where the interface wants a model's."""
+
+    def __init__(self, schema: dict):
+        self.schema, self.__name__ = schema, str(schema.get("title") or "Aside")
+
+    def model_json_schema(self) -> dict:
+        return self.schema
+
+
+_ASIDE = {"top_k": 1, "top_p": 1.0, "min_p": 0.0, "typical_p": 1.0, "repeat_penalty": 1.0, "presence_penalty": 0.0, "frequency_penalty": 0.0,
+          "dry_multiplier": 0.0, "xtc_probability": 0.0}         # (f1218) the likeliest answer, with nothing pushed away from it
+
+
+def aside_of(system: str, user: str, schema: dict | None = None) -> tuple:
+    """(f1220) A question aside as the interface takes it: its messages, its shape and its samplers."""
+    from llm import sampling
+    return ([{"role": "system", "content": system}, {"role": "user", "content": user}], _Shape(schema or {"title": "Pick", "type": "object"}),
+            sampling.Sampling(0.0, dict(_ASIDE)))
+
+
+def aside(task: str, system: str, user: str, *, schema: dict | None = None, pick: str = "", max_tokens: int = 8):
+    """(f1218) A question about the game that is no part of it: asked once, on a background lane, and nothing of the turn hangs on the
+    answer. So it is in no budget, tally, log of calls or list of fallbacks, and what goes wrong with it is the asker's to carry.
+    An answer in `schema`'s form, or one of `pick`'s (a grammar) with its odds."""
+    from llm import backend
+    if backend.current_lane() != "background":
+        raise RuntimeError(f"{task}: a question aside is asked beside the turn, never in it")
+    with backend.task(task):
+        return backend.chat(*aside_of(system, user, schema), max_tokens, pick=pick)
+
+
 def generate(
     task: str,
     system: str,

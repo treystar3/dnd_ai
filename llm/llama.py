@@ -61,6 +61,7 @@ STEP = 0.5                  # the caller looks at its deadline and its cancel fl
 CONNECT_SECONDS = 5.0       # a loopback connect that takes longer than this is a server that is not there
 LOAD_WAIT = 600.0           # the longest a call waits on a model still loading before it is 'loading' (f522 reads data/runtime)
 INVALID = (400, 401, 403, 404, 405, 413, 422)
+PICK_ODDS = 12              # (f1218) how many of the likeliest first tokens a pick is given back with
 
 
 # ------------------------------------------------------------------ the request
@@ -124,6 +125,9 @@ def llama_body(req, machine: dict | None = None) -> dict:
         from llm import plain
         body["stop"] = list(plain.RULES.get("stop") or ())             # (f793) a plain-text answer: the stop list
         body["grammar"] = plain.RULES["grammar"]                        # (f1033) and no mark of the template's: it opens no thought
+    elif getattr(req, "pick", ""):
+        body["grammar"] = req.pick                                      # (f1218) one of a few answers, and how likely each was
+        body.update({"logprobs": True, "top_logprobs": PICK_ODDS})
     else:
         body["grammar"] = grammar_of(schema)                            # (f527) the grammar itself, no fence
     body.update({k: resolved[k] for k in SAMPLER_KEYS})                 # every sampler, in one fixed order
@@ -325,6 +329,15 @@ def usage_of(payload: dict, wall_ms: float, slot_ctx: int | None) -> dict:
             "wait_ms": max(0, round(wall_ms - read_ms - write_ms)), "finish": finish, "full": full}
 
 
+def odds_of(choice: dict) -> dict:
+    """(f1218) The first token's likeliest candidates and their log-probabilities, before any sampler or grammar touched them."""
+    first = next(iter((choice.get("logprobs") or {}).get("content") or []), {})
+    out: dict[str, float] = {}
+    for t in first.get("top_logprobs") or []:
+        out[str(t["token"])] = max(float(t["logprob"]), out.get(str(t["token"]), -99.0))
+    return out
+
+
 class LlamaServer:
     """A model source on the interface (llm/backend.py): chat on one llama-server, embeddings on another (or none). machine holds what
     the request does not: the slot each task uses (f536; a caller's own map may still be by lane), the voices' adapters, the slot's
@@ -417,7 +430,7 @@ class LlamaServer:
         usage = usage_of(payload, wall_ms, self.slot_ctx())
         from llm import backend
         usage.update(slot=body.get("id_slot"), lane=backend.current_lane())   # (f602) where it ran, for the night's slot measure
-        return Reply(text=msg.get("content") or "", finish=ch.get("finish_reason"), usage=usage)
+        return Reply(text=msg.get("content") or "", finish=ch.get("finish_reason"), usage=usage, odds=odds_of(ch) if req.pick else None)
 
     def slot_ctx(self) -> int | None:
         """The context one slot holds: the machine's, or read once from the server's /props when the machine did not say."""
@@ -479,7 +492,7 @@ class LlamaServer:
 
     def facts(self) -> dict:
         return {"source": self.name, "model": config.MODEL, "embed_model": config.EMBED_MODEL, "embedder": self.embed_server is not None,
-                "slot_ctx": self.machine.get("slot_ctx")}
+                "slot_ctx": self.machine.get("slot_ctx"), "gives_way": self.worker is not None}      # (f1226) whether a background call can be ended for a turn
 
 
 # ------------------------------------------------------------------ the switch, and the data's check

@@ -1561,6 +1561,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if self.show_private_help(text):
             return True
         from core.typed import is_pane_action
+        from engine import story_count
         from scenes import character_controls
         pane = isinstance(text, dict)
         if pane and not is_pane_action(text):
@@ -1591,6 +1592,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                     before = self.player_of(self.acting).location if command else ""
                     bar = self.header_key() if command else None
                     turnlog.begin(taps=True)
+                    story_count.position(self, "before")                    # (f1197) what is told as done, counted against the record
                     if selected:
                         self.turn(line, selected=selected[1])
                         with console.scope("#character"):
@@ -1601,6 +1603,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                         self.command_input(line)
                     else:
                         self.turn(line)
+                    story_count.position(self, "after")
                     return self.close_input(line, command, before, bar)
         except RowLost:
             self.row_lost()                                                 # (f921) operation() handles every other StalePlayer
