@@ -589,7 +589,7 @@ class RoadActions:
         road = self.player.road
         if kind == "find" and prize is not None:
             state = self.store.load_place(self.player.location)
-            inv.leave_on_ground(state, prize, self.minutes)
+            prize = inv.leave_on_ground(state, prize, self.minutes)
             self.store.save_place(state)
             console.ledger(f"Lying here: {inv.label(prize)}.")
             stop = self.world.places[self.player_of(self.acting).location].name

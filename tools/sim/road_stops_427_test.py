@@ -76,7 +76,8 @@ check("...the writer is told it lies there untouched", prompts and "untouched" i
 check("...and the player is shown what lies there", any(k == "ledger" and t.startswith("Lying here:") for k, t in SHOWN), SHOWN[-4:])
 from engine import inventory as inv
 name = inv.label(ground[0]) if ground else ""
-ws.on_pick_up(ActionIntent(kind="pick_up", item=name), f"I pick up the {name}")
+with simlib.acts(ws):
+    ws.on_pick_up(ActionIntent(kind="pick_up", item=name), f"I pick up the {name}")
 check("picking it up takes it, if they choose", len(ws.pack) == pack_before + 1 and not ws.ground_here(), (len(ws.pack), ws.ground_here()))
 
 # ---- a hazard waits for how they mean to get past

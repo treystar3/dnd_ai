@@ -201,6 +201,13 @@ def find(things: list, phrase: str):
     return best if score >= 3 else None
 
 
+def number(store, e) -> None:
+    """(f1177) A thing made before things were numbered gets its number when it is first picked up: the mover asks for one."""
+    if not {"instance", "incarnation"} & e.data.keys():
+        e.data["instance"] = store.next_object_incarnation()
+        store.save_entity(e)
+
+
 def take(store, e, cid: str, minute: int) -> str:
     """A character picks a thing up: '' when carried, else why not ('heavy', 'full')."""
     if "heavy" in e.data.get("tags", []):

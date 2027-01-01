@@ -350,7 +350,9 @@ def line_take(t: Table, who, d: Draw, valid=True):
     named = what.origin if what.origin and d.chance(NAME_BEAST) else None
     if named:
         words = from_words(good_of(what), named, d, words)
-    return _row(who, "take", f"I pick up {words}.", [{"kind": "pick_up", "item": name}], good=good_of(what), origin=named, place=place)
+    first, _ = _chosen(lots, good_of(what), named)
+    every = sum(i.quantity for i in lots if first and lot_key(i) == lot_key(first)) or 1
+    return _row(who, "take", f"I pick up {words}.", [{"kind": "pick_up", "item": name, "count": every}], good=good_of(what), origin=named, place=place)
 
 
 def line_drop(t: Table, who, d: Draw, valid=True):
@@ -543,10 +545,11 @@ def predict(t: Table, row: dict, before: dict) -> tuple[dict | None, str]:
         first, _ = _chosen(t.ground(me["place"]), g, origin)
         if first is None:
             return after, ""
-        if not _fits(t, who, first):
+        every = sum(i.quantity for i in t.ground(me["place"]) if lot_key(i) == lot_key(first))      # (f1177) every pile like it
+        if not _fits(t, who, first.model_copy(update={"quantity": every})):
             return None, "the pack is full: what does not fit is left on the ground"
-        me["goods"][lot_key(first)] += first.quantity                   # (f934) on_pick_up: the first pile, whole
-        here["goods"][lot_key(first)] -= first.quantity
+        me["goods"][lot_key(first)] += every
+        here["goods"][lot_key(first)] -= every
         return after, ""
     if act in ("drop", "sell"):
         return _carry(t, who, act, det, before, t.player(who).character.inventory, g, origin), ""
@@ -859,10 +862,11 @@ def _leave_twice():
     real = inv.leave_on_ground
 
     def fake(state, item, now):
-        real(state, item, now)
+        lies = real(state, item, now)
         p = actor.current().player
         if p is not None and item.uid not in {i.uid for i in p.character.inventory}:
             p.character.inventory.append(item.model_copy(deep=True))
+        return lies
     inv.leave_on_ground = fake
     try:
         yield

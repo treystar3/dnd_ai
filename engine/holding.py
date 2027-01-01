@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from itertools import chain
@@ -569,52 +570,59 @@ def _into_pack(ws, who, held, n, room, template):
         raise ValueError("missing or duplicate receiving pack lot ID")
     pile = held.store == "ground"
     if pile:
-        if sum(it.uid == held.id for it in ground) != 1:
-            raise ValueError("duplicate selected ground lot ID")
         source = held.thing
-        if (not source.uid or source.good and source.good not in inventory.GOODS or source.quantity < 1
-                or inventory.stack_size(source) == 1 and source.quantity != 1):
+        at = {row["item"]["uid"]: row.get("part", "") for row in state.ground}
+        lots = [source, *(lot for lot in ground if lot.uid != source.uid        # (f1177) a count past one pile: gear from anywhere here, as
+                          and (inventory.stack_size(lot) == 1 or at[lot.uid] == at[source.uid])        # ever; a stack from the same part
+                          and (inventory.interchangeable_lots(source, lot) or inventory.alike(source, lot)))]
+        if any(not lot.uid or lot.good and lot.good not in inventory.GOODS or lot.quantity < 1
+               or inventory.stack_size(lot) == 1 and lot.quantity != 1 for lot in lots):
             raise ValueError(f"invalid stock for ground lot {source.uid!r}")
-        offered = min(n, source.quantity)
-        whole = offered == source.quantity and inventory.stack_size(source) > 1
-        if whole:
-            occupied.discard(source.uid)
     else:
         good = inventory.is_good(held.thing.name)
         if good not in inventory.GOODS:
             raise ValueError("only a loose catalogue good can enter the pack")
         source = inventory.make_good(good)
-        offered, whole = 1, False
-    increments = {}
+        lots = [source]
+    credited, debits, left = Counter(), [], 0
     op = operation.current()
     op.unfinished_move = True
-    leftover = inventory.add(bag, source.model_copy(update={"quantity": offered}), room,
-                             credited=increments, keep_uid=whole, reserved_ids=occupied)
-    delivered = sum(increments.values())
-    debits, rows = (), []
+    for lot in lots:
+        if not (offered := min(n - sum(credited.values()) - left, lot.quantity)):
+            break
+        increments = {}
+        whole = pile and offered == lot.quantity                    # (f1177) D19: gear comes back as itself too
+        leftover = inventory.add(bag, lot.model_copy(update={"quantity": offered}), room, credited=increments,
+                                 keep_uid=whole, reserved_ids=occupied - {lot.uid} if whole else occupied)
+        left += leftover.quantity if leftover else 0
+        if went := sum(increments.values()):
+            credited += Counter(increments)
+            debits.append(Debit(held.owner, held.store, held.place, lot.uid if pile else held.id, went))
+            if pile:
+                inventory.take_from_ground(state, lot.uid, went)
+    delivered, rows = sum(credited.values()), []
     if delivered:
         if pile:
-            inventory.take_from_ground(state, held.id, delivered)
             ws.store.save_place(state)
         else:
             objects.change(ws.store, held.thing, "gone", ws.minutes, "taken into the pack")
         ws.store.save_player(player)
-        debits = (Debit(held.owner, held.store, held.place, held.id, delivered),)
         what = inventory.label(source.model_copy(update={"quantity": delivered}))
-        row = results.result("gained", {"what": what}, of=who, item=next(iter(increments)), count=delivered,
-                             lots=list(increments), quantities=increments, line=template.format(what=what),
+        row = results.result("gained", {"what": what}, of=who, item=next(iter(credited)), count=delivered,
+                             lots=list(credited), quantities=dict(credited), line=template.format(what=what),
                              say=f"The player picked up {what}.", carry=True)
         operation.transfer(who, "in", what, row)
         rows.append(row)
-    if leftover and pile:
-        what = inventory.label(leftover)
-        rows.append(results.result("left", {"what": what}, of=who, item=held.id, count=leftover.quantity,
-                                   cause="no_room", note=f"No room in your pack, so you leave {what} on the ground here.",
-                                   say=f"The player left {what} on the ground for lack of room.", carry=True))
-    credits = tuple(Credit(who, "pack", "", uid, amount) for uid, amount in increments.items())
+    if left:
+        what = inventory.label(source.model_copy(update={"quantity": left})) if pile else objects.name_of(held.name)
+        rows.append(results.result("left", {"what": what}, of=who, item=held.id, count=left,
+                                   cause="no_room", note=f"No room in your pack, so you leave {what} where it lies.",
+                                   say=f"The player left {what} there for lack of room.", carry=True))
+        operation.transfer(who, "left", what)                       # (f1177) S4: no passage may pocket it
+    credits = tuple(Credit(who, "pack", "", uid, amount) for uid, amount in credited.items())
     by_id = {it.uid: it for it in bag}
-    why = "no_room" if leftover else "short" if delivered < n else ""
-    return Transfer(n, delivered, debits, credits, tuple(by_id[uid] for uid in increments), why, tuple(rows))
+    why = "no_room" if left else "short" if delivered < n else ""
+    return Transfer(n, delivered, tuple(debits), credits, tuple(by_id[uid] for uid in credited), why, tuple(rows))
 
 
 def verify_move_row(ws, op) -> None:

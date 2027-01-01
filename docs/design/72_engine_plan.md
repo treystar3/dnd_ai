@@ -2509,12 +2509,12 @@ end, and the lantern's run stops at nine hours with the lantern still lying.
 - B1 through B5 have landed. Use the December 9 amendment to §8 for D17, D42 and D46 and the other recorded
   rulings, including D24's supplied-ruling boundary. See the introduction to §8. Its scratch trials demonstrate
   engine behavior with a supplied ruling. A typed placement from an ordinary player belongs to 4b.
-- **S3, ground identity.** The reviewed `holding._into_pack` raises on two piles with the selected ID. The reviewed
+- **S3, ground identity** (met by f1177: a second pile with an ID already there gets one of its own, `inventory.ground_items`). The reviewed `holding._into_pack` raises on two piles with the selected ID. The reviewed
   ordinary drop could create them. Test two ordinary one-unit drops from one stack and two full-pack withdrawals
   from the item box, then reopen before pickup. Either every surviving producer allocates unique IDs, or a
   duplicate selection yields a clean gone/ambiguous result with no debit, credit or claimed pickup. Test the latter
   outcome if that is the chosen repair. Test a unique selected pile beside unrelated stock as a control.
-- **S4, room for zero.** Verify incoming ground and loose-good moves with no free pack space. The source remains,
+- **S4, room for zero** (met by f1177, `pick_up_moved_1177_test`; a pick-up that got nothing is also never kept as done). Verify incoming ground and loose-good moves with no free pack space. The source remains,
   the pack has no increment and the acting character records `operation.transfer(who, "left", ...)` as in
   `to_pack`. An empty pack credit cannot authorize narration that the player pocketed the thing. Test the fact
   sent to the narrator and the check that rejects a contradictory draft, alongside a positive pickup. Check the
@@ -3891,6 +3891,15 @@ D19 gives picked-up gear its own ID in stage 4a when the ID is free. The B3 beha
 - D15 permits place-wide reach split by a way a thing keeps shut. D17 stops at the barred shortest route until the player names another, and D18 advances to what stops the character and spends a step's minutes. D42 applies D17 to ordinary departure. D43 leaves the two Orenna escorts as relocations.
 - D19 retains a picked-up piece of gear's free ID. D20 protects a keeper from age and the cap while it keeps its state. D21 accepts Appendix A with the fade note on “Left at” when the item keeps nothing and the change to “Now in the open”. D22 takes the §8.12 “After” column for P3, P5, P7, P8, P12 and P13. D23 routes loose raw material to the hand.
 - D24 keeps placing out of play until 4b. D44 asks on a true pickup tie and protects a keeper from accidental pickup. D46 drops the keeper lists. The ruling judges suitability, and the engine verifies the real thing at the part and ends the state when that support ends. The amendment distinguishes the question of rolling a placing in 4b. D16 remains open by choice.
+- D47, put and ruled the same day (the amendment's 4a-5): a placing that keeps a state is never rolled on its own. "mundane tasks like this shouldn't be rolled. It wouldn't make sense for actions like this to be failable". Mixed with another change, a ruling keeps its roll.
+
+**Stage 4a cut, 2026-12-31 and 2027-01-01.** The owner: "word matching is not to be added any more to the game whenever it can be helped". So 4a is built in part, and the thing a pick-up means is still chosen by the handler's older finders, never by `holding.bind`, whose rule takes parts of words ("I pick up a stick" took a brass candlestick). Of §8.12's rows:
+
+| Built | Waits for Codex's report on how the player's meaning reaches the engine | Held |
+|---|---|---|
+| P1, P2, P3, P4, P8, P9, P12 (f1177) | P5, P6, P7 (ranking the ground and loose things together), P11 ("it" and "them", D10), P14 ("Which one" between two parts, D44) | positions, reach (D15), two sides, part states and the placing (8.2 to 8.6, 8.8, 8.9, 8.15) |
+
+In `_into_pack` a count past the chosen pile goes on to the piles just like it: gear from anywhere in the place, as before, and a stack only from the same part. The count is the one the reader gives, which is sent the piles; the handler guesses none.
 
 **The binder's gaps, the receipt gates and B6, 2026-12-21.** The owner confirmed, as built: a denial of a step's own verb holds the step off (f927, wider than the four phrases of pick 2 of 2026-12-13); pick 3 is read literally, so a holding-back word anywhere in the line stops the reader's item when the step's own words cannot be told, in the binder only (f928); "consider" holds a step off, as the older pattern has it (f930); a held-back step does not stop the rest of the line (f930); for pick 9, only the player is saved after the salvage hook (§4.6); c272's second receipt gate keeps the rule built, so today's standalone purchase and sale pages stand (f923, §4.6); and B6 was approved by name by the owner's "Start all five" (f922, §5.2).
 
@@ -3956,7 +3965,7 @@ D15, D17–D24, D42–D44 and D46 were ruled on December 9 (§11.1). The Decembe
 | D41 | A way a thing keeps shut, tried from the side the thing is not on (8.15). It came out of the check the owner asked for with the ruling on leaving | As specified: every act that would open it is refused ("Your action could not be settled. Nothing was spent or moved."). A character shut in from the other side, with no second way out they know and neither ability, stays until someone on the other side takes the thing away. One player alone can lose a thing and a room this way: bar the doors from within, then leave by a Word of Recall, a chalk door to another place, or a death that wakes them elsewhere; with no second way in, the staff and the cellar are shut to everyone for good, since it does not age while it keeps the bar (D20) | The attempt is judged and rolled, and on a success the thing that keeps the way gives and the way opens. Not designed: what the ruling names, where the engine gets how hard, and what becomes of the thing | The second, before 4b reaches players: one player cannot be shut in by another, but can lose their own thing in one step, and two players are one ordinary action from being shut in. It is not designed, so it adds design work before 4b. Either way that refusal wants a line of its own: today's does not say why | Design the judged and rolled far-side attempt before 4b reaches players (owner December 9). |
 | D45 | How hard a ruling is that mixes a placing with another change (9.1) | The model's roll and hardness, as today's odds read them (as specified; `engine/ruling.py:360`) | The engine's own table, as the owner's ruling on improvised acts says (11.1, item 5) | Owner December 9: the engine's table when it exists. Its design is still due. | 4b |
 
-The 4a amendment also records D47 for 4b: whether an isolated placing ever rolls. D46's approved removal of keeper lists stands independently of that decision.
+D47, whether an isolated placing ever rolls, was ruled the same day: it never does (§11.1). D46's approved removal of keeper lists stands independently of that decision.
 
 D38, D39 and D40 stood here. The owner ruled them on 2026-12-04: they are items 16 to 18 of 11.1, and 8.15 is
 what is built from them. D35 stood in the table below; it was ruled the same day (11.1, item 19).
