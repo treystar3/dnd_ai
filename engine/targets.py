@@ -89,10 +89,11 @@ def targets_for(ws, actor_id: str) -> Targets:
         if features.operable(e):
             now.append(e.data["operable"]["position"])
         out.append(Target(f"f{i}", "part", e.ref, f"{e.name}: {e.data.get('what', '')}".rstrip(": "), state=_state(e.state, ",".join(now))))
-    things = [(e, "") for e in objects.within_reach(ws, actor_id)] + [(e, "carried by you") for e in objects.carried(store, actor_id)]
+    lies = [(e, features.name_in(store, place, e.data.get("part", ""))) for e in objects.within_reach(ws, actor_id)]   # (f1178)
+    things = [(e, at and f"at {at}") for e, at in lies] + [(e, "carried by you") for e in objects.carried(store, actor_id)]
     for i, (e, how) in enumerate(things, 1):
         said = [x for x in (e.data.get("what", ""), objects.condition_of(e), how) if x]
-        out.append(Target(f"o{i}", "object", e.ref, e.name + (f" ({'; '.join(said)})" if said else ""), state=_state(e.state, e.owner),
+        out.append(Target(f"o{i}", "object", e.ref, e.name + (f" ({'; '.join(said)})" if said else ""), state=_state(e.state, e.owner, e.data.get("part", "")),
                           tags=tuple(e.data.get("tags") or ())))
     town = pulse.town_of(world, place) if place in world.places else ""
     ways = sorted(rid for rid, r in world.roads.items() if {r.from_, r.to} & {place, town} or roads.on_road(world, place, rid))
