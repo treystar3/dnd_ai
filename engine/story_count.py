@@ -61,7 +61,7 @@ def begin(ws, told: list[dict], rec: dict) -> None:
     its row goes and what its calls are held under are settled here: a reading that ends late touches nothing of a later input's."""
     from engine import turnlog
     job = {"stop": threading.Event(), "lane": f"{getattr(ws.session.store, 'root', '') or ''}:story:{time.perf_counter_ns()}",
-           "row": {**turnlog._head(), "turn": ws.store.meta.turn, "shown": len(told), "read": 0, "finds": []}}
+           "row": {**turnlog._head(), "turn": ws.store.meta.turn, "shown": len(told), "read": 0, "pack_read": 0, "finds": []}}
     passages, rec, to, began = [words_of(s) for s in told], copy.deepcopy(rec), turnlog.beside(LOG), time.perf_counter()
     job["thread"] = threading.Thread(target=_read, args=(job, passages, rec, to, began), name="story check", daemon=True)
     ws.session.story_reading[ws.acting] = job
@@ -83,6 +83,12 @@ def _read(job: dict, passages: list[tuple[str, str]], rec: dict, to, began: floa
                 if found is not None:               # an answer cut off leaves its passage unread
                     row["read"] += 1
                     row["finds"] += [{"passage": i, "speaker": speaker, **f} for f in found]      # (f1222) which of the turn's row's passages
+            for i, (text, speaker) in enumerate(passages, 1):        # (f1227) after all of the rest, so that it costs none of it its reading
+                known = [f for f in row["finds"] if f["passage"] == i]
+                had = reader().holding(text, rec, speaker, known=known, stopped=job["stop"].is_set)
+                if had is not None:
+                    row["pack_read"] += 1
+                    row["finds"] += [{"passage": i, "speaker": speaker, **f} for f in had]
     except Cancelled:
         pass
     finally:
@@ -95,9 +101,10 @@ def stop(session, who: str | None = None) -> None:
     from llm import backend
     for one in [who] if who else list(session.story_reading):
         job = session.story_reading.pop(one, None)
-        if job and job["thread"].is_alive():
-            job["stop"].set()
-            backend.cancel_session(job["lane"])
+        if job:
+            job["stop"].set()                       # (f1227) set even where its thread has yet to start, which then ends at its first question
+            if job["thread"].is_alive():
+                backend.cancel_session(job["lane"])
 
 
 def fight_ended(fight) -> None:
@@ -126,7 +133,7 @@ def record(ws, who: str, before: dict) -> dict:
     rows = [r for r in (_named(r) for r in rows if r.get("of", who) == who) if any(r.get(k) for k in ("say", "why", "what", "step", "amount"))]
     pack, party = _pack(ws, who), _party(ws, who)
     return {"party": party, "player_line": before.get("line", ""), "rows": rows, "moves": _moves(ws, who, before["pack"], pack),
-            "pack": [name if n == 1 else f"{name} x{n}" for name, n in pack.items()], "fight": _fight(ws, who, before), "scene": _scene(ws, who) + _known(ws, who, before, party)}
+            "pack": [name if n == 1 else f"{name} x{n}" for name, n in pack.items()], "held": _held(ws, who), "fight": _fight(ws, who, before), "scene": _scene(ws, who) + _known(ws, who, before, party)}
 
 
 def _named(row: dict) -> dict:
@@ -147,6 +154,17 @@ def _pack(ws, who: str) -> Counter:
     out.update(k.name for k in sheet.key_items)
     out.update(o.name for o in objects.carried(ws.store, who))
     return out
+
+
+def _held(ws, who: str) -> list[str]:
+    """(f1227) What this character has in use that no pack lists: what their weapons shoot, which the game keeps no count of, and a light
+    they lit below ground (scenes/field_actions.py ensure_light)."""
+    from engine import items
+    me = ws.player_of(who)
+    lit, delve = me.field.get("lit"), me.delve
+    mine = [(i, items.CATALOG.get(i.base)) for i in (*me.character.inventory, *me.character.equipment.values())]
+    shot = [f"what the {items.display_name(i)} shoots (arrows, bolts or stones), and the quiver or pouch for it" for i, b in mine if b and b.reach == "ranged" and b.damage == "physical"]
+    return shot + (["a burning torch or other light, lit earlier, in hand"] if lit and delve and delve.get("dungeon") == lit["dungeon"] and lit["until"] > ws.minutes else [])
 
 
 def _moves(ws, who: str, had: Counter, has: Counter) -> list[dict]:

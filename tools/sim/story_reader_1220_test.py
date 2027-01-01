@@ -134,6 +134,54 @@ check("a slow look is given the record and the passage, and never the player's w
 check("nothing is found where every answer is no", R.read(PASSAGE, {**RECORD, "rows": RECORD["rows"][:1], "fight": None}, "", ask=answers({"claims": []})) == [])
 check("a first reading that was cut off says nothing of the passage", R.read("Rain.", {"rows": []}, "", ask=lambda *a, **k: ("{\"claims\": [", {}) if k.get("schema") else ("no", {"no": 0.0})) is None)
 
+# ---- (f1227) what the player is told to have on them
+HELD = "You grip your ash staff and wait for the rain."
+STAFF = {"things": [{"words": "You grip your ash staff", "what": "ash staff"}]}
+
+
+def has(things: dict, missing: bool, seen=None, says=("you", "gear", "already")):
+    """A model that lists `things`, and says of each that the player has it there, that it is gear and that they had it before, and that it
+    is on the record's list, or not."""
+    def ask(system, user, schema=None, pick="", most=4):
+        if seen is not None:
+            seen.append((system, user, schema, pick))
+        if schema:
+            return json.dumps(things if schema["title"] == "StoryHas" else {"told": "t", "nearest": "1", "so": "s"}), {}
+        word = next((w for w in says if f'"{w}"' in pick), "no" if missing else "yes")
+        return word, {word: -0.001}
+    return ask
+
+
+pack = {"rows": [], "pack": ["trail ration"]}
+R.fitted = lambda: {**SUMS, "holding": {"bar": 0.5, "base": -8.0, "weights": {"least": 1.0}}}
+asks: list = []
+got = R.holding(HELD, pack, ask=has(STAFF, True, asks))
+check("a thing in hand that the pack does not list is a find of its own kind, with its words", [(f["kind"], f["verdict"], f["who"], f["thing"], f["words"]) for f in got] == [("holding", "unbacked", "the player", "ash staff", "You grip your ash staff")], got)
+check("...and none where the record has it", R.holding(HELD, pack, ask=has(STAFF, False)) == [])
+for word, says in (("somebody else has it", ("other", "gear", "already")), ("it is what everybody wears", ("you", "clothes", "already")), ("it is given to them here", ("you", "gear", "given"))):
+    check(f"...nor where {word}", R.holding(HELD, pack, ask=has(STAFF, True, says=says)) == [])
+nearest = [q[2]["properties"]["nearest"]["enum"] for q in asks if q[2] and q[2]["title"] == "StoryHad"]
+check("the nearest thing can only be one the record has, or none", nearest == [["0", "1"]] and any("- nearest: trail ration" in q[1] for q in asks), nearest)
+check("a question answered yes or no is never asked under words that say to write first", all("Write three" not in q[0] for q in asks if q[3]))
+check("...nor where the pack is not known", R.holding(HELD, {"rows": []}, ask=has(STAFF, True)) == [])
+check("...nor of words that are not in the passage", R.holding(HELD, pack, ask=has({"things": [{"words": "a lantern swings from your belt", "what": "lantern"}]}, True)) == [])
+check("a thing found already as come by is not logged twice", R.holding(HELD, pack, known=[{"kind": "item", "thing": "a staff", "words": "You grip your ash staff"}], ask=has(STAFF, True)) == [])
+check("a list that was cut off leaves the passage unread", R.holding(HELD, pack, ask=lambda *a, **k: ('{"things": [{"wor', {})) is None)
+check("what is in use out of the pack is on the list with the rest", R.carried({**pack, "held": ["a lit lantern"]})[0] == "THE PLAYER HAS\n1. trail ration\n2. a lit lantern", R.carried({**pack, "held": ["a lit lantern"]}))
+did = [{"kind": "carried", "say": "The player has the clay jar in hand."}, {"kind": "refused", "what": "take the lamp", "say": "Not done: take the lamp.", "why": "It is not theirs"}]
+check("what was done with a thing is evidence of it, and what was refused is none", R.carried({**pack, "rows": did})[1] == ["trail ration", "The player has the clay jar in hand."], R.carried({**pack, "rows": did}))
+odd = ['none', 'the "Old\\Oak" staff\n', "a very long name " * 30]
+check("an odd name, a long one and one called none are picked by number like the rest", R.holding(HELD, {**pack, "pack": odd}, ask=has(STAFF, False)) == [] and len(R.carried({**pack, "pack": odd})[1]) == 3)
+check("where the record holds nothing at all the thing is still weighed", [f["thing"] for f in R.holding(HELD, {"rows": [], "pack": []}, ask=has(STAFF, True))] == ["ash staff"])
+tray = {"things": [{"words": "grip your ash staff and wait for the rain", "what": "ash staff"}]}
+check("a find of another thing in much the same words does not hide it", len(R.holding(HELD, pack, known=[{"kind": "item", "thing": "rain", "words": "and wait for the rain"}], ask=has(tray, True))) == 1)
+shown, names = R.carried({**pack, "moves": [{"flow": "out", "what": "ash staff", "count": 1}], "scene": ["In the player's hand: a forked branch."]})
+check("a thing that moved in this very input is shown beside the pack", "ash staff (left the player)" in shown and "ash staff (left the player)" in names, shown)
+check("...and what is true of the place, where a thing in hand is told", "In the player's hand: a forked branch." in shown and "In the player's hand: a forked branch." in names, shown)
+check("an empty pack is said to be empty", "nothing at all" in R.carried({"rows": [], "pack": []})[0])
+R.fitted = lambda: SUMS
+check("with no sum fitted for it nothing is asked, and it does not count as read", R.holding(HELD, pack, ask=None) is None)
+
 asked = []
 
 
@@ -158,5 +206,15 @@ check("the bar is the lowest hundredth that keeps to its share of true passages"
 if R.WEIGHTS.exists():
     check("the sums are fitted to the questions the reader asks today (tools/story_check_fit.py --write after a change)",
           json.loads(R.WEIGHTS.read_text(encoding="utf-8"))["asked"] == story_check_fit.asked_of())
+    from story_check_fit import holding_bar, holding_label, holding_table
+    check("the bar for what is carried lies midway between what is right and what is wrong, and one odd case does not move it past the rest",
+          holding_bar([0.9] * 50 + [0.2], [0.4] * 200) == holding_bar([0.9] * 50, [0.4] * 200 + [0.9]) == 0.7, (holding_bar([0.9] * 50 + [0.2], [0.4] * 200),))
+    one = lambda i, label, things=(): {"id": i, "label": label, "things": list(things)}
+    x = lambda words, p: {"words": words, "thing": words, "f": {"p": p}}
+    rows = [(one("a", "false", ["your iron mace"]), [x("your iron mace", 5.0)]), (one("b", "false", ["your iron mace"]), [x("the river road", 5.0)]), (one("c", "true"), [x("a rope", 5.0)]), (one("d", "true"), [x("a rope", -5.0)])]
+    table = holding_table(rows, lambda c: {"base": 0.0, "weights": {"p": 1.0}}, 0.5)
+    check("a false case counts as caught only by the thing that is wrong in it", [holding_label(*r) for r in ((rows[0][0], rows[0][1][0]), (rows[1][0], rows[1][1][0]), (rows[2][0], rows[2][1][0]))] == [1, None, 0] and holding_label(one("e", "false", ["your mace"]), x("your bog iron helm", 5.0)) is None and table.startswith("caught 1/2") and "true flagged 1/2" in table, table)
+    if held := json.loads(R.WEIGHTS.read_text(encoding="utf-8")).get("holding"):
+        check("...and so is the sum for what the player carries (--holding --write)", held["asked"] == story_check_fit.holding_asked())
 print("all passed" if not bad else f"{bad} failed")
 sys.exit(bool(bad))
