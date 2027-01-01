@@ -121,7 +121,7 @@ goldens:
       reruns: 0
       simulations: 0
     17:
-      estimate: 6.2
+      estimate: 6.3
       calls:
         combat_opening: 1
       operations: 6
