@@ -5,7 +5,7 @@ Held here:
 - a search of one of them, by its handle in the step's seek or its target, takes a deed's time, finds nothing, and hunts nothing: in a wood,
   in the mentor's wood with wolves still owed, and in a town; a carcass not skinned yet is said to be so;
 - the dead told of are those where the character asked about stands, not another's;
-- a search for the living kind is the hunt it was, with one of that kind lying here;
+- a search for the living kind is the hunt it was, with one of that kind lying here, and so is a look for its tracks beside one;
 - words with no handle are the search they were; a handle of no body here is refused, and hunts nothing.
 Run: python tools/sim/search_a_body_1088_test.py"""
 import sys
@@ -115,6 +115,16 @@ lay(ws)
 SENT.clear()
 ws.play("search the troll")
 check("typed with no dead here: nothing of them is told", SENT and "BODIES LYING HERE" not in SENT[0])
+
+# ---- a look for the quarry's tracks beside one of its dead is the hunt it is, whatever the reader gave as the look's target (f1121)
+lay(ws, "boar")
+for target in ("", "boar", "body:boar"):
+    ws.wildlife, ws._trail, ws.combat = None, None, None
+    stub.a_ActionPlan = lambda u, k, t=target: {"actions": [{"kind": "look", "looks_for": "tracks", "target": t, "summary": "look for tracks"}]}
+    was = ws.minutes
+    ws.play("I look around the dead boar for tracks")
+    check(f"a look for tracks by the dead boar, target {target!r}, is a hunt", ws.minutes - was >= encounters.E["search_minutes"], ws.minutes - was)
+ws.wildlife, ws._trail, ws.combat = None, None, None
 ws.enter(INN)
 lay(ws, "troll")
 searched(ws, "body:troll", "troll")

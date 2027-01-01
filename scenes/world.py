@@ -3497,7 +3497,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         if getattr(intent, "_named", "") is None:
             intent._named = intent.target or ""            # (f824) a step the repairs never saw (the audit's): its target before any handler fills one in
         if (sought := self.looked_for_signs(intent)):         # (f1121) a search from here on, its time and all
-            intent = plan[i] = self.step = intent.model_copy(update={"kind": "search", "seek": sought})
+            at = intent.target if intent.target in self.company_here(self.acting) else ""      # (f1088) a body looked beside is not what is searched
+            intent = plan[i] = self.step = intent.model_copy(update={"kind": "search", "seek": sought, "target": at})
         step_minutes = TIME_COST.get(intent.kind)
         watching = getattr(intent, "approach", "") and intent.kind in ("look", "wait", "other", "search", "move")
         if watching:
