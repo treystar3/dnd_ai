@@ -10,8 +10,8 @@ Marks: `[read]` read in the file named beside it, `[measured]` counted in saved 
 
 ## Where the evidence is
 
-All untracked, in the c247 worktree C:/Users/tstil/.codex/worktrees/meravia-outcomes/dnd_ai (branch
-codex/meravia-outcomes at 61b06eb, the same commit as play/faults). Read only: it is a Codex sandbox.
+All untracked. Since 2027-01-01 in C:/Users/tstil/Projects/meravia-evidence/2026-12-06_outcomes_c247, at the same paths as in the
+c247 worktree they came from (branch codex/meravia-outcomes at 61b06eb, since deleted with that worktree).
 
 | File (under docs/measure/outcomes_c247/ unless named) | What it holds |
 |---|---|
