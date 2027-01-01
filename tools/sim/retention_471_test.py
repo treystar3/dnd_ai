@@ -45,12 +45,12 @@ for i in range(300):
         store.commit_operation(o)
     operation.end("committed")
     store.mark_shown(o.id)
-    if i in (9, 99, 299):
-        timings[i] = time.perf_counter() - t0
+    timings[i] = time.perf_counter() - t0
+quickest = {last: min(timings[i] for i in range(last - 9, last + 1)) for last in (9, 99, 299)}      # (f1230) of ten: one commit alone also times the machine's other work
 rec = store.load_operations()
 check("three hundred operations leave exactly retention.operations records, the newest", len(rec["ops"]) == keep and rec["ops"][-1]["text"] == "op 299" and rec["revision"] == 300,
       (len(rec["ops"]), keep, rec["revision"]))
-check("...and the hundredth commit costs no more than the tenth within a bound", timings[99] <= 5 * timings[9] + 0.02 and timings[299] <= 5 * timings[9] + 0.02, timings)
+check("...and the hundredth commit costs no more than the tenth within a bound", quickest[99] <= 5 * quickest[9] + 0.02 and quickest[299] <= 5 * quickest[9] + 0.02, quickest)
 
 # ---- three turns: stood, rolled back at the first operation, stood with a stand-in: three rows with their operations and states
 real = simlib.below()                     # (f518) the stub answering now, taken before the wrapper goes in over it
