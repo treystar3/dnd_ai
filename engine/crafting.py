@@ -24,6 +24,21 @@ def station_for(base) -> str:
     return RULES["stations"][base.family]
 
 
+def capped_work(item: Item) -> bool:
+    """(f971) A piece of the player's own making that a sale holds to what went into it. Epic work is not held: the owner has not ruled on it."""
+    return item.source == "your own work" and item.rarity in ("crude", "common", "uncommon", "rare")
+
+
+def unworked(item: Item) -> Item:
+    """(f971) One unit of the piece's material, to be priced and never held: no id is drawn for it, so that a price moves no die."""
+    return Item(uid="", base="raw_material", name="", rarity="common", item_level=1, material=item.material)
+
+
+def work_cost(item: Item, unit_cost: int, fee: int) -> int:
+    """(f971) What went into a piece, by its quality: its units at unit_cost and the station's fee, times its rarity's price (never under 1)."""
+    return round((units_for(items.base_of(item)) * unit_cost + fee) * max(1, items.RULES["rarities"][item.rarity]["price"]))
+
+
 def find_base(text: str, families: list[str] | None = None):
     """The gear base the player means: 'a jerkin', 'iron helm', 'spear'. Longest matching name wins."""
     t = text.lower()

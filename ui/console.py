@@ -909,10 +909,12 @@ PACK_GROUPS = (("Gear", ("weapon", "armor", "jewelry")), ("Consumables", ("consu
                ("Trade goods", ("trade",)))                                   # (f545's review) salt and cloth are no materials
 
 
-def item_rows(bag: list, usable: bool = False, viewer=None) -> list[dict]:
-    """(f327) The things in a bag as rows for a window's pane: what it is, what it does, what it is worth; grouped like the pack."""
+def item_rows(bag: list, usable: bool = False, viewer=None, worth=None) -> list[dict]:
+    """(f327) The things in a bag as rows for a window's pane: what it is, what it does, what it is worth; grouped like the pack.
+    (f1232) `worth`: what gives a thing's shown worth (the scene's shown_worth); its value when none is handed."""
     from engine import inventory as inv
     from engine import world_perks
+    worth = worth or inv.unit_value
     rows = []
     for n, item in enumerate(bag, 1):
         cat = inv.category(item)
@@ -922,7 +924,7 @@ def item_rows(bag: list, usable: bool = False, viewer=None) -> list[dict]:
         if gift := world_perks.meal_gift(viewer, item):
             detail += " · Symbiosis: " + ", ".join(k.replace("_", " ") for k in gift) + " until you sleep"
         rows.append({"n": n, "uid": item.uid, "name": items.display_name(item, origin=True), "qty": item.quantity, "detail": detail,
-                     "value": money.short(inv.unit_value(item)), "rarity": item.rarity, "legendary": item.rarity == "legendary", "group": group,
+                     "value": money.short(worth(item)), "rarity": item.rarity, "legendary": item.rarity == "legendary", "group": group,
                      "flavour": item.description if item.rarity == "legendary" and item.description else "",
                      "use": good.name if usable and good and good.kind not in ("herb", "trade") else ""})   # (f545's review) carried, never used
     return rows
@@ -937,11 +939,13 @@ def key_item_rows(c) -> list[dict]:
 
 
 @_out
-def show_inventory(c, carried=()) -> None:
-    """The pack and what is worn; (f592) `carried`: the things in the world the character carries in hand (engine/objects.py)."""
+def show_inventory(c, carried=(), worth=None) -> None:
+    """The pack and what is worn; (f592) `carried`: the things in the world the character carries in hand (engine/objects.py);
+    (f1232) `worth` as item_rows takes it."""
     from engine import inventory as inv
+    worth = worth or inv.unit_value
     held = [{"name": o.name, "detail": o.data.get("what", "")} for o in carried]
-    rows = item_rows(c.inventory, usable=True, viewer=c)
+    rows = item_rows(c.inventory, usable=True, viewer=c, worth=worth)
     if panel("inventory", {"actor": c.id, "purse": money.fmt(c.coins), "count": len(c.inventory), "cap": inv.RULES["pack_slots"],
                            "items": rows, "keys": key_item_rows(c), "carried": held,
                            "groups": [g for g, _ in PACK_GROUPS] + ["Materials"]}):
@@ -962,7 +966,7 @@ def show_inventory(c, carried=()) -> None:
     for n, item in enumerate(c.inventory, 1):
         star = "★ " if item.rarity == "legendary" else ""
         each = " each" if item.quantity > 1 else ""
-        print(f"  {n:>2}. {star}{told(inv.label(item, origin=True))} - {told(rows[n - 1]['detail'])} · worth {money.fmt(inv.unit_value(item))}{each}")
+        print(f"  {n:>2}. {star}{told(inv.label(item, origin=True))} - {told(rows[n - 1]['detail'])} · worth {money.fmt(worth(item))}{each}")
         if item.rarity == "legendary" and item.description:
             print(textwrap.fill(f'"{told(item.description)}"', width(), initial_indent="      ", subsequent_indent="       "))
     if not c.inventory:

@@ -3960,13 +3960,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 selected = unquote(parts[2]) if len(parts) == 3 and unquote(parts[1]) == self.acting else ""
                 if not selected or inv.by_uid(player.character.inventory, selected) is None:
                     with console.scope("#inventory"):
-                        console.show_inventory(player.character, self.carried_things())
+                        console.show_inventory(player.character, self.carried_things(), self.shown_worth)
                     return
                 what = ""
             if not self.combat:
                 self.on_use(ActionIntent(kind="use", item=what), what, lot_uid=selected, item_words=True)
                 with console.scope("#inventory"):
-                    console.show_inventory(self.player_of(self.acting).character, self.carried_things())
+                    console.show_inventory(self.player_of(self.acting).character, self.carried_things(), self.shown_worth)
                 self.show_header()
             else:
                 self.combat.free_item(CombatIntent(kind="item", item=what), "", lot_uid=selected)
@@ -3998,7 +3998,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             self.allocate(name.split(maxsplit=1)[1] if " " in name else "")
         elif name.split()[0] in ("inventory", "inv", "i"):
             c = self.player.character
-            console.show_inventory(c, self.carried_things())
+            console.show_inventory(c, self.carried_things(), self.shown_worth)
         elif name.split()[0] in ("equip", "wield", "wear"):
             self.equip_command(name.split(maxsplit=1)[1] if " " in name else "")
         elif name.split()[0] in ("unequip", "remove"):
@@ -4061,7 +4061,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         elif name in ("stash", "box", "itembox"):
             here = "here" if self.can_store() else "not reachable here - find an inn with storage"
             if console.panel("stash", {"reachable": self.can_store(), "where": self.place.name, "count": len(self.player.stash), "cap": self.stash_cap(),
-                                       "items": console.item_rows(self.player.stash)}):
+                                       "items": console.item_rows(self.player.stash, worth=self.shown_worth)}):
                 return
             console.note(f"Item box ({here}): {len(self.player.stash)}/{self.stash_cap()} slots")
             for i in self.player.stash:
