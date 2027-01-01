@@ -892,17 +892,17 @@ def _unreceipted():
 def _other_beast():
     """A drop debits the other beast's lot: the lot the words chose is swapped for one of the same good from another origin."""
     from engine import inventory as inv
-    real = inv.take_pieces
+    real = inv.take_item
 
     def fake(bag, first, count=1, **k):
-        if sys._getframe(1).f_code.co_name == "on_drop" and first.good:
+        if sys._getframe(1).f_code.co_name == "_drop_pack" and first.good:
             first = next((i for i in bag if i.good == first.good and i.origin != first.origin), first)
         return real(bag, first, count, **k)
-    inv.take_pieces = fake
+    inv.take_item = fake
     try:
         yield
     finally:
-        inv.take_pieces = real
+        inv.take_item = real
 
 
 # (f934) name, the rule that must find it, the fault: each through the engine's own function, in this process, no file changed

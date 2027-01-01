@@ -103,6 +103,7 @@ FIELDS: dict[str, Field] = {
     "input_count": _f(LINE, fresh=type(None)),             # the count its input was given, kept across a failed operation (f753)
     "let_go": _f(LINE, ROLLED, fresh=str, default=""),     # (f833) the question the line left unanswered, for its rows
     "last_notes": _f(LINE, fresh=list),                    # (f1058) committed, told once all else of the input is (show_last_notes)
+    "answered_with": _f(LINE, ROLLED, fresh=str, default=""),      # (f1154) how the last talk was answered (reply.yaml's intents)
     "remarks": _f(LINE, ROLLED, fresh=list),               # (f850) what someone here is to say at its end (WorldScene.remark_due); none kept past it
     # ---- the step being done
     "step": _f(ROLLED, default=None),                      # the plan's step, while one is

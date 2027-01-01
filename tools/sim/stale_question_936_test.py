@@ -1,14 +1,15 @@
 """(f936) A saved question the game can no longer read is let go quietly, and the next line is read as an ordinary line (pillar 7: no
 crash on the next line; pillar 1). The owner's ruling for Stage 0's pre-step: no campaign begun with a trial switch on needs to stay
 playable, so a question such a trial saved is dropped, never answered and never shown. The class: a kept `clarify` question whose data
-lacks what an ordinary clarification is read with (`text` and `question`, strings) whoever wrote it. Six
-writers saved such a shape (the literal saved value of each is copied below from its writer, not made by running it):
+lacks what an ordinary clarification is read with (`text` and `question`, strings) whoever wrote it, and an improvised effect's
+confirmation, which holds both and is no clarification. Seven writers saved such a shape (the literal saved value of each is copied below from its writer, not made by running it):
 - the action-contract pilot's offer: {"action_contract": {...}}                  (c208, taken out by f962)
 - the same pilot's offer of several steps: {"action_program": {...}}             (c209, taken out by f962)
 - the offer trial's list of choices: {"prepared_offers": {...}}                (c205, taken out by f985)
 - the deed rules' hand-over: {"quest_handover": True, "actor", ...}            (c204, taken out by f985)
 - the purchase trial's seller question: {"question", "purchase_choice", ...}   (c182, taken out by f1086)
 - the deed-first question: {"deed_first": True}                                (c204, taken out by f985)
+- an improvised effect's confirmation: {"text", "question", "place_effect"}    (c181, taken out by f1174)
 Held here, for each, with shipped switches:
 - the question written into a live save, an ordinary line typed: no exception, no crash-log entry, no retry line, the line plays as
   an ordinary line (its walk commits), the question is gone from the save, nothing about it is shown;
@@ -64,6 +65,11 @@ def shapes(acting):
         "purchase_choice": ("The rope is thirty copper. Buy it?",
                             {"question": "The rope is thirty copper. Buy it?", "purchase_choice": quote}),
         "deed_first": ("Which of them do you mean?", {"deed_first": True}),
+        # (f1174) an improvised effect's confirmation: it holds the words a plain clarification does, yet nothing may read it as one
+        "place_effect": ("the gate (blocked). Confirm? (y/n)",
+                         {"text": "I bar the gate with the cart.", "question": "the gate (blocked). Confirm? (y/n)",
+                          "place_effect": dict(actor=acting, place="parth", spot="", ref="feature:parth:gate", effect="block",
+                                               source="I bar the gate with the cart.", degree="success", origin="op1", snapshot=None)}),
         "unknown_sixth": ("Pick a lantern: 1 or 2.", {"lantern_vote": {"actor": acting, "rows": [1, 2]}}),     # made by no writer
     }
 
@@ -97,7 +103,8 @@ def about(question, data):
     return [w for w in words if w]
 
 
-for name in ("action_contract", "action_program", "prepared_offers", "quest_handover", "purchase_choice", "deed_first", "unknown_sixth"):
+for name in ("action_contract", "action_program", "prepared_offers", "quest_handover", "purchase_choice", "deed_first", "place_effect",
+             "unknown_sixth"):
     g = simlib.campaign(f"stale_936_{name}", seed=936, location="parth", minutes=240)
     ws = g.scene
     ws.enter("parth")
@@ -180,18 +187,18 @@ check("the rule is the scene's one test of a kept question", callable(check_fn))
 if callable(check_fn):
     S = shapes(acting)
     asked = lambda n: {"kind": "clarify", "question": S[n][0], "data": S[n][1]}
-    check("every one of the six shapes and the unknown one is unreadable",
+    check("every one of the seven shapes and the unknown one is unreadable",
           all(check_fn(asked(n)) for n in S), [n for n in S if not check_fn(asked(n))])
     check("...a question of another kind (a fork, a sale) is never this rule's", not check_fn({"kind": "fork", "data": {}}))
 
 # ---- rule 8: one character's line lets go only their own question
 other = simlib.stood_beside(ws, "another")
-keep(g.store, "another", *shapes("another")["deed_first"])
+keep(g.store, "another", *shapes("another")["place_effect"])
 keep(g.store, acting, *shapes(acting)["unknown_sixth"])
 err, stood, where = walk(ws, "parth" if ws.player.location == SQUARE else SQUARE)
 check("rule 8: the acting character's unreadable question goes with their line, the other character's stays for them",
       err is None and stood is True and g.store.load_question(acting) is None
-      and (g.store.load_question("another") or {}).get("data") == {"deed_first": True},
+      and (g.store.load_question("another") or {}).get("data") == shapes("another")["place_effect"][1],
       (err, stood, g.store.load_question(acting), g.store.load_question("another")))
 g.store.clear_question("another")
 del ws.player_of

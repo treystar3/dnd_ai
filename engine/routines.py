@@ -51,7 +51,7 @@ def _first_added(world, town: str, exclude: str):
 
 def routine_for(world, seed, npc) -> dict | None:
     """This person's routine, {when: period, place: id}, or None. `npc` is anything with id, role and location (a record or an index row)."""
-    if getattr(npc, "protected", False) or npc.id == "maren" or getattr(npc, "tier", "") == "significant" or npc.id.startswith("arrival:"):
+    if getattr(npc, "protected", False) or npc.id == "maren" or getattr(npc, "tier", "") == "significant":
         return None
     rng = random.Random(f"{seed}:routine:{npc.id}")
     if rng.random() >= chance(npc.role):
@@ -132,12 +132,6 @@ def doing_at(place_type: str, rng: random.Random, taken=(), others=None) -> str:
 
 def problems(place_types: set[str], periods: set[str], roles: set[str]) -> list[str]:
     bad = []
-    visits = R.get("arrival_visits", {})
-    if (type(visits.get("enabled")) is not bool or visits.get("check_mode") not in ("count", "retry")
-            or type(visits.get("minutes")) is not int or visits["minutes"] <= 0
-            or visits.get("role") not in roles or not visits.get("places") or set(visits["places"]) - place_types
-            or not visits.get("periods") or set(visits["periods"]) - periods):
-        bad.append("routines.yaml arrival_visits: needs a switch, positive duration, known role, places and periods")
     for s in R.get("slots") or []:
         if s.get("when") not in periods:
             bad.append(f"routines.yaml slot: '{s.get('when')}' is not a period of the day")

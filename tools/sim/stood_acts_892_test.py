@@ -44,7 +44,6 @@ DIRECT_KINDS = ["moved", "not_done"]                                     # drawn
 KINDS = sorted(FACT_KINDS + DIRECT_KINDS)
 # calls the scan cannot read: a ** splat of a name or an attribute may carry `facts`; each is read by hand and carries none
 UNREADABLE = {
-    ("engine/observation_answers.py", "happened"): "**beat.sighting: a sighting's own fields, no facts",
     ("engine/results.py", "?"): "result() writes the row its callers name: the scan reads each call of it",
     ("scenes/inventory_actions.py", "given"): "**receipt: the item and its count, no facts",
 }
@@ -266,8 +265,8 @@ for i in range(6):
     seen_c.append(carried[0] in lines)
     seen_l.append(left[0] in lines)
     wrong = [t for t in lines if BANNED.search(t) and "lantern" in t]
-    check(f"pick up the lantern and set it down, passage lost, line {i + 1}: the carried and the left line are shown, none with the lantern in hand",
-          ok is True and carried[0] in lines and left[0] in lines and not wrong, (ok, lines, wrong))
+    check(f"pick up the lantern and set it down, passage lost, line {i + 1}: the carried line and the engine's own 'Left here' are shown, none with the lantern in hand",
+          ok is True and carried[0] in lines and ("ledger", "Left here: the lantern.") in SHOWN and left[0] not in lines and not wrong, (ok, lines, wrong, SHOWN[-6:]))
     stub.plan = None
     for e in objects.here(store, here):
         if "lantern" in e.name:

@@ -2076,3 +2076,14 @@
   scene: {place: tilted_plough, present: [{id: i1, name: Hollis, role: innkeeper}]}
   plan: [{kind: talk, target: i1, speech: "Are the carts insured? I need that information before I take the job."}]
   expect: {handled_by: interpret, kinds: [talk], not_by: [talk_to_deed]}
+# (f1126) sitting with somebody is time spent with them, however it is read; sitting down to ask them something is the asking
+- name: sitting_with_somebody_is_time_with_them
+  text: "I sit with the innkeeper for a while"
+  scene: {place: tilted_plough, present: [{id: i1, name: Hollis, role: innkeeper}]}
+  plan: [{kind: talk, target: i1, speech: "I sit with the innkeeper for a while"}]
+  expect: {handled_by: interpret, kinds: [wait], first: {target: i1}}
+- name: sitting_down_to_ask_is_the_asking
+  text: "I sit down with the innkeeper and ask him about the roads"
+  scene: {place: tilted_plough, present: [{id: i1, name: Hollis, role: innkeeper}]}
+  plan: [{kind: talk, target: i1, speech: "What can you tell me about the roads?"}]
+  expect: {handled_by: interpret, kinds: [talk], first: {target: i1}, not_by: [keeping_company]}

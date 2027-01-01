@@ -639,6 +639,15 @@ def item_limit(combat: C.Combat, p: C.Fighter) -> int:
     return int(P["two_fisted"]["items"]) if has(p, "two_fisted", combat) else 1
 
 
+def item_spent(combat: C.Combat, p: C.Fighter) -> bool:
+    """(f1110) Whether a character has used all the items that this turn allows them."""
+    return items_used(combat, p) >= item_limit(combat, p)
+
+
+def items_used(combat: C.Combat, p: C.Fighter) -> int:
+    return p.counters.get("items_used", 0) if combat.item_round == combat.round == p.counters.get("items_round") else 0
+
+
 # ---------- healing ----------
 
 def mend(combat: C.Combat, healer: C.Fighter | None, target: C.Fighter, amount: float) -> tuple[int, int]:

@@ -12,10 +12,10 @@ from pathlib import Path
 
 from core import yamlio
 from core.models import KeyItem
-from engine import battlefield, clock, combat, inventory, money, noticing, party, quests
+from engine import battlefield, clock, combat, combat_perks, inventory, money, noticing, party, quests, streams
 from engine.facts import decided
 from engine.figures import a, ago, in_words, things, times
-from npc import letters, unasked, voiced
+from npc import authored, letters, unasked, voiced
 
 M = yamlio.safe_load((Path(__file__).resolve().parent.parent / "data" / "world" / "mentor.yaml").read_text(encoding="utf-8"))
 NAME = M["name"]
@@ -48,9 +48,10 @@ def about_and_free(npc, minutes: int, world) -> bool:
 
 
 # (f1055) what a row's `when` may ask for: the words of now(), and (f1056) those that an event brings with it, by event
-NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "owed", "paid", "days", "last_day", "keepsake", "close", "answered")
-EVENTS = {"approach": (), "signed": (), "taken": (), "arrived": (), "fight": ("fight",), "round": ("fight", "phase", "quiet", *noticing.NOTICES),
-          "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught"), "rested": (), "hall": (), "paid": ()}
+NOW = ("stage", "badge", "armed", "draught", "place", "desk", "troll", "fresh", "owed", "paid", "days", "last_day", "keepsake", "close", "hushed", "drew", "answered")
+EVENTS = {"approach": (), "signed": (), "taken": (), "arrived": (), "fight": ("fight",), "round": ("fight", "phase", "quiet", "spent", "in_way", "gave_draught", "drank_draught", "had_draught", *noticing.NOTICES),
+          "refused": ("fight", "how"), "won": ("fight", "short", "alone", "gave_draught", "drank_draught", "had_draught"), "beside": ("stretch", "opened", "several", "gave_draught", "drank_draught", "downs", "touched"), "hall": (), "paid": ()}
+AT_PEACE = ("paid", "hall")                          # (f1127) the events nobody is in danger at: what she says at one is told apart for somebody who asked her for quiet
 WHEN = ("event", "handed", *NOW, *dict.fromkeys(word for brings in EVENTS.values() for word in brings))
 # what her texts may name, and what the `when` must then say, one value or any of several
 SLOTS = {"who": {}, "fee": {}, "weapon": {"armed": True}, "weapon_a": {"armed": True}, "left_things": {"event": ("fight", "round", "refused")},
@@ -60,13 +61,15 @@ SLOTS = {"who": {}, "fee": {}, "weapon": {"armed": True}, "weapon_a": {"armed": 
          **{k: {"handed": "keepsake"} for k in ("animal", "animal_a", "animal_why", "animal_words", "animal_line")}}
 # (f1055) what a row of what she knows may ask for: the words of now(), those of the fight she stands by, `fight` no by none, what is kept of the
 # hunt, and whether the board has work for them; and what it may name
-KNOWS_WHEN, FIGHTS = (*NOW, *EVENTS["round"], "gave_draught", "downs", "touched", "posted"), ("wolves", "troll", "other")
-KNOWS_SLOTS = {"fee": {}, "pay": {"stage": ("board", *WALKS)}, **dict.fromkeys(("best", "best_line", "worst", "worst_line"), {"stage": "harvest"}),
+KNOWS_WHEN, FIGHTS = (*NOW, *EVENTS["round"], "downs", "touched", "posted"), ("wolves", "troll", "other")
+KNOWS_SLOTS = {"who": {}, "fee": {}, "pay": {"stage": ("board", *WALKS)}, **dict.fromkeys(("best", "best_line", "worst", "worst_line"), {"stage": "harvest"}),
                "left_things": {"fight": FIGHTS}, "hurt": {"fight": FIGHTS}, "unused": {"unused": True}, "rounds": {"unused": True}, "bites": {"open": True},
                "posted": {"posted": True}, **dict.fromkeys(("animal", "animal_a", "animal_why", "animal_line"), {"keepsake": True}),
-               **dict.fromkeys(("e_level", "e_done", "board_active", "hire", "lands"), {})}
+               **dict.fromkeys(("e_level", "e_done", "board_active", "hire", "lands", "draught_price"), {})}
 # (f1058) what a line of her letter may ask for: the words of now(), what she has told them, and what is kept of the hunt; and what it may name
 LETTER_WHEN = (*NOW, "told", "gave_draught", "downs")
+# (f1094) what a line of what they have just been through may ask for, and name
+LATELY_WHEN, LATELY_SLOTS = (*NOW, "gave_draught", "drank_draught", "had_draught", "downs", "touched"), {"times": {"downs": True}}
 LETTER_SLOTS = {"times": {"downs": True}, "buy": {"answered": "buy"}}
 
 
@@ -78,10 +81,10 @@ def now(player, seen, npc, world, minute: int) -> dict:
     return {"stage": st or "new", "badge": bool(player.guild_rank), "armed": not empty_handed(player.character),
             "draught": any(i.good == M["hunt"]["potion"] for i in player.character.inventory),
             "place": _ground(world, player.location), "desk": "open" if clock.in_hours(minute, world.roles["guild_clerk"].hours) else "shut",
-            "troll": bool(m.get("troll_done")), "owed": st == "harvest" and has_contract(player),
+            "troll": bool(m.get("troll_done")), "fresh": 0 <= minute - m.get("troll_at", minute + 1) <= M["fresh"], "owed": st == "harvest" and has_contract(player),
             "paid": paid is not None, "days": 0 if paid is None else clock.day(minute) - clock.day(paid),
             "last_day": 0 < npc.stays_until - minute <= clock.MINUTES_PER_DAY, "keepsake": bool(m.get("keepsake")),
-            "close": seen.trust >= M["close"], "answered": {i: clock.day(minute) - clock.day(a["minute"]) for i, a in seen.answers.items()}}
+            "close": seen.trust >= M["close"], "hushed": ID in player.hushed, "drew": seen.drew, "answered": {i: clock.day(minute) - clock.day(a["minute"]) for i, a in seen.answers.items()}}
 
 
 def true_of(event: str, seen, npc, world, minute: int, *players, **brought) -> dict:
@@ -94,7 +97,21 @@ def moment_of(true: dict, who: str, seen, player):
     """(f1054) What she says unasked when this is `true` (true_of) to a character who knows her as `who`: the first row of mentor.yaml `day`
     that holds and that she has not said to them yet, as a moment (npc/unasked.py), or None. `seen`: her regard for them."""
     row = unasked.pick(M["day"], true, seen.told)
+    if row and "often" in row and streams.keyed("often", ID, player.character.id).randrange(100) >= row["often"]:
+        return None                                       # (f1111) left alone this time: what she may say at a quiet moment is no appointment
+    if row and "lets_out" in row and not (row := lets_out(row, true, seen, player)):
+        return None
     return row and unasked.moment(row, slots_of(true, who, seen, player))
+
+
+def lets_out(row: dict, true: dict, seen, player) -> dict | None:
+    """(f1095) The row with one thing in it that she knows and this character has not heard, of those it may let out, drawn; None when she has
+    none left."""
+    has = [k for k in M["npc"]["knows"] if k["id"] in row["lets_out"] and k["id"] not in seen.told and unasked.holds(k, true, seen.told)]
+    if not has:
+        return None
+    fact = streams.keyed("lets_out", ID, player.character.id).choice(has)
+    return {**row, "know": [*row["know"], fact["text"]], "tells": [{**row["tells"][0], "says": fact["shown"]}], "lets_out": fact["id"]}
 
 
 def slots_of(true: dict, who: str, seen, player) -> dict[str, str]:
@@ -111,7 +128,7 @@ def seen_in(rows: list[dict], saw: dict | None) -> dict[str, str]:
     fights she saw nothing of, the last row's, which asks nothing."""
     seen = noticing.words(saw) if saw else {}
     row = next(r for r in rows if unasked.holds(r, seen))
-    figures = {"times": times(seen.get("downs", 0)), "killed_with": seen.get("killed_with") or "", "unused": seen.get("unused", "")}
+    figures = {"times": often(seen.get("downs", 0)), "killed_with": seen.get("killed_with") or "", "unused": seen.get("unused", "")}
     return {k: unasked.fill(v, figures) for k, v in row.items() if k != "when"}
 
 
@@ -146,15 +163,19 @@ def letter_item(words: str, minute: int) -> KeyItem:
     return KeyItem(id=f"{ID}_letter", name=L["name"], description=f"{L['description']}\n\n{words}", source=NAME, day=clock.day(minute))
 
 
-def doing(player, fight=None) -> str:
-    """(f1056) What she is at while she goes along with this character (mentor.yaml activities): by the fight there is, else by where they
-    stand and how far the lesson has gone."""
+def doing(player, fight=None, beside: bool = False) -> str:
+    """(f1056) What she is at while she goes along with this character (mentor.yaml activities): by the fight there is, else (f1094) by whether
+    they sit `beside` her, else by where they stand and how far the lesson has gone."""
     if fight is not None:
         key = "troll" if fight.mentor_troll else "fight"
+    elif not beside and ID in player.left_be:                   # (f1141) she keeps her word to see them there and back, and her distance
+        key = "apart"
+    elif beside:
+        key = "beside"
     elif player.location != M["hunt"]["place"]:
         key = "walk"
     else:
-        key = "hunt" if stage(player) == "hunt" else "rest" if player.mentor.get("troll_done") else "harvest"
+        key = "hunt" if stage(player) == "hunt" else "harvest" if not player.mentor.get("troll_done") else "after_draught" if player.mentor.get("gave_draught") else "after"
     return M["activities"][key]
 
 
@@ -162,37 +183,54 @@ def _ruled() -> dict[str, str]:
     """(f1055) The figures of the rules that she can teach."""
     first, hit = G["ranks"]["E"]["requires"], combat.RULES["hit"]["base"]
     return {"e_level": in_words(first["level"]), "e_done": in_words(first["completed"]), "board_active": in_words(G["base_active"]),
-            "hire": money.words(party.P["hire_base"]), "lands": in_words(round(hit / 10))}
+            "hire": money.words(party.P["hire_base"]), "draught_price": money.words(inventory.GOODS[M["hunt"]["potion"]].price),
+            "lands": in_words(round(hit / 10))}
 
 
 def kept_of_hunt(player) -> dict:
-    """(f1058) What is kept of a character's hunt with her: whether they got the draught into her, how often she caught them, and how hard
-    the wolves had been on them."""
+    """(f1058) What is kept of a character's hunt with her: whether they got the draught into her, (f1107) or anybody did, (f1094) whether they
+    drank one while she held the troll, how often she caught them, and how hard the wolves had been on them."""
     saw = noticing.words(player.mentor.get("saw") or noticing.UNSEEN)
-    return {"gave_draught": bool(player.mentor.get("gave_draught")), **{k: saw[k] for k in ("downs", "touched")}}
+    return {**{k: bool(player.mentor.get(k)) for k in ("gave_draught", "drank_draught")}, "had_draught": bool(player.mentor.get("had_draught") or player.mentor.get("gave_draught")), **{k: saw[k] for k in ("downs", "touched")}}
 
 
-def knows(line: str, player, seen, npc, world, minute: int, beside=None, posted=()):
+def notes(player, seen, npc, world, minute: int, beside) -> dict[str, str]:
+    """(f1110) What the game itself says of the fight she stands `beside`, of what she knows and is true now, by the row's id."""
+    true = {**dict.fromkeys(KNOWS_WHEN, False), **now(player, seen, npc, world, minute), **round_facts(*beside, player)}
+    return authored.notes(M["npc"], true, seen.told, slots_of(true, npc.label(player.character.id), seen, player))
+
+
+def knows(line: str, player, seen, npc, world, minute: int, beside=None, posted=(), talk=(), here=()):
     """(f1055) What she has of her own to answer `line` with, said by this character (npc/authored.py lines_for): the rows of mentor.yaml
     npc.knows that bear on it and are true now, and what each condition of a fight does; those that ail them in the fight she stands `beside`
     (it, and their fighter in it) whatever is said; and where the two of them stand. One she has not met, or meets masked, has no lesson with
-    her. `posted`: what the board has for them."""
+    her. `posted`: what the board has for them. `talk`: what has been said in this talk. `here`: the names of whoever else is by."""
     from engine import public_identity
-    from npc import authored
     c, (fight, me) = player.character, beside or (None, None)
     if not seen.met or public_identity.visible_ref(player, c.id) != c.id:
         player = player.model_copy(update={"mentor": {}})
     true = {**dict.fromkeys(KNOWS_WHEN, False), **now(player, seen, npc, world, minute), **kept_of_hunt(player), "fight": "", "posted": bool(posted),
             **(round_facts(fight, me, player) if me else {})}
     hunt = next((q for q in (*player.quests, player.mentor.get("posting")) if q and q.get("mentor")), None)
-    slots = {**slots_of(true, "", seen, player), **_ruled(), "pay": money.words(hunt["coins"]) if hunt else "", "hurt": combat.condition(me) if me else "",
+    slots = {**slots_of(true, npc.label(c.id), seen, player), **_ruled(), "pay": money.words(hunt["coins"]) if hunt else "", "hurt": combat.condition(me) if me else "",
              "posted": posted[0] if posted else ""}
     T = M["conditions"]
     does = {**conditions(), **T["plainer"]}
     ails = [k for k in does if me and k in me.statuses]
-    taught = [{"id": k, "asked": [T["asked"].format(status=k)], "text": T["text"].format(status=k, does=does[k])} for k in does if k not in ails]
-    own = authored.known_lines({"knows": [*M["npc"]["knows"], *taught]}, line, true, seen.told, slots)
-    return own._replace(rows=(*(("", T["ails"].format(status=k, does=does[k])) for k in ails), *own.rows), stands=tuple(stands(player, seen, minute, true["last_day"])))
+    taught = [{"id": k, "asked": [T["asked"].format(status=k)], "text": T["text"].format(status=k, does=does[k]), "when": {"fight": true["fight"]}} for k in does if k not in ails]
+    own = authored.known_lines({**M["npc"], "knows": [*M["npc"]["knows"], *taught]}, line, true, seen.told, slots, talk, here)
+    return own._replace(rows=(*(("", T["ails"].format(status=k, does=does[k])) for k in ails), *own.rows), stands=(*stands(player, seen, minute, true["last_day"]), *lately(true)))
+
+
+def often(n: int) -> str:
+    """(f1152) How often she caught them, as she says it: a long fight is no tally."""
+    return M["uncounted"]["text"] if n >= M["uncounted"]["from"] else times(n)
+
+
+def lately(true: dict) -> list[str]:
+    """(f1094) What this character has just been through with her (mentor.yaml lately), every line of it that is `true`: her answers, whatever
+    is asked, are those of somebody who was there."""
+    return [unasked.fill(r["text"], {"times": often(true.get("downs") or 0)}) for r in M["lately"] if unasked.holds(r, true)]
 
 
 def stands(player, seen, minute: int, last_day: bool = False) -> list[str]:
@@ -224,9 +262,9 @@ def fight_facts(fight, me) -> dict:
 def round_facts(fight, me, player) -> dict:
     """What the round just decided brings for the character `player`, `me` their fighter: of the troll, how far it has gone; of any other
     fight what is worth a word (engine/noticing.py), and whether she kept quiet in the round before and nothing was held in this one."""
-    out = fight_facts(fight, me)
+    out = fight_facts(fight, me) | {"spent": combat_perks.item_spent(fight, me)}
     if fight.mentor_troll:
-        return {**out, "phase": "held" if fight.waits_on_word else "hurt" if fight.mentor_phase == 1 else ""}
+        return {**out, **drinks(fight, me), "in_way": fight.waits_on_word and me in combat.in_the_way(fight), "phase": "held" if fight.waits_on_word else "hurt" if fight.mentor_phase == 1 else ""}
     seen = noticing.notices(fight, me, [i for i in player.character.inventory if i.good == M["hunt"]["potion"]])
     out |= {**dict.fromkeys(seen, True), "quiet": "held" not in seen and str(decided(fight) - 1) not in fight.mentor_beats}
     if "held" in seen:
@@ -241,13 +279,23 @@ def round_facts(fight, me, player) -> dict:
     return out
 
 
+def drinks(fight, me) -> dict:
+    """Whether `me`, a character's fighter in it, got a healing draught into her once she was hurt, whether anybody did (f1107), and whether they
+    drank one themselves then."""
+    from engine import facts
+    draught = inventory.GOODS[M["hunt"]["potion"]].name
+    # (c1146) Only a draught after the hit answers her request, (f1107) hers or theirs. A remaining dose tells us nothing about that choice.
+    hurt = facts.last(fight, 0, "blow", on=combat.MENTOR, results=("hit", "crit", "graze"), first=True)
+    uses = [f for f in fight.facts if (f.kind, f.result, f.what) == ("item", "used", draught) and hurt is not None and f.n > hurt.n]
+    given = {f.by for f in uses if f.on == combat.MENTOR}
+    return {"gave_draught": me.id in given, "drank_draught": any(f.by == f.on == me.id for f in uses), "had_draught": bool(given)}
+
+
 def won_facts(fight, me, short: int) -> dict:
     """What a fight won brings for `me`, a character's fighter in it: how many wolves the contract is still `short` of, whether they fought it
-    alone, and whether they got a healing draught into her."""
-    draught = inventory.GOODS[M["hunt"]["potion"]].name
+    alone, and who used a healing draught on whom."""
     return {"fight": fight_facts(fight, me)["fight"], "short": bool(short), "spared_things": things([M["hunt"]["creature"]] * short),
-            "alone": not any(x.id != me.id and not battlefield.hostile(me, x) for x in fight.fighters),
-            "gave_draught": any((f.kind, f.by, f.on, f.what) == ("item", me.id, combat.MENTOR, draught) for f in fight.facts)}
+            "alone": not any(x.id != me.id and not battlefield.hostile(me, x) for x in fight.fighters), **drinks(fight, me)}
 
 
 def _ground(world, place_id: str) -> str:
@@ -431,21 +479,28 @@ def troll_fighter(band: str = "engaged"):
 SEEN = {"killed_with": {"killed_with": True}, "unused": {"unused": True}, "times": {"downs": True}}     # what a text of what she saw may name
 TEXTS = {"keepsake_item.name": {"animal"}, "keepsake_item.description": {"animal_a", "because"},         # the texts filled by the engine itself
          "conditions.ails": {"status", "does"}, **{f"conditions.plainer.{k}": set() for k in M["conditions"]["plainer"]}, "conditions.text": {"status", "does"}, "conditions.asked": {"status"},
-         **{f"activities.{k}": set() for k in ("walk", "hunt", "fight", "troll", "harvest", "rest")},
+         **{f"activities.{k}": set() for k in ("walk", "hunt", "fight", "troll", "harvest", "after", "after_draught", "beside", "apart")},
          "remembers.wolves": {"them"}, "remembers.caught": {"them", "times"}, "remembers.spared": {"them", "spared_things"},
-         "remembers.draught": {"them"}, "remembers.paid": {"them", "animal"}, "arrive.found_narrate": {"wolves"}, "arrive.fight_how": {"wolves"},
+         "remembers.draught": {"them"}, "remembers.drank": {"them"}, "remembers.paid": {"them", "animal"}, "arrive.found_narrate": {"wolves"}, "arrive.fight_how": {"wolves"},
          "troll.narrate_arrive": {"opening"}, **{f"troll.openings.{k}": set() for k in ("skinned", "leaving", "resting", "searching")},
          **{f"troll_combat.{k}": set() for k in ("how", "hurt_narrate", "held_narrate", "strike_narrate", "shove_narrate")},
          **{f"letter.{k}": set() for k in ("found", "item.name", "item.description")}}                    # (f1058) what it says is npc/letters.py's to check
-COUNTS = {"stays": ("met", "done"), "troll_combat": ("waits", "takes")}                                 # days, rounds, and a share of her health
+COUNTS = {"": ("fresh",), "uncounted": ("from",), "stays": ("met", "done"), "troll_combat": ("waits", "takes")}                                 # days, rounds, and a share of her health
 
 
 def problems(D: dict) -> list[str]:
     """What is wrong with what she says unasked, knows, hands over, saw and keeps (mentor.yaml): a row asks only for words its event brings, and
     names only what is filled then; what is handed over is a good, or the keepsake; the last row of what she saw is always true."""
-    day, gives, out = D["day"], D["gives"], []
-    out += [f"day {x}" for x in unasked.table_problems(day, SLOTS, WHEN) + _event_problems(day or [], gives)]
-    out += [f"npc knows {x}" for x in unasked.conditions_problems(D["npc"]["knows"], KNOWS_SLOTS, KNOWS_WHEN, day)]
+    day, gives, knows, out = D["day"], D["gives"], D["npc"]["knows"], []
+    out += [f"day {x}" for x in unasked.table_problems(day, SLOTS, WHEN, knows) + _event_problems(day or [], gives)]
+    hers = {k.get("id") for k in knows if k.get("shown")}
+    out += [f"day {i} ({r.get('id')}): lets_out: some of what she knows that has its `shown`, and one thing to tell" for i, r in enumerate(day or (), 1)
+            if "lets_out" in r and not (hers >= {*unasked.each(r["lets_out"])} != set() and len(unasked.each(r.get("tells"))) == 1)]
+    out += [f"day {i} ({r.get('id')}): often: a whole number of times in a hundred" for i, r in enumerate(day or (), 1)
+            if "often" in r and not (type(r["often"]) is int and 0 < r["often"] <= 100)]
+    out += [f"npc knows {x}" for x in unasked.conditions_problems(knows, KNOWS_SLOTS, KNOWS_WHEN, [*(day or ()), *knows])]
+    out += [f"lately {x}" for x in unasked.conditions_problems(D["lately"], LATELY_SLOTS, LATELY_WHEN)]
+    out += [f"lately {i}: needs its text" for i, r in enumerate(D["lately"], 1) if not unasked.is_text(r.get("text"))]
     out += [f"gives {x}" for x in unasked.conditions_problems(gives, {"who": {}, "animal": {}}, WHEN) + _event_problems(gives, gives)]
     out += [f"gives {g.get('id')}: needs its {k}" for g in gives for k in ("id", "note") if not g.get(k)]
     out += [f"gives {g.get('id')}: there is no good '{g.get('item')}'" for g in gives if g.get("item") not in ("keepsake", *inventory.GOODS)]
@@ -459,7 +514,7 @@ def problems(D: dict) -> list[str]:
     out += [f"{k}: needs its words" for k in TEXTS if not there.get(k, "").strip()] + [f"{k}: nothing reads it" for k in there if k not in TEXTS]
     out += [f"{k}: nothing fills {{{m[2]}}}" for k, line in there.items() for m in unasked.SLOT.finditer(line) if m[2] not in TEXTS.get(k, ())]
     out += [f"{k}: a dash" for k, line in there.items() if voiced.DASH.search(line)]
-    return out + [f"{table}.{k}: needs a whole number above 0" for table, keys in COUNTS.items() for k in keys if type(n := D[table].get(k)) is not int or n < 1]
+    return out + [f"{table}.{k}: needs a whole number above 0".lstrip(".") for table, keys in COUNTS.items() for k in keys if type(n := (D[table] if table else D).get(k)) is not int or n < 1]
 
 
 def _event_problems(rows: list[dict], gives: list[dict]) -> list[str]:
@@ -471,6 +526,7 @@ def _event_problems(rows: list[dict], gives: list[dict]) -> list[str]:
         asked = [*when, *(w for k in r.get("know") or () if isinstance(k, dict) for w in k["when"])]
         wrong = ([f"there is no event '{event}'"] if event not in EVENTS else
                  [f"'{w}' is no word that {event} brings" for w in asked if w in WHEN and w not in ("event", "handed", *NOW, *EVENTS[event])]
-                 + [f"nothing named '{x}' is handed over at {event}" for x in [when.get("handed")] if x and (event, x) not in handed])
+                 + [f"nothing named '{x}' is handed over at {event}" for x in [when.get("handed")] if x and (event, x) not in handed]
+                 + ["it does not say whether it is for one who has asked her for quiet (hushed)"] * ("happened" in r and event in AT_PEACE and "hushed" not in when))      # (f1127)
         out += [f"{i} ({r.get('id')}): when: {x}" for x in wrong]
     return out

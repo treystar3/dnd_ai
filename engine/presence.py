@@ -28,6 +28,11 @@ def lines_cap() -> int:
     return int(_rules().get("lines", 60))
 
 
+def kept(lines) -> list:
+    """(f1115) A conversation as it is kept, in play as in the save: its last lines_cap() lines, so that opening the save again changes nothing."""
+    return list(lines or ())[-lines_cap():]
+
+
 def hire_here(state, member, *, assisting=False) -> bool:
     """A hire must be awake and within reach. A hire ordered to hold can hear there, but retains that order."""
     if not member.get("active", True) or member.get("fallen") or member.get("down"):
@@ -158,6 +163,20 @@ def overheard_name(ws, speaker, who: str, name: str) -> list[str]:
         ws.store.save_npc(n)
         kept.append(n.id)
     return kept
+
+
+def hears_told(ws, speaker, ids: list[str]) -> None:
+    """(f1107) What somebody has told the acting character of their own (npc/models.py Regard.told, by id) is told to every other of the scene's
+    characters who stands there as well."""
+    from engine import public_identity, regard
+    here = ws.player_of(ws.acting).location
+    others = [c.id for c in ws.characters() if c.id != ws.acting and ws.player_of(c.id).location == here] if ids else []
+    for who in others:
+        mine = regard.of(speaker, public_identity.face_of(ws, who))
+        if mine.met:
+            mine.told = list(dict.fromkeys([*mine.told, *ids]))
+    if others:
+        ws.store.save_npc(speaker)
 
 
 def overheard_facts(ws, speaker, facts: list) -> list[str]:

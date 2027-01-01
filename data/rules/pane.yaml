@@ -72,7 +72,9 @@ no_flight: "You can't run from this one."
 # (f1056) The first contract's two fights (docs/design/48 P1 to P3): she will not fight the pack; no talking to a foe that cannot be
 # talked to; and a shield asked of somebody present who has no part in the fight.
 stands_by: "{mentor} stands back and will not fight this one."
+out_of_hearing: "{name} is keeping away, as you asked, and does not hear. Say their name to call them back."      # (f1181)
 no_words: "This one can't be talked out of."
 not_in_it: "{name} is not in this fight."
 no_hands: "{name} cannot take anything from you."
+not_hurt: "{name} is not hurt."                                   # (f1132) a draught that only heals stays in the bag
 for_whom: "Say by name whom that is for."

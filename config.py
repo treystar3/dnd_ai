@@ -1,10 +1,5 @@
 MODEL = "gemma4-12b-bb722270"                 # (f527) the chat model's GGUF id: its file's stem, name and sha prefix, pinned in data/runtime/server.yaml
 THINK = False
-PACK_OBSERVATION = __import__("os").environ.get("DND_PACK_OBSERVATION", "") == "1"  # (c190) An inventory inspection uses this character's actual pack.
-PERCEPTION_SUBJECT_AUTHORITY = __import__("os").environ.get("DND_PERCEPTION_SUBJECT_AUTHORITY", "") == "1"  # (c189) Retain the subject of a perception check in its narration.
-IMPROVISED_EFFECT_CHOICES = __import__("os").environ.get("DND_IMPROVISED_EFFECT_CHOICES", "") == "1"  # (c181) Preview the scoped choices pending owner wording review.
-OWNED_ACT_AUTHORITY = __import__("os").environ.get("DND_OWNED_ACT_AUTHORITY", "") == "1"  # (c187) Ground an improvised act's existing possessions before keeping its outcome.
-OWNED_ACT_SEMANTIC = __import__("os").environ.get("DND_OWNED_ACT_SEMANTIC", "") == "1"  # (c187) Compare source-bound material roles with the ownership wording trial.
 
 # (f533) The model's thinking for chosen tasks only, to measure it before the owner decides (tools/think_ab.py): DND_THINK_TASKS in the
 # environment, task names split by commas, turns thinking on for those tasks' calls, each given THINK_ROOM more tokens to think in (so
@@ -55,6 +50,7 @@ AUDIT_ENABLED = True       # a second opinion on risky action plans (several ste
 #                            (f778) not the audit log, whose one switch is AUDIT_LOG below
 TURN_LOG = True            # every line the player types is a row in TURN_LOG_PATH, naming what handled it (engine/turnlog.py)
 TURN_LOG_PATH = "logs/turns.jsonl"  # one line per typed line: what handled it; for an interpreted line, what was read and what the audit changed
+STORY_CHECK = "count"      # (f1223) "count": the game's model reads what each input told, once the player has it, and logs what the engine did not record (engine/story_count.py); "off": no such calls
 SESSION_STATS_PATH = "logs/sessions.jsonl"  # one line per session: lines by handler, model calls and failures by task, refusals by kind
 REFUSALS_LOG = True
 # (f440) Record each play session so the real turn can replay it (engine/recording.py, tools/rerun.py): the save as it opened, every

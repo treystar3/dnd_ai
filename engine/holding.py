@@ -14,11 +14,15 @@ from engine import actions, actor, inventory, items, objects, operation, refusal
 
 SMALL = frozenset(objects._STOP | {"leave"})
 DOWN_VERBS = ("put", "set", "lay")
-_SITE_TERMS = (frozenset(objects.O["marker_words"]["relations"]) | set(objects.O["name_joins"])
+_SITE_TERMS = (frozenset(objects.O["relation_words"]) | set(objects.O["name_joins"])
                | {"into", "onto", "inside", "outside", "underneath"}) - {"of", "from", "for", "to", "with", "without"}
 _AT_SITE = re.compile(r"\b(?:" + "|".join(re.escape(term) for term in sorted(_SITE_TERMS, key=len, reverse=True)) + r")\b", re.I)
 _EXCEPTION = re.compile(r"\b(?:except|but|not|without|keeping|other\s+than|apart\s+from|rather\s+than|instead\s+of)\b", re.I)
 _LOT_CONTEXT = re.compile(r"\b(?:as|while|when|once|before|after|if|unless)\b", re.I)
+# (f1176) "without wanting to drop it", "without letting it drop": the deed not done. A subject after "without" starts a deed of its own.
+_RELUCTANT = re.compile(r"\bwithout\b(?:(?!\b(?:i|we)\b)[^,;.])*\b(?:to|letting(?:\s+[\w'-]+){1,3})\s+$", re.I)
+IT = re.compile(r"\b(?:it|them)\b", re.I)
+_ARTICLE = re.compile(r"^(?:the|an?)\s+", re.I)
 _VAGUE = re.compile(r"\b(?:them|ones?|all|both|each|rest|others?|another|everything|something|anything|things?|lot|"
                     r"first|second|last|these|those|mine)\b", re.I)
 STORES = ("hand", "pack", "worn", "key", "ground", "lying")
@@ -91,6 +95,7 @@ class Said:
     split_object: str | None = None
     line: str = ""  # (f928) For how "none": the object words of the pieces that carry the step's verb, or "" when the line holds an if, unless or holding-back word.
     held_back: bool = False  # (f930) The step's own words hold it back (a denial; a condition does not count), not a missing thing: pick 5.
+    whole: str = field(default="", compare=False)  # (f1176) The line as typed.
 
 
 @dataclass(frozen=True)
@@ -253,9 +258,23 @@ def _object_phrase(refs: list[Ref], text: str) -> str:
     return phrase.strip()
 
 
+def keys_named(refs: Iterable[Ref], item: str) -> list[Ref]:
+    """(f919) The key items a phrase names: every word said is a word of the name; else (f1064) the one whose name holds the thing said."""
+    refs, asked, thing = list(refs), words(item), head(item)
+    if named := [r for r in refs if asked and asked <= words(r.name)]:
+        return named
+    named = [r for r in refs if thing and thing in words(r.name)]
+    return named if len(named) == 1 else []
+
+
 def by_name(refs: Iterable[Ref], item: str | None, clause: str | None) -> Found:
     if (item or "").strip():
-        return resolve(refs, item)
+        refs = list(refs)
+        found = resolve(refs, item)
+        if found.ref is not None and found.ref.store == "key":      # (f919) a key item is meant by its name, never by a stray word of it
+            keys = keys_named((r for r in refs if r.store == "key"), item)
+            found = resolve([r for r in refs if r.store != "key" or r in keys], item)
+        return found
     asked = words(clause)
     if not asked:
         return Found(None)
@@ -272,6 +291,11 @@ def deed_verb(kind: str) -> re.Pattern | None:
     if kind == "drop":
         forms.append(r"(?P<down_verb>" + "|".join(DOWN_VERBS) + r")(?=\b.*\bdown\b)")
     return re.compile(r"(?<!\w)(?:" + "|".join(forms) + r")(?!\w)", re.I)
+
+
+def _operative(verb: re.Pattern, text: str) -> re.Match | None:
+    """(f1176) The first deed verb that no "without" holds back."""
+    return next((m for m in verb.finditer(text) if not _RELUCTANT.search(text[:m.start()])), None)
 
 
 def split_verb_object(object_words: str, mask: str | None = None) -> str:
@@ -319,7 +343,7 @@ def missing_lot_name(bag: list[Item], name: str, clause: str, world=None) -> boo
     refs = [item_ref("", "", "", it, world=world) for it in bag]
     mask = _mask_names(refs, clause)
     verbs = (deed_verb(kind) for kind in ("drop", "pick_up", "use", "give", "sell", "store", "retrieve"))
-    verb = min((m for pattern in verbs if (m := pattern.search(mask))), key=lambda m: m.start(), default=None)
+    verb = min((m for pattern in verbs if (m := _operative(pattern, mask))), key=lambda m: m.start(), default=None)
     start = verb.end() if verb else 0
     end = _LOT_CONTEXT.search(mask, start)
     obj = clause[start:end.start() if end else None]
@@ -346,21 +370,42 @@ def missing_lot_name(bag: list[Item], name: str, clause: str, world=None) -> boo
     return not any(len(keys) >= public and keys <= full for keys in map(words, names))
 
 
+def _said_in_full(refs: list[Ref], item: str, *texts: str | None) -> str:
+    """(f1176) The one longer name these words hold where the reader gave a shorter one: "the silver longsword" read as "longsword", "my rope
+    ladder" read as "rope" with a rope held too. The step's own words first, then the line's; not where the shorter name is said by itself."""
+    names = {_ARTICLE.sub("", r.name) for r in refs if words(item) < words(r.name)}
+    for text in filter(None, texts):
+        said = [name for name in names if re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", text, re.I)]
+        rest = re.sub("|".join(re.escape(name) for name in sorted(said, key=len, reverse=True)) or r"(?!)", " ", text, flags=re.I)
+        if words(item) <= words(rest):
+            return item
+        if len(said) == 1:
+            return said[0]
+    return item
+
+
 def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iterable[str]) -> Bound:
     if said.how == "withheld" or said.how == "none" and not said.line:
         return Bound()
     refs = reach(ws, actor_id, among)
     named = bool((item or "").strip())
     clause = said.text if said.how == "own" else None
+    if named:
+        # The rest of the line speaks only for a step without a noun of its own: "keep the rope ladder and drop the coil" is the coil.
+        item = _said_in_full(refs, item, clause, said.whole if not clause or IT.search(clause) else None)
     object_words = said.split_object if clause else None
     if clause and object_words is None:
         verb = deed_verb(kind)
-        if verb and (operative := verb.search(_mask_names(refs, clause)) or verb.search(clause)):
-            object_words = clause[operative.end():]
+        mask = _mask_names(refs, clause)
+        if verb and (operative := _operative(verb, mask) or _operative(verb, clause)):
+            end = _LOT_CONTEXT.search(mask, operative.end())        # (f1176) "as the lamp flickers" names nothing dropped (c312)
+            object_words = clause[operative.end():end.start() if end else None]
             if operative.lastgroup == "down_verb":
                 object_words = split_verb_object(object_words)
     if not named:
         # (c307) Only the object can identify either the kind or its particular lot.
+        if clause and object_words is None and not (verb and verb.search(clause)):
+            object_words = clause                                   # (f1176) "throw away the torch": no listed verb, D9's whole own clause
         clause = _object_phrase(refs, object_words) if object_words else None
     found = by_name(refs, item, clause)
     ref, also = found.ref, found.also
@@ -372,15 +417,17 @@ def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iter
     for negated in said.negated:
         denied, named_words = _object_candidates(refs, negated)
         if not named_words or not read.isdisjoint(denied):
-            return Bound()
+            return Bound(how="denied")                              # (f1176) held back by the step's own words, not a missing thing: pick 5
     typed, unknown = set(), ""
     if clause and named:
         # (c307) Without a recognized verb, "let the lamp fall" names a lamp but "fall" cannot name Featherfall.
         unlisted = object_words is None
         typed, named_words = _object_candidates(refs, clause if unlisted else object_words, whole_words=unlisted)
-        if named_words and not typed and _known_item_name(named_words):
+        if unlisted and words(item) <= named_words:
+            typed = set()                                           # (f1176) "let go of the sword": the reader's own word was typed
+        elif named_words and not typed and _known_item_name(named_words):
             return Bound()
-        if not typed and named_words - words(item):
+        elif not typed and named_words - words(item):
             unknown = _typed_noun(refs, clause if unlisted else object_words)  # (f929) pick 4: the reader's item stands, logged
     if isinstance(ref.thing, Item):
         matched_kind = inventory.kind_key(ref.thing)
@@ -392,15 +439,27 @@ def bind(ws, actor_id: str, kind: str, item: str | None, said: Said, among: Iter
         if typed and read.isdisjoint(typed.intersection(lots)):
             return Bound()
         # (c307) B1 understands irregular plurals; B3 chooses between lots of its match.
-        selection = inventory.select_lot([lot.thing for lot in lots], ref.thing.name, clause=clause, world=ws.world)
+        # (f1176) The reader's own word first: "the axe" can be the battleaxe held.
+        for name in dict.fromkeys((item if named else ref.thing.name, ref.thing.name)):
+            selection = inventory.select_lot([lot.thing for lot in lots], name, clause=clause, world=ws.world)
+            if selection.item is not None or selection.refusal:
+                break
         if selection.refusal:
             return Bound(refusal=selection.refusal)
         if selection.unavailable or selection.item is None:
             return Bound()
         ref = next(lot for lot in lots if lot.thing is selection.item)
         also = tuple(other for other in also if not same_kind(other))
+    elif ref.store in ("hand", "lying") and not words(ref.name) <= words(item if named else clause):
+        # (c273) "the shortsword called Harbour" is no hilt: a name that only touches the thing's own yields to a lot that is not here.
+        lots = [other.thing for other in refs if isinstance(other.thing, Item)]
+        if inventory.select_lot(lots, item or "", clause=clause, world=ws.world).unavailable:
+            return Bound()
     if typed and ref not in typed and not any(same_lot(ref, other) for other in typed):
         return Bound()
+    if named and not typed and not words(ref.name) <= words(item) and any(
+            words(r.name) <= words(item) for r in reach(ws, actor_id, ("worn",))):
+        return Bound()                                              # (f1176) "draw the dagger and drop it": the dagger is worn, no other blade is meant
     if unknown:
         refusals.unknown_noun(actor_id, kind, item, unknown, said.text)
     return Bound(ref, also, "by name")
@@ -423,7 +482,8 @@ def _drop_pack(ws, who, first, n, reach_to, template):
         raise ValueError(f"unknown good {first.good!r}")
     candidates = [first]
     if n > first.quantity and reach_to != "none":
-        candidates.extend(lot for lot in bag if lot is not first and inventory.interchangeable_lots(first, lot))
+        candidates = (inventory.pieces_of(bag, first, n) if inventory.stack_size(first) == 1 else     # (f980) gear answers a count too
+                      candidates + [lot for lot in bag if lot is not first and inventory.interchangeable_lots(first, lot)])
 
     plan = []
     left = n
@@ -461,11 +521,13 @@ def _drop_pack(ws, who, first, n, reach_to, template):
         credits.append(Credit("", "ground", place, piece.uid, piece.quantity))
     ws.store.save_place(state)
     ws.store.save_player(player)
-    for piece in groups:
+    gear = inventory.stack_size(first) == 1
+    for piece in [inventory.as_one(groups)] if gear else groups:                   # (f980) alike pieces of gear are told as one
         what = inventory.label(piece)
+        shown = inventory.label(piece, origin=True)
         operation.transfer(who, "out", what)
         rows.append(results.result("left", {"what": what}, of=who, item=piece.uid, count=piece.quantity,
-                                   cause="set_down", line=template.format(what=what, days=inventory.RULES["ground_days"]),
+                                   cause="set_down", line=template.format(what=shown, days=inventory.RULES["ground_days"]),
                                    say=f"The player set down {what}.", carry=True))
     return Transfer(n, n - left, tuple(debits), tuple(credits), tuple(groups), "short" if left else "", tuple(rows))
 

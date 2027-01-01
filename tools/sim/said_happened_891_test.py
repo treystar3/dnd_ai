@@ -209,10 +209,6 @@ LISTED = {
         ("data", [("data/rules/deal.yaml", "proposal_fact")]),
     ("scenes/shop_actions.py", "ShopActions.lapse_deal", "ledger.add", "not_done", "DEAL['lapse_fact'].format(Buyer=cap_first(label), buyer=label, goods=goods)"):
         ("data", [("data/rules/deal.yaml", "lapse_fact")]),
-    ("engine/world_improv.py", "answer_effect", "ledger.add", "changed", "' '.join(said)"):
-        ("builder", "improv"),
-    ("engine/markers.py", "place_marker", "ledger.add", "left", "say"):
-        ("data", [("data/rules/objects.yaml", "marker_text", "placed")]),
     ("scenes/field_actions.py", "FieldActionsBase.cross_chalk_door", "ledger.add", "moved", "said"):
         ("data", [("data/rules/features.yaml", "chalk_door", "through")]),
     ("scenes/mentor_actions.py", "MentorActions.mentor_comes_over", "self.bring_over", "", "M['meeting']['arrived']"):
@@ -330,7 +326,7 @@ check("every said in features.yaml and improv.yaml is there and holds no present
 # ---------------------------------------------------------------- the table's words (Q30), as the code writes them
 TABLE = {
     "scenes/inventory_actions.py": ["The player took {} in hand.",
-                                    "The player set {} down at {}.", "The player has handed {} {}", ", and they use it at once.",
+                                    "The player has handed {} {}", ", and they use it at once.",
                                     ", to keep.", "The player has handed {} {}, to keep."],
     "scenes/custody_return.py": ["{} gave the player {} back, into their pack."],
     "scenes/road_actions.py": ["{} was found lying on {}.", "In the outlaws' camp the player found stolen coin and {}", ", and took both.",

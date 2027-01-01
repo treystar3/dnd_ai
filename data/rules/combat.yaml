@@ -8,10 +8,34 @@ facts_keep: 240      # (f809) the most facts a fight keeps of its outcomes (engi
                      # every fall, leaving and flight kept. About seven rounds of a busy fight; the owner's number to set.
 move_names_zone: false   # (f828) the key: on, the fight's reading may name the zone a move goes to, from those the move's rule allows
                          # (docs/design/42 row 2c, measured in card session 1); off, it is asked as before
-position_passage: "off"  # (c149) count uncertain position claims first; retry sends a contradictory passage back once
 move_ways:               # (f828) how a place offered to the reading is reached, by its Way (engine/ways.py by): read by the model only
   step: "a step"
   hard: "a climb or hard going"
+falls: "falls and does not rise"                         # (f1159) how the engine's own line for a foe's death ends
+fallen: [fall, fell, drop, collaps, crumpl, crash, slump, sag, toppl, tumbl, buckl, dead, death, die, dying, lifeless, motionless, "(?:is|are|lies|lie|lay|goes|go|falls|fall|and) still", limp, corpse, carcass, "goes down", "go down", "went down", "gives way", "give way", "no longer mov", "stops mov", "cease", "last breath", "ends the", "ended the", "hits the (?:ground|dirt|mud|floor|earth|loam|leaves)", "to the (?:ground|dirt|mud|floor|earth|loam)"]      # (f1159) how a telling says that a foe fell
+beast_words: [beast, creature, brute, monster, thing, animal, predator, trophy, carcass, corpse, hound, pack, foe, enemy]        # (f1160) what a telling calls a foe that is no person, beside its name
+man_words: [man, men, boy, boys, lad, lads, father, brother, son, husband, king, lord, gentleman, fellow, bloke, sir, smith, carter, farmer, stranger, traveller, somebody, someone]      # (f1160) with one of these told of, "he" is left as it is
+beast_parts: [jaw, teeth, tooth, fang, maw, muzzle, snout, paw, claw, fur, tail, haunch, hackle, hide]        # ...and what only it has
+# (f1158) how a line goes that says how one stands in a fight, and does nothing: whoever has the beast hears it, and judges what it means
+how_i_am: "(?:(?:i'm|im|i am|i've|ive|i have|we're|we are|we've)(?! (?:(?:to|about to|got to|going|ready|on my way|on guard|braced|gonna|gotta)\\b|(?!standing|staying|keeping|waiting|hiding|sitting|lying|bleeding|holding)\\w+ing\\b(?! clear| away| back| out)))|(?:got|all|well|safely|right|long|miles|way) (?:clear|away|back|out of))\\b"
+how_i_act: "(?:^|\\b(?:so|then|and|this|it|there|here|now|waiting) )(?:i|we) (?!am\\b|have\\b|think\\b|can\\b|can't\\b|cant\\b)\\w+"      # ...unless this is in it too: they do something
+at_it: "\\b(?:on|onto|at|in|inside|under|underneath|round|around|behind|against|up|next to|beside|near|holding|hanging) (?:to |off |from )?(?:it|its|it's|the (?:troll|beast|thing|brute|monster)(?:'s)?|(?:his|its|the) (?:back|legs?|arms?|neck|throat|feet|head|shoulders?))\\b"      # ...or this: they are close to it, whatever they said before
+calls_foe: "\\byou (?:\\w+ ){0,2}(?:troll|beast|thing|brute|monster|devil|lump|bastard|sod|bugger|creature|animal)\\b"      # (f1184) said to the foe itself
+not_clear: "\\b(?:not|n't|never|no longer)(?: \\w+)? (?:clear|out of (?:the|your|its|her|his) (?:way|reach)|safe)\\b|\\b(?:i'm|im|i am|we're|we are) (?:still |right |stuck )?in (?:the|your|her|his) way\\b|\\b(?:don't|dont|do not) (?:swing|strike|hit|do it)\\b|^(?:wait|hold on|not yet)\\b"      # (f1166) ...or this: they take it back in words
+fells_you: "(?:send|sent|knock|throw|threw|drive|drove|slam|put|hurl|fling|flung|bring|brought|tak|took)(?:s|es|ing|ed)? you(?:r \\w+)?"      # (f1166) whom a blow puts down is you here, and no foe
+said_in_a_fight:         # (f1130, f1131) lines that are words to whoever fights beside the character, however a fight's reading takes them
+  before: [ok, okay, "all right", alright, right, now, fine, there, "yes", wait, um, uh, er, hey, so, and, but, love, mate, friend, dear, lass, please, quick, quickly, hurry, look, see]        # what may come first
+  clear: [clear, "all clear", "out of your way", "clear of it"]      # alone in its clause
+  clear_so: ["i'm clear", "i am clear", "im clear", "i'm out", "im out", "i'm away", "im away", "i'm out of the way", "i am out of the way", "im out of the way", "i'm out of your way", "im out of your way", "i'm out the way", "im out the way", "i'm out your way", "im out your way",
+             "i'm away from it", "im away from it", "i'm clear of it", "im clear of it", "that's me clear", "thats me clear", "that's all of me clear", "thats all of me clear", "that's me out of the way", "thats me out of the way", "we're clear", "were clear"]      # (f1148) ...and so said of oneself that more may stand beside it: "get out of the way!" is told to somebody
+  after: [now, here, over here, up here, down here, back here, over there]                                     # ...and last
+  tells: [shout, shouting, yell, yelling, call, calling, call out, calling out, holler, hollering, tell, telling, let, letting, say, saying, wave, waving, signal, signalling, bellow, bellowing, scream, screaming]      # (f1170) ...and a clause that gives it as told: "i run for the roots and shout to her that im clear"
+  blows: [stab, hit, strike, slash, swing, attack, kill, cut, chop, stick, thrust, poke, punch, kick, shoot, lunge, charge, go for, aim for]      # (f1148) what a blow opens on
+  goes_on: [you, go, do, hit, kill, strike, swing, finish, get, take, have, "so", "it's", its, "he's", hes]      # (f1142) what a line typed without a stop runs on with, or comes from
+  unsure: [if, when, once, until, till, before, unless, nearly, almost, nearer, nowhere, not, "isn't", isnt, think, am]                           # ...but not with one of these in it
+  hand: ["do your job", "do something", "help", "help me", "save me", "hurry up", "what are you waiting for", "get on with it", "your turn", "it's all yours", "its all yours"]      # (f1142) asks for a hand, which no foe is asked for
+  asks: [what, whats, "what's", who, whos, "who's", where, wheres, "where's", why, "how do", "how did", "how are", "how can", "is it", "is that", "are you", "should i", "should we", "do i", "do we", "did you"]      # a question opens on
+  asks_not: ["why not", "what if i", "what if we", "why don't i", "why dont i", "why don't we", "why dont we"]      # (f1148) ...but these, with one of `blows` after, put a blow forward
 
 # (f412) Where the passage after a fight begins (scenes/combat_scene.py aftermath_opening): the engine picks one, never one of the last
 # not_again, so the passages do not all open on the silence coming back. An opening about a companion is only offered with a party along.

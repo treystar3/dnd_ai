@@ -11,7 +11,7 @@ from itertools import chain
 from core.models import Item, KeyItem
 from engine import regard                                   # (f480)
 from engine import clock, crafting, encounters, equipment, inventory as inv, items, ledger, money, needs, pools, property as property_rules
-from engine import holding, objects, operation, purse
+from engine import act, act_outcome, holding, objects, operation, purse
 from npc.models import Memory
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
@@ -146,7 +146,7 @@ class InventoryActions:
             line = ""  # (f928) An untold step may use the reader's item only through a line held back nowhere.
             if how == "none" and not negated and not HELD_BACK.search(mask):
                 line = " ".join(phrase if with_recipient else self.lot_address(intent, phrase)[0] for phrase in object_words())
-            return holding.Said(clause, how, denied, split_object, line, held_back)
+            return holding.Said(clause, how, denied, split_object, line, held_back, raw)
 
         def object_words():
             # (f928) Only the deed's object words can name the item: "I fish" names no fishing rope.
@@ -325,12 +325,23 @@ class InventoryActions:
                 clause = clause.rsplit(None, 1)[0]
         misplaced = bool(verb_spans and (a, b) not in verb_spans)
         if compound and intent.item:
+            setting_down = kind in ("drop", "discard")
+            if setting_down and holding.IT.search(clause):
+                worn = holding.reach(self, self.acting, ("worn",))
+                drawn = [holding.resolve(worn, step.item).ref for step in plan[:index] if step.kind == "equip"]
+                asked = holding.words(intent.item)
+                if any(ref and holding.shared_words(asked, holding.words(ref.name)) == asked for ref in drawn):
+                    return said("", "withheld")                     # (f1176) "draw the sword and drop it": never the sword put away for it
             preceding = [clean[start:end] for start, end in pieces if end <= a]
             following = [clean[start:end] for start, end in pieces if start >= b]
 
             def only_in_sibling(mentions):
-                if preceding and mentions(preceding[-1]):
-                    if any(re.search(r"(?<!\w)" + re.escape(v) + r"\s+(?:it|them)\b", clause, re.I) for v in verbs):
+                # (f1176) "take out the lamp, look at it and leave it here": a step that says only "it" hides nothing named before it
+                spoken_of = preceding if not setting_down else [p for p in preceding if mentions(p) or not holding.IT.search(p)]
+                if spoken_of and mentions(spoken_of[-1]):
+                    # (f1176) "pick up the lantern and set it down", "take out the rope and leave it here": a drop has no verb list to lean on
+                    said_verbs = r"\w+" if setting_down else "|".join(map(re.escape, verbs)) or r"(?!)"
+                    if re.search(r"(?<!\w)(?:" + said_verbs + r")\s+(?:it|them)\b", clause, re.I):
                         return False
                     if index and kind == plan[index - 1].kind == "sell":
                         from engine.figures import WORD_NUM
@@ -426,6 +437,9 @@ class InventoryActions:
         the rest of the line goes on, and the page reads the line once a turn for this character."""
         if not self.step_words(intent, text, stock=stock).held_back:
             return False
+        return self.hold_off()
+
+    def hold_off(self) -> bool:
         why = self.HOLD_OFF.rstrip(".")
         told = any(row["kind"] == "refused" and row.get("of") == self.acting and row.get("why") == why for row in ledger.this_turn())
         self.refuse_for(self.acting, self.HOLD_OFF, needed_by_rest=False, shown=not told)
@@ -535,13 +549,7 @@ class InventoryActions:
                 if hit > score:
                     best, score = k, hit
             return best
-        asked = holding.words(item)
-        # (f919) every word said is a word of the name: one shared word ("guild") gave the badge for the dispatch
-        named = [r for r in keys if asked and asked <= holding.words(r.name)]
-        if not named:                                      # (f1064) else the one whose name holds the thing said: "the captain's dispatch"
-            thing = holding.head(item)
-            named = [r for r in keys if thing and thing in holding.words(r.name)]
-            return named[0].thing if len(named) == 1 else None
+        named = holding.keys_named(keys, item)
         found = holding.resolve(named, item)
         return found.ref.thing if found.ref else None
 
@@ -662,9 +670,14 @@ class InventoryActions:
     def on_discard(self, intent, text: str) -> None:
         if self.held_off(intent, text):
             return
-        key = self.find_key(intent.item, text)
+        named = holding.bind(self, self.acting, "discard", intent.item, self.step_words(intent, text), ("key",))     # (f1176) doc 72's D9
+        if named.how == "denied":
+            self.hold_off()
+            return
+        key = self.find_key(intent.item) if (intent.item or "").strip() else named.ref and named.ref.thing
         if not key:
-            self.on_drop(intent, text, missing="You don't have that.")
+            if thing := self.thing_meant(intent, text, "discard", ("hand", "pack"), "You don't have that."):
+                self.on_drop(intent, text, chosen=thing)
             return
         kind = "quest" if key.kind == "quest" else "key"
         self.ask_next("discard", f"{cap_first(key.name)} is a {kind} item. Discard it for good? (y/n)", item=key.name, text=text)   # (f460) the next line answers
@@ -697,6 +710,10 @@ class InventoryActions:
         key = self.find_key(intent.item, text)
         thing = (f"{key.name} ({key.description})" if key else
                  (lambda i: f"{items.display_name(i)} ({items.summary(i)})" if i else "")(inv.find(self.pack, intent.item or text)))
+        if not thing and npc and npc in self.present:
+            told = re.sub(rf"^(?:her|him|them|{'|'.join(re.escape(w) for w in npc.name.lower().split())})\b ?(?:{'|'.join(re.escape(w) for w in npc.name.lower().split())})?", "", text.lower().partition(" show ")[2]).strip()
+            thing = act_outcome.on_ones_body(intent.item, act.A["private_actions"]) or act_outcome.on_ones_body(intent.item and told, act.A["private_actions"])      # (f1172)
+            thing = thing or self.shown_here(intent.item)
         if not thing:
             self.refuse("You don't have that to show.")
             return
@@ -709,6 +726,13 @@ class InventoryActions:
         intent.target = npc.id
         intent.speech = (intent.speech.strip() + " " if intent.speech.strip() else "") + f"[They show you {thing}.]"
         self.on_talk(intent, text)
+
+    def shown_here(self, phrase: str) -> str:
+        """(f1180) What is no thing of the pack and is here all the same, for showing it: a pebble tipped out of a boot, by what the place remembers of it. "" for none."""
+        said = " ".join(w for w in (phrase or "").lower().split() if w not in ("the", "a", "an", "my", "that", "this"))
+        if one := next((o for o in objects.within_reach(self, self.acting) if said and {*said.split()} <= {*o.name.lower().split()}), None):
+            return one.name
+        return next((f"the {name}" for m in self.store.load_place(self.player_of(self.acting).location).marks if (name := m.partition(":")[0].strip().lower().removeprefix("the ")) == said), "")
 
     def look_over(self, key: KeyItem) -> None:
         """(f1058) A kept thing in the hand: what it is, and what stands written on it, word for word."""
@@ -897,27 +921,6 @@ class InventoryActions:
             self.narrate(f"The player picks up {obj.name} and carries it.", text)
         return True
 
-    def carried_named(self, words: str):
-        """(f592) The thing carried in hand these words name in full ("the rope ladder", not "the rope"), or None."""
-        from engine import objects
-        obj = objects.find(objects.carried(self.store, self.acting), words)
-        return obj if obj is not None and objects._words(words) <= objects._words(obj.name) else None
-
-    def drop_object(self, words: str, text: str, *, bound_ref: str = "") -> bool:
-        """(f592) A thing the character carries set down where they stand. False when they carry no such thing."""
-        from engine import objects
-        carried = objects.carried(self.store, self.acting)
-        obj = (next((e for e in carried if e.ref == bound_ref), None) if bound_ref else
-               self.carried_named(words) or objects.find(carried, words))
-        if obj is None:
-            return False
-        objects.drop(self.store, obj, self.player.location, self.minutes)
-        operation.transfer(self.acting, "out", obj.name)
-        ledger.add("left", {"what": obj.name}, ref=obj.ref, of=self.acting,
-                   say=f"The player set {obj.name} down at {self.world.places[self.player_of(self.acting).location].name}.")
-        self.narrate(f"The player sets down {obj.name} and leaves it here.", text)
-        return True
-
     def named_loose_lot(self, loose, stock, name, clause, choice):
         """(c273) An explicitly named loose object can share a word with several inventory lots."""
         if choice.qualified or choice.unavailable:
@@ -928,47 +931,39 @@ class InventoryActions:
                 return obj
         return None
 
-    def on_drop(self, intent, text: str, *, missing="You aren't carrying that.") -> None:
-        if self.held_off(intent, text) or self.refuse_key(intent.item, "drop", named=True):
+    def thing_meant(self, intent, text: str, kind: str, among: tuple[str, ...], missing: str) -> holding.Ref | None:
+        """(f1176) The one thing in these stores the step's words choose, or None with the reason said."""
+        bound = holding.bind(self, self.acting, kind, intent.item, self.step_words(intent, text), among)
+        if bound.refusal:
+            self.refuse_lot_choice(bound.refusal)
+        elif bound.how == "denied":
+            self.hold_off()
+        elif bound.ref is None:
+            self.refuse(missing)
+        return bound.ref
+
+    def on_drop(self, intent, text: str, *, chosen: holding.Ref | None = None) -> None:
+        """What the step names, set down where the character stands. `chosen`: the thing on_discard has already found."""
+        missing = "You aren't carrying that."
+        if chosen is None:
+            if self.held_off(intent, text):
+                return
+            chosen = self.thing_meant(intent, text, "drop", ("hand", "pack", "key"), missing)
+            if chosen is None:
+                return
+        if chosen.store == "key":
+            self.refuse(f"{cap_first(chosen.name)} is a {'quest' if chosen.thing.kind == 'quest' else 'key'} item. You can't drop it.")
             return
-        player = self.player_of(self.acting)
-        clause = self.lot_words(intent, text)
-        if not clause:
+        moved = holding.move(self, self.acting, chosen, "lying" if chosen.store == "hand" else "ground", n=max(1, intent.count))
+        if moved.status == "none":
             self.refuse(missing)
             return
-        words = intent.item or clause
-        pack = player.character.inventory
-        choice = inv.select_lot(pack, intent.item, clause=clause, world=self.world)
-        loose = self.named_loose_lot(objects.carried(self.store, self.acting), pack, words, clause, choice)
-        if loose:
-            self.drop_object(words, text, bound_ref=loose.ref)
-            return
-        if choice.refusal:
-            self.refuse_lot_choice(choice.refusal)
-            return
-        if choice.unavailable or choice.choices:
-            self.refuse(missing)
-            return
-        if not choice.qualified and self.carried_named(words) is not None:
-            self.drop_object(words, text)
-            return
-        pieces = inv.take_pieces(pack, choice.item, max(1, intent.count)) if choice.item else []
-        if not pieces and (self.refuse_key(intent.item, "drop", clause) or self.drop_object(words, text)):
-            return
-        if not pieces:
-            self.refuse(missing)
-            return
-        item = inv.as_one(pieces)
-        state = self.store.load_place(player.location)
-        for piece in pieces:
-            inv.leave_on_ground(state, piece, self.minutes)
-        operation.transfer(self.acting, "out", inv.label(item))
-        for piece in pieces:
-            self.salvage(piece)
-        self.store.save_place(state)
-        self.store.save_player(player)
-        console.ledger(f"Left here: {inv.label(item, origin=True)}. Items left behind vanish after {R['ground_days']} days.")
-        self.narrate(f"The player sets down {inv.label(item)} and leaves it here.", text)
+        if chosen.store == "pack":
+            for piece in moved.things:
+                self.salvage(piece)
+            self.store.save_player(self.player_of(self.acting))
+        what = " and ".join(row["facts"]["what"] for row in moved.rows)
+        self.narrate(f"The player sets down {what} and leaves it here.", text)
 
     def on_pick_up(self, intent, text: str) -> None:
         player = self.player_of(self.acting)

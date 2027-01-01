@@ -118,13 +118,13 @@ CENSUS = {
     "engine/act.py": 1, "engine/actions.py": 4, "engine/brief.py": 1,
     "engine/candidates.py": 2, "engine/combat_improv.py": 1, "engine/convo.py": 2,
     "engine/crafting.py": 2, "engine/discovery.py": 2, "engine/elements.py": 1,
-    "engine/encounters.py": 1, "engine/exits.py": 15, "engine/features.py": 3,
+    "engine/encounters.py": 4, "engine/exits.py": 15, "engine/features.py": 3,
     "engine/intent_audit.py": 3, "engine/inventory.py": 2, "engine/lessons.py": 2,
     "engine/locks.py": 1, "engine/mentor.py": 1, "engine/mounts.py": 1,
     "engine/objects.py": 1, "engine/orenna.py": 1, "engine/partings.py": 2,
     "engine/party_director.py": 1, "engine/property.py": 0, "engine/questions.py": 1,
     "engine/severity.py": 3, "engine/situation_parts.py": 2, "engine/taming.py": 2,
-    "engine/world_improv.py": 4, "scenes/arc_actions.py": 3, "scenes/camp_actions.py": 6,
+    "engine/world_improv.py": 3, "scenes/arc_actions.py": 3, "scenes/camp_actions.py": 6,
     "scenes/combat_scene.py": 11, "scenes/explore_actions.py": 1, "scenes/field_actions.py": 9,
     "scenes/guild_actions.py": 2, "scenes/inventory_actions.py": 6, "scenes/law_actions.py": 3,
     "scenes/markup.py": 2,
@@ -141,14 +141,9 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "engine/act.py": (1, "c201: a separately quoted, already bound utterance can survive a failed physical act without granting its proposed consequences"),
     "engine/act_object_scope.py": (2, "c201: distinguish the authorized patient's clause from a tool, landmark or qualified proposal before changing a portable object"),
     "engine/act_outcome.py": (7, "c201: bind the actor's present personal act or separately addressed utterance to its original clause and listener before confirming it"),
-    "engine/improv_material.py": (14, "c187: verify the reader's literal custody and tool spans, the grammatical owner of the "
-                                    "object and any remaining qualifications before using a held item or admitting a scene trifle"),
     "engine/interpreter_context.py": (2, "c160: compare proposed words with the acting character's current and earlier text to decide when to ask the reader again"),
-    "scenes/part_actions.py": (1, "c189: tokenize the observer's words to bind only facts in the public setting"),
-    "engine/arrival_people.py": (1, "c150: the addressee's observed activity can supply the referent of a question about it"),
-    "engine/markers.py": (17, "c151: distinguish commitment from a proposed placement, and qualify marker inspection by name and ownership"),
     "engine/wages.py": (1, "c101: the words of the offered task matched against what the character undertakes"),
-    "scenes/work_actions.py": (11, "c101: the acting character accepts an actual offer, does its task, or volunteers labor; "
+    "scenes/work_actions.py": (12, "f1109: the body a line that skins names, read once, so that somebody else's kill is not worked as one's own; c101: the acting character accepts an actual offer, does its task, or volunteers labor; "
                                    "a question, quotation, unrelated action or mention of a job costs no wage or hour"),
     "engine/addressing.py": (25, "f649: who a line speaks to, read from where a name stands: it replaces the fight's searches for a name "
                                  "anywhere (combat_scene 21 to 18), and what the orders read is now only what is said to someone; "
@@ -158,7 +153,9 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "scenes/world.py": (2, "f656: the time of day a rest is asked until ('till dawn'), read once for the rest a line or a room asks for; "
                            "f685: the creature a blow or a spell is aimed at, read from the line's words when the reading's target names none"),
     "scenes/arc_actions.py": (1, "f657: a blow at a foe who yielded, by the action table's verbs and the acting character's own abilities"),
-    "engine/encounters.py": (6, "c104: resolve the subject of a hunt, including unnamed prints and the object after the search verb when the reader left it empty"),
+    "engine/company.py": (5, "f1164: whether a line calls somebody who keeps away, or asks them along, in words nobody listed; f1154: whether what somebody answered turns down being asked to stay; f1116: whether anything is said in quotes in a line that sits with somebody, so that a stretch with words in it is no quiet one; "
+                             "f1127: whether a line is a word for quiet and nothing more, and whether one that says more gives something out there as the reason, so that a warning asks for no peace"),
+    "engine/encounters.py": (3, "c104: resolve the subject of a hunt, including unnamed prints and the object after the search verb when the reader left it empty"),
     "engine/phantoms.py": (1, "c104: a real species named in a search narrows a generic request for tracks"),
     "scenes/party_actions.py": (10, "f1064: a heal asked about (who, how do you) and not for is no heal; f674: a sentence of the player's own beside words to a companion (it starts with what they do, or names an ability; "
                                    "a speech tag is not one); f708: a place walked to, its whole name after to / toward / for, in a line "
@@ -193,8 +190,12 @@ RAISED = {                 # {file: (how many more, "fNNN: the guard it adds ove
     "engine/candidates.py": (1, "f713: whether a line after a question points back at it ('I go there', 'the far one'), read once to keep an answer with its question"),
     "scenes/road_actions.py": (2, "f709: read where a road leads; c201: bind help to the named beneficiary and their stated need before paying"),
     "scenes/guild_actions.py": (1, "f691: the listener a hand-in's line names by name, kept as the one handed to (else the one who pays)"),
-    "scenes/combat_scene.py": (6, "f659: the player's acts in a fight line beyond a draught (its parts, the consumable named) and the one foe "
-                                  "the player's words name, kept as the target"),
+    "scenes/combat_scene.py": (30, "f1186: whether what comes before a word called out was a drink; f1170: and whether a line gives as told that they are clear; f1158: whether a line says how the character stands, or puts them close to the beast, in words nobody listed; f659: the player's acts in a fight line beyond a draught (its parts, the consumable named) and the one foe "
+                                  "the player's words name, kept as the target; f1112: the ally a question ends by calling to ('Are you hurt Odly?'), "
+                                  "read once while another ally waits on a word, so that it is not taken for that word; f1130: whether a line only says that "
+                                  "its speaker is out of the way, clause by clause, for one who waits on it; f1131: whether a line only asks, or speaks of a "
+                                  "foe and not to it, which is for whoever is beside them and no act of the fight; f1142: whether they say that they are clear in one breath with "
+                                  "the rest, and whether a line only asks for a hand; f1148: the blow a line holds beside an order to an ally, sentence by sentence, and that ally called last with no comma"),
     "engine/combat.py": (1, "f854: a foe an order names by its kind ('Bram, attack the wolf'), read once in the words said to the ally, "
                             "after the foe's own name and before the focus, so the kind the first-time note names is the foe the order goes to"),
     "engine/inventory.py": (7, "c270: whole saved names and provenance in the shared item finder; the explicit qualifier, "

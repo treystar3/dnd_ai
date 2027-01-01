@@ -103,7 +103,7 @@ class UnknownNoun(unittest.TestCase):
             self.assertEqual([r["text"] for r in filed()][-1], row["text"], line)
 
     def test_todays_lot_choice_logs_the_case_in_play_without_the_binder(self):
-        """holding.bind has no ordinary caller yet: today's handlers must log the same decision themselves."""
+        """A handler that does not bind yet (sell) must log the same decision itself; drop's own bind (f1176) logs it once."""
         for line, item, kind in (("I drop the shawl.", "rope", "drop"), ("I sell the old stick.", "torch", "sell")):
             _, left, rows = self.play(line, item, kind, binder=False)
             if kind == "drop":

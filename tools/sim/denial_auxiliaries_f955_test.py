@@ -234,7 +234,7 @@ class DenialAuxiliaries(unittest.TestCase):
         ("I'm not going to wait any longer, I drop the rope.", ROPE, False, 0),
         ("I don't want to carry it, so I drop the rope.", ROPE, False, 0),
         ("Can't hurt to drop the rope.", ROPE, False, 0),
-        ("I'm not going to stand here and drop the rope.", ROPE, False, 0),
+        ("I'm not going to stand here and drop the rope.", ROPE, True, 1),          # (f1176) the denial reaches the coordinated deed
         ("Am I not going to drop the rope?", ROPE, False, 0),
         ("I'm not going to not drop the rope.", ROPE, False, 0),
         ('I shout "I\'m not going to drop the rope!" and drop the rope.', ROPE, False, 0),

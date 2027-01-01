@@ -1,0 +1,96 @@
+# (f1092) Keeping somebody company (engine/company.py): the deed of sitting, resting or staying with a person, anyone's, told from a line's own
+# words; what a person says that asks somebody to stay with them; and the words that take it up.
+
+unmarked: {dont: "don't", doesnt: "doesn't", didnt: "didn't", cant: "can't", couldnt: "couldn't", wont: "won't", wouldnt: "wouldn't", shouldnt: "shouldn't", isnt: "isn't", arent: "aren't", wasnt: "wasn't", im: "i'm", ive: "i've",
+           youre: "you're", youve: "you've", youd: "you'd", youll: "you'll", theyre: "they're", thats: "that's", theres: "there's", whats: "what's", hes: "he's", shes: "she's"}      # (f1161) as many type them; read as what they are
+minutes: 10                             # what goes by when the line, or the one who asked, states no length
+lasts: 90                               # minutes with nothing said or done together after which it is over
+
+# the steps that go on beside them; any other, or getting up, ends it
+keeps: [talk, wait, look, give, show, use, gamble, pray, buy, haggle, party]
+rises: [go over, go and sit, go sit, walk over, walk off, walk away, walk around, move over, move off, move away, wander off, wander over, step away, step back,
+        stand up, stand back up, get up, get back up, get to my feet, rise to my feet, rise, climb to my feet, push myself up]
+
+# what puts the character there: "I sit with the smith", "we rest beside him"
+stays: [take a break, take a breather, take a rest, have a rest, sit down, sit back down, sit back, sit, settle down, settle in, settle, rest, stay, linger, wait, lie down, kneel down, kneel, crouch down,
+        crouch, squat down, squat, perch, lean, take a seat, have a seat, take a place, pull up a chair, pull up a stool]
+stays_on: [keep, keep on, continue, carry on, go on, remain, stay]        # (f1126) and gone on with: "I keep sitting with her"
+sits_on: [sitting, resting, staying, waiting, lingering, lying, lying down, leaning, kneeling, crouching, squatting, perched, seated]
+joins: [join, keep company with]        # these take the person straight after them
+between: [down, back, quiet, still, close, right, a little, on the ground, on the floor]   # and any of `quiet`
+beside: [with, beside, by, next to, near, alongside, across from, opposite, facing, at the side of, close to, by the side of]
+opening: [so, then, now, okay, ok, well, sure, alright, all right, fine, "yes", i guess, and]
+going: [go, go over, go and, go over and, go over to, come, come over, come and, walk over, walk over and, move over, move over and, just, simply, quietly,
+        slowly, carefully, finally, also, choose to, decide to, try to]
+
+# what may stand beside it and the line still does nothing else: said of how it is done, and clauses of their own. A line with more in it (a wound bound, a
+# rope reached for, someone listened for) is that deed as well, and is left as it was read
+quiet: ["(?:quietly|silently|awhile|again|too|here|there|together|still|peacefully|comfortably)", "in (?:the )?(?:silence|quiet|peace)",
+        "without (?:a word|saying (?:a word|anything|a thing)|speaking|talking)", "(?:to )?(?:quietly )?keep(?:ing)? (?:him|her|them|us|\\w+) (?:quiet )?company",
+        "for (?:(?:a|an|the|another|\\w+) )?(?:\\w+ )?(?:minutes?|hours?|moments?|seconds?|while|bit|spell|time|night|evening|afternoon|rest of the \\w+)", "a (?:little )?(?:while|bit|moment)", "(?:an|one|two|three|four|five|ten) (?:minutes?|hours?)",
+        "(?:by|at|under|near|on|in|against) (?:the|a|an|my|our|his|her|their) \\w+(?: \\w+)?", "until (?:dawn|morning|midday|noon|afternoon|evening|night|dusk|dark)",
+        # (f1102) a small thing done with one's own body, that changes nothing
+        "(?:i )?(?:stretch|warm|rub|flex|rest|ease|shake|cross|draw up|stretch out|shake out)(?:ing)? (?:out )?my (?:\\w+ )?(?:legs?|hands?|feet|foot|back|arms?|shoulders?|neck|knees?|fingers|eyes|head)(?: out)?",
+        "(?:i )?(?:catch|catching|get back|getting back) my breath(?: back)?", "(?:i )?(?:let|letting) out a (?:\\w+ )?(?:breath|sigh)", "(?:i )?(?:take|taking) a (?:deep |long )?breath", "(?:i )?(?:sigh|sighing|yawn|yawning|nod|nodding|stretch|stretching|smile|smiling)",
+        "(?:i )?(?:take|taking|pull|pulling|kick|kicking|slip|slipping) off my (?:boots|gloves|helmet|hood|cloak|pack)", "(?:i )?(?:put|putting|set|setting) (?:down my (?:pack|bag|gear)|my (?:pack|bag|gear) down)",
+        "(?:i )?(?:say|saying) nothing(?: more)?", "nothing said", "(?:i )?(?:close|closing) my eyes",
+        "(?:i )?(?:just |quietly )?(?:watch|watching|look at|looking at) (?:the )?(?:\\w+ )?(?:trees|leaves|sky|clouds|fire|flames|embers|water|river|stream|rain|snow|stars|sunset|sunrise|sun|moon|birds|light|view|world go by)", "(?:i )?(?:just |quietly )?(?:listen|listening|watch|watching|rest|resting|breathe|wait|waiting)(?: quietly)?(?! (?:at|to|by|near|on|in)\\b)", "(?:i )?listen(?:ing)? to the (?:\\w+ )?(?:sounds?|noises?|quiet|silence|wind|rain|fire)(?: around (?:us|me)| nearby)?",
+        "(?:i )?give (?:us|him|her|them)(?: both)? (?:a|some) (?:quiet )?(?:minute|moment|time|space|peace)", "(?:i )?let (?:him|her|them) (?:be|rest|breathe)"]
+
+# (f1138) said to somebody who goes along: that the two of them go, and what of it means the town they came by
+heads: "(?:(?:ok|okay|right|well|so|come on|good|great|alright|all right|now|then|yes|yeah)[,.!]* )*(?:(?:let's|lets|let us|we should|we'd better|we better|time to|time we) (?:\\w+ )?(?:go|going|went|head|headed|get|walk|run|ride|set off|start|make our way)\\b|(?:i'll |ill )?race you\\b|come on(?= (?:back|home|to)\\b))(?P<to>.*)"
+to_town: "\\b(?:back|home)\\b|\\b(?:to|into) (?:the )?(?:town|village|city)\\b"
+to_else: "\\bback (?:to|at|in|into|a (?:little|bit))\\b|\\bback(?:,| and| to)? (?:inside|outside|behind|over|under|around|round|through|along|down|up|for (?:the|that|my|our|her|his|those))\\b|\\b(?:look|looking|search|hunt|skin|track|follow|pick|burn|bury|kill|finish|fight|set|fetch|find)\\b|\\bi (?:dropped|lost|left|forgot)\\b|\\b(?:own|your|our|my|their|her|his|\\w+'s) back\\b"     # (f1148) ...but with one of these it is another thing they go back to,
+to_town_for: "\\b(?:town|village|city|guild|clerk|inn|tavern|market|shop|beds?|road|paid|pay|money|reward|bounty|silver|supper|drink)\\b"     # ...unless one of these is what it is for
+not_going: "\\b(?:what|who|how|than|about|ready|something|anything)\\b"     # (f1148) before the name of a place, it is only spoken of ("what the clerk in Parth told us")
+not_now: ["if", unless, when, after, before, until, later, tomorrow, soon, sometime, someday, one day, not, "don't", never, "can't", once, "back to back"]
+
+# what a person says that asks them to stay (f1101): a clause that is one of these and no more than what goes with it (`asks_with`), so "Sit tight", "Rest
+# assured" and "Stay with the road" ask nobody to sit down. `asks_less`: these ask it only with a length or somebody named in it ("Stay back!" does not)
+asks: [take a break, take a breather, take a rest, have a rest, sitting, sitting down, resting, sit, sit down, sit back down, sit yourself down, come and sit, come sit, come and sit down, come and rest, rest, rest yourself, take a seat, have a seat, pull up a chair, pull up a stool, take the stool, take the chair, take a stool,
+       settle down, settle in, join me, join us, keep me company, keep us company]
+asks_less: [stay, stop, wait, stay put, staying, stopping, waiting]
+asks_length: "(?:for )?(?:a|an|the|another|half an?|one|two|three|four|five|six|ten|fifteen|twenty|thirty|\\d+|a few|a couple of) (?:little |short |good |half )?(?:while|bit|minutes?|moments?|hours?|spell|night|evening|week|days?|breather|break)"      # and how long, in it or as a sentence of its own after it
+asks_with: ["(?:quietly|in silence|in (?:the )?quiet|without (?:talking|speaking|a word)|down|back|here|there|awhile|too|first|now|then|please|yourself|with (?:me|us|you)|(?:by|beside|next to|near) (?:me|us|you)|(?:by|beside|near|on|in|under|at|against) (?:the|this|that|my|our|a|an) \\w+)", "(?:your|those|that) (?:\\w+ )?(?:legs?|feet|foot|bones|arms?|back|head)",
+            "(?:until|till) (?:it's |it is )?(?:\\w+ )?\\w+", "if you (?:like|want|want to|can|need to|must|please|have the time)"]
+asks_after: [good, well, now, come on, come, here, then, so, and, please, just, right, there, "let's", we should, we could, we can, you should, you could, you can, "you'd better",
+             "why don't you", "why don't we", do you want to, want to, would you like to, care to, will you, can we, could we, may we, shall we, can i, could i, may i,
+             would you, do you mind, would you mind, do you mind if we, would you mind if we, mind if we, do you mind if i, mind if i, is it all right if we, is it all right if i]
+
+# and what takes it up, said back: one of `accepts`, and then nothing but `small` words and the thing itself, a rest or a length named (`names`):
+# (f1101) with anything else in it, or one of `refuses`, it does not
+accepts: ["yes", yeah, yep, aye, sure, okay, ok, alright, all right, of course, gladly, fine, certainly, i will, sounds good, good idea, why not,
+          "don't mind if i do", go ahead, happy to, "i'd like that", i could use]
+small: [for, all, this, really, course, sounds, lovely, we, can, will, do, let, us, here, then, "that", please, i, it, a, an, the, me, too, very, well, good, just, so, think, guess, now, if, insist, say]
+courtesies: [thank you, thanks, as long as you like, as long as you want, as long as you need, if you like, if you want, "you're right", you are right]     # (f1116) the only "you" in a yes: "Okay, you rest" is none
+names: [rest, sit, seat, use, legs, feet, stool, chair, fire, breather, break, while, bit, minute, minutes, moment, hour, hours, breath]
+minds: ["not at all", "no, not at all", "i don't mind", "of course not", "no, go ahead", "no problem", "go ahead", "no, of course not", "no, i don't", "no, i don't mind", "don't mind", "no, that's fine", "no, it's fine"]     # asked if they mind, a yes
+lets: [you can, you may, please do, do, sit down, sit, have a seat, take a seat, be my guest, help yourself, by all means, join me, come on, come here, there's room, i'd like that]     # (f1126) asked if they mind, or if one may
+refuses: ["no", not, "can't", "won't", never, later, rather, but, instead, unless, before, "don't want", "don't need", "don't have"]
+invites: ["(?:can|could|may|might|shall|should) (?:we|i)", "(?:mind|all right|alright|ok|okay) if (?:we|i)", "(?:will|would|can|could) you (?:\\w+ )?(?:sit|stay|rest|wait) .*with me", "(?:sit|stay|rest) with me"]     # (f1154) how a line of the character's own asks somebody to stay with them, and not to sit down by themselves
+turns_down: ["(?:no|nope|nah)(?: (?:thanks|thank you|we|i|you|not|don't|place|time|room)\\b.*)?$", "not (?:here|now|yet|today|a chance)", "(?:we |i |you )?can't", "(?:i )?won't", "(?:we'd |i'd |you'd )?(?:better|best) not", "(?:i'd )?rather not", "don't"]     # (f1154) how somebody opens who will not
+turns_up: ["why not", "mind if (?:i|we) do", "say (?:that )?i mind", "(?:won't|can't) hurt", "(?:^|(?<=[.!,] ))sit(?: down| then|, then)?(?:[.!,]|$)"]     # (f1154) with one of these in it, it is a yes, however it opens
+turns_off: ["i don't think so", "i'm afraid not", "maybe later", "later maybe", "another time", "i do mind", "i'd rather not", "off with you", "move along", "(?:should|must|better) (?:keep|get) (?:moving|going)", "(?<!don't )(?:have|got|need) to go"]     # ...or says anywhere in it
+
+# (f1095) what a character says who wants no talk just now. (f1108) A clause of the line is one of these and nothing more than what goes before it
+# (`hush_after`) and with it (`hush_with`, or their name), so "Let me be clear" and "Don't leave me alone" ask nobody for quiet
+hushes: ["(?:stay|wait|stop|keep|remain) (?:(?:on |to )?(?:this|that|your|the other) side(?: of (?:the|this|that) \\w+)?|over there|out of (?:sight|earshot|hearing))(?: where .*)?", "(?:(?:there's|there is) )?(?:something|a thing|a bit|some \\w+) i (?:want|need|have|'ve got|would like) to \\w+ (?:on my own|by myself|alone|in private)(?: where .*)?",      # (f1181)
+         "give (?:me|us) (?:\\w+ ){1,3}(?:minutes?|hours?|moments?|while|bit) (?:alone|in peace|to myself|to ourselves|of (?:quiet|peace|silence))", "(?:leave|let) me (?:alone|be|in peace)", "go away", "(?:stop|quit) following (?:me|us)(?: around)?", "(?:don't|do not) (?:follow|come with|come after) (?:me|us)", "give me (?:some|a little|a bit of) (?:space|peace|quiet|room|time)(?: alone| to myself)?", "not another word", "no (?:more )?(?:talking|talk)",
+         "i (?:want|need|would like|would love|just want|just need|only want) (?:to be (?:left )?(?:alone|by myself|on my own)|(?:some|a little|a bit of) (?:quiet|peace|silence|space|time alone|time to myself)|(?:quiet|peace|silence)|a (?:minute|moment|while) (?:alone|to myself|by myself|on my own|of quiet))",
+         "i'd like (?:to be (?:(?:left )?alone|by myself|on my own)|some (?:quiet|peace|silence|time alone|time to myself))", "i (?:don't|do not|really don't) (?:want|feel like|want any|feel like any|need) (?:to |a |any )?(?:talk|talking|company|speak|speaking|chat|chatting|conversation)(?: about it| about this| about that)?",
+         "i'm not in the mood (?:to|for) (?:a |any )?(?:talk|talking|chat|chatting|speak|company|conversation)", "(?:i'd|i would) rather (?:not talk|not speak|be alone|be left alone|sit in silence|sit quietly|be quiet)(?: about it)?",
+         "(?:don't|do not|stop) (?:talk|talking|speak|speaking|say anything|chattering)(?: to me)?", "not (?:talk|speak)"]
+# (f1116) and these when the line says nothing more: "Keep quiet, there's something in the trees" is about the trees
+hushes_alone: ["(?:be|stay|keep) (?:quiet|silent)", "shut up", "hush", "quiet", "silence", "(?:just )?(?:sit|stay|rest|wait) (?:here )?(?:(?:for )?(?:a|one|another) (?:\\w+ )?(?:bit|while|minute|moment|spell) )?(?:quietly|in silence|in (?:the )?quiet|without (?:talking|speaking|a word))"]
+apart: [side, over there, out of sight, out of earshot, out of hearing, in private, alone, away, following, follow, come with, come after, let me be, leave me in peace, space, room, by myself, on my own, to myself, company]      # (f1126) with one of these they want to be by themselves, and nobody they sat with is with them
+apart_as: "Stop following me."          # (f1168) ...and however it was said, somebody written in data finds what they have to say to that as if it were this
+# (f1127) with one of these beside a word of `hushes_alone`, it is something out there that is not to hear: that asks for no peace, and takes none back
+warned: [hear, hears, heard, hearing, listen, listening, something, someone, somebody, anything, anyone, anybody, they, "they're", "they'll", "they've", them, he, "he's", "he'll", him, she, "she's", "she'll", "it's", "it'll", there, "there's",
+         coming, close, near, nearby, see, saw, seen, smell, follow, stay close, get down, asleep, sleeping, wake, ahead, "i'll look", until]
+calls_back: ["(?:call|calls|shout|shouts|yell|yells|holler|whistle|wave|beckon) (?:(?:out|over|across|back|down|up) )*(?:(?:to|for|at) (?:her|him|them)|(?:her|him|them)(?= (?:back|over)|[ .!]*$))", "you(?:'re|'ll|'ve|'d|r|rs)?", us, hello, hey, hi, back, done, finished, ready, "over here", help, "let's", come, sorry, thanks, please]     # (f1164) asked to keep away, they stay away while the character walks on, unless the line asks something, or has one of these in it, or their name
+calls_other: "(?:i (?:say|tell|ask),? )?(?:to )?(?P<name>[a-z]+),? (?:(?:will|would|do|can|could|did|are) you|you|we|i)\\b.*"      # (f1181) said by a name that is not theirs, to somebody else ("kit will you marry me"), unless the name is one of these
+calls_plain: [and, but, or, so, well, now, then, okay, ok, alright, right, look, hey, hi, hello, please, sorry, thanks, "yes", "no", yeah, how, what, where, when, why, who, which, if, as, that, think, thought, guess, hope, wish, maybe, perhaps, because, since, did, do, does, are, is, can, could, will, would, should, only, just, oh, ah, god, i, we, you, honestly, actually, really, sometimes, today, tomorrow, tonight, once, first, last, always, never, still, wait, listen, see, know, knew, reckon, suppose]
+calls_along: ["let'?s (?:go|head|get|move|walk|be off)", "come (?:on|along|with)", "(?:go|head|walk|get|leave|move|back|on|travel) (?:\\w+ ){0,3}together(?! with)", "(?:shall|should) we"]     # (f1164) ...and with one of these they come along again, though the line is only read as a walk
+hushes_kept: 12                         # so many people at most, the last asked
+hush_after: [can you, could you, will you, would you, please, just, "let's", can we, could we, may we, i said, i say, i tell, i ask, to, i tell her, i tell him, i tell them, i ask her to, i ask him to, i ask them to, now, then, so, okay, ok, well, look, sorry, hey]
+hush_with: ["for the rest of (?:the|this) \\w+", "for (?:\\w+ ){1,3}(?:minutes?|hours?|moments?|while|bit|days?|night|evening|morning|afternoon)", "(?:until|till) (?:the )?\\w+(?: \\w+)?", "for (?:a|the) (?:\\w+ )?(?:\\w+)", "a (?:bit|while|minute|moment|little|second)", "for now", "right now", "just now", now, please, tonight, today, awhile, okay, "will you", "would you", "can you", "again", "then", "about it"]

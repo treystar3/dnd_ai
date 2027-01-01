@@ -120,8 +120,6 @@ def _key(step) -> tuple:
     without it, the audit's own corrected reading ("attempts to grow wings and fly away") compared equal to the joke it replaced and
     was thrown away, and two improvised acts in one line were merged into one."""
     d = step.model_dump(exclude={"summary", "mark", "checks", "looks_for"})
-    if getattr(step, "_speech_start", None) is not None:
-        d["utterance_start"] = step._speech_start  # (c125) Two identical lines may belong to different occurrences.
     if step.kind == "other":
         d["summary"] = " ".join(re.sub(r"[^a-z0-9' ]+", " ", (step.summary or "").lower()).split())
     return tuple(sorted((k, str(v)) for k, v in d.items()))
@@ -331,16 +329,7 @@ def describe(plan: list, sit: Situation, whole: bool | None = None) -> str:
             bits, who = [option], ""
         if mode := getattr(s, "approach", ""):
             from engine.actions import QUARRY_ACTIONS, QUARRY_STOPS
-            if mode == "attentive_watch":
-                choice = s.choice
-                bits.append("watch from the same position")
-                if choice.duration_source:
-                    bits.append(f"for the stated interval '{choice.duration_source}'")
-                if choice.until_rest:
-                    bits.append("until the quarry rests")
-                if choice.concealment_source:
-                    bits.append(f"using concealment '{choice.concealment_source}'")
-            elif mode == "await_rest":
+            if mode == "await_rest":
                 bits.append("stay hidden watching until " + QUARRY_STOPS["when_the_group_rests"])
             else:
                 bits.extend(description.split(";")[0] for _, operation, description in QUARRY_ACTIONS.values() if operation == mode)
@@ -360,8 +349,6 @@ def describe(plan: list, sit: Situation, whole: bool | None = None) -> str:
             reference = f"same summary as step {first}"
             # (c159) A repair can copy the entire input into every step; one full copy suffices for an exact rereading.
             bits.append(f"({reference if whole and first != i and len(reference) < len(summary) else summary})")
-        if getattr(s, "_viewer", "") and getattr(s, "questions", None):
-            bits.extend(f'answer "{q.source}"' for q in s.questions)
         parts.append(f"{i}. " + " ".join(bits))
     return "\n".join(parts)
 
@@ -377,6 +364,21 @@ def fell_to_look(first: list, shown: list, final: list, read: list | None = None
     if read is not None and not any(kind(s) == "look" for s in read):
         return False
     return len(final) == 1 and kind(final[0]) == "look" and not any(kind(s) == "look" for s in [*first, *shown])
+
+
+def own_words(text: str, first: list, second: list) -> None:
+    """(f1153) A second reading changes what is done, and never the words said: where both have the line say one thing, to the same person, and the first
+    had it as it was typed, that is what they hear ("i sat by the bed telling her what the eggs cost", and not "I tell her stories")."""
+    plain = lambda s: " ".join(re.findall(r"[\w']+", (s or "").lower().replace("’", "'")))
+    one = lambda plan: [s for s in plan if s.kind == "talk"]
+    was, now, line = one(first), one(second), plain(text)
+    if len(was) != 1 or len(now) != 1 or was[0].target != now[0].target or len(second) > len(first):
+        return
+    typed = lambda s: bool(plain(s.speech)) and plain(s.speech) in line
+    if plain(was[0].speech) != line and len(plain(was[0].speech).split()) < len(plain(now[0].speech).split()) and plain(was[0].speech):
+        return                                             # the second heard more of the line than the first did
+    if typed(was[0]) and not typed(now[0]) or not plain(was[0].speech) and len(first) == len(second) == 1 and not typed(now[0]):
+        now[0].speech = was[0].speech
 
 
 def audit(text: str, plan: list, sit: Situation, ask: AuditAsk) -> Result:

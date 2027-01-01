@@ -38,8 +38,9 @@ from engine import actor, crashlog
 COUNTS: dict[str, int] = {}          # handled_by -> lines this session
 _writes = 0
 _lock = threading.Lock()
+_beside_lock = threading.Lock()                # (f1220) the files beside it
 SHOWN_KINDS = {"narrate": "narration", "say": "speech", "npc_says": "speech", "dialogue": "speech", "note": "note", "wait": "wait",
-               "ledger": "ledger", "combat_numbers": "numbers", "inventory_observation": "inventory"}
+               "ledger": "ledger", "combat_numbers": "numbers"}
 FIRST_RESULT, FIRST_RESULT_BY = "first_result", "first_result_by"   # (f821) a harness row's fields: seconds to the first result, what it was
 PANE_DRAWN, PANE_HANDED = "pane_drawn", "pane_handed"                # (f821) the fight pane's state as the channel answered: drawn, or only handed
 RESULTS = ("note", "ledger", "combat_numbers", "combat_panel", "legendary_reveal", "combat_state")   # (f821) what can show a result
@@ -80,6 +81,23 @@ def repair_noted(note: dict) -> None:
     rows = [r for r in (playing or {}).get("rows", []) if isinstance(r.get("repairs"), list)]
     if rows:
         rows[-1]["repairs"] = [*rows[-1]["repairs"], note]
+
+
+def beside(name: str) -> Path:
+    """(f1219) A file of its own beside the turn log, for what is learned of an input after its own row was written."""
+    return path().with_name(name)
+
+
+def add_beside(to: Path, entry: dict) -> None:
+    """(f1220) A row in such a file, from a thread beside the turn: under a lock of its own, so that its trimming holds up no turn."""
+    try:
+        to.parent.mkdir(parents=True, exist_ok=True)
+        with _beside_lock:
+            with to.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(entry, ensure_ascii=False, default=str) + "\n")
+            _trim(to)
+    except OSError:
+        pass
 
 
 def _write(entry: dict) -> None:
@@ -143,8 +161,6 @@ def end(rolled_back: bool = False, command: dict | None = None, failure: str = "
         rows[-1]["rewrites"] = t["rewrites"]
     if t.get("voiced"):
         rows[-1]["voiced"] = t["voiced"]                       # (f1033) how each townsperson's passage ended
-    if t.get("observations"):
-        rows[-1]["observations"] = t["observations"]
     if stood:
         rows[-1]["stood"] = stood                              # (f463) all, part or none of what the line asked was done (f644: by its operations)
     if stand_in:
@@ -263,11 +279,6 @@ def tap() -> None:
         if getattr(fn, "_turnlog", False):
             continue
         def wrapped(*a, _fn=fn, _name=name, _kind=kind, **k):
-            if _name == "inventory_observation":
-                visible = _fn(*a, **k)                         # (c190) A disconnected display still owes this private receipt.
-                if visible:
-                    shown(_kind, visible)
-                return visible
             if _kind in PROSE:
                 _prose_called()                                # (f821) empty words too, as the harness's first word counts them
             shown(_kind, _shown_text(_name, a, k))
@@ -297,8 +308,6 @@ def _shown_text(name: str, a: tuple, k: dict) -> str:
         return "\n".join(x for x in (before, f'{speaker}: "{speech}"', after) if x and x.strip())
     if name == "combat_numbers":
         return "\n".join(str(l) for l in (a[0] if a else k.get("lines", [])))
-    if name == "inventory_observation":
-        return a[1] if len(a) > 1 else k["terminal"]
     return str(a[0] if a else next(iter(k.values()), ""))
 
 

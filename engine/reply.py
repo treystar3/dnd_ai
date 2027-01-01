@@ -316,7 +316,7 @@ def _oversteps_problems(O) -> list[str]:
 
 TELLS = {"name": (), "yours": (), "gift": ("name", "description"), "work": ("task", "minutes", "pay"), "hunt": ("what", "count"), "gather": ("what", "count"),
          "deliver": ("item", "to")}                                          # each telling, and the figures its words must have a place for
-PARTS = ("only_speak", "floor", "fights", "waits")                           # what someone by a fight does in it (scenes/combat_scene.py part_of)
+PARTS = ("only_speak", "floor", "fights", "waits", "waits_all", "waits_other", "near")                           # what someone by a fight does in it (scenes/combat_scene.py part_of)
 STANDING = {"round": ("round",), "them": ("condition",), "beside": ("list",), "against": ("list",), "out": ("list",), "yielded": ("name",),
             "fled": ("name",), "unnamed": (), **dict.fromkeys(PARTS, ())}    # (f863) what they are told, and each line's places
 OWED = {"carried": ("item",), "open": ("title",), "ready": ("title",), "delivered": ("name", "item")}   # (f910) what a speaker is told is owed
@@ -326,7 +326,7 @@ NOT_DONE_TO = ("anyone", "settles", "heals")                                    
 
 def problems(rules: dict | None = None) -> list[str]:
     """Start-up check of data/rules/reply.yaml."""
-    from engine import voice_rules, voices
+    from engine import deed_history, voice_rules, voices
     D = R if rules is None else rules
     bad = []
     if not isinstance(D.get("decide_then_speak"), bool):
@@ -396,6 +396,7 @@ def problems(rules: dict | None = None) -> list[str]:
         return f"reply.yaml {where}: never a line of what they must say ({DECIDED}...)" if DECIDED in v else ""
 
     SB = D.get("standing_by") if isinstance(D.get("standing_by"), dict) else {}
+    bad += deed_history.problems(D.get("done_here"))                                             # (f1162)
     bad += [f"reply.yaml standing_by.{k}: no such line (one of {', '.join(STANDING)})" for k in SB if k not in STANDING]
     bad += [p for k, fields in STANDING.items() if (p := told_words(f"standing_by.{k}", SB.get(k), fields))]   # (f863) by a fight
     OW = D.get("owed") if isinstance(D.get("owed"), dict) else {}            # (f910) what is owed between them, and not done

@@ -217,7 +217,11 @@ g.close()
 g, w, first = hunt("troll847", "harvest")
 check("(the troll's fight, her in it)", w.combat.fight.mentor_troll and any(x.id == mentor.ID for x in w.combat.fight.allies()))
 check("the troll's pane says it from its first showing", first.get("no_flight") == CANT_RUN, sorted(first))
-refused(w, "I run", CANT_RUN, kind="flee", target="e1")
+CHOICE[0], rnd = {"kind": "flee", "target": "e1"}, w.combat.fight.round
+w.combat.turn("I run", who=w.acting)
+check("(f1182) told to get clear of it, to run is that: a round goes by, and they are not told that they can't", w.combat is None or w.combat.fight.round > rnd)
+g.close()
+g, w, first = hunt("troll847b", "harvest")
 refused(w, "Back off, you brute", NO_WORDS, kind="talk", target="", approach="persuade")
 g.close()
 

@@ -10,7 +10,7 @@ and the scene's own voice and checks, then on Maren's table as it ships. By the 
 6. a second character's letter holds something of the first's: nothing in it is;
 7. a table that cannot be right is played with: the start-up check names a slot nothing fills, a `when` with an unknown word, an empty
    line, a dash, and the rest of its kind, in a person's table and in the sample letters;
-8. Maren's: three to six lines whatever happened, in her own voice, and hers alone.
+8. Maren's: three to five lines whatever happened, in her own voice, and hers alone.
 Run: python tools/sim/letter_1058_test.py"""
 import copy
 import itertools
@@ -314,16 +314,16 @@ for what, change, *words in (("a second asking that does not name what was left 
 T, HER = mentor.M["letter"], next(b for b, _ in _written() if b["id"] == mentor.M["npc"]["id"])
 maren = writer(HER, first="Rook")
 counts, wrong = set(), []
-for gave, downs, said, answered in itertools.product((True, False), (0, 2), ([], ["fire"]), ({}, {"brother": 3}, {"brother": 2, "buy": 0}, {"brother": 3, "buy": 3})):
+for gave, downs, said, answered in itertools.product((True, False), (0, 2), ([], ["ansa_died"]), ({}, {"brother": 3}, {"brother": 2, "buy": 0}, {"brother": 3, "buy": 3})):
     it = letters.written(T, {"gave_draught": gave, "downs": downs, "answered": answered}, said, {"times": "twice", "buy": "boots that don't leak"})
     counts.add(len(it.says))
     text = "\n\n".join(told(it))
     wrong += letters.left_out(it.says, text)
     said_so = [("got the draught into me" in text) == gave, ("You went down twice" in text) == (not gave and downs > 0), ("you did not need me" in text) == (not gave and not downs),
-               ("Ansa" in text) == (not said), ("My brother wants" in text) == (answered.get("brother") == 3), ("boots that don't leak" in text) == ("buy" in answered)]
+               "Ansa" not in text, ("My brother wants" in text) == (answered.get("brother") == 3), ("boots that don't leak" in text) == ("buy" in answered)]
     wrong += [] if all(said_so) and "No cart" in text and "for drinking" in text else [(gave, downs, said, answered, text)]
-check("8. whatever happened, hers says three to six things, each true of it, and each to be known by a word of its own", counts == {3, 4, 5, 6} and wrong == [], (counts, wrong[:2]))
-letter = letters.written(T, {"gave_draught": True, "downs": 1, "answered": {"brother": 4}}, ["fire"], {"times": "once"})
+check("8. whatever happened, hers says three to five things, each true of it, and each to be known by a word of its own", counts == {3, 4, 5} and wrong == [], (counts, wrong[:2]))
+letter = letters.written(T, {"gave_draught": True, "downs": 1, "answered": {"brother": 4}}, [], {"times": "once"})
 HERS = ("Rook,\n\nNo cart was ever going to bring Dov and Linnet. I've gone up the road to look for them.\n\nI had both hands full of troll, and you got the draught into me. "
         "I've thought about that.\n\nI told my brother. He didn't believe it.\n\nThe draught's yours. It's for drinking.\n\nMaren")
 r = sent(maren, letter, HERS)

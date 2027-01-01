@@ -1,5 +1,7 @@
 # 50. The narrator answers the player
 
+*The trial described here (c125, c126) stayed off by default. It was taken out with f1151 (Stage 0).*
+
 **Codex experiment approved after independent review.** Codex owns c125 on `codex/meravia`, covering observation questions, elapsed time, display and recovery. This serves pillars 1, 2 and 5. The first playable change should let a player inspect something, ask a particular question about it, and use the answer to decide their next move. Enabling the experiment for ordinary play has its own gates. [Project goals](../../GOALS.md) · [Playable hour](42_the_playable_hour.md)
 
 ## What I would change

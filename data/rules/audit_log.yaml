@@ -63,6 +63,7 @@ tasks:
   moment:                "what is going on as the player walks into a place"
   named_spell:           "naming a spell codex"
   npc_parting:           "a person's words as the player leaves them"
+  npc_choose:            "which of several drafts of a reply is the one said: the one that takes what was said as it was meant, and says nothing false"
   npc_voice:             "what a person of the world says and does, written as a passage: a decided reply, or something said unasked"
   npc_letter:            "a letter that a person of the world leaves for a character, written from what is true"
   npc_remark:            "someone in a camp saying something the player overhears"

@@ -71,10 +71,27 @@ def ensure_roster(store, world, place_id: str) -> list[str]:
     return roster
 
 
+# What a word of several ends in, and of one, the first that fits. (f1128) "branches", "foxes"
+_MANY = (("ves", "f"), ("ies", "y"), ("ches", "ch"), ("shes", "sh"), ("sses", "ss"), ("xes", "x"), ("ss", "ss"), ("s", ""))
+
+
+def singular(w: str) -> str:
+    for many, one in _MANY:
+        if w.endswith(many):
+            return w[:-len(many)] + one
+    return w
+
+
 def forms(word: str) -> set[str]:
     """A word as written and as one of its kind: 'wolves' and 'wolf', 'harpies' and 'harpy', 'zombies' and 'zombie'."""
     from engine import inventory as inv
     return {word, inv._stem(word), *([word[:-3] + "y"] if word.endswith("ies") else [])}
+
+
+def named_in(world, roster: list[str], words: str) -> list[str]:
+    """(f1114) Roster creatures with one of these words in their name, whole: what left a sign is this creature, never a longer word it ends."""
+    sought = {singular(w) for w in words.lower().split() if len(w) > 2}
+    return [r for r in roster if sought.intersection(re.findall(r"[a-z]+", world.bestiary[r].name.lower()))]
 
 
 def matching(world, roster: list[str], seek: str) -> list[str]:
@@ -92,6 +109,33 @@ _QUARRY = re.compile(r"\b(?:quarry|prey|creatures?|enemies|foes?|footprints?|hoo
 _HUNT = re.compile(r"(?:i |we )?(?:(?:go |start )?hunting|hunt)[.!? ]*$", re.I)
 _PRINTS = re.compile(r"(?:^|\b(?:follow|following|read|find|for)\s+)(?:(?:the|any|their|its|these|those|fresh|recent|old|muddy)\s+)*"
                      r"(?:tracks?|prints?|signs|trail)\b(?:\s+(?:in|on|across|through|here|nearby)\b.*)?[.!? ]*$", re.I)
+
+
+_SIGNS = re.compile(rf"(?P<kind>(?:[\w'-]+ ){{0,4}})(?:{'|'.join(map(re.escape, CREATURE_RULES['signs']))})s?(?: (?:of|from|left by) (?P<whose>.+)| (?:(?:caught|snagged|stuck|left|pressed|dropped) )?(?:on|in|along|by|near|around|under|across|among|over|between|against|where) (?P<where>.+)| (?:as|here|around|nearby|left|that|which)\b(?P<how>.*))?", re.I)
+_ANY_OF = re.compile(r"(?:it|them|those|(?:the|an?|any) (?:pack|quarry|beasts?|animals?|creatures?))", re.I)
+
+
+def signs_of(world, thing: str, quarry: str) -> bool:
+    """(f1114) Whether what a look is for, as the reader names it, is what this creature leaves behind it: "fur", "a print as wide as my palm", "signs of
+    them", "wolf tracks". Not somebody's own ("her hair"), nor (f1118) what is called anything else's ("wagon tracks"), nor (f1121) what is looked for on anything but the
+    ground of the place ("blood on my sleeve"), or is of another foot than this creature's."""
+    said = _SIGNS.fullmatch(re.sub(r"\b(hoof|paw)(?=prints?\b)", r"\1 ", " ".join(thing.lower().split()).strip(" .?!")))
+    if not said or re.search(r"\b(?:not|mine|yours|ours|his|hers)\b|n't\b", said["how"] or ""):
+        return False
+    if said["where"] and (re.search(r"\w's\b|\b(?:my|your|our|his|her)\b", said["where"]) or not {singular(w) for w in re.findall(r"[a-z]+", said["where"])} & {*CREATURE_RULES["signs_on"]}):
+        return False
+    of = [w for w in (said["kind"].lower().split() if not said["whose"] or _ANY_OF.fullmatch(said["whose"]) else said["whose"].lower().split()) if w not in CREATURE_RULES["signs_said"] and singular(w) not in CREATURE_RULES["signs"]]
+    feet = CREATURE_RULES["signs_feet"]
+    if any(w in feet and not named_in(world, [quarry], " ".join(feet[w])) for w in of):
+        return False
+    of = [w for w in of if w not in feet]
+    return not of or quarry in named_in(world, [quarry], " ".join(re.sub(r"'s?$", "", w) for w in of))
+
+
+def hunted_here(world, player) -> str:
+    """The creature of a hunt or bounty that this character holds for the place they stand in, while some are still to be found; "" for none."""
+    return next((q["creature"] for q in player.quests if q.get("kind") in ("hunt", "bounty") and q.get("place") == player.location
+                 and q.get("progress", 0) < q.get("count", 1) and q.get("creature") in world.bestiary), "")
 
 
 def search_subject(seek: str, text: str) -> str:

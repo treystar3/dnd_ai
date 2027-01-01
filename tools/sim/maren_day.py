@@ -169,7 +169,7 @@ def row(i, **when):
 
 
 def lines_of(r, **slots):
-    texts = [t["line"] for t in r.get("tells") or ()] + ([r["asks"]["line"]] if r.get("asks") else [])
+    texts = [t["line"] for t in r.get("tells") or () if "line" in t] + ([r["asks"]["line"]] if r.get("asks") else [])
     return " ".join(unasked.fill(t, slots) for t in texts)
 
 
@@ -237,7 +237,7 @@ def end_troll(ws, give=False):
         got.append(fought(ws, "I give Maren the healing draught.", kind="item", item="healing draught", buff_for=HER))
     got.append(fought(ws, "I set my guard.", kind="defend"))
     if ws.combat is not None:
-        put(ws, lambda f: setattr(f, "mentor_word", True))     # what they say to her that means they are clear (f1057, the reply's own field)
+        put(ws, lambda f: setattr(f, "mentor_clear", [p.id for p in f.player_fighters()]))     # what they say to her that means they are clear (f1057, the reply's own field)
     for _ in range(5):
         if ws.combat is None:
             break

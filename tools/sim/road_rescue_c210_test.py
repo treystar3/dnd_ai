@@ -18,8 +18,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, ".")
 os.environ["MERAVIA_NO_SERVER"] = "1"
-SWITCHES = """PACK_OBSERVATION PERCEPTION_SUBJECT_AUTHORITY IMPROVISED_EFFECT_CHOICES
-OWNED_ACT_AUTHORITY OWNED_ACT_SEMANTIC""".split()
+SWITCHES = []                       # the trial switches a prepared case holds off: none is left (f1174), a new one is named here
 for switch in SWITCHES:
     os.environ["DND_" + switch] = "0"
 import config
@@ -326,8 +325,7 @@ def run_case(arm, scenario):
 def verify_profile():
     assert config.AUDIT_ENABLED
     assert not any(getattr(config, switch) for switch in SWITCHES)
-    off = {"objects": ["marker_relations"], "routines": ["arrival_visits.enabled"],
-           "reply": ["decide_then_speak"], "memory": ["recall.attributed"],
+    off = {"reply": ["decide_then_speak"], "memory": ["recall.attributed"],
            "combat": ["move_names_zone"]}
     for name, settings in off.items():
         rules = yamlio.safe_load(Path(f"data/rules/{name}.yaml").read_text(encoding="utf-8"))

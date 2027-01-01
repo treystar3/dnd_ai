@@ -10,7 +10,7 @@ import functools
 import re
 from typing import ClassVar, Literal
 
-from pydantic import ConfigDict, BaseModel, Field, ValidationInfo, field_validator, model_validator, PrivateAttr
+from pydantic import ConfigDict, BaseModel, Field, ValidationInfo, model_validator, PrivateAttr
 from pydantic.json_schema import SkipJsonSchema
 
 from core.models import (
@@ -494,6 +494,7 @@ class ActionIntent(BaseModel):
     _deed_key: tuple[int, int] | None = PrivateAttr(default=None)  # (c175) Preserve identity across preparation and retries.
     _named: str | None = PrivateAttr(default=None)      # (f824) the target as read, before the game filled any in: the law's victim
     _read_item: str | None = PrivateAttr(default=None)  # (f878) the item as read, before a repair rewrote it: a sale's simple test
+    _beside: str = PrivateAttr(default="")              # (f1103) the person a wait is spent beside, by id: a wait for somebody is not one with them
     _read_at: str | None = PrivateAttr(default="")      # (c103) a later talk's starting place, None once bound at its destination
 
     _blank = blank_placeholders("destination", "target", "seek", "looks_for", "ware", "ability", "item", "mark")
@@ -670,8 +671,6 @@ class ActionPlan(BaseModel):
         seen, kept = set(), []
         for a in self.actions:                      # (f386) One address to the party counts once.
             key = " ".join(re.sub(r"[^a-z0-9 ]+", " ", (a.speech or "").lower()).split()) if a.kind == "talk" else ""
-            if getattr(a, "utterance", None):
-                key = ""  # (c125) Distinct sourced utterances are validated against their own occurrence.
             target = a.target or ""
             if target.startswith(("hire:", "companion:")) or target == "maren":
                 source = " ".join(re.sub(r"[^a-z0-9 ]+", " ", player_line.lower()).split())
@@ -1944,14 +1943,6 @@ class ActChange(BaseModel):
     label: str = ""
 
 
-class PlaceEffect(BaseModel):
-    effect: Literal["block", "climb", "rig", "signal"]
-    target: str
-    subject: str
-    source: str
-    eligibility: Literal["unconditional", "conditional", "incidental", "negated", "unconfirmed"]
-
-
 class ActRuling(BaseModel):
     """(f594) The dungeon master's ruling on one act, and the changes it makes if it works, in one answer (docs/design/02 section 3;
     engine/act.py). sense, why, needs, requires, stakes, answer and instead as a Ruling. uses: the TARGETS the act relies on ("o1",
@@ -1967,16 +1958,7 @@ class ActRuling(BaseModel):
     requires: list[str] = []
     stakes: ActStakes = ActStakes()
     changes: list[ActChange] = []
-    place_effect: PlaceEffect | None = Field(default=None, exclude_if=lambda value: value is None)
     fail: str = ""
-
-    @field_validator("place_effect", mode="before")
-    @classmethod
-    def optional_effect(cls, value):
-        try:
-            return PlaceEffect.model_validate(value) if value is not None else None
-        except ValueError:
-            return None
 
     @model_validator(mode="after")
     def check(self, info: ValidationInfo):
@@ -2354,6 +2336,11 @@ class Extracted(BaseModel):
 
 
 _RELIEF_QUOTE_CHARS = int(((__import__("engine.roads", fromlist=["R"]).R.get("relief_check") or {}).get("quote_chars")) or 300)
+
+
+class DraftChoice(BaseModel):
+    """(f1167) Which of several drafts of one reply is the one to say, by its letter."""
+    best: Literal["A", "B", "C", "D"]
 
 
 class ReliefCheck(BaseModel):

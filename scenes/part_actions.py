@@ -9,46 +9,10 @@ from __future__ import annotations
 
 import random
 import re
-from typing import NamedTuple
 
 from engine import features, ledger, purse
 from ui import console
 from engine.names import cap_first                      # (f422) a capital first letter, the rest as written
-
-
-_INSPECTION_VERB = (r"read(?:\s+through)?|inspect|examine|study|peruse|consult|search(?:\s+through)?|"
-                    r"look\s+(?:closely\s+)?(?:at|through|inside|over)|check")
-_INSPECT = re.compile(rf"^(?:i\s+)?(?:carefully\s+|closely\s+)?(?:{_INSPECTION_VERB})\s+(?P<subject>.+)$", re.I)
-
-
-def _inspection_terms(words):
-    from engine import candidates
-    return _record_words(words) - features.STOP - candidates.FUNCTION
-
-
-def _detail_terms(words):
-    from engine.relevance import stem
-    return {stem(w) for w in _inspection_terms(words) if len(w) > 3}
-
-
-class InspectionRequest(NamedTuple):
-    subject: str
-    later: list[str]
-
-
-def _inspection_request(text):
-    from scenes import markup
-    clauses = [s.strip() for manner, phrase in markup.segments(text) if manner != "speech" for s in re.split(r"[.!?;]", phrase) if s.strip()]
-    match = _INSPECT.fullmatch(clauses[0]) if clauses else None
-    return InspectionRequest(match["subject"] if match else "", clauses[1:])
-
-
-def _record_words(s):
-    return set(re.findall(r"[\w']+", s.casefold())) - {"the", "a", "an", "this", "that", "its", "closely", "carefully"}
-
-
-def _title(s):
-    return re.sub(r"^(?:the|a|an)\s+", "", " ".join(s.casefold().split()))
 
 
 class PartActions:

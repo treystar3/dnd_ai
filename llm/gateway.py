@@ -182,6 +182,38 @@ def _tally(task: str, ok: bool, attempts: int) -> None:
         t["attempts"] += attempts
 
 
+class _Shape:
+    """(f1218) A plain schema where the interface wants a model's."""
+
+    def __init__(self, schema: dict):
+        self.schema, self.__name__ = schema, str(schema.get("title") or "Aside")
+
+    def model_json_schema(self) -> dict:
+        return self.schema
+
+
+_ASIDE = {"top_k": 1, "top_p": 1.0, "min_p": 0.0, "typical_p": 1.0, "repeat_penalty": 1.0, "presence_penalty": 0.0, "frequency_penalty": 0.0,
+          "dry_multiplier": 0.0, "xtc_probability": 0.0}         # (f1218) the likeliest answer, with nothing pushed away from it
+
+
+def aside_of(system: str, user: str, schema: dict | None = None) -> tuple:
+    """(f1220) A question aside as the interface takes it: its messages, its shape and its samplers."""
+    from llm import sampling
+    return ([{"role": "system", "content": system}, {"role": "user", "content": user}], _Shape(schema or {"title": "Pick", "type": "object"}),
+            sampling.Sampling(0.0, dict(_ASIDE)))
+
+
+def aside(task: str, system: str, user: str, *, schema: dict | None = None, pick: str = "", max_tokens: int = 8):
+    """(f1218) A question about the game that is no part of it: asked once, on a background lane, and nothing of the turn hangs on the
+    answer. So it is in no budget, tally, log of calls or list of fallbacks, and what goes wrong with it is the asker's to carry.
+    An answer in `schema`'s form, or one of `pick`'s (a grammar) with its odds."""
+    from llm import backend
+    if backend.current_lane() != "background":
+        raise RuntimeError(f"{task}: a question aside is asked beside the turn, never in it")
+    with backend.task(task):
+        return backend.chat(*aside_of(system, user, schema), max_tokens, pick=pick)
+
+
 def generate(
     task: str,
     system: str,
@@ -272,7 +304,6 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
     said = []                                   # (f447) the complaints so far: the same one twice running ends the tries
     phantom_sent = False                        # (f701) a passage sent back once already for a creature not here
     purse_sent = False                          # (f797) ...or for coin the purse does not show moving
-    passage_sent = False                        # (c149) evidence checks on the same draft share one ordinary retry
     stiff_sent = False                          # (f714) speech sent back once already for reading stiff
     counted: set = set()                        # (f719) what this call has added to CHECKED
     transport = False                           # (f449) whether the call itself failed (a timeout, the server), as against every answer refused
@@ -354,7 +385,6 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             messages = messages[:first] + [{"role": "user", "content": f"Your last answer was rejected: {reason} {again}"}]
             continue
 
-        passage_rows = []
         try:
             if pf:                                                              # (f793) a passage in its shape, wrapped into its contract
                 misshapen = _plain.shape_problem(raw, task)
@@ -433,15 +463,8 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
                     if any(hygiene.stiff_speech(text) for who, text in result.spoken() if who not in easy):
                         reason, stiff_sent = hygiene.stiff_reason(), True
                         _count("stiff", counted)
-            checks = (validation_context or {}).get("passage_check")
-            if checks:
-                from llm import passage_checks
-                passage_rows, correction = passage_checks.inspect(result, checks, attempt < retries, passage_sent, reason)
-                if correction:
-                    reason, passage_sent = correction, True
             if not reason:
-                with tagged(passage_checks=passage_rows) if passage_rows else contextlib.nullcontext():
-                    _log(task, attempt, elapsed, messages, raw, None, usage, shape=form, **earlier)
+                _log(task, attempt, elapsed, messages, raw, None, usage, shape=form, **earlier)
                 audit.record(task, attempt, elapsed, messages, raw, None, typed, config.MODEL, **earlier)
                 from engine import guard, hygiene, names
                 if as_written is not unescaped:                          # (f837) the escapes counted on an answer taken, as dashes are
@@ -467,8 +490,7 @@ def _generate(task, system, user, schema, temperature, retries, validation_conte
             from llm.contracts import BRACKETED
             if BRACKETED in reason:
                 _count("bracketed", counted)            # (f848) a contract's own refusal of a paragraph wholly in brackets
-        with tagged(passage_checks=passage_rows) if passage_rows else contextlib.nullcontext():
-            _log(task, attempt, elapsed, messages, raw, reason, usage, shape=form, **earlier)
+        _log(task, attempt, elapsed, messages, raw, reason, usage, shape=form, **earlier)
         audit.record(task, attempt, elapsed, messages, raw, reason, typed, config.MODEL, **earlier)
         _debug(f"rejected {task} (attempt {attempt + 1}): {reason[:200]}")
         if said and said[-1] == reason:         # (f447) told the same thing twice and it answered the same way: a third try is wasted time

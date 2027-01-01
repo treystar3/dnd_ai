@@ -1,7 +1,7 @@
-# WHAT AN ACT OUTSIDE A FIGHT MAKES TRUE BESIDES ITS OWN CHANGES (f321; since f603 engine/world_improv.py land). The act's one ruling
-# (engine/act.py, data/rules/act.yaml) rules on it, rolls it, changes what it changes and costs what a failure costs; when it works, the
-# effect its words read as (by meaning, against the `about` lines below) leaves the place's mark that every speaker and the narrator
-# see, and the effect's `changes`. A failure makes nothing true here. base_odds, min, max and an effect's attr and odds price an act
+# WHAT AN ACT OUTSIDE A FIGHT IS AFTER, BY ITS WORDS, AND WHAT IT IS PRICED AT (f321; engine/world_improv.py). The act's one ruling
+# (engine/act.py, data/rules/act.yaml) rules on it, rolls it, changes what it changes and costs what a failure costs. An effect's mark
+# and `changes`, what a success would leave in the world besides (world_improv.land), are asked for by nothing in the game since c181:
+# what an act leaves behind comes back with doc 72's stage 4b (D29). base_odds, min, max and an effect's attr and odds price an act
 # ruled a cost with no check (engine/ruling.py odds).
 #
 # changes (f332): what a success makes true in the world besides its mark, as small state operations the engine applies and the

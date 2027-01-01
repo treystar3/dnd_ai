@@ -77,12 +77,12 @@ stage 4a needs B1 to B5 built, and so every decision in theirs.
 | **B2 (c268)** a result is declared | 4.3 | Integrated into `main` on 2026-12-08. Its follow-up c272 (4.3) integrated (2026-12-21) in `receipt_facts_c272_test`: gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner ruled on 2026-12-21 that this rule stands | D1, D2 and D3 approved 2026-12-08 |
 | **B3 (c269 with c270/c273)** one mover | 4.4 | Five routes on the uncommitted candidate. Land the three together after the full suite on the exact landing tree and a Claude re-check of the changed lines, then owner approval. | D1 and D4–D8 settled |
 | **B4** binding | 4.5 | Owner approved construction once B3 lands. | D1, D9 and D10 settled |
-| **B5** `drop` and `discard` moved | 4.6 | Owner approved construction once B4 lands. Finish Stage 0 before starting; c272 integrated (2026-12-21): gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner ruled on 2026-12-21 that this rule stands (§4.6). | D1 and D11–D14 settled |
+| **B5** `drop` and `discard` moved | 4.6 | Built as f1176 (2026-12-30). c272 integrated (2026-12-21): gate 1 met and pinned in `test_sayless_fact_named_once`; gate 2 met under the standalone rule (a deal reads the same alone and beside an unrelated shown receipt) and pinned in `test_shop_receipts_agree`, the owner ruled on 2026-12-21 that this rule stands (§4.6). | D1 and D11–D14 settled |
 | **The fences** | 5.1 (each is specified with its build) | Ready with B1, B3 and B5 | None of their own |
 | **B6** a read-only tool that lists lasting facts | 5.2 | Built as f922: `tools/holds_report.py`, test `holds_report_f922_test`. Its scope, its read-only opening and its tests were written out on 2026-12-04, after a review | D1 |
 | **Stage 4a** the first unfamiliar action, the ruling supplied | Section 8 | Earlier scratch rehearsals and the December 9 amendment exercise the engine with supplied rulings. Ordinary pickup and the receipt/identity gates are in §8.7. 4a places no typed action on the new placing path. | D1 for this build. D15, D17–D24, D42–D44 and D46 ruled December 9. D16 remains open by choice. |
 | **Stage 4b** the same for an ordinary player | Section 9 | **Not ready.** The interface and the engine's checks are designed and run. The safeguard of intent is not designed, nothing was measured with a model, and about twelve existing code paths would ignore a bar (8.14) | D25, D27 and the owner’s model window. D26 and D45 have directions. D41 requires the far-side attempt design before 4b reaches players. See §8 for the D46 amendment and the separate roll question. |
-| **Stage 0** the 50 switched-off features come out | 6.3 | After B3 lands and before B5. Each removal's lines are located when it is built. | D36 settled 2026-12-09 |
+| **Stage 0** the 50 switched-off features come out | 6.3 | After B3 lands and before B5. Each removal's lines are located when it is built. Finished with f1175 (2026-12-30). | D36 settled 2026-12-09 |
 | **Stage 1** the safety net | Section 7, one line | **Not designed** | A design |
 | `store` and `retrieve` moved | 5.3 | Their particulars are listed. Each needs a touch list made first | D31 |
 | **Stages 5 to 8** the other kinds, the rest of holds, the one reader, the party's round | Section 7, an outline | **Not designed** | A design each |
@@ -949,7 +949,7 @@ After it, a thing set down at a place at its cap lies there, and a thing made th
 | `make` calls `trim` | `engine/objects.py:123` | Edited: passes `keep=ref` |
 | `drop` calls `trim` | `engine/objects.py:272` | Edited: passes `keep=e.ref` |
 | `station_offcut` calls `make` | `engine/objects.py:139` | A workshop offcut, made once per place; reached from `features.ensure` (`engine/features.py:344`) only when the store's `contract_pilot` was set (gone with f962) |
-| `place_marker` calls `make` and `drop` | `engine/markers.py:196`, `:198` | Placing a marker. Its preparation already refuses with "full" when the place holds `per_place` or more such things (`engine/markers.py:183` to `:186`), so this path should not push a place past its cap `[mine, from reading]` |
+| `place_marker` calls `make` and `drop` | `engine/markers.py:196`, `:198` | Placing a marker. Its preparation already refuses with "full" when the place holds `per_place` or more such things (`engine/markers.py:183` to `:186`), so this path should not push a place past its cap `[mine, from reading]` (gone with f1151) |
 | placing a carried thing calls `drop` | `engine/physical_placement.py:391` | A thing in hand placed on a support (gone with f984) |
 | a ruling's new thing calls `make` | `engine/ruling.py:308` | A thing a ruling names is made at the place, with a `made` row and the line "<name> is here: ..." |
 | `drop_object` calls `drop` | `scenes/inventory_actions.py:445` | Today's set-down from the hand. Deleted in B5; the hand to lying pair calls `drop` instead |
@@ -1274,6 +1274,26 @@ The existing shop, mount and property code calls its purchase-specific helper `p
 **What it is.** `drop` is the first kind moved onto B1 to B4. `discard` is not a moved kind; only its use of the
 functions B5 deletes changes. The owner approved its start once B4 lands, subject to the following prerequisites.
 
+*Built as f1176 (2026-12-30, test `drop_moved_1176_test`).* Main had moved since this was written, and the build keeps what
+it had gained: gear answers a count, told as one (f980), so S17 below now sets two longswords down; a key item is meant only
+by its name (f919, f1064); the page's line names the lot's origin. The binder gained eight rules from 1,551 lines played
+before and after and 572 read by the real model, and §4.5's `bind` below lacks them:
+- words after "as" or "while" name nothing dropped;
+- with a blank item, a deed "without" holds back ("without wanting to drop it") names nothing, and "without a word I drop it" does;
+- a denial in the step's own words that reaches its object, key items included, says "You hold off for now.";
+- the reader's own shorter word finds the thing ("the axe", a battleaxe), so row 19 holds only for a blank reader item;
+- a longer name the step (or, for a step that names nothing but "it", the line) holds in full stands for the reader's shorter one ("the silver longsword", read as "longsword"), also
+  where the shorter one is another held thing's whole name: with a rope and a rope ladder held, the real model read "rope
+  ladder" as "rope" every time, and `by_name_c307_test` had expected a refusal there;
+- "take out the lamp, look at it and leave it on the ground": a drop whose object is "it" is the thing named last before
+  it, steps that say "it" and do not name it passed over;
+- "draw the silver longsword and drop it" never drops another blade: what the reader names is worn, so nothing is chosen (before,
+  the iron longsword in the pack was dropped). Setting down a weapon in use stays refused, as before;
+- a blank item whose verb no list holds ("throw away the torch") takes D9's whole own clause.
+Known and as before: two deeds read as one step, the drop under a verb no list holds ("I keep the rope ladder and throw away the
+coil", read as "rope"), still set the ladder down; and a denial shared by two steps ("I'm not going to
+stand here and drop the torch, then I look around.") is still told as a thing not carried.
+
 *Corrected 2026-12-21 (f930):* "Today" now reads `on_drop` and `on_discard` as they are, and "After" has the scene save
 its own player after the salvage hook with no `holding.save` (the owner's pick 9, approved 2026-12-13), answers a step
 held back by its own words "You hold off for now." while a thing not carried keeps "You aren't carrying that." (pick 5,
@@ -1306,8 +1326,8 @@ confirmed this on 2026-12-21: only the player is saved after the hook.
   draft, f923), pinned in `test_shop_receipts_agree`, which keeps today's standalone purchase and sale pages; a purchase
   and a sale still read differently from each other, as they do today. The other consistent rule, not built, is that the
   shop's till line covers its payment in every input, which would change today's standalone pages: the owner ruled on
-  2026-12-21 that the built rule stands. `test_real_win_names_its_rows` is the combat-win test. Open, to be decided before B5: in
-  `show_conflict`'s encounter branch beside a receipt a creature can be named twice; no production path reaches it before B5.
+  2026-12-21 that the built rule stands. `test_real_win_names_its_rows` is the combat-win test. In `show_conflict`'s encounter
+  branch beside a receipt a creature could be named twice: closed by f1176, which tells the sighting once.
 - At B5's start, inventory every still-reachable ground writer. B5's outgoing drop must preserve a separate,
   addressable ID for each new split pile (D8), including two successive one-unit drops from one stack. Reopen
   and identify both. Record any remaining duplicate-ID producer for 4a's S3 gate. B5 exposes only outgoing
@@ -1601,7 +1621,7 @@ The owner's decisions for these builds are in §11.1. The implementation order i
 | B2 | Approved 2026-12-08. D2 lets a complete receipt stand alone. D3 puts a new protected receipt before pending shared narration. |
 | B3 | Land c270/c273/c269 together, with the full suite on the exact landing tree, then a Claude check of the changed lines and owner approval. |
 | B4 | Approved after B3 lands. The by-name binder uses D9. D10 gives the preceding-transfer handoff to 4a. |
-| B5 | Approved after B4 lands. Finish Stage 0, integrate c272 and meet §4.6's two behavioral receipt conditions before its first callers. D11–D14 are recorded in §11.1. |
+| B5 | Built as f1176. Approved after B4 lands. Finish Stage 0, integrate c272 and meet §4.6's two behavioral receipt conditions before its first callers. D11–D14 are recorded in §11.1. |
 
 **Already decided** `[owner]`: a reference carries its owner and its place (2026-12-03); in a line of several steps
 an engine line that names a protected row comes before the line's one passage (2026-12-02); the builds stand on the
@@ -1704,7 +1724,7 @@ Which features carry which approach is my matching, except where the review name
 | 3. Build | Each deed owned by its character | Already on (c175, c177 to c180; c176 is off). Commitment 7. |
 | 4. Build the pattern | Consequences stored where later rules read them | Commitments 3 and 5: a thing and a lasting fact each have one holder and one reader. |
 | 5. Build | Rich context for the narrator and an exact account of the outcome | Commitment 4: the narrator is sent the rows. |
-| 6. Keep, narrowly | An exact offer with confirmation for a consequential choice | c181's preview. Ruled by the owner (11.1): no question for an ordinary act. |
+| 6. Keep, narrowly | An exact offer with confirmation for a consequential choice | c181's preview, taken out by f1174. Ruled by the owner (11.1): no question for an ordinary act. |
 | 7. Keep | Separate permission for lasting effects, judged from the change | The check made when a lasting fact is placed (stages 4 and 6). |
 | 8. Keep as a record | The whole statement kept with each act | Already on (c175). |
 | 9. Research branch | A trained reader | Stage 7, after the formats stop changing. Codex's trainer (c192, c193) is out, f963: it taught the trial's own answer format. `tools/lora_train.py` stays. |
@@ -1736,7 +1756,7 @@ for each switch S, the largest group first:
 **The order `[counted: S02]`:** the contract pilot (out, f962), the tools and tests nothing in the game calls (first part out,
 f963), purchase authority, investigation, lodging, declarations,
 support, journeys, deed first, compound routing, then the smaller ones. With them go the eight blocks of trial
-branches in front of `prepare_step` and about twenty in front of the handler `[read]`.
+branches in front of `prepare_step` and about twenty in front of the handler `[read]`. Finished with f1175 (2026-12-30), which took the settings the others left in `data/`.
 
 **What stays from them.**
 
@@ -1757,7 +1777,7 @@ The former tree-joining task is complete. `storage/migrations.py` already assign
 
 | Stage | What | Where it is specified | Ready to build |
 |---|---|---|---|
-| **0. The tree** | Remove 37 switched-off and 13 tools/test-only features while retaining the live halves of the other 45 | 6.3 and the linked Stage 0 plan | Scheduled after B3 lands and before B5 (D36). Refresh the searched inventory on the landed tree. |
+| **0. The tree** | Remove 37 switched-off and 13 tools/test-only features while retaining the live halves of the other 45 | 6.3 and the linked Stage 0 plan | Finished with f1175 (2026-12-30). |
 | **1. The safety net** | A re-stamp that says what changed and refuses what was not named. A recording of what each kind does today on each of its branches | Not specified beyond this line | **No:** it needs a design of its own |
 | **2. The commitments, built once** | Builds B1 to B4, the tool B6 and the fences | 4.2 to 4.5, 5.1, 5.2 | Yes, once the decisions each build names in 0.2 are ruled |
 | **3. The first kind moved** | `drop` and `discard` (B5) | 4.6 | Approved after B4 lands. Stage 0 and c272 with its two receipt follow-ups must also be ready (§4.6). B6 is independent. |
@@ -2213,9 +2233,9 @@ today ("Now in hand: the boat pole."). Because `objects.change` takes the placin
 lying whole, mending it where it lies does not bring the bar back.
 
 **The limit of that.** It holds for every change of a loose thing's state that goes through `objects.take`,
-`objects.drop` or `objects.change`. That is every one that runs for every player today `[read]`. One switched-off
-trial still writes by another road: the markers (`engine/markers.py`, when `marker_relations` is on) write
-`data["part"]` themselves. The contract pilot and the placement trial did too, until f962 and f984. Such a writer leaves
+`objects.drop` or `objects.change`. That is every one that runs for every player today `[read]`. Three
+switched-off trials wrote `data["part"]` by a road of their own, and are gone: the contract pilot (f962), the placement
+trial (f984) and the markers (f1151). Such a writer leaves
 `placed` and `holds_until` behind. The bar still ends at once, because `stands` reads the thing's state and its
 part. But the thing would not age though it keeps nothing, and putting it back the same way (mending it, or
 writing the same part again) would bring the bar back. Nothing in this design catches that, and the fence of 4.4
@@ -3213,12 +3233,12 @@ other side has no way out by ordinary play (8.15; 11.3, D41).
 - the physical placement pilot (taken out by f984, 2026-12-25; `DND_PHYSICAL_PLACEMENT`; `engine/physical_placement.py`,
   `scenes/placement_play.py`) and the sealed folio (taken out by f1049, 2026-12-26;
   `DND_DECLARATION_READING`; `engine/folio_seal.py`);
-- markers (`marker_relations: false` in `data/rules/objects.yaml`; `engine/markers.py`);
-- registered openings (`DND_REGISTERED_OPENING`), whose refusal at kept doors would be silent;
+- markers (taken out by f1151; its setting in `data/rules/objects.yaml` by f1175; `engine/markers.py`);
+- registered openings (taken out by f1085; `DND_REGISTERED_OPENING`), whose refusal at kept doors would be silent;
 - the deed-first and prepared-offer trials (taken out by f985; `DND_DEED_FIRST_TRIAL`, `DND_PREPARED_OFFER_TRIAL`;
   `scenes/deed_first.py`), whose page would call a barred way open. `engine/deed_marks.py`, which ran for every
   player on arrival and did nothing without the trial's data, went with them;
-- improvised effect choices (`DND_IMPROVISED_EFFECT_CHOICES`; `engine/world_improv.py`), which would write a
+- improvised effect choices (taken out by f1174; `DND_IMPROVISED_EFFECT_CHOICES`; `engine/world_improv.py`), which would write a
   plain "blocked" beside a kept bar and whose check for a stale offer reads only plain states;
 - lodging agreements (taken out by f1030, 2026-12-25; `DND_LODGING_AGREEMENTS`);
 - and five trial readers that list every thing in a place.
@@ -3798,7 +3818,7 @@ All on 2026-12-03 unless a date is given. Items 16 to 19 are of 2026-12-04.
    to. The engine checks that against the world, sets how hard and how long from its own tables, and keeps a
    lasting fact that records what sustains it and how it ends. No question is asked for an ordinary act. It
    replaces, for these effects, the working line's effect picked from the act's words by a list of patterns (the
-   f603 row of `GOALS.md`) and the trial branch's question to the player (c181). `GOALS.md` is not changed until
+   f603 row of `GOALS.md`) and the trial branch's question to the player (c181, taken out by f1174). `GOALS.md` is not changed until
    its new wording has been put to the owner (D29).
 6. **The first case for stage 4,** and its control: the quarterstaff slid through the two handles, and the
    quarterstaff leaned beside the doors. The owner's words are in 8.1.
@@ -3946,7 +3966,7 @@ what is built from them. D35 stood in the table below; it was ruled the same day
 | | The question | What turns on it | Recommended |
 |---|---|---|---|
 | D28 | Which of the 45 wholly or partly active features are struck? | See §6.1 | None, owner December 9. |
-| D29 | The new wording of the `GOALS.md` row that f603 holds, and whether anything stands in for the old effects before 4b | Today the working line still lands an effect picked from the act's words, and the trial branch lands nothing | Wording put to the owner with 4b |
+| D29 | The new wording of the `GOALS.md` row that f603 holds, and whether anything stands in for the old effects before 4b: nothing does (owner, 2026-12-30: wait for 4b) | Today nothing lands one: `world_improv.land` is called by nothing in the game | Wording put to the owner with 4b |
 | D30 | New work as a parallel path behind a switch? | Older experiments are reviewed individually. | Owner December 9: new work replaces its predecessor. Turn on or remove f894–f897. |
 | D31 | Words nobody has written: six stand-in sentences for a new `stored` row; and `stood.left`, which serves a thing set down by choice and a thing that did not fit with the same six lines | `store` cannot be moved without the first | The owner reads them first |
 | D32 | c202's player-initiated quest search and c169's gift call/refusal | Both run ordinarily. | Keep both, owner December 9. |

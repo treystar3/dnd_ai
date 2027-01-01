@@ -168,7 +168,7 @@ check("she guards, then waits for the word: not struck yet", fg.mentor_phase == 
 problem = combat.give_order(fg, inside(fg, fg.mentor_ally), "guard", "")
 fg = rebuilt(fg)
 check("an order given to her in the fight is on the mentor the script reads", not problem and fg.mentor_ally.order == "guard" and not fg.mentor_struck, (problem, fg.mentor_ally.order))
-fg.mentor_word = True
+fg.mentor_clear = [p.id for p in fg.player_fighters()]
 fg = rebuilt(fg)
 combat.mentor_strikes(fg, rng)
 check("...and at the word she strikes, the first round asked", fg.mentor_struck and fg.mentor_stalls < 3 and not fg.enemies(), (fg.mentor_struck, fg.mentor_stalls))

@@ -157,11 +157,12 @@ class ByName(unittest.TestCase):
         line = "With the Drop Torch in hand I drop the rope."
         with self.subTest(line=line):
             self.expect(self.play(pack, line, [dict(kind="drop", item="")]), line, "own", "coil")
-        for pack in ([good("tome_second_circle", "full"), good("tome_third_circle", "short")],
-                     [good("torch", "full", name="First Watch"), good("rope", "short", name="Watch")],
-                     [good("torch", "full", name="Cloak Without a Clasp"), good("rope", "short", name="Cloak")]):
+        # (f1176) A reader's shorter word for the name typed in full means that name; a name of its own is still a contradiction.
+        for pack, other in (([good("tome_second_circle", "full"), good("tome_third_circle", "short")], None),
+                            ([good("torch", "full", name="First Watch"), good("rope", "short", name="Watch")], "full"),
+                            ([good("torch", "full", name="Cloak Without a Clasp"), good("rope", "short", name="Cloak")], "full")):
             line = f"I drop the {pack[0].name}."
-            for item, uid in (("", "full"), (pack[0].name, "full"), (pack[1].name, None)):
+            for item, uid in (("", "full"), (pack[0].name, "full"), (pack[1].name, other)):
                 with self.subTest(line=line, item=item):
                     self.expect(self.play(pack, line, [dict(kind="drop", item=item)]), line, "own", uid)
 

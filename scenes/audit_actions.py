@@ -125,7 +125,7 @@ class AuditActions:
             return []
 
     # --- the three model calls the gate is handed ---
-    def audit_asker(self, inputs=None):
+    def audit_asker(self):
         scene, kept = self, {"n": 1, "read": None}                 # (f845) this asker's readings: how many, and the last as given
 
         class Ask:
@@ -147,7 +147,7 @@ class AuditActions:
                 """(f845) The second reading read as the first was: through the world's repairs, its rows kept beside the first
                 reading's and told apart by `reading`; what the reader gave is kept in `read`. A repair that throws is the game's fault."""
                 from core.interrupts import Interrupt
-                plan = scene.interpret(text, hint, inputs=inputs) if inputs else scene.interpret(text, hint)
+                plan = scene.interpret(text, hint)
                 kept["read"], kept["n"] = [a.model_dump(exclude_defaults=True) for a in plan], kept["n"] + 1
                 first = list(getattr(scene, "repairs", None) or [])
                 try:
@@ -160,7 +160,7 @@ class AuditActions:
                     scene.repairs = first + [{**r, "reading": kept["n"]} for r in (getattr(scene, "repairs", None) or [])]
         return Ask()
 
-    def audit_plan(self, text: str, plan: list, raw_plan: list | None = None, *, inputs=None) -> list | None:
+    def audit_plan(self, text: str, plan: list, raw_plan: list | None = None) -> list | None:
         """The plan after the audit, or None when it could not be made sense of (the player is asked to reword; nothing happens)."""
         start = time.perf_counter()
         sit = self.situation()
@@ -179,7 +179,7 @@ class AuditActions:
         first_input = getattr(self, "line_text", "")
         sit.withheld = tuple(first_overflow)
         if getattr(config, "AUDIT_ENABLED", True):
-            asker = self.audit_asker(inputs) if inputs else self.audit_asker()
+            asker = self.audit_asker()
             res = ia.audit(text, plan, sit, asker)
         else:
             res = ia.Result("skipped", ia.fix(plan))              # the model calls are off; the plain repairs (repeats, an 'other' restating a step) still run
@@ -194,6 +194,8 @@ class AuditActions:
             kinds = ", ".join(s.get("kind", "?") if isinstance(s, dict) else s.kind for s in (raw_plan or plan))
             res.status, res.reason = "failed", f"{ia.LONE_LOOK}: the line was first read as {kinds}, and the second reading kept none of it"
             told = "; ".join(ia.problems(ia.fix(plan), sit)) or UNSURE_WHY       # (f843) the step that could not happen; never the verdict on the first plan
+        if res.status == "changed":
+            ia.own_words(text, plan, res.plan)
         self.log_turn(text, sit, raw_plan, res, time.perf_counter() - start)
         if res.dropped:
             console.debug(f"audit dropped its own unasked additions: {'; '.join(res.dropped)}")    # (f707)
@@ -276,8 +278,9 @@ class AuditActions:
                 console.note("Still not sure what you mean. Try it in different words.")
             self.clarify_commit(text, give_up)
             return
-        people = ", ".join(f"{n.id}: {n.label(self.acting)}" for n in self.present) or "nobody"
-        partner = self.partner.id if self.partner else ""
+        apart = self.player_of(self.acting).left_be                       # (f1184) who was asked to keep away asks nothing
+        people = ", ".join(f"{n.id}: {n.label(self.acting)}" for n in self.present if n.id not in apart) or "nobody"
+        partner = self.partner.id if self.partner and self.partner.id not in apart else ""
         asked, who = "", None
         try:                                                              # (f470) prepared: the call first, outside any transaction
             req = (f'PLAYER TYPED: "{text}"\n' + (f"A READING OF IT: {meaning}\n" if meaning else "") + f"WHY IT COULD NOT BE ACTED ON: {told or why}\n"
@@ -285,7 +288,7 @@ class AuditActions:
             r = generate("clarify", CLARIFY_SYSTEM, req, Clarify, temperature=0.4, retries=1, max_tokens=120)
             asked = " ".join(r.line.split())
             if asked:
-                who = next((n for n in self.present if n.id == r.speaker), None) or (self.partner if r.speaker == partner else None)
+                who = next((n for n in self.present if n.id == r.speaker and n.id not in apart), None) or (self.partner if partner and r.speaker == partner else None)
         except Exception as e:
             console.debug(f"clarify: no question ({e})")
 

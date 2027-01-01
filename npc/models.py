@@ -61,8 +61,10 @@ class Regard(BaseModel):
     moves: list[dict] = []        # the last trust moves, each {minute, n, cause, about}: why they feel as they do
     met_by_remark: bool = False   # (f850) met by their remark alone (scenes/world.py remark): their first reply to the character opens their trust
     told: list[str] = []          # (f1054) what they have said to the character unasked, by the ids of their own rows (npc/unasked.py)
+    drew: list[str] = Field(default_factory=list, exclude_if=lambda it: not it)   # (f1123) those of `told` that the character asked them about
     asked: dict = Field(default_factory=dict, exclude_if=lambda it: not it)       # (f1055) the question of theirs still open to the character: {id, what, keeps, minute}
     answers: dict = Field(default_factory=dict, exclude_if=lambda it: not it)     # (f1055) what they were answered, by the question's id: {"words", "minute"}
+    lines: list[str] = Field(default_factory=list, exclude_if=lambda it: not it)  # (f1145) the last things this character said to them, of one written in data (voiced.yaml keeps_lines)
     overheard: dict = Field(default_factory=dict, exclude_if=lambda it: not it)   # (f1052) the name they overheard the character give: {"as", "by", "day", "source", "certainty"}. Never heard_of, which is what the character was told of them
 
     @model_serializer(mode="wrap")

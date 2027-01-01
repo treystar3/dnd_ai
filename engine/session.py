@@ -35,6 +35,7 @@ residue() names every owned binding not at its initial value: {} after a clean c
 module name the game writes is declared in engine/owned.py, or tools/sim/owned_state_633_test.py fails on it."""
 from __future__ import annotations
 
+import contextlib
 import copy
 import json
 import threading
@@ -97,6 +98,7 @@ class CampaignSession:
         self.recorder = None
         self.closed = False
         self._threads: list[threading.Thread] = []
+        self.story_reading: dict[str, dict] = {}       # (f1219) each character's last passages, being read (engine/story_count.py)
         self._first_character = None
         self._primary_scene = None
         self._guests = weakref.WeakValueDictionary()   # (c178) Closed guest scenes do not accumulate in a long-lived campaign.
@@ -199,6 +201,9 @@ class CampaignSession:
         """A background thread of this campaign's (the creation's call for the passives), waited for at close."""
         if thread is not None:
             self._threads.append(thread)
+            for t in [t for t in self._threads if t.ident is not None and not t.is_alive()]:      # (f1219) one an input: the ended ones go
+                with contextlib.suppress(ValueError):                                             # (f1226) another character's input took it out
+                    self._threads.remove(t)
         return thread
 
     def threads(self) -> list[threading.Thread]:
@@ -215,7 +220,7 @@ class CampaignSession:
         if self.closed:
             return
         self.closed = True
-        from engine import crashlog, recording
+        from engine import crashlog, recording, story_count
         from llm import backend
         from npc import backfill
 
@@ -226,6 +231,7 @@ class CampaignSession:
 
         def calls() -> None:
             backend.cancel_session(str(getattr(self.store, "root", "") or ""))   # (f523) its background calls end now, not after the wait
+            story_count.stop(self)
 
         def threads() -> None:
             deadline = time.monotonic() + float(getattr(config, "CLOSE_WAIT_SECONDS", 2))

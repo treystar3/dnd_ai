@@ -33,10 +33,6 @@ def page(calls):
             text = arg(0, "message" if name == "ledger" else "text")
             if text:
                 out.append(("narration" if name == "narrate" else "ledger", excerpt(text, limit)))
-        elif name == "inventory_observation":
-            view = arg(0, "view")
-            names = [row["name"] for key in ("items", "keys", "carried", "equipped") for row in view[key]]
-            out.append(("inventory", excerpt(", ".join(names) or "INVENTORY", limit)))
         elif name == "dialogue":
             speaker, speech = arg(1, "speaker"), arg(2, "speech")
             before, after = arg(0, "before"), arg(3, "after")
@@ -220,14 +216,6 @@ def decision_of(step, place):
         # (c172) A watch or an approach can spend time and provoke a fight even when its catalog kind is look.
         choice.update(approach=approach, quarry=list(quarry or ()), **{"from": place})
         slots.update(("destination", "ability"))
-    if approach == "attentive_watch":
-        watch = step.choice
-        limit = I["recent_inputs"]["input_chars"]
-        choice["watch"] = dict(quarry=watch.quarry, until_rest=watch.until_rest,
-                               duration_source=excerpt(watch.duration_source, limit),
-                               concealment_source=excerpt(watch.concealment_source, limit))
-        if not watch.quarry:
-            choice["quarry"] = []
     for slot in sorted(slots - set(spec.unread)):
         if value := getattr(step, slot):
             choice[slot] = excerpt(value.casefold(), I["recent_inputs"]["input_chars"])
@@ -287,13 +275,6 @@ def copied(plan, history, current):
     return False
 
 
-def last_watch(history):
-    if history and history[-1].get("attempted_kind") == "look":
-        decisions = history[-1].get("decisions", [])
-        if len(decisions) == 1 and "elapsed" in decisions[0]:
-            return decisions[0].get("watch")
-
-
 def repeat_of_last(plan, history, current, check, place):
     if len(plan.actions) != 1 or plan.dropped or getattr(check, "repeat_clause", "").strip() != current.strip():
         return False
@@ -305,12 +286,7 @@ def repeat_of_last(plan, history, current, check, place):
         prior, proposed = decisions[-1], decision_of(step, place)
         if proposed is None or any(proposed.get(k) != prior.get(k) for k in {*REFERENTS, "kind", "from", "force", "mark", "approach", "quarry"}):
             return False
-        if proposed.get("approach") == "attentive_watch":
-            if proposed.get("watch") != prior.get("watch") or "elapsed" not in prior:
-                return False
-            if proposed["watch"]["duration_source"]:
-                step._repeat_minutes = prior["elapsed"]
-        elif (step.kind == "wait" and not proposed.get("approach")) or proposed.get("approach") == "shadow":
+        if (step.kind == "wait" and not proposed.get("approach")) or proposed.get("approach") == "shadow":
             if not prior.get("elapsed"):
                 return False
             step._repeat_minutes = prior["elapsed"]

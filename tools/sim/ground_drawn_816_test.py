@@ -368,9 +368,18 @@ try:
     first.scene.player.character.inventory.append(inventory.make_good("healing_draught", 1))
     stub.bot = types.SimpleNamespace(combat_choice=lambda: {"kind": "item", "item": "healing draught", "buff_for": grey.id})
     first.scene.combat.turn("I feed Grey the draught.")
+    grey.ally_role = "hire"                                          # (f1132) with hands, and not hurt
+    first.scene.combat.turn("I feed Grey the draught.")
     stub.bot = types.SimpleNamespace(combat_choice=lambda: {"kind": "item", "item": "healing draught", "buff_for": "nobody's name"})
     first.scene.combat.turn("I hand them the draught.")
     cs.console = ma.console = shown
+    from scenes import world as sw                                   # (f1181) told of somebody who was asked to keep away
+    was, sw.console = sw.console, cs.console.__class__ and type("Before", (), {"__getattr__": lambda _s, n: getattr(shown, n), "note": lambda _s, m, *a, **k: noted.append(str(m))})()
+    first.scene.combat = None
+    first.scene.hush(first.scene.acting, "maren", True, True)
+    stub.plan = [{"kind": "talk", "target": "maren", "speech": "kit will you marry me"}]
+    first.scene.play("kit will you marry me")
+    stub.plan, sw.console = None, was
     first.close()
     reached.update(re.findall(r"\[([a-z_.]+)\]", " ".join(noted)))
 finally:
