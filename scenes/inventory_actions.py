@@ -488,8 +488,8 @@ class InventoryActions:
                 continue
             me = self.player_of(self.acting)
             bag = self.ground_here() if step.kind == "pick_up" else [*me.character.inventory, *me.stash]
-            named = inv.select_lot(bag, step.item) if step.item else inv.LotSelection()
-            held = {named.item.uid} if named.item else set(named.lots)
+            named = holding.resolve((holding.item_ref(self.acting, "", "", it, world=self.world) for it in bag), step.item)
+            held = {ref.id for ref in (named.ref, *named.also) if ref}
             if held and not held & set(d["lots"]):
                 continue
             if doubt or at < 0:
