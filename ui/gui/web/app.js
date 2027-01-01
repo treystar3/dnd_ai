@@ -978,6 +978,13 @@ function showCreationHelp(answer) {
   $("crinput").focus({preventScroll: true});
   note.scrollIntoView({block: "nearest"});
 }
+function crStay(pressed) {                                  // (f1231) a pick draws the page again: what was pressed keeps its place on the screen
+  const page = $("creation"), card = $("crcard"), from = page.scrollTop, top = pressed.getBoundingClientRect().top, path = [];
+  for (let n = pressed; n !== card; n = n.parentNode) path.unshift([...n.parentNode.children].indexOf(n));
+  showCreation(cr.d);
+  const now = path.reduce((n, i) => n && n.children[i], card);
+  page.scrollTop = now ? page.scrollTop + now.getBoundingClientRect().top - top : from;
+}
 function showCreation(d) {
   if (d !== cr.d) $("crhelp")?.remove();
   if (cr.step !== d.step) { cr.picks = []; cr.filter = "all"; cr.vals = null; cr.skip = false; }
@@ -1051,7 +1058,7 @@ function crWho(card, page) {
     const b = el("button", "cr-people" + (w.people === p.id ? " on" : ""));
     b.type = "button";
     b.append(el("div", "nm", p.name), el("div", "bl", p.blurb));
-    b.onclick = () => { w.people = p.id; for (const a of p.axes) if (!w.look[a]) w.look[a] = page.axes[a].default; showCreation(cr.d); };
+    b.onclick = () => { w.people = p.id; for (const a of p.axes) if (!w.look[a]) w.look[a] = page.axes[a].default; crStay(b); };
     grid.appendChild(b);
   }
   card.appendChild(grid);
@@ -1059,7 +1066,7 @@ function crWho(card, page) {
   const prs = el("div", "cr-chips");
   for (const p of page.pronouns) {
     const b = el("button", "cr-chip" + (w.pronoun === p ? " on" : ""), p); b.type = "button";
-    b.onclick = () => { w.pronoun = p; showCreation(cr.d); };
+    b.onclick = () => { w.pronoun = p; crStay(b); };
     prs.appendChild(b);
   }
   card.appendChild(prs);
@@ -1073,14 +1080,14 @@ function crWho(card, page) {
     const chips = el("div", "cr-chips");
     for (const o of ax.options) {
       const b = el("button", "cr-chip" + (w.look[a] === o ? " on" : ""), o); b.type = "button";
-      b.onclick = () => { w.look[a] = o; if (o === "none") w.flags = (w.flags || []).filter((f) => page.flags[f].axis !== a); showCreation(cr.d); };
+      b.onclick = () => { w.look[a] = o; if (o === "none") w.flags = (w.flags || []).filter((f) => page.flags[f].axis !== a); crStay(b); };
       chips.appendChild(b);
     }
     for (const f of people.flags.filter((f) => page.flags[f].axis === a)) {
       const on = (w.flags || []).includes(f);
       const b = el("button", "cr-chip flag" + (on ? " on" : ""), page.flags[f].label + (on ? " ✓" : "")); b.type = "button";
       b.disabled = w.look[a] === "none";
-      b.onclick = () => { w.flags = on ? w.flags.filter((x) => x !== f) : (w.flags || []).concat([f]); showCreation(cr.d); };
+      b.onclick = () => { w.flags = on ? w.flags.filter((x) => x !== f) : (w.flags || []).concat([f]); crStay(b); };
       chips.appendChild(b);
     }
     rows.appendChild(chips);
@@ -1103,7 +1110,7 @@ function crWho(card, page) {
     w.people = p.id; w.pronoun = pick(page.pronouns); w.look = {};
     for (const a of p.axes) w.look[a] = pick(page.axes[a].options);
     w.flags = p.flags.filter((f) => w.look[page.flags[f].axis] !== "none" && Math.random() < 0.3);
-    showCreation(cr.d);
+    crStay(surprise);
   };
   const go = el("button", "primary", "Into the dark"); go.type = "button";
   go.onclick = () => crSend("create:who " + JSON.stringify(w));
@@ -1146,7 +1153,7 @@ function crPicker(card, d) {
   const filters = el("div", "cr-chips");
   for (const [g, label, n] of d.groups) {
     const b = el("button", "cr-chip" + (cr.filter === g ? " on" : ""), `${label} ${n}`); b.type = "button";
-    b.onclick = () => { cr.filter = g; showCreation(cr.d); };
+    b.onclick = () => { cr.filter = g; crStay(b); };
     filters.appendChild(b);
   }
   card.appendChild(filters);
@@ -1163,7 +1170,7 @@ function crPicker(card, d) {
     b.onclick = () => {
       if (on) cr.picks = cr.picks.filter((x) => x !== c.n);
       else if (cr.picks.length < d.pick) cr.picks = cr.picks.concat([c.n]);
-      showCreation(cr.d);
+      crStay(b);
     };
     grid.appendChild(b);
   }
@@ -1174,7 +1181,7 @@ function crPicker(card, d) {
   for (const n of cr.picks) {
     const c = d.cards.find((x) => x.n === n);
     const chip = el("button", "cr-chip on", c.name + " ×"); chip.type = "button";
-    chip.onclick = () => { cr.picks = cr.picks.filter((x) => x !== n); showCreation(cr.d); };
+    chip.onclick = () => { cr.picks = cr.picks.filter((x) => x !== n); crStay(chip); };
     chosen.appendChild(chip);
   }
   if (cr.picks.length < d.pick) chosen.appendChild(el("span", "cr-chip ghost", `${d.pick - cr.picks.length} more`));
@@ -1211,8 +1218,8 @@ function crBody(card, b) {
   card.appendChild(el("div", "cr-hint", `Each starts at ${b.base} · at most ${b.cap} at the start · or describe it: "${b.describe}"`));
   const top = el("div", "cr-chips");
   top.appendChild(el("span", "cr-chip badge" + (left ? "" : " zero"), left ? `${left} point${left === 1 ? "" : "s"} left` : "every point placed"));
-  const sug = el("button", "cr-chip", b.suggest_label); sug.type = "button"; sug.onclick = () => { cr.vals = Object.assign({}, b.suggested); showCreation(cr.d); };
-  const reset = el("button", "cr-chip", "Reset"); reset.type = "button"; reset.onclick = () => { cr.vals = null; for (const k of Object.keys(b.values)) b.values[k] = b.base; showCreation(cr.d); };
+  const sug = el("button", "cr-chip", b.suggest_label); sug.type = "button"; sug.onclick = () => { cr.vals = Object.assign({}, b.suggested); crStay(sug); };
+  const reset = el("button", "cr-chip", "Reset"); reset.type = "button"; reset.onclick = () => { cr.vals = null; for (const k of Object.keys(b.values)) b.values[k] = b.base; crStay(reset); };
   top.append(sug, reset);
   card.appendChild(top);
   if (b.weapon) {                                   // (f389) what they will wake with, and what it hits harder with
@@ -1226,8 +1233,8 @@ function crBody(card, b) {
     const name = el("div", "an"); name.append(el("div", "lb", r.label), el("div", "ht", r.hint));
     const minus = el("button", "step", "−"), plus = el("button", "step", "+"); minus.type = plus.type = "button";
     minus.disabled = v[r.id] <= b.base; plus.disabled = v[r.id] >= b.cap || left <= 0;
-    minus.onclick = () => { v[r.id] -= 1; showCreation(cr.d); };
-    plus.onclick = () => { v[r.id] += 1; showCreation(cr.d); };
+    minus.onclick = () => { v[r.id] -= 1; crStay(minus); };
+    plus.onclick = () => { v[r.id] += 1; crStay(plus); };
     const note = el("div", "nt" + (r.main ? " main" : ""), "");
     if (r.main) { note.append(el("b", "", "main"), document.createTextNode(" for your class")); } else note.textContent = r.note;
     if (r.weapon) note.append(el("span", "wp", (note.textContent ? " · " : "") + "your " + b.weapon.label.toLowerCase() + (r.main ? "" : " uses it")));
