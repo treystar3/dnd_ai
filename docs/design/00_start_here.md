@@ -160,7 +160,7 @@ no branch.
 | 42 | The playable hour | **in force** | Approved 2026-11-23; scope frozen | W |
 | 42 gate | Report on doc 42's phase 1 gate | report | Written 2026-11-24 | M |
 | 43 | Combat on the one ruling | proposal | Not yet read by the owner | W |
-| 44 | Phone play from a paired browser | proposal | Planning only; "until later" | T |
+| 44 | Phone play from a paired browser | proposal | Planning only; "until later". Apart from this plan, and at the owner's request of 2026-12-23, f961 lets the owner's own phone play the main game over a private address while the PC hosts it (tools/play_travel.py, ui/gui/travel.py); played since 2026-12-24 from its own branch, on main since 2027-01-01 | T |
 | 44a | Handing a character between PC and phone | part built | c137–c140 support home Wi-Fi play. c141 adds portrait reading, touch combat inspection and the desktop gameplay panes through Character information; c296 makes a map tap select, shows full shop details and puts carried gear first on the phone. A physical handset trial is pending. | T |
 | 45 | Multiplayer revised | **in force** | Its eight rules bind every feature; its staged work is unbuilt | W |
 | 46 | What six blind plays found | report | The rows the owner approved are doc 42's H rows | W |

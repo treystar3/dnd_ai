@@ -1185,7 +1185,7 @@ COULD_NOT_WAKE = "The game could not start its model ({why}). The details are in
 _GAME: dict = {}
 
 
-def start_for_game(progress=None, say=print) -> bool:
+def start_for_game(progress=None, say=print, on_failed=None) -> bool:
     """main.py's start: the lock, the files checked, the server loaded and made the interface's source. False (with one plain line said)
     when another game holds the lock or the server could not start; the game then ends."""
     from llm import backend
@@ -1204,6 +1204,7 @@ def start_for_game(progress=None, say=print) -> bool:
         say(COULD_NOT_WAKE.format(why="; ".join(problems[:3])))
         return False
     rt = Runtime()
+    rt.on_failed = on_failed
     try:
         rt.load(progress)
     except Exception as e:                             # (f522) any launch error is the plain line, the lock let go, the details kept
@@ -1221,6 +1222,17 @@ def start_for_game(progress=None, say=print) -> bool:
     import atexit
     atexit.register(stop_for_game)
     return True
+
+
+def wake_again() -> bool:
+    """(f961) An on_failed for a host with nobody at the PC to press Try again (launch.Screen.recover): the game's failed server is loaded
+    once more by the call that found it so. True when it can answer."""
+    from engine import crashlog
+    rt = _GAME.get("rt")
+    if rt is not None and rt.state == "failed":
+        with crashlog.carried("loading the model server again"):
+            rt.load()
+    return rt is not None and rt.state != "failed"
 
 
 def stop_for_game() -> None:

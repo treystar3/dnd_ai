@@ -364,7 +364,8 @@ finally:
 # ---- 8. the scan: every way onto the page passes the gate (what it cannot see is listed in the docstring)
 SEAM_EMITS = {"text": {"write", "flush_text", "_desktop_group"}, "panel": {"panel", "_desktop_group"}, "combat": {"combat_state"}, "home": {"home"}, "creation": {"creation"},
               "status": {"status_block"}, "busy": {"busy"}, "setup_progress": {"setup_progress"}}     # words gated at the door upstream
-NO_WORDS_EVENTS = ("prompt", "side_begin", "side_end", "combat_end", "home_end", "creation_end", "ended")
+NO_WORDS_EVENTS = ("prompt", "side_begin", "side_end", "combat_end", "home_end", "creation_end", "ended",
+                   "warming", "accepted")       # (f961) the phone's: the model is loading, a line was taken
 NOT_THE_GAMES = {"echo": "the player's own line shown back as typed", "update": "the updater's", "update_progress": "the updater's"}
 GATED = set(console.NAMES) - set(console.UNGATED) - set(console.AUTHORED) - set(console.NO_WORDS)
 PRIVATE = {"_PLAIN", "_passed", "_printing", "_tally", "_door", "_carried", "_walk", "_mend", "_scope", "_bound", "_process"}   # the door's own
