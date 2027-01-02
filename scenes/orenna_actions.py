@@ -47,7 +47,7 @@ class OrennaActions:
     def orenna_tick(self) -> None:
         """After every action: has the next step of the quest come due?"""
         st = orenna.stage(self.player)
-        if not st or st == "done" or self.combat or self.door_asked():       # (f1237) nothing is asked over a question that stands
+        if not st or st == "done" or self.combat or self.question_stands():       # (f1260) nothing is asked over a question that stands
             return
         if st == "leaving":
             self.orenna_leave()

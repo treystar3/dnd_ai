@@ -51,9 +51,11 @@ a line is typed while a door question stands, and no fight is on:
 - The pick is a short question of its own (`llm/gateway.py choose`, task `answer_pick`): one of the numbers, `if` or `none`, and no other word can come back.
   It is asked outside the line's operation, as the other calls an operation needs are (f485).
 - `reads` in the data is the switch: a kind taken out of it still takes numbers, printed words and a plain yes or no, and asks no model.
-- **One question at a time.** The watch and the quest's next step wait until the question that stands is answered; a companion asks at a later arrival. The
-  buttons that walk or trade print it again, as they refuse in a fight. A question a command asks over it (`#allocate`) keeps it underneath. **A line is never
-  read for both:** it answers the one shown last or lets it go, and nothing else, and the one underneath is then asked again.
+- **One question at a time (any question since f1260, not only the door's).** The watch and the quest's next step wait while any question stands, a
+  companion's errand among them: the watch then asks as soon as it is answered (after one at the door, on the next line), the quest at the end of that line. A companion asks at a later
+  arrival. The buttons that walk or trade print it again, as they refuse in a fight. A question a command asks over it (`#allocate`) keeps it
+  underneath. **A line is never read for both:** it answers the one shown last or lets it go, and nothing else, and the one underneath is then asked
+  again.
 - A fight that comes while one stands is fought first. The question is asked again when it is over.
 
 **Tried and taken out:** letting the Executioner wait while other lines are read as usual, which is what the approved plan said. He is told, not a person the

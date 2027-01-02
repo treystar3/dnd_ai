@@ -2752,6 +2752,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             plan = None
             self.own_steps = True                      # (f715) a passage asked for now is the line's own
             self.take_up_acts(text)
+            answering = not self.combat and self.question_stands() and not self.door_asked()
             def _line(op):                             # (f470) the line taken whole (an answer, a fight's round, an intercept), or void
                 self._wrote_turn = False               # (f351) the narrator's mark is a flag, not a turn number; set inside the operation, so a rollback takes it back
                 if selected is None:
@@ -2822,6 +2823,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 with self.operation("arrival", text, world=True):
                     self.arrival()
                 self.run_passages()
+            if plan is not None or answering and taken and not self.combat:      # (f1260) what the watch did not ask over a question, it asks as soon as that is answered
                 with self.operation("law", text, world=True):
                     self.law_check()
                 self.run_passages()

@@ -177,10 +177,15 @@ class AnswerDoor:
     # ---------- while it stands ----------
 
     def door_asked(self) -> dict | None:
-        """The door's question that stands for the acting character, also under one asked over it. The world asks nothing else meanwhile
-        (law_check, orenna_tick, errands), and the panes neither walk nor trade around it (WorldScene.command)."""
+        """The door's question that stands for the acting character, also under one asked over it. The panes neither walk nor trade around
+        it meanwhile (WorldScene.command)."""
         asked = self.store.load_question(self.acting) or {}
         return asked if questions.at_door(asked) else asked.get("under")
+
+    def question_stands(self) -> bool:
+        """(f1260) Whether the acting character has a question to answer, of any kind, a companion's errand among them: the world asks
+        nothing over it (law_check, orenna_tick, errands), for the next line can answer only one."""
+        return bool(self.store.load_question(self.acting) or getattr(self, "_errand", None))
 
     def door_hidden(self) -> dict | None:
         """The door's question out of sight for now: a fight is on, or another question was asked over it."""

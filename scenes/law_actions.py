@@ -492,7 +492,7 @@ class LawActions:
     # ------------------------------------------------------------------ the law catches up
     def law_check(self) -> None:
         """After each turn: a guard who sees you while you are wanted in this town comes for you (once a day per town)."""
-        if self.combat or self.lawless_here() or self.door_asked():          # (f1237) nothing is asked over a question that stands
+        if self.combat or self.lawless_here() or self.question_stands():     # (f1260) nothing is asked over a question that stands
             return
         town, day = self.town_here(), clock.day(self.minutes)
         actor = self.acting
