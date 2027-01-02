@@ -236,7 +236,7 @@ c.level = 50
 pools.fill_missing(c)
 ws.player.orenna.update(stage="trails", evidence=3.0, trails_done=[0, 1], executioner=True)
 store.save_player(ws.player)
-ws.on_answer_executioner({}, "Yes.")
+ws.settle_executioner({}, "press", "Yes.")
 check("(the Bound Executioner pressed: his fight is begun and its row saved)", begun(ws, store))
 ws = opened(g)
 real = FightService.round

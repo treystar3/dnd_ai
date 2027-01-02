@@ -492,7 +492,7 @@ class LawActions:
     # ------------------------------------------------------------------ the law catches up
     def law_check(self) -> None:
         """After each turn: a guard who sees you while you are wanted in this town comes for you (once a day per town)."""
-        if self.combat or self.lawless_here():
+        if self.combat or self.lawless_here() or self.door_asked():          # (f1237) nothing is asked over a question that stands
             return
         town, day = self.town_here(), clock.day(self.minutes)
         actor = self.acting
@@ -510,46 +510,60 @@ class LawActions:
                     self.law_confront(guard, town, **args)
                 return
 
-    def ask_law(self, keys: tuple[str, ...], menu: str, guard, town: str, fine: int, subject: str | None = None) -> None:
-        """(f460) The watch's question ends the turn: the next line typed answers it (on_answer_law). A line that picks none of the
-        choices is asked again, and after questions.TRIES of those the player is taken to have run, as the loop it replaces did."""
+    def law_terms(self, arrested: bool, guard, fine: int) -> tuple:
+        """(f1237) The watch's question as it is asked of this purse now: what fills its words, its menu, and the cases that hold."""
+        me = self.player_of(self.acting)
+        above, short = self.owns("above_the_law"), me.character.coins < fine
+        cell, words, n = law.jail_cost(me.character.coins, fine), questions.Q["door"], H["jail_days"]
+        filled = {"guard": guard.label(self.acting), "fine": money.words(fine), "days": f"{n} day{'s' if n != 1 else ''}", "jail_cost": money.words(cell)}
+        filled["jail"] = words["jail" if cell else "jail_free"].format(**filled)
+        when = {"arrested": arrested, "above": above and (arrested or short), "jailed": short and not above, "short": short, "stopped": not arrested,
+                "stopped_short": short and not arrested}
+        return filled, "confronted" if not arrested else "above" if above else "arrested", [k for k, holds in when.items() if holds]
+
+    def ask_law(self, arrested: bool, guard, town: str, fine: int, subject: str | None = None) -> None:
+        """(f460) The watch's question ends the turn. (f1237) It is answered at the answer door (scenes/answer_door.py), and each answer
+        says what it will cost this purse."""
         case = {"subject": subject, "case": law.case_id(self.player_of(self.acting), town, subject)} if subject else {}
-        self.ask_next("law", menu, guard=guard.id, town=town, fine=fine, keys=list(keys), tries=0, **case)
+        self.ask_door("law", *self.law_terms(arrested, guard, fine), guard=guard.id, town=town, fine=fine, arrested=arrested, **case)
 
-    def on_answer_law(self, asked: dict, text: str):
-        d = asked["data"]
-        subject = d.get("subject")
-        if d.get("case") and d["case"] != law.case_id(self.player_of(self.acting), d["town"], subject):
-            return True
-        guard = next((n for n in self.present if n.id == d["guard"]), None)
+    def law_guard(self, asked: dict):
+        """(f1237) The guard who asked, here or not; None when they are nobody any more."""
+        from engine import crashlog
+        who = asked["data"]["guard"]
+        guard = next((n for n in self.present if n.id == who), None)
         if guard is None:
-            try:
-                guard = self.store.load_npc(d["guard"])
-            except Exception:
-                return None
-        said = text.lower()
-        pick = next((k for k in d["keys"] if any(re.search(rf"\b{w}", said) for w in self.WORDS[k])), None)
-        if pick is None:
-            tries = d.get("tries", 0) + 1
-            if tries < questions.TRIES:
-                console.note("The guard waits for a straight answer.")
-                self.ask_next("law", asked["question"], **{**d, "tries": tries})
-                return True
-            pick = "run"
-        self.settle(guard, d["town"], pick, d["fine"], **({"subject": subject} if subject else {}))
-        return True
+            with crashlog.carried("the guard whose question is answered, read from the save", quiet=(FileNotFoundError,)):
+                guard = self.store.load_npc(who)
+        return None if guard is None or guard.gone else guard
 
-    WORDS = {"pay": ("pay", "fine", "settle", "coin"), "talk": ("talk", "persuade", "convince", "explain", "argue", "plead", "reason"),
-             "bribe": ("bribe", "slip", "grease", "sweeten"), "run": ("run", "flee", "escape", "bolt", "dash"),
-             "jail": ("jail", "cell", "prison", "serve", "time")}
+    def stands_law(self, asked: dict) -> str:
+        """(f1237) A case closed since spends the line; a guard who is gone for good lets the question go, and so, unsaid, does another
+        place; and when its answers would not cost this purse now what was printed, it is asked anew before any of them is taken."""
+        d = asked["data"]
+        if d.get("case") and d["case"] != law.case_id(self.player_of(self.acting), d["town"], d.get("subject")):
+            return "spent"
+        guard = self.law_guard(asked)
+        if guard is None:
+            return "let go"
+        if d["door"]["place"] != self.player_of(self.acting).location:
+            return "gone"
+        now = self.door_of("law", *self.law_terms(d["arrested"], guard, d["fine"]))[1]["options"]
+        if [(o["cost"], o["sure"]) for o in now] == [(o["cost"], o["sure"]) for o in d["door"]["options"]]:
+            return "stands"
+        self.ask_law(d["arrested"], guard, d["town"], d["fine"], d.get("subject"))
+        return "asked anew"
+
+    def settle_law(self, asked: dict, code: str, words: str) -> None:
+        d = asked["data"]
+        self.settle(self.law_guard(asked), d["town"], code, d["fine"], **({"subject": d["subject"]} if d.get("subject") else {}))
 
     def law_confront(self, guard, town: str, subject: str | None = None) -> None:
         heat = law.assessed_heat(self.player_of(self.acting), town, clock.day(self.minutes), subject)
         fine = law.fine(heat)
         self.narrate(f"{guard.label(self.acting)} steps into the player's path: word of their thieving has reached the watch. Describe the guard "
                      f"stopping them, stern, hand near a weapon but not drawing it. Do not resolve anything; the game will.", "")
-        menu = (f"The watch wants {money.fmt(fine)}. You can: pay the fine, talk your way out, offer a bribe, or run.")
-        self.ask_law(("pay", "talk", "bribe", "run"), menu, guard, town, fine, subject)
+        self.ask_law(False, guard, town, fine, subject)
 
     def arrest(self, guard, town: str, forced: bool = False, subject: str | None = None) -> None:
         state = self.player_of(self.acting)
@@ -560,13 +574,7 @@ class LawActions:
         fine = law.fine(heat)
         self.narrate(f"{guard.label(self.acting)} and the watch take hold of the player: they are wanted here. Describe the arrest. "
                      f"Do not resolve anything; the game will.", "")      # (f413) no length (f375)
-        if self.owns("above_the_law"):
-            menu = (f"You're under arrest, but your kind don't go to jail. Pay the fine ({money.fmt(fine)}), and what your purse can't cover "
-                    f"comes out of your good name here. Or offer a bribe, or run.")
-            self.ask_law(("pay", "bribe", "run"), menu, guard, town, fine, subject)
-        else:
-            menu = (f"You are under arrest. Pay the fine ({money.fmt(fine)}), serve time in jail, offer a bribe, or run.")
-            self.ask_law(("pay", "jail", "bribe", "run"), menu, guard, town, fine, subject)
+        self.ask_law(True, guard, town, fine, subject)
 
     def settle(self, guard, town: str, pick: str, fine: int, subject: str | None = None) -> None:
         c, day = self.player_of(self.acting).character, clock.day(self.minutes)
@@ -603,7 +611,7 @@ class LawActions:
             self.notice(RanFromWatch(minute=self.minutes, place=self.player.location, witnesses=seen, npc=guard.id, name=guard.label(self.acting)), guard)
             self.narrate(f"The player bolts from {guard.label(self.acting)} and slips away through the crowd.", "")
         self.store.save_npc(guard)
-        self.store.save_player(self.player)
+        self.store.save_player(self.player_of(self.acting))
 
     def settle_bribe(self, guard, town: str, fine: int, subject: str | None = None) -> None:
         c, day = self.player_of(self.acting).character, clock.day(self.minutes)
@@ -633,16 +641,17 @@ class LawActions:
             self.arrest(guard, town, forced=True, subject=subject)
 
     def serve_time(self, guard, town: str, fine: int, subject: str | None = None) -> None:
-        c = self.player.character
+        me = self.player_of(self.acting)
+        c = me.character
         if self.owns("above_the_law"):
             return self.pay_in_standing(guard, town, fine, subject)
-        price = min(c.coins, round(fine * H["jail_fine_share"]))
+        price = law.jail_cost(c.coins, fine)
         if price:                                                        # (f804) one purse: the stay's passage tells no coin
             purse.move(c, -price, "bail", to=guard.id,
                        say=f"The player has paid {money.words(price)} to the watch on their release from the cells; it is settled.")
         self.advance(H["jail_days"] * 1440)
-        law.close_case(self.player_of(self.acting), town, clock.day(self.minutes), subject)
-        self.notice(Jailed(minute=self.minutes, place=self.player.location, witnesses=(guard.id,), npc=guard.id, name=guard.label(self.acting), days=H["jail_days"]), guard)
+        law.close_case(me, town, clock.day(self.minutes), subject)
+        self.notice(Jailed(minute=self.minutes, place=me.location, witnesses=(guard.id,), npc=guard.id, name=guard.label(self.acting), days=H["jail_days"]), guard)
         console.note(f"You serve {H['jail_days']} days and pay {money.fmt(price)}. Purse: {money.fmt(c.coins)}")
         self.narrate(f"The player spends {H['jail_days']} days in the town cells and is released with a stern warning. "
                      f"Describe the stay.", "")

@@ -30,12 +30,9 @@ deed:
   allocate: answer
   orenna_name: answer
   orenna_ruin: answer
-  executioner: answer
   seal: answer
   fork: answer
   reforge_keep: answer
-  reforge_take: answer
-  law: answer
   yield: answer
   sale_buyer: [command, deed]
   deal_which: [command, deed]
@@ -45,6 +42,130 @@ deed:
   coin_for: [command, deed]
   offer_which: [command, deed]
   lot_which: [command, deed]
+# (f1237) The questions that stand with their answers printed and numbered under them, each answered in the player's own words
+# (scenes/answer_door.py; checked by engine/questions.py door_problems). A line that is a number of the list, an answer's printed words
+# or its code is that answer; any other line is read by the model, as one of the answers, one with a condition, or none of them.
+#   reads:    the kinds whose other lines the model reads; a kind left out here takes what is printed and nothing else;
+#   confirm:  what follows an answer's `sure` line; if: what an answer with a condition is told;
+#   jail, jail_free: what a stay in the cells costs, {jail} below, and the same when the purse would pay nothing.
+# A kind: who asks, for the model; none, what a line that answers nothing is told; at_last, the answer taken after `tries` such lines
+# in a row (none: asked for as long as it takes); yes, no: the answers a plain yes and a plain no give; a
+# yes to one that is done for good waits for its yes as any words do.
+# menus: the question as printed (ask), as the model is asked it where that
+# differs (asks), and its answers in order. An answer: printed, and in brackets its cost, or what it is; means, as the model is told it; and for one
+# that is done for good, sure (the line that waits for a yes), sure_asks (the same for the model) and verb (what the yes does). Words
+# under a name of their own stand in when that is so, the later over the earlier: arrested; above, above the law, where the good name pays
+# what the purse can't; jailed, a fine not covered, which means the cells; short, a purse that can't cover the sum; stopped, not under
+# arrest yet; stopped_short, both.
+door:
+  reads: [law, reforge_take, executioner]
+  confirm: " Say yes, or pick another number."
+  "if": "It has to be one of these as it stands."
+  jail: "{days}, and {jail_cost}"
+  jail_free: "{days}"
+  kinds:
+    law:
+      who: "{guard}, a guard"
+      none: "The guard waits for a straight answer."
+      at_last: run
+      menus:
+        confronted:
+          ask: "The watch wants {fine}."
+          options: [pay, talk, bribe, run]
+        arrested:
+          ask: "You're under arrest."
+          asks: "You are under arrest."
+          options: [pay, jail, bribe, run]
+        above:
+          ask: "You're under arrest, but your kind don't go to jail."
+          asks: "You are under arrest."
+          options: [pay, bribe, run]
+      options:
+        pay:
+          printed: "Pay the fine"
+          cost: "{fine}"
+          means: "Pay the fine"
+          sure: "You pay {guard} the fine, {fine}?"
+          sure_asks: "Pay the fine of {fine}?"
+          verb: "pay the fine"
+          arrested: {means: "Pay the fine ({fine})"}
+          above: {cost: "{fine}; what your purse can't cover comes out of your good name here",
+                  sure: "You pay {guard} the fine, {fine}? What your purse can't cover comes out of your good name here."}
+          jailed: {cost: "{fine}; you can't cover it, so it means jail", sure: "You can't cover the fine, so it means jail: {jail}?",
+                   sure_asks: "Serve time in jail?", verb: "serve time in jail"}
+        talk:
+          printed: "Talk your way out"
+          cost: "if it fails, {fine} or arrest"
+          means: "Talk your way out"
+          sure: "You try to talk {guard} round? If it fails, it's {fine} or arrest."
+          sure_asks: "Talk your way out?"
+          verb: "talk your way out"
+          above: {cost: "if it fails, {fine} or arrest; what your purse can't cover comes out of your good name here",
+                  sure: "You try to talk {guard} round? If it fails, it's {fine}, out of your good name where your purse can't cover it, or arrest."}
+          jailed: {cost: "if it fails, jail or arrest; you can't cover {fine}",
+                   sure: "You try to talk {guard} round? You can't cover the fine, so if it fails it's jail or arrest."}
+        jail:
+          printed: "Serve time in jail"
+          cost: "{jail}"
+          means: "Serve time in jail"
+          sure: "You go to jail: {jail}?"
+          sure_asks: "Serve time in jail?"
+          verb: "serve time in jail"
+        bribe:
+          printed: "Offer a bribe"
+          cost: "{fine}, if they take it"
+          means: "Offer a bribe"
+          sure: "You offer {guard} a bribe of {fine}?"
+          sure_asks: "Offer a bribe of {fine}?"
+          verb: "offer the bribe"
+          short: {cost: "{fine}, and you can't cover it", sure: "", sure_asks: "", verb: ""}
+          stopped: {cost: "{fine} if they take it, arrest if they don't"}
+          stopped_short: {cost: "{fine}; you can't cover it, so it means arrest", sure_asks: "Offer a bribe of {fine}?", verb: "offer the bribe",
+                          sure: "You offer {guard} a bribe of {fine}? You can't cover it, so it means arrest."}
+        run:
+          printed: "Run"
+          cost: "and be wanted for more"
+          means: "Run"
+    reforge_take:
+      menus:
+        rolls:
+          ask: "Take the new rolls, or keep the old ones? Either way it can't be reforged again."
+          asks: "Take the new rolls, or keep the old ones?"
+          options: [new, old]
+      options:
+        new:
+          printed: "Take the new rolls"
+          cost: "{new}"
+          means: "Take the new rolls"
+          sure: "You take the new rolls? The old ones are gone for good."
+          sure_asks: "Take the new rolls? The old ones are gone for good."
+          verb: "take the new rolls"
+        old:
+          printed: "Keep the old ones"
+          cost: "{old}"
+          means: "Keep the old ones"
+          sure: "You keep the old rolls? The new ones are gone for good."
+          sure_asks: "Keep the old rolls? The new ones are gone for good."
+          verb: "keep the old rolls"
+    executioner:
+      none: "He waits for your answer."
+      "yes": press
+      "no": leave
+      menus:
+        met:
+          ask: "{press}"
+          options: [press, leave]
+      options:
+        press:
+          printed: "Press him"
+          cost: "it will come to a fight"
+          means: "Yes: press him, lay hands on him, fight him"
+          sure: "You press him? It will come to a fight."
+          sure_asks: "Press him? It means a fight to the death."
+          verb: "press him, and fight"
+        leave:
+          printed: "Leave him be"
+          means: "No: leave him be"
 # (f846) The words a bare command opens on, one list read through one test (engine/questions.py command), not followed by a comma
 # ("look, ...") nor by "me" or "us". command_words: the hire's own, read by the hire's test of a line plainly not for the hire who spoke
 # last (scenes/party_actions.py not_to_them) as they stood; command_words_here: those f846 added, which the hire's test takes only where

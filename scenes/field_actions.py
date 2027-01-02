@@ -1151,7 +1151,7 @@ class FieldFunctions:
         for n, p in enumerate(item.properties, 1):
             console.note(f"  {n}. {forge.prop_text(item, p)}")
         self.ask_next("reforge_keep", f"Which roll do you keep? (1-{len(item.properties)}, or 'cancel')", item=item.uid, ability=ability.id, tries=0)
-        return None                             # (f460) nothing is spent until the work is done (on_answer_reforge_take, field_finish)
+        return None                             # (f460) nothing is spent until the work is done (settle_reforge_take, field_finish)
 
     def on_answer_reforge_keep(self, asked: dict, text: str):
         """(f460) Which roll to keep: a number rerolls the rest and asks whether to take them; 'cancel' or a no leaves the piece as it is;
@@ -1167,11 +1167,8 @@ class FieldFunctions:
         m = re.search(r"\d+", said)
         if m and 1 <= int(m.group()) <= len(item.properties):
             fresh = forge.reroll(item, int(m.group()) - 1, self.rng)
-            console.note("New rolls:")
-            for n, p in enumerate(fresh, 1):
-                console.note(f"  {n}. {forge.prop_text(item, p)}")
-            self.ask_next("reforge_take", "Take the new rolls, or keep the old ones? (new / old)", item=item.uid, ability=d["ability"],
-                          fresh=[p.model_dump() for p in fresh], tries=0)
+            new, old = (", ".join(forge.prop_text(item, p) for p in rolls) for rolls in (fresh, item.properties))
+            self.ask_door("reforge_take", {"new": new, "old": old}, "rolls", item=item.uid, ability=d["ability"], fresh=[p.model_dump() for p in fresh])
             return True
         tries = d.get("tries", 0) + 1
         if tries >= questions.TRIES:
@@ -1180,31 +1177,24 @@ class FieldFunctions:
         self.ask_next("reforge_keep", asked["question"], **{**d, "tries": tries})
         return True
 
-    def on_answer_reforge_take(self, asked: dict, text: str):
+    def stands_reforge_take(self, asked: dict) -> str:
+        """(f1237) The piece is still carried, and was not reforged since."""
+        item = self.gear_by_uid(asked["data"]["item"])
+        return "stands" if item is not None and not item.reforged else "let go"
+
+    def settle_reforge_take(self, asked: dict, code: str, words: str) -> None:
         """(f460) New rolls or old: the piece is reforged either way and cannot be again; the work's cost, cooldown, minutes and telling
-        come now (field_finish). An unclear line is asked again, up to questions.TRIES, then the old rolls are kept."""
+        come now (field_finish). (f1237) Only ever by an answer: the question is asked for as long as it takes."""
         d = asked["data"]
         item = self.gear_by_uid(d["item"])
-        if item is None or item.reforged:
-            return None
-        said = text.lower().strip()
-        new = ("new" in said and "old" not in said) or said in ("n", "yes", "y", "new")
-        old = ("old" in said and "new" not in said) or said in ("no", "old", "keep")
-        if not new and not old:
-            tries = d.get("tries", 0) + 1
-            if tries < questions.TRIES:
-                self.ask_next("reforge_take", asked["question"], **{**d, "tries": tries})
-                return True
-            old = True
-        if new and not old:
+        if code == "new":
             from core.models import ItemProperty
             item.properties = [ItemProperty(**p) for p in d["fresh"]]
         item.reforged = True
         self.advance(F["reforge"]["minutes"])
-        console.note(f"You {'take the new rolls' if new and not old else 'keep the old rolls'}. The {items.display_name(item)} cannot be reforged again.")
+        console.note(f"You {'take the new rolls' if code == 'new' else 'keep the old rolls'}. The {items.display_name(item)} cannot be reforged again.")
         self.field_finish(d["ability"], f"They reforge {items.display_name(item)} at length, hammering and tempering it. Describe the work, "
-                                        "without saying what the result is.", text)
-        return True
+                                        "without saying what the result is.", words)
 
     def gear_by_uid(self, uid: str):
         """(f460) A piece worn or carried, by its uid: how a question's data names an item across turns."""

@@ -167,11 +167,12 @@ def modules(folder: str, deep: bool = False) -> list[str] | None:
 
 GAME_DIRS = ("engine", "scenes", "npc", "llm", "character", "services")      # (f459) where the game asks the model; tools/*.py asks for its
 #                                                                                  own ends. (f503) services/ too: a service asks nothing
-CALLS_A_TASK = re.compile(r"\b(?:generate|fresh)\s*\(")
+CALLS_A_TASK = re.compile(r"\b(?:generate|fresh|choose)\s*\(")
+GATEWAY_CHOOSE = re.compile(r"^from llm\.gateway import\b.*\bchoose\b", re.M)    # (f1237) other modules have a choose of their own
 
 
 def task_literals(dirs: tuple = GAME_DIRS, tools: bool = True) -> dict[str, list[str]] | None:
-    """(f459) Every task name the code gives the gateway, generate("...") or fresh("..."), with where it is called: the one source the
+    """(f459) Every task name the code gives the gateway, generate("..."), fresh("...") or (f1237) choose("..."), with where it is called: the one source the
     per-task tables (budget.yaml, audit_log.yaml, lora.yaml, hygiene.yaml, config.SAMPLING) are checked against, so none drifts. None in
     a built game."""
     import ast
@@ -183,8 +184,9 @@ def task_literals(dirs: tuple = GAME_DIRS, tools: bool = True) -> dict[str, list
             return None
         found: dict[str, list[str]] = {}
         for rel in (r for f in folders for r in f):
-            if not CALLS_A_TASK.search(source(rel)):                       # (f776) a file that calls neither is not parsed
+            if not CALLS_A_TASK.search(source(rel)):                       # (f776) a file that calls none of them is not parsed
                 continue
+            asks = ("generate", "fresh", *(["choose"] if GATEWAY_CHOOSE.search(source(rel)) else []))
             try:
                 parsed = tree(rel)
             except SyntaxError:
@@ -195,7 +197,7 @@ def task_literals(dirs: tuple = GAME_DIRS, tools: bool = True) -> dict[str, list
                 f = node.func
                 name = f.id if isinstance(f, ast.Name) else (f.attr if isinstance(f, ast.Attribute) else "")
                 a0 = node.args[0]
-                if name in ("generate", "fresh") and isinstance(a0, ast.Constant) and isinstance(a0.value, str):
+                if name in asks and isinstance(a0, ast.Constant) and isinstance(a0.value, str):
                     found.setdefault(a0.value, []).append(f"{rel}:{node.lineno}")
         return found
     return _scanned(("task_literals", tuple(dirs), tools), scan)

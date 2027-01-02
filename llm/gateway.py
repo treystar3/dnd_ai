@@ -214,6 +214,60 @@ def aside(task: str, system: str, user: str, *, schema: dict | None = None, pick
         return backend.chat(*aside_of(system, user, schema), max_tokens, pick=pick)
 
 
+def choose(task: str, system: str, user: str, words: list[str]) -> str:
+    """(f1237) One of `words`, picked by the model in the turn (a question aside is asked beside it): asked, budgeted and logged as
+    generate's calls are, in the form an aside has. One try, and one more only after a failure of the sending that generate would try
+    again; an answer that is none of the words is a failed pick. LLMError when none came: the asker has nothing written to fall back on."""
+    from engine import asked, budget, operation
+    if asked.wanted(task):
+        return asked.call(task, asked.key(task, system, user, "Pick"), lambda: choose(task, system, user, words))
+    budget.allow(task, _chars(system, user))
+    operation.note_legacy(task)
+    from llm import audit, backend
+    pick = "root ::= " + " | ".join(f'"{w}"' for w in words)
+    messages, form, sampling = aside_of(system, user)
+    _TASK.shape = sized = shape(system, None, user)
+    _TASK.name = task
+    key, place = _place(task)
+    answered, failure = False, ""
+
+    def note(raw: str, error: str | None, usage=None) -> None:
+        _log(task, attempt, time.perf_counter() - start, messages, raw, error, usage, shape=sized)
+        audit.record(task, attempt, time.perf_counter() - start, messages, raw, error, None, config.MODEL)
+
+    with backend.task(task):
+        for attempt in range(2):
+            start, limit = time.perf_counter(), budget.deadline()
+            sampling = dataclasses.replace(sampling, seed=request_seed(key, task, place, attempt))
+            _TASK.seed = sampling.seed
+            try:
+                reply = backend.chat(messages, form, sampling, 4, deadline=limit, pick=pick)
+            except Interrupt:
+                raise
+            except Exception as e:
+                failure, what = failed_try(e, limit)
+                if failure == "cancelled":
+                    raise Cancelled(what) from e
+                if failure not in FREE:
+                    budget.charge(task, _chars(system, user))
+                note("", what)
+                if failure in ENDS:
+                    break
+                continue
+            raw, answered = (reply.text or "").strip(), True
+            budget.charge(task, _chars(system, user), len(raw), budget.cached_share(reply.usage))
+            what = None if raw in words else "the pick is none of the answers"
+            note(raw, what, reply.usage)
+            if what is None:
+                _tally(task, True, attempt + 1)
+                return raw
+            break
+    _tally(task, False, attempt + 1)
+    from engine import refusals                            # counted with the night's, as a failed generate is
+    refusals.note("bad_answer" if answered else "request_refused" if failure in REFUSED else "model_down", task, f"{what}; the question was asked again")
+    raise LLMError(f"{task}: no pick after {attempt + 1} {'try' if not attempt else 'tries'}: {what}")
+
+
 def generate(
     task: str,
     system: str,

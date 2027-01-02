@@ -165,13 +165,15 @@ try:
             parsed = ast.parse(p.read_text(encoding="utf-8"))
         except SyntaxError:
             continue
+        picks = any(isinstance(n, ast.ImportFrom) and n.module == "llm.gateway" and any(a.name == "choose" for a in n.names) for n in ast.walk(parsed))
         for node in ast.walk(parsed):
             if isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
                 fn = node.func
-                if (fn.id if isinstance(fn, ast.Name) else (fn.attr if isinstance(fn, ast.Attribute) else "")) in ("generate", "fresh"):
+                name = fn.id if isinstance(fn, ast.Name) else (fn.attr if isinstance(fn, ast.Attribute) else "")
+                if name in ("generate", "fresh") or (picks and name == "choose"):            # (f1237) the gateway's choose alone
                     full.setdefault(node.args[0].value, []).append(f"{p.relative_to(ROOT).as_posix()}:{node.lineno}")
     filtered = data_check.task_literals()
-    check("task_literals, parsing only the files whose text calls generate or fresh, answers what a parse of every file answers",
+    check("task_literals, parsing only the files whose text calls generate, fresh or the gateway's choose, answers what a parse of every file answers",
           filtered == full and len(full) > 40, (sorted(set(full) ^ set(filtered or {}))[:5], len(full)))
 
     # ---- the fence: no game module calls PyYAML's loaders but core/yamlio.py and the check's strict loader

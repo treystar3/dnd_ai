@@ -379,7 +379,7 @@ class QuirkActions:
 
     def errands(self) -> None:
         """On arriving somewhere: a companion who trusts you may ask their one small thing. The next thing you say answers them."""
-        if getattr(self, "_errand", None):
+        if getattr(self, "_errand", None) or self.door_asked():     # (f1237) one yes is never the answer to two questions
             return
         day = clock.day(self.minutes)
         for m in self.quirk_crew():

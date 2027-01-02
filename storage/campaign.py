@@ -873,13 +873,21 @@ class CampaignStore:
     def clear_question(self, who=None) -> None:
         with self.transaction():
             if who and self._kv(f"pending_question:{who}"):
-                self._drop(f"pending_question:{who}")
+                self._end_question(f"pending_question:{who}")
             elif who is None:
-                self._drop("question")
+                self._end_question("question")
             else:
                 question = self._kv("question")
                 if question and (self._question_owner(question) or self._first_question_actor()) == who:
-                    self._drop("question")
+                    self._end_question("question")
+
+    def _end_question(self, key: str) -> None:
+        """(f1237) The question goes, and the one it was asked over (WorldScene.ask_next's `under`) stands again."""
+        under = (self._kv(key) or {}).get("under")
+        if under:
+            self._put(key, json.dumps(under, ensure_ascii=False))
+        else:
+            self._drop(key)
 
     # ---------- (f462) the operation record: the history of what committed, and what of it is left to show; outside the state digest ----------
 

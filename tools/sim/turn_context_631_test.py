@@ -39,9 +39,9 @@ kept = {k for k, f in F.items() if actor.KEPT in f.marks}
 check("every field is reset by a new line, put back by a failed operation, both, or kept: one of those, and kept is neither of the others",
       all(f.marks and f.marks <= {actor.LINE, actor.ROLLED, actor.KEPT} and (f.marks == {actor.KEPT} or actor.KEPT not in f.marks) for f in F.values()),
       {k: sorted(f.marks) for k, f in F.items()})
-check("the line owns its twenty-five fields, including the accepted deeds and active operation attribution",
-      {"accepted_deeds", "active_deed"} <= line and len(line) == 25 and len(rolled - line) == 4
-      and len(kept) == 4 and len(F) == 33, (len(line), len(rolled - line), len(kept), len(F)))
+check("the line owns its twenty-six fields, including the accepted deeds, active operation attribution and (f1237) what the answer door made of it",
+      {"accepted_deeds", "active_deed", "door_read"} <= line and len(line) == 26 and len(rolled - line) == 4
+      and len(kept) == 4 and len(F) == 34, (len(line), len(rolled - line), len(kept), len(F)))
 check("only a field a new line resets has a fresh value, and only two are given by the scene (where the line began)",
       all(f.fresh is None for k, f in F.items() if k not in line) and {k for k in line if F[k].fresh is None} == {"line_from", "line_log"})
 check("every name a failed operation puts back has a home declared: the turn's, one character's view, or the scene's",

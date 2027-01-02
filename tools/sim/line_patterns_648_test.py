@@ -107,10 +107,10 @@ FINDINGS = {"scenes/plan_repairs.py:move_elsewhere": "4.1, leaving a dungeon", "
             "scenes/party_actions.py:hire_wants_talk": "4.7, talk to a hire", "engine/intent_audit.py:risk_flags": "4.9, the audit's verbs",
             "engine/actions.py:takes_oneself": "f645, taking a thing oneself", "scenes/party_actions.py:party_dismiss": "a party dismissed by a name",
             "engine/partings.py:is_goodbye": "a goodbye", "scenes/law_actions.py:on_answer_law": "4.10, an answer to the game's question"}
-FIXED: dict = {}          # {place: "fNNN: the fix that took it out of the census"}
+FIXED: dict = {"scenes/law_actions.py:on_answer_law": "f1237: the answer door: the model reads the line, no word of it is searched for"}
 check("the census reaches every place the findings named, but those a fix took out of it, each named with its fix",
       all(k in named or k in FIXED for k in FINDINGS) and all(k not in named for k in FIXED), {k: v for k, v in FINDINGS.items() if k not in named and k not in FIXED})
-DOORS = ("fight:turn", "intercept:hire", "intercept:farewell", "answer:law", "on_use", "on_buy")
+DOORS = ("fight:turn", "intercept:hire", "intercept:farewell", "answer:yield", "on_use", "on_buy")
 check("...from the door each is reached by", all(by_door.get(d, 0) > 0 for d in DOORS), {d: by_door.get(d) for d in DOORS})
 
 # ---- the count, file by file: it only falls
@@ -125,8 +125,8 @@ CENSUS = {
     "engine/party_director.py": 1, "engine/property.py": 0, "engine/questions.py": 1,
     "engine/severity.py": 3, "engine/situation_parts.py": 2, "engine/taming.py": 2,
     "engine/world_improv.py": 3, "scenes/arc_actions.py": 3, "scenes/camp_actions.py": 6,
-    "scenes/combat_scene.py": 11, "scenes/explore_actions.py": 1, "scenes/field_actions.py": 9,
-    "scenes/guild_actions.py": 2, "scenes/inventory_actions.py": 6, "scenes/law_actions.py": 3,
+    "scenes/combat_scene.py": 11, "scenes/explore_actions.py": 1, "scenes/field_actions.py": 5,
+    "scenes/guild_actions.py": 2, "scenes/inventory_actions.py": 6, "scenes/law_actions.py": 2,
     "scenes/markup.py": 2,
     "scenes/part_actions.py": 5, "scenes/party_actions.py": 25, "scenes/passive_hooks.py": 3,
     "scenes/plan_repairs.py": 18, "scenes/property_actions.py": 1, "scenes/quirk_actions.py": 5,

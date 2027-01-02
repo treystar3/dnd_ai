@@ -58,6 +58,7 @@ from scenes.party_actions import PartyActions
 from scenes.trial_actions import TrialActions
 from scenes.passive_hooks import PassiveHooks
 from scenes.field_actions import FieldActions
+from scenes.answer_door import AnswerDoor
 from scenes.audit_actions import AuditActions
 from scenes.standing_actions import StandingActions
 from scenes.law_actions import LawActions
@@ -104,7 +105,7 @@ def _coin_row(row: dict) -> bool:
 
 class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckActions, WorkActions, GuildActions, TrainingActions, DungeonActions,
                  RoadActions, ExploreActions, PropertyActions, MountActions, ArcActions, CampActions, PartyActions, TrialActions, PassiveHooks, FieldActions, AuditActions, LawActions, StandingActions, OrennaActions, MentorActions, CompanyActions, StatsActions, BanterActions, QuirkActions,
-                 PastimeActions, PlanRepairs, PartActions, Listening, SpellActions, HuntActions, EncounterWatch):
+                 PastimeActions, PlanRepairs, PartActions, Listening, SpellActions, HuntActions, EncounterWatch, AnswerDoor):
     def __init__(self, store: CampaignStore, world, catalog: TraitCatalog, player: PlayerState, session=None, *, context=None):
         from engine.session import CampaignSession
         self.session = session or CampaignSession.adopt(store, world)   # (f453) built the old way (a test, a harness): a session of its own over
@@ -1382,7 +1383,10 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             console.narrate(failures.fight_let_go(self.rng))
         self.show_header()
         self.let_go_unread(self.acting)                                     # (f936) a question no reader switched on can take is never asked again
-        self.ask_again(self.store.load_question(self.acting))                # (f460) the world was waiting on an answer when the save closed: ask again, once
+        if questions.at_door(self.store.load_question(self.acting)):         # (f1237)
+            self.door_again()
+        else:
+            self.ask_again(self.store.load_question(self.acting))            # (f460) the world was waiting on an answer when the save closed: ask again, once
 
     def ask_again(self, asked: dict | None) -> None:
         """(f460) A question kept in the save asked again, as it was asked: when a save opens on it, and (f846) when a line ran beside it
@@ -1391,7 +1395,15 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             if asked.get("speaker"):
                 console.say(asked["question"], asked["speaker"])             # (f461) in the voice it was asked in
             else:
-                console.note(asked["question"])
+                self.note_question(asked)
+                door = (asked.get("data") or {}).get("door")
+                if door and door["meant"]:                                   # (f1237) ...and the line that waits for a yes
+                    console.note(self.sure_line(door))
+
+    def note_question(self, asked: dict) -> None:
+        """(f1237) A question with its answers printed under it is a line for each; any other is one line."""
+        for line in asked["question"].split("\n") if "door" in (asked.get("data") or {}) else [asked["question"]]:
+            console.note(line)
 
     def let_go_row(self) -> dict:
         """(f846) What the line's row says of the question it met: let_go when the question went (the line let it go and it no longer
@@ -1457,6 +1469,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         its budget closed with the stand-ins it showed.
         Then, for a typed input that ran to its end, its one closing line (closing_line), so whoever played it reads it."""
         typed, ended = kind != "opening", False
+        hidden = self.door_hidden() if typed else None                       # (f1237)
         with actor.check_turn(self, live=True) if typed else nullcontext():
             self.begin_line()
             self._purse_at = len(ledger.this_turn()) if typed else None   # (f806) how many rows the input found: the rest are its own
@@ -1487,6 +1500,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
                 console.note(line)
             if ended:
                 self.show_last_notes()                              # (f1058) the game's note is the last thing on the page
+                self.door_back(hidden)                              # (f1237) ...but for a question that was out of sight
             self.watch_fight(text)                                  # (f760) the suite's check: the fight is its row as an input ends
 
     MENU_COMMANDS = ("menu", "mainmenu", "saves")
@@ -3271,6 +3285,8 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
     def handled(self, text: str, by: str, **fields) -> None:
         """The typed line went to `by` (an intercept's name, 'combat', or 'interpret'): one row in the turn log (engine/turnlog.py)."""
         from engine import turnlog
+        if self.door_read:                                                   # (f1237) a line the door read on is logged where it went
+            fields["door"] = {k: v for k, v in self.door_read.items() if v != []}
         turnlog.record(self.store.meta.turn, text, by, place=self.player.location, **fields)
 
     def took(self, text: str, by: str) -> None:
@@ -3289,10 +3305,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         (handle() lets the question go with a line from data/rules/questions.yaml); either way the line is then read as new. `data` is
         what the handler needs to finish, JSON only: ids and names, never objects. `show` False when the site has spoken the question
         itself (in someone's voice); the question is kept for the re-ask at open either way. engine/questions.py has the whole of it."""
+        asked = {"kind": kind, "question": question, "speaker": speaker, "turn": self.store.meta.turn,     # (f461) speaker: whose voice it is re-asked in
+                 "data": {**(data or {}), **more}}
         if show:
-            console.note(question)
-        self.store.save_question({"kind": kind, "question": question, "speaker": speaker, "turn": self.store.meta.turn,     # (f461) speaker: whose voice it is re-asked in
-                                  "data": {**(data or {}), **more}}, self.acting)
+            self.note_question(asked)
+        under = self.door_asked()
+        if under and under["kind"] != kind:                    # (f1237) a door question is kept under it (storage/campaign.py clear_question)
+            asked["under"] = under
+        self.store.save_question(asked, self.acting)
         self.halted = True
 
     @property
@@ -3380,11 +3400,13 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         self.interpret_calls = []                           # every interpreter call made for this line, kept for the turn log
         from llm import audit
         audit.note_turn(self.store.meta.turn, text)         # the model calls that follow are filed under this turn (f314)
-        self.let_go = ""                                    # (f833) begin_line resets it too; handle() reaches here without one
+        self.let_go, self.door_read = "", {}                # (f833) begin_line resets them too; handle() reaches here without one
         asked = self.store.load_question(self.acting)
+        top = asked or {}
+        over = bool(top.get("under")) and not questions.at_door(top)       # (f1237) asked over a question with its answers printed
         if self.let_go_unread(self.acting):                 # (f936) before any reader: gone with the line's operation, the line read as new
             touched, asked = True, None
-        if asked and asked.get("kind") != "clarify":                   # (f460) the world asked something last turn: this line answers it, before anything else reads it
+        if asked and asked.get("kind") != "clarify" and not questions.at_door(asked):     # (f460) the world asked something last turn: this line answers it, before anything else reads it
             self.store.clear_question(self.acting)
             claims = getattr(self, f"claims_{asked['kind']}", None)    # (f833) the kind's own claim on a line comes before the rule
             again = int((asked.get("data") or {}).get("again") or 0)   # (f990) what is taken for good waits for a plain yes: any other is asked again
@@ -3400,7 +3422,7 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             else:
                 handler = getattr(self, f"on_answer_{asked.get('kind', '')}", None)
                 taken = handler(asked, text) if handler else None
-            if taken is None and asked["kind"] == "lot_which":             # (f1235) it stands until the line is read (let_lot_go)
+            if taken is None and asked["kind"] == "lot_which" and not over:     # (f1235) it stands until the line is read (let_lot_go)
                 if asked["data"].get("actor") == self.acting and not self.combat:
                     self.store.save_question(asked, self.acting)
             elif taken is None:
@@ -3412,6 +3434,14 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
             touched = True                                             # (f470) the question cleared, or let go: the operation commits that
         if self.combat:
             return self.take_fight_line(text)
+        asked = self.store.load_question(self.acting)
+        if questions.at_door(asked):                                   # (f1237) a question with its answers printed
+            if over:                                                   # ...the line was typed at the one over it, and is never read for both: asked again as it ends (door_back)
+                self.took(text, f"answer:{top.get('kind', '')}")
+                return True
+            if self.answer_door(asked, text):
+                return True
+            self.let_go, touched = asked["kind"], True
         from engine import candidates as cand
         aside = _intercepts.ASIDE if cand.I.get("exit_shortcut_aside") else ()     # (f884) only the reader can tell a line's acts apart
         held = self.lot_standing()
@@ -3917,6 +3947,9 @@ class WorldScene(ExitActions, InventoryActions, ShopActions, GearActions, CheckA
         name = text[1:].strip().lower()
         if self.combat and name.split()[0] in self.FIGHT_LOCKED:      # a pane button cannot walk, shop or sign up in the middle of a fight
             console.note("Not in the middle of a fight.")
+            return
+        if self.door_asked() and not self.combat and name.split()[0] in self.FIGHT_LOCKED:      # (f1237) nor around a question that stands
+            self.ask_again(self.store.load_question(self.acting))
             return
         if name == "stats":
             self.show_stats()

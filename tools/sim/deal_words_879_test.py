@@ -527,14 +527,13 @@ def question_open():
     try:
         smith = who(sc, "smith")
         with sc.w.operation("test", "the watch asks"):
-            sc.g.store.save_question({"kind": "law", "question": "Pay the fine, talk, or run?", "speaker": "", "turn": sc.g.store.meta.turn,
-                                      "data": {"guard": smith.id, "town": "parth", "fine": 5, "keys": ["pay", "talk", "run"], "tries": 0}},
-                                     sc.w.acting)
+            sc.w.ask_law(False, smith, "parth", 5)
+        sc.stub.a_Pick = lambda u, k: "none"                            # (f1237) as the model reads "deal" at the watch's question
         before = snap(sc)
         r = line(sc, "deal")
         asked = sc.g.store.load_question(sc.w.acting) or {}
         check("[pinned] 'deal' with the watch's question open: the question takes it, asked again", r.by == ["answer:law"]
-              and asked.get("kind") == "law" and asked["data"].get("tries") == 1, (r.by, asked))
+              and asked.get("kind") == "law" and asked["data"]["door"]["tries"] == 1, (r.by, asked))
         check("[pinned] ...the card stands, nothing moves", state(sc, deal) == ("offered", None) and snap(sc) == before, state(sc, deal))
     finally:
         sc.g.close()

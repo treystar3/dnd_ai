@@ -107,6 +107,8 @@ class Stub:
         if k.get("plain"):                          # (f793) a plain-text request: the passage alone
             return types.SimpleNamespace(done_reason="stop", message=types.SimpleNamespace(
                 content=str(out.get(k["plain"], "")) if isinstance(out, dict) else str(out)))
+        if t == "Pick" and isinstance(out, str):    # (f1237) a pick is a word, no JSON: a test's a_Pick gives it
+            return types.SimpleNamespace(done_reason="stop", message=types.SimpleNamespace(content=out))
         return types.SimpleNamespace(done_reason="stop", message=types.SimpleNamespace(content=json.dumps(out)))
 
     # ---- the player's side

@@ -281,6 +281,11 @@ def fine(heat: int) -> int:
     return round(H["fine_per_point"] * heat)
 
 
+def jail_cost(coins: int, fine: int) -> int:
+    """(f1237) The coin a stay in the cells takes of a purse: what the question says it costs is what it costs."""
+    return min(coins, round(fine * H["jail_fine_share"]))
+
+
 def offense_heat(kind: str, value: int, story: bool, only_passersby: bool) -> float:
     base = H["gain"]["assault"] if kind == "assault" else (H["gain"]["story_theft"] if story else H["gain"]["theft"])
     if kind == "theft" and value > H["valuable_over"]:

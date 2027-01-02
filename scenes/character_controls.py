@@ -2,13 +2,14 @@
 import hashlib
 import json
 
-from engine import combat, crossings, loadout, martial, quarry, world_perks
+from engine import combat, crossings, loadout, martial, quarry, questions, world_perks
 from llm.contracts import ActionIntent, fight_intent_contract
 
 
 def choices(scene, who):
     state = scene.player_of(who)
-    if scene.store.load_question(who):
+    asked = scene.store.load_question(who)
+    if asked and not (scene.combat and questions.door_kind(asked.get("kind", ""))):      # (f1237) in a fight a door question waits
         return {}
     picks = {}
     stamp = [who, state.location, state.spot, scene.minutes]

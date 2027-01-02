@@ -2,7 +2,8 @@
 import random, shutil, sys
 sys.path.insert(0, ".")
 import simlib
-simlib.install(simlib.Stub("warrior", 5))
+stub = simlib.Stub("warrior", 5)
+simlib.install(stub)
 import config
 import ui.console as uc
 NOTES = []
@@ -211,7 +212,8 @@ def make_wanted(h):
     reset(); ws.present = [grd, mer]
     law.set_heat(ws.player, "parth", h, clock.day(ws.minutes))
 make_wanted(45)
-ANSWERS[:] = ["I pay the fine"]
+stub.a_Pick = lambda u, k: "1" if "I pay the fine" in u else "2"     # (f1237) the two lines below that are no printed answer, as the model reads them
+ANSWERS[:] = ["I pay the fine", "yes"]
 c0 = ws.player.character.coins
 answered(ws.law_check)
 check("heat 45: a guard stops you and you pay the fine", c0 - ws.player.character.coins == law.fine(45) and ws.heat_here() == 39, (c0 - ws.player.character.coins, ws.heat_here()))
@@ -220,7 +222,7 @@ check("they only stop you once a day", len(ANSWERS) == 0 and ws.player.character
 check("the guard remembers", any("paid" in m.text for m in grd.memories))
 
 make_wanted(45); checks.roll = lambda odds, rng=None, c=None: ("success", 50)
-ANSWERS[:] = ["I try to talk my way out"]
+ANSWERS[:] = ["I try to talk my way out", "yes"]
 answered(ws.law_check)
 check("talking a guard down with a success takes 20 heat off", ws.heat_here() == 25, ws.heat_here())
 make_wanted(45); checks.roll = lambda odds, rng=None, c=None: ("strong success", 50)

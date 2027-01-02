@@ -175,7 +175,11 @@ def returned_and_settled(name, hood):
         scene = game.reopen(opening=False)
         assert scene.player_of(actor).character.coins == before-fee
         assert not law.case_id(scene.player_of(actor),town,alias)
-        assert scene.on_answer_law(q, "pay")
+        game.store.save_question(q, actor)                         # the case is settled: the same question again takes nothing
+        read, scene.interpret = [], lambda text, hint="": read.append(text) or []
+        scene.play("pay")
+        del scene.interpret
+        assert not game.store.load_question() and not read         # the line is spent on it: nothing else reads it
         assert scene.player_of(actor).character.coins == before-fee
         scene.present = []
         scene.play("#unequip head")

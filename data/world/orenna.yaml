@@ -133,7 +133,7 @@ executioner:
     - "You are the one who has been asking. I was not sent for you. No one has told me to touch you, and so I will not. I kill who I am commanded to kill, and no one else. I wish that were a comfort."
     - "I cannot tell you who holds my seal. The oath forbids it, and my god would turn from me if I broke it. I swore to obey, for a debt of my own, a long time ago. I have kept my word. It is all I have left, and it is not much."
     - "Leave them in quiet, when you go."
-  press: "Will you press him, and see if he will be taken? (y/n)"
+  press: "Will you press him, and see if he will be taken?"
   warn: "You may try. I would rather you did not."
   leave: "He rises, bows his head to the dead, and walks out. He does not look back."
   fight_intro: "He draws, unhurried. He looks tired more than angry."

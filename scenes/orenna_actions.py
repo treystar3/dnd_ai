@@ -47,7 +47,7 @@ class OrennaActions:
     def orenna_tick(self) -> None:
         """After every action: has the next step of the quest come due?"""
         st = orenna.stage(self.player)
-        if not st or st == "done" or self.combat:
+        if not st or st == "done" or self.combat or self.door_asked():       # (f1237) nothing is asked over a question that stands
             return
         if st == "leaving":
             self.orenna_leave()
@@ -185,23 +185,25 @@ class OrennaActions:
         self.tell(E["arrive"].strip())
         self.orenna_say("The man in plain cloth", E["speech"])
         self.orenna_lore(E["lore"])
-        self.ask_next("executioner", E["press"])                     # (f460) the next line answers; pressed or left, he is met only once
+        self.ask_door("executioner", {"press": E["press"]}, "met")     # (f460) pressed or left, he is met only once
 
-    def on_answer_executioner(self, asked: dict, text: str):
-        """(f460) Yes presses him and the fight begins; no, or a line about something else, leaves him be."""
+    def stands_executioner(self, asked: dict) -> str:
+        """(f1237) He waits where he was met, and is gone when they are."""
+        return "stands" if asked["data"]["door"]["place"] == self.player_of(self.acting).location else "gone"
+
+    def settle_executioner(self, asked: dict, code: str, words: str):
+        """(f460) Pressed, the fight begins; left, he walks out."""
         E = O["executioner"]
-        yes = questions.yes_no(text)
-        if not yes:
+        if code == "leave":
             self.tell(E["leave"])
-            return yes is False
+            return
         console.say(E["warn"], "The man in plain cloth")
         creature = self.world.bestiary["bound_executioner"]
-        foe = combat.fighter_from_creature(creature, self.player.character.level + 1, "elite", "e1", "the Bound Executioner", "near")
+        foe = combat.fighter_from_creature(creature, self.player_of(self.acting).character.level + 1, "elite", "e1", "the Bound Executioner", "near")
         foe.yields_at, foe.yield_text = E["yield_at"], E["yield_story"]
         from scenes.combat_scene import CombatScene, purpose
         self.tell(E["fight_intro"])
         self.combat = CombatScene.begin(self, creature, [foe], "Facing you,", purpose=purpose(self, "orenna", foe="executioner"))
-        return True
 
     # ---------- the seal, in the fight with the High Keeper ----------
 

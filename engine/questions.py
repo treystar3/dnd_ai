@@ -11,7 +11,8 @@ meanwhile runs and leaves it standing. scenes/world.py handle() hands the next l
 handler returns True when the line was the answer (the turn is spent on it), False when it was not and the handler has said so in the
 world's words, None when it was not and nothing was said: then handle() lets the question go with one of the lines here (dropped), and
 either way the line is read as new. A question that needs a particular answer (a fork, a roll, the watch) is asked again instead, up to
-TRIES lines, and then its own default applies, as the loops it replaces did. (f461) fence() keeps every site honest: while a turn is
+TRIES lines, and then its own default applies, as the loops it replaces did. (f1237) A question that stands with its answers printed
+under it (questions.yaml door) is answered at the answer door instead (scenes/answer_door.py), and waits until it is. (f461) fence() keeps every site honest: while a turn is
 open, any console.ask that is not the game loop's own raises AskedInsideTurn, so the turn rolls back and the fault is in logs/crash.log.
 
 The words that count as yes or no, TRIES and the dropped lines are in data/rules/questions.yaml, checked at startup (problems)."""
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import random
 import re
+import unicodedata
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -307,6 +309,33 @@ def is_open(kind: str) -> bool:
     return kind in (Q.get("open_questions") or ())
 
 
+DOOR_ASKS = {                                    # (f1237) what the asking of each door question fills in, and the cases it may be asked in
+    "law": (("guard", "fine", "days", "jail_cost", "jail"), ("arrested", "above", "jailed", "short", "stopped", "stopped_short")),
+    "reforge_take": (("new", "old"), ()),
+    "executioner": (("press",), ()),
+}
+DOOR_WORDS = ("printed", "cost", "means", "sure", "sure_asks", "verb")       # (f1237) an answer's own words, in the save as in data
+
+
+def door_kind(kind: str) -> dict:
+    """(f1237) The row of a kind of question answered at the answer door (questions.yaml door); {} for any other kind."""
+    return ((Q.get("door") or {}).get("kinds") or {}).get(kind) or {}
+
+
+def at_door(asked: dict | None) -> bool:
+    """(f1237) Is this kept question one answered at the answer door?"""
+    return bool(asked and door_kind(asked.get("kind", "")))
+
+
+def plain_word(text: str) -> bool | None:
+    """(f1237) True for a yes with nothing beside it but courtesies, False for such a no, None for any other line."""
+    text = unicodedata.normalize("NFKC", text or "")                         # a phone's own question mark is one too
+    said = yes_no(text)
+    if said:
+        return True if plain_yes({"question": ""}, text) else None
+    return False if said is False and not marked(text) and plain_no(text) else None
+
+
 def after_no(text: str) -> str:
     """(f1235) What follows the no a line opens on ("no, the second one": "the second one"); "" for a bare no and for a line with none."""
     if yes_no(text) is not False:
@@ -430,8 +459,8 @@ def offer_problems(d: dict) -> list[str]:
 
 
 def open_problems(d: dict) -> list[str]:
-    """(f845) For the startup check: open_questions is a list of the question kinds deed rows name, each once."""
-    kinds, rows = d.get("open_questions"), d.get("deed") or {}
+    """(f845) For the startup check: open_questions is a list of the question kinds deed rows or (f1237) the door name, each once."""
+    kinds, rows = d.get("open_questions"), {**(d.get("deed") or {}), **((d.get("door") or {}).get("kinds") or {})}
     if not isinstance(kinds, list) or not kinds or not all(isinstance(k, str) for k in kinds):
         return ["questions.yaml open_questions: needs a list of the kinds of question that are not yes or no"]
     bad = [f"questions.yaml open_questions: '{k}' is no question's kind (deed has no row for it)" for k in kinds if k not in rows]
@@ -447,6 +476,78 @@ def plain_problems(d: dict) -> list[str]:
         odd = [w for w in got if not isinstance(w, str) or not fits(w)] if isinstance(got, list) else [got]
         if odd:
             bad.append(f"questions.yaml {key}: needs a list of {what}, not {odd}")
+    return bad
+
+
+def door_problems(d: dict, scene=None) -> list[str]:
+    """(f1237) For the startup check: each kind of question at the answer door has its asking in code (DOOR_ASKS) and a settle_<kind> on the
+    scene; each menu two to nine answers, each once and each written; an answer that is done for good has its sure line, the question of
+    it for the model and its verb, or none of the three, in every case it is asked in; every place is one the asking fills; no dash."""
+    import string
+    at = "questions.yaml door"
+    D = d.get("door")
+    if not isinstance(D, dict) or not isinstance(D.get("kinds"), dict) or not isinstance(D.get("reads"), list):
+        return [f"{at}: needs kinds, each question answered at the door, and reads, those of them the model reads"]
+    if scene is None:
+        from engine import crashlog
+        with crashlog.carried("startup check: the scene that settles the door's questions (questions.yaml door)"):
+            from scenes.world import WorldScene as scene
+    if scene is None:
+        return []                                        # deed_problems says so
+    bad = [f"{at}.reads: '{k}' is no kind of the door" for k in D["reads"] if k not in D["kinds"]]
+
+    def words(where: str, text, places=(), needed: bool = True) -> None:
+        if not isinstance(text, str) or needed and not text.strip():
+            bad.append(f"{where}: needs its words")
+            return
+        try:
+            named = {f for _, f, _, _ in string.Formatter().parse(text) if f is not None}
+        except ValueError as e:
+            bad.append(f"{where}: '{text}' cannot be filled in ({e})")
+            return
+        bad.extend(f"{where}: nothing fills in {{{p}}}" for p in sorted(named - set(places)))
+        if DASH.search(text):
+            bad.append(f"{where}: '{text}' carries a dash; the page carries none")
+
+    def extra(where: str, row: dict, known) -> None:
+        bad.extend(f"{where}: '{k}' is nothing the door reads" for k in row if k not in known)
+
+    extra(at, D, ("reads", "confirm", "if", "jail", "jail_free", "kinds"))
+    for key in ("confirm", "if", "jail", "jail_free"):
+        words(f"{at}.{key}", D.get(key), ("days", "jail_cost") if key.startswith("jail") else ())
+    for kind, row in D["kinds"].items():
+        where = f"{at} {kind}"
+        if kind not in DOOR_ASKS or not callable(getattr(scene, f"settle_{kind}", None)):
+            bad.append(f"{where}: no such question is asked at the door (questions.DOOR_ASKS, settle_{kind} on the scene)")
+            continue
+        places, cases = DOOR_ASKS[kind]
+        menus, options = (row.get(k) if isinstance(row.get(k), dict) else {} for k in ("menus", "options"))
+        extra(where, row, ("who", "none", "at_last", "yes", "no", "menus", "options"))
+        for key in ("who", "none"):
+            words(f"{where} {key}", row.get(key, ""), places if key == "who" else (), needed=False)
+        if not menus:
+            bad.append(f"{where}: needs menus, each a question and its answers")
+        for name, menu in menus.items():
+            codes = menu.get("options") or []
+            extra(f"{where} {name}", menu, ("ask", "asks", "options"))
+            words(f"{where} {name}: ask", menu.get("ask"), places)
+            words(f"{where} {name}: asks", menu.get("asks", ""), places, needed=False)
+            if not 2 <= len(codes) <= 9:
+                bad.append(f"{where} {name}: needs at least two answers and at most 9")
+            if len(set(codes)) != len(codes):
+                bad.append(f"{where} {name}: an answer is there twice")
+            bad += [f"{where} {name}: '{c}' has no words in options" for c in codes if c not in options]
+            bad += [f"{where} {key}: '{row[key]}' is no answer of {name}" for key in ("at_last", "yes", "no") if key in row and row[key] not in codes]
+        for code, option in options.items():
+            extra(f"{where} {code}", option, (*DOOR_WORDS, *cases))
+            for case in ("", *(c for c in cases if c in option)):
+                said, its = {**option, **(option[case] if case else {})}, f"{where} {code}{' ' + case if case else ''}"
+                if case:
+                    extra(its, option[case], DOOR_WORDS)
+                for key in DOOR_WORDS:
+                    words(f"{its}: {key}", said.get(key, ""), places, needed=key in ("printed", "means"))
+                if len({bool(said.get(key)) for key in ("sure", "sure_asks", "verb")}) > 1:
+                    bad.append(f"{its}: sure, sure_asks and verb are written all three or not at all")
     return bad
 
 
@@ -603,6 +704,7 @@ def problems(data: dict | None = None, scene=None) -> list[str]:
     bad += card_problems(d)                                            # (f879)
     bad += offer_problems(d)                                           # (f954)
     bad += plain_problems(d)                                           # (f990)
+    bad += door_problems(d, scene)                                     # (f1237)
     t = d.get("tries")
     if not isinstance(t, int) or isinstance(t, bool) or t < 1:
         bad.append("questions.yaml tries: needs a whole number of 1 or more")

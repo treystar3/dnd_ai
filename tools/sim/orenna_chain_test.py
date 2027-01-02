@@ -104,7 +104,9 @@ for i in (0, 1):
     player.location = o["trails"][i]
     ws.orenna_tick()
 check("two trails bring the Bound Executioner", o["executioner"] is True and any("I never do" in t for s, t in SAID))
-check("he is left alone when not pressed", not FIGHTS)
+ANSWERS[:] = ["no"]                          # (f1237) his question stands until it is answered, and the quest asks nothing over it
+answer_all()
+check("he is left alone when not pressed", not FIGHTS and not store.load_question() and any("He rises, bows his head" in t for s, t in SAID))
 check("two trails are recorded", o["trails_done"] == [0, 1])
 player.location = o["trails"][2]
 ws.orenna_tick()
@@ -116,7 +118,7 @@ check("no step repeats elsewhere", orenna.stage(player) == "registry")
 # pressing the Executioner is a real fight
 o2_before = list(o["trails_done"])
 ws.orenna_executioner_test = None
-ANSWERS[:] = ["y"]
+ANSWERS[:] = ["y", "y"]                     # (f1237) his fight is done for good: a yes is asked about once
 ws.orenna_executioner(); answer_all()
 check("pressing him starts a fight", FIGHTS and FIGHTS[-1][0] == "bound_executioner")
 check("...a fight for the quest, the Executioner's", FIGHTS[-1][2] is not None and FIGHTS[-1][2].kind == "orenna" and FIGHTS[-1][2].data == {"foe": "executioner"},
