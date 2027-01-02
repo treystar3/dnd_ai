@@ -4,6 +4,13 @@
 trial 62 is built from it. The facts about today's code come from a read-only survey of branch `codex/trial-62` at `78e12e3`;
 line numbers are as of that commit. Where a sentence is my reading and not the owner's words, it says so.
 
+**Changed by the owner on 2027-01-01, in one case** (`GOALS.md`, the row on what the game may do with a typed line). When the
+game can see, before anything is tried, that one part of a line is impossible, and another part of the same line cannot be
+taken back (a fight, coin spent, a thing destroyed), nothing of the line is done: the player is told what is impossible and
+asked first. Everything else below stands, R3 and R5 included: "I lie down on my cot and sleep till dawn" still sleeps when
+there is no cot. This answers question 2 of section 9 for a part the game can see is impossible. For a try that fails, the
+question is still open. The owner would also have a failure told in the story if that is easy to do (R7).
+
 ## 1. Where this came from
 
 Trial 62 found that a typed line of two steps is judged as one: each step is handed the whole line, so the joke in "I tell the

@@ -47,12 +47,12 @@ B4 once B3 lands, and B5 once B4 lands. Doc 72 §11.1 records the rulings.
 | Rule | Where | Since |
 |---|---|---|
 | Eight rules that keep every feature compatible with several players | Doc 45, section 2 | 2026-11-24 |
-| A typed line of several steps is done one step at a time, in order | Doc 63 (a requirement, not a build plan) | 2026-12-01 |
+| A typed line of several steps is done one step at a time, in order. One exception since 2027-01-01 (`GOALS.md`): a line with a part the game can see is impossible, and another part that cannot be taken back, is held, and the player is asked first | Doc 63 (a requirement, not a build plan) | 2026-12-01 |
 | The bar a design must pass before it is built: a touch list made by search; no "nothing else reads this" without the list; every test named by the fault it catches; a freeze; then a fact check and one fresh reader | Doc 70, section 0.2 | 2026-12-03 |
 | A longer time planning is preferred to another rewrite; a past part that holds the rest back is rewritten now, and nothing is changed for the sake of change | Doc 70, section 0.1 (the owner's words) | 2026-12-03 |
 
-**None of these, nor the sandbox rule of section 2, is in `GOALS.md` yet.** Its table of the owner's decisions was
-last changed on 2026-11-28. They stand in the documents named.
+**Of these, two are in `GOALS.md`:** the eight rules (the row of 2026-11-24) and, since 2027-01-01, the rule on lines of
+several steps with its one exception. The others, and the sandbox rule of section 2, stand in the documents named.
 
 ### 3.2 Plans in force
 
